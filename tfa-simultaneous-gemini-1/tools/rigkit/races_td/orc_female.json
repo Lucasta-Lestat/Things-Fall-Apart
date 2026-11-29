@@ -15,7 +15,7 @@
  ],
  "tusk": 0.025,
  "tusk_x": 0.05,
- "ear_len": 0.085,
+ "ear_len": 0.0,
  "upper_arm_r": [
   0.099,
   0.081
@@ -77,16 +77,16 @@
    276
   ]
  },
- "look": "a heavy-set muscular orc woman with olive-green skin, a full rounded bust visible below her chin and broad soft hips, a wide wild mane of light golden-chestnut hair, pointed ears, two ivory lower tusks and a strong, thick, full-figured build",
+ "look": "a stout, full-figured orc woman with olive-green skin, a full rounded bust right below her chin, a soft rounded belly and broad soft hips, a wide wild mane of light golden-chestnut hair, broad pointed ears, two ivory lower tusks and strong, rounded arms",
  "dome": "wide wild mane of light golden-chestnut hair",
  "dome_cover_tilt": "hair",
  "skin_words": "fresh saturated olive-green skin, its lighter highlights",
  "line_words": "crisp, near-black green contour line",
- "face_tilt": "a heavy brow ridge whose overhang shades the eye sockets into two dark slits, right under it the broad tip of the nose, and just behind the nose the front of the jaw with one small ivory tusk rising from each corner of the lower lip. Brow, nose tip and tusks sit close together, squeezed by the steep view, and the tusks and lower lip are the bottom edge of the head, with the chest starting directly below them. A pointed ear pokes out of the mane at each side of the head.",
- "torso_tilt": "first, directly below the chin, a full rounded bust with two soft round swells side by side, then, tucked under the bust, a short glimpse of the rounded belly.",
- "torso_paint": "the torso of a woman: a full rounded bust with two soft round swells directly below the chin, each swell shaded as one soft round form, and a rounded belly and broad soft hips below it",
- "face_paint": "the head as a wide wild mane of light golden-chestnut hair seen from above, flaring out wide on both sides in big loose shaggy locks with lighter sunlit gold highlights, filling the sculpt's hair shape exactly, their tips curling at its scalloped edge and a few falling over the forehead, with, in the narrow strip along its bottom edge, a natural orc face strongly foreshortened from above, a scowling brow over shadowed eye slits, a broad olive-green nose tip and the front of a heavy jaw with its two ivory tusks, and a pointed olive-green ear poking out of the mane at each side",
- "arms_paint": "broad rounded shoulders across the shoulder band; thick level arms with firm, softly defined muscle",
+ "face_tilt": "a heavy brow ridge whose overhang shades the eye sockets into two dark slits, right under it the broad tip of the nose, and just behind the nose the front of the jaw with one small ivory tusk rising from each corner of the lower lip. Brow, nose tip and tusks sit close together, squeezed by the steep view, and the tusks and lower lip are the bottom edge of the head, with the chest starting directly below them. A broad pointed ear juts out sideways at each side of the face, just below the lower corners of the mane.",
+ "torso_tilt": "first, directly below the chin, a woman's full rounded bust, two large soft round breasts side by side, then, tucked under the bust, a short glimpse of the soft rounded belly.",
+ "torso_paint": "the torso of a woman: a full rounded bust of two large soft round breasts directly below the chin, each breast shaded as one soft round form with a gentle shadow beneath it, a soft rounded belly and broad soft hips below it",
+ "face_paint": "the head as a wide wild mane of light golden-chestnut hair seen from above, flaring out wide on both sides in big loose shaggy locks with lighter sunlit gold highlights, filling the sculpt's hair shape exactly, their tips curling at its scalloped edge and a few falling over the forehead, with, in the narrow strip along its bottom edge, a natural orc face strongly foreshortened from above, a scowling brow over shadowed eye slits, a broad olive-green nose tip and the front of a heavy jaw with its two ivory tusks, and a broad pointed olive-green ear jutting out sideways at each side of the face, below the corners of the mane",
+ "arms_paint": "broad rounded shoulders across the shoulder band; strong, rounded level arms of a sturdy woman, smooth and full, with gently shaped muscle",
  "features": {
   "hair_bushy": {
    "count": 11,
@@ -99,21 +99,44 @@
    "colour": "skin",
    "core": true,
    "at": [
-    0.125,
-    0.205,
-    1.37
+    0.12,
+    0.235,
+    1.31
    ],
    "r": [
-    0.105,
+    0.115,
     0.08,
-    0.095
+    0.1
    ],
    "mirror": true
+  },
+  "ears": {
+   "kind": "rod",
+   "label": "face",
+   "colour": "skin",
+   "core": false,
+   "mirror": true,
+   "a": [
+    0.8,
+    0.85,
+    -0.6
+   ],
+   "b": [
+    1.55,
+    0.8,
+    0.1
+   ],
+   "r": [
+    0.3,
+    0.04
+   ],
+   "kz": 1.0
   }
  },
  "notes": [
   "head-size rule: the legacy head frame (0.211 of the half span) is a circle on the hair mass; skull built at 0.160, hair cap x1.32",
-  "depth band widened to 0.333: with the legacy head size the humanoid figure is 0.321 deep (the head, not the camera, sets the depth)"
+  "depth band widened to 0.333: with the legacy head size the humanoid figure is 0.321 deep (the head, not the camera, sets the depth)",
+  "third pass (2026-11-29): bust blob moved forward and down (at [0.12, 0.235, 1.31]) so two breasts show below the chin and the feet still show; ears are a rod feature in front of the mane corners (ear_len 0), reach 14.6 % vs legacy 14.9 %"
  ],
  "head_scale": 1.49,
  "head_pivot_z": 1.8,

@@ -20,3 +20,17 @@ shaggy forward-swept mop (dome, face_paint, hair_paint) and "lean, defined" arms
 (headsize 0.997). Guide is ready. `gen --tag p3a` failed: HTTP 402 credits depleted on the first call,
 0 images made. Re-run `python -m tools.rigkit.gen_plan gen --race elf --n 4 --tag p3a` when credits return.
 Previous spec saved by the painter; elf/tilt15 is still the p2c_2 install.
+
+## Third pass, round 2 (2026-11-29, hair guide redone) - BLOCKED on credits again
+
+The 2026-11-28 rod locks radiated outward from the head centre like a splat, which would paint as the
+same rosette. `cap.strands` is removed: `strand_field` only makes rays from one point (the crown, or a
+centre / side parting), so no knob gives a forward sweep. The hair is now the cap plus 23 `rod` segments
+laid on the cap surface (each segment's z = cap surface + dz, lock roots sunk 0.35 into the cap):
+five wavy locks combed from the back of the head to the brow and converging on a ragged fringe of
+pointed tips, two side locks hugging the outline over the ear roots, two short flicks at the back
+corners, one back tuft. `dome`, `face_paint` and `hair_paint` now say "combed forward from the back of
+the head" and never name the crown. headsize 0.997, ears 16.31 % vs legacy 16.33 %, core depth 0.3014.
+`gen --tag p3a` (guide snapshot p3a.*) failed with HTTP 402 on the first call: 0 images. Re-run
+`python -m tools.rigkit.gen_plan gen --race elf --n 4 --tag p3a` when credits return.
+elf/tilt15 is still the p2c_2 install.

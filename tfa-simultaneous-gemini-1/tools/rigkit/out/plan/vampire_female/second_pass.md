@@ -17,3 +17,14 @@ The guide was re-rendered with these changes (`guide_t15_tint.png`; head size ch
 upward ears as an `ears_up` feature lying on the hair (ear_len 0), lumpy curl-tipped hair rim (curl_*
 rods + wider hair_bushy), matte curly hair sentence, head_scale 1.212 (headsize 1.002). Core depth/span
 of the new guide is 0.308, at the top of the 0.22-0.309 band. Next: `gen --tag p2e` when credits return.
+
+**Third pass (2026-11-29):** held because it read male (flat broad chest with pectoral lines, navel, sharp
+deltoids and biceps, square shoulders). Guide reworked: the `bust` preset (flat lobes on the pec shelf)
+replaced by two round `breasts` blobs flanking and below the chin as in legacy; narrower shoulders and a
+small deltoid cap (shoulder_half 0.315, delt_r 0.06, pec_half 0.095); the spiky curl rods removed, a lumpy
+hair_bushy ring plus a wide hair_long spread over the shoulders; head_scale 1.16 (headsize 1.002), core
+depth/span 0.3045. Prompt: woman's bust and soft stomach, sloping feminine shoulders, porcelain-smooth
+arms, wavy matte black hair "as matte as soft wool". NOT painted: Gemini HTTP 402 on the first call of
+`p3a` (0 images). Next: `gen --race vampire_female --n 4 --tag p3a` when credits return.
+
+Retry 2026-11-29 01:27: still HTTP 402 on the first call of `p3a` (0 images). Spec and guide unchanged; same next step.

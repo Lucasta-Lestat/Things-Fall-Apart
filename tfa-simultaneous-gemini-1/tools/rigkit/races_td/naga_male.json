@@ -42,10 +42,27 @@
    196
   ]
  },
- "look": "a male naga, a serpent-folk with lavender scales, a smooth snake head with yellow slit-pupil eyes, a narrow column of pale ribbed belly plates down the middle of the torso, a muscular build and a long serpent tail lying in front of him",
- "torso_tilt": "first the top plane of the broad chest with its two pectoral muscles meeting at the breastbone, then, tucked under the chest, a short glimpse of a narrow rounded upper belly.",
- "torso_paint": "the torso as one broad chest of lavender scaled muscle with two full pectoral muscles out to the shoulders and, down the centre of the torso directly under the snout, a narrow column of pale ribbed belly plates about as wide as the head, with lavender scaled muscle on both sides of it",
+ "look": "a male naga, a serpent-folk covered all over in lavender scales, a smooth snake head with yellow slit-pupil eyes, a narrow column of light lavender ribbed belly plates down the middle of the torso, a muscular build and a long lavender serpent tail coiled on the floor around him",
+ "torso_tilt": "first the top plane of the chest, broad at the shoulders and tapering toward the waist, with its two pectoral muscles meeting at the breastbone, then, tucked under the chest, a short glimpse of a narrow rounded upper belly; a narrow lighter lavender column runs down the middle of it.",
+ "torso_paint": "the torso as a V-shaped chest of lavender scaled muscle, broad at the shoulders and tapering to the waist, with two full pectoral muscles, and, down the centre of the torso under the snout, a narrow column of light lavender ribbed belly plates exactly as wide as the sculpt's lighter column, the same lavender hue as the skin a shade lighter, with lavender scaled muscle on both sides of it",
  "features": {
+  "belly_plates": {
+   "kind": "blob",
+   "space": "body",
+   "label": "body",
+   "colour": "belly",
+   "core": true,
+   "at": [
+    0,
+    0.125,
+    1.22
+   ],
+   "r": [
+    0.06,
+    0.105,
+    0.24
+   ]
+  },
   "tail_00": {
    "kind": "rod",
    "space": "body",
@@ -53,22 +70,22 @@
    "colour": "skin",
    "core": false,
    "a": [
-    0.19,
-    0.0,
-    0.92
+    -0.04,
+    -0.06,
+    0.772
    ],
    "b": [
-    0.2265,
-    0.0282,
-    0.82
+    -0.1046,
+    -0.0543,
+    0.7719
    ],
    "r": [
-    0.078,
-    0.0774
+    0.08,
+    0.0798
    ],
    "kz": 1.0,
-   "guide": "In front of the character a thick serpent tail lies on the floor: it comes out from under the belly beside the foot on the right of the picture and sweeps down toward the bottom right of the picture in a long tapering S-curve that ends below the feet.",
-   "paint": "the tail as a long thick tapering serpent tail in the same lavender scales, lying on the floor in front of the body"
+   "guide": "A thick serpent tail lies on the floor around the body: it comes out from under the belly on the left of the picture, curls in a round coil on the floor beside the belly under the left arm, passes behind the body, comes out under the right arm and sweeps down toward the bottom right of the picture in a long tapering S-curve that ends below the feet.",
+   "paint": "the tail as one long thick tapering serpent tail covered all round in the same lavender scales as the arms, lying on the floor in its coil around the body"
   },
   "tail_01": {
    "kind": "rod",
@@ -77,18 +94,18 @@
    "colour": "skin",
    "core": false,
    "a": [
-    0.2265,
-    0.0282,
-    0.82
+    -0.1046,
+    -0.0543,
+    0.7719
    ],
    "b": [
-    0.2769,
-    0.0686,
-    0.7686
+    -0.1933,
+    -0.0428,
+    0.7716
    ],
    "r": [
-    0.0774,
-    0.0762
+    0.0798,
+    0.0795
    ],
    "kz": 1.0
   },
@@ -99,18 +116,18 @@
    "colour": "skin",
    "core": false,
    "a": [
-    0.2769,
-    0.0686,
-    0.7686
+    -0.1933,
+    -0.0428,
+    0.7716
    ],
    "b": [
-    0.319,
-    0.1101,
-    0.7673
+    -0.2678,
+    -0.0152,
+    0.7712
    ],
    "r": [
-    0.0762,
-    0.0748
+    0.0795,
+    0.0791
    ],
    "kz": 1.0
   },
@@ -121,18 +138,18 @@
    "colour": "skin",
    "core": false,
    "a": [
-    0.319,
-    0.1101,
-    0.7673
+    -0.2678,
+    -0.0152,
+    0.7712
    ],
    "b": [
-    0.353,
-    0.1526,
-    0.7657
+    -0.3302,
+    0.037,
+    0.7707
    ],
    "r": [
-    0.0748,
-    0.073
+    0.0791,
+    0.0786
    ],
    "kz": 1.0
   },
@@ -143,18 +160,18 @@
    "colour": "skin",
    "core": false,
    "a": [
-    0.353,
-    0.1526,
-    0.7657
+    -0.3302,
+    0.037,
+    0.7707
    ],
    "b": [
-    0.3803,
-    0.1973,
-    0.764
+    -0.3895,
+    0.0774,
+    0.7702
    ],
    "r": [
-    0.073,
-    0.0711
+    0.0786,
+    0.078
    ],
    "kz": 1.0
   },
@@ -165,18 +182,18 @@
    "colour": "skin",
    "core": false,
    "a": [
-    0.3803,
-    0.1973,
-    0.764
+    -0.3895,
+    0.0774,
+    0.7702
    ],
    "b": [
-    0.3968,
-    0.2433,
-    0.762
+    -0.4533,
+    0.0756,
+    0.7695
    ],
    "r": [
-    0.0711,
-    0.0689
+    0.078,
+    0.0773
    ],
    "kz": 1.0
   },
@@ -187,18 +204,18 @@
    "colour": "skin",
    "core": false,
    "a": [
-    0.3968,
-    0.2433,
-    0.762
+    -0.4533,
+    0.0756,
+    0.7695
    ],
    "b": [
-    0.4028,
-    0.2917,
-    0.7599
+    -0.5163,
+    0.0474,
+    0.7689
    ],
    "r": [
-    0.0689,
-    0.0665
+    0.0773,
+    0.0765
    ],
    "kz": 1.0
   },
@@ -209,18 +226,18 @@
    "colour": "skin",
    "core": false,
    "a": [
-    0.4028,
-    0.2917,
-    0.7599
+    -0.5163,
+    0.0474,
+    0.7689
    ],
    "b": [
-    0.4012,
-    0.3389,
-    0.7576
+    -0.5566,
+    0.0112,
+    0.7681
    ],
    "r": [
-    0.0665,
-    0.064
+    0.0765,
+    0.0757
    ],
    "kz": 1.0
   },
@@ -231,18 +248,18 @@
    "colour": "skin",
    "core": false,
    "a": [
-    0.4012,
-    0.3389,
-    0.7576
+    -0.5566,
+    0.0112,
+    0.7681
    ],
    "b": [
-    0.3935,
-    0.3823,
-    0.7551
+    -0.571,
+    -0.0351,
+    0.7673
    ],
    "r": [
-    0.064,
-    0.0613
+    0.0757,
+    0.0748
    ],
    "kz": 1.0
   },
@@ -253,18 +270,18 @@
    "colour": "skin",
    "core": false,
    "a": [
-    0.3935,
-    0.3823,
-    0.7551
+    -0.571,
+    -0.0351,
+    0.7673
    ],
    "b": [
-    0.3789,
-    0.4231,
-    0.7525
+    -0.5659,
+    -0.0847,
+    0.7665
    ],
    "r": [
-    0.0613,
-    0.0584
+    0.0748,
+    0.0738
    ],
    "kz": 1.0
   },
@@ -275,18 +292,18 @@
    "colour": "skin",
    "core": false,
    "a": [
-    0.3789,
-    0.4231,
-    0.7525
+    -0.5659,
+    -0.0847,
+    0.7665
    ],
    "b": [
-    0.36,
-    0.46,
-    0.7498
+    -0.5423,
+    -0.1263,
+    0.7655
    ],
    "r": [
-    0.0584,
-    0.0554
+    0.0738,
+    0.0728
    ],
    "kz": 1.0
   },
@@ -297,18 +314,18 @@
    "colour": "skin",
    "core": false,
    "a": [
-    0.36,
-    0.46,
-    0.7498
+    -0.5423,
+    -0.1263,
+    0.7655
    ],
    "b": [
-    0.3355,
-    0.4913,
-    0.747
+    -0.4995,
+    -0.1637,
+    0.7646
    ],
    "r": [
-    0.0554,
-    0.0522
+    0.0728,
+    0.0717
    ],
    "kz": 1.0
   },
@@ -319,18 +336,18 @@
    "colour": "skin",
    "core": false,
    "a": [
-    0.3355,
-    0.4913,
-    0.747
+    -0.4995,
+    -0.1637,
+    0.7646
    ],
    "b": [
-    0.3077,
-    0.519,
-    0.744
+    -0.4468,
+    -0.1912,
+    0.7636
    ],
    "r": [
-    0.0522,
-    0.0489
+    0.0717,
+    0.0706
    ],
    "kz": 1.0
   },
@@ -341,18 +358,18 @@
    "colour": "skin",
    "core": false,
    "a": [
-    0.3077,
-    0.519,
-    0.744
+    -0.4468,
+    -0.1912,
+    0.7636
    ],
    "b": [
-    0.285,
-    0.5473,
-    0.741
+    -0.3852,
+    -0.2037,
+    0.7625
    ],
    "r": [
-    0.0489,
-    0.0455
+    0.0706,
+    0.0694
    ],
    "kz": 1.0
   },
@@ -363,18 +380,18 @@
    "colour": "skin",
    "core": false,
    "a": [
-    0.285,
-    0.5473,
-    0.741
+    -0.3852,
+    -0.2037,
+    0.7625
    ],
    "b": [
-    0.2664,
-    0.5769,
-    0.7378
+    -0.3164,
+    -0.2077,
+    0.7614
    ],
    "r": [
-    0.0455,
-    0.042
+    0.0694,
+    0.0682
    ],
    "kz": 1.0
   },
@@ -385,18 +402,18 @@
    "colour": "skin",
    "core": false,
    "a": [
-    0.2664,
-    0.5769,
-    0.7378
+    -0.3164,
+    -0.2077,
+    0.7614
    ],
    "b": [
-    0.2532,
-    0.6061,
-    0.7345
+    -0.2484,
+    -0.2127,
+    0.7602
    ],
    "r": [
-    0.042,
-    0.0383
+    0.0682,
+    0.0669
    ],
    "kz": 1.0
   },
@@ -407,18 +424,18 @@
    "colour": "skin",
    "core": false,
    "a": [
-    0.2532,
-    0.6061,
-    0.7345
+    -0.2484,
+    -0.2127,
+    0.7602
    ],
    "b": [
-    0.2496,
-    0.6337,
-    0.7311
+    -0.181,
+    -0.2176,
+    0.759
    ],
    "r": [
-    0.0383,
-    0.0345
+    0.0669,
+    0.0656
    ],
    "kz": 1.0
   },
@@ -429,18 +446,18 @@
    "colour": "skin",
    "core": false,
    "a": [
-    0.2496,
-    0.6337,
-    0.7311
+    -0.181,
+    -0.2176,
+    0.759
    ],
    "b": [
-    0.2555,
-    0.6608,
-    0.7276
+    -0.109,
+    -0.22,
+    0.7578
    ],
    "r": [
-    0.0345,
-    0.0306
+    0.0656,
+    0.0642
    ],
    "kz": 1.0
   },
@@ -451,18 +468,18 @@
    "colour": "skin",
    "core": false,
    "a": [
-    0.2555,
-    0.6608,
-    0.7276
+    -0.109,
+    -0.22,
+    0.7578
    ],
    "b": [
-    0.2668,
-    0.6848,
-    0.724
+    -0.0264,
+    -0.2204,
+    0.7565
    ],
    "r": [
-    0.0306,
-    0.0266
+    0.0642,
+    0.0628
    ],
    "kz": 1.0
   },
@@ -473,18 +490,18 @@
    "colour": "skin",
    "core": false,
    "a": [
-    0.2668,
-    0.6848,
-    0.724
+    -0.0264,
+    -0.2204,
+    0.7565
    ],
    "b": [
-    0.2828,
-    0.7042,
-    0.7203
+    0.0618,
+    -0.2176,
+    0.7552
    ],
    "r": [
-    0.0266,
-    0.0225
+    0.0628,
+    0.0613
    ],
    "kz": 1.0
   },
@@ -495,18 +512,18 @@
    "colour": "skin",
    "core": false,
    "a": [
-    0.2828,
-    0.7042,
-    0.7203
+    0.0618,
+    -0.2176,
+    0.7552
    ],
    "b": [
-    0.3042,
-    0.7197,
-    0.7165
+    0.1427,
+    -0.2051,
+    0.7538
    ],
    "r": [
-    0.0225,
-    0.0183
+    0.0613,
+    0.0598
    ],
    "kz": 1.0
   },
@@ -517,9 +534,493 @@
    "colour": "skin",
    "core": false,
    "a": [
-    0.3042,
-    0.7197,
-    0.7165
+    0.1427,
+    -0.2051,
+    0.7538
+   ],
+   "b": [
+    0.2175,
+    -0.1831,
+    0.7524
+   ],
+   "r": [
+    0.0598,
+    0.0582
+   ],
+   "kz": 1.0
+  },
+  "tail_22": {
+   "kind": "rod",
+   "space": "body",
+   "label": "over_garment",
+   "colour": "skin",
+   "core": false,
+   "a": [
+    0.2175,
+    -0.1831,
+    0.7524
+   ],
+   "b": [
+    0.2833,
+    -0.1514,
+    0.751
+   ],
+   "r": [
+    0.0582,
+    0.0566
+   ],
+   "kz": 1.0
+  },
+  "tail_23": {
+   "kind": "rod",
+   "space": "body",
+   "label": "over_garment",
+   "colour": "skin",
+   "core": false,
+   "a": [
+    0.2833,
+    -0.1514,
+    0.751
+   ],
+   "b": [
+    0.3352,
+    -0.1079,
+    0.7495
+   ],
+   "r": [
+    0.0566,
+    0.055
+   ],
+   "kz": 1.0
+  },
+  "tail_24": {
+   "kind": "rod",
+   "space": "body",
+   "label": "over_garment",
+   "colour": "skin",
+   "core": false,
+   "a": [
+    0.3352,
+    -0.1079,
+    0.7495
+   ],
+   "b": [
+    0.3749,
+    -0.0534,
+    0.748
+   ],
+   "r": [
+    0.055,
+    0.0533
+   ],
+   "kz": 1.0
+  },
+  "tail_25": {
+   "kind": "rod",
+   "space": "body",
+   "label": "over_garment",
+   "colour": "skin",
+   "core": false,
+   "a": [
+    0.3749,
+    -0.0534,
+    0.748
+   ],
+   "b": [
+    0.4026,
+    0.0074,
+    0.7464
+   ],
+   "r": [
+    0.0533,
+    0.0516
+   ],
+   "kz": 1.0
+  },
+  "tail_26": {
+   "kind": "rod",
+   "space": "body",
+   "label": "over_garment",
+   "colour": "skin",
+   "core": false,
+   "a": [
+    0.4026,
+    0.0074,
+    0.7464
+   ],
+   "b": [
+    0.4163,
+    0.0755,
+    0.7448
+   ],
+   "r": [
+    0.0516,
+    0.0498
+   ],
+   "kz": 1.0
+  },
+  "tail_27": {
+   "kind": "rod",
+   "space": "body",
+   "label": "over_garment",
+   "colour": "skin",
+   "core": false,
+   "a": [
+    0.4163,
+    0.0755,
+    0.7448
+   ],
+   "b": [
+    0.4199,
+    0.1473,
+    0.7432
+   ],
+   "r": [
+    0.0498,
+    0.048
+   ],
+   "kz": 1.0
+  },
+  "tail_28": {
+   "kind": "rod",
+   "space": "body",
+   "label": "over_garment",
+   "colour": "skin",
+   "core": false,
+   "a": [
+    0.4199,
+    0.1473,
+    0.7432
+   ],
+   "b": [
+    0.4188,
+    0.2164,
+    0.7415
+   ],
+   "r": [
+    0.048,
+    0.0461
+   ],
+   "kz": 1.0
+  },
+  "tail_29": {
+   "kind": "rod",
+   "space": "body",
+   "label": "over_garment",
+   "colour": "skin",
+   "core": false,
+   "a": [
+    0.4188,
+    0.2164,
+    0.7415
+   ],
+   "b": [
+    0.4116,
+    0.2852,
+    0.7398
+   ],
+   "r": [
+    0.0461,
+    0.0442
+   ],
+   "kz": 1.0
+  },
+  "tail_30": {
+   "kind": "rod",
+   "space": "body",
+   "label": "over_garment",
+   "colour": "skin",
+   "core": false,
+   "a": [
+    0.4116,
+    0.2852,
+    0.7398
+   ],
+   "b": [
+    0.4007,
+    0.3468,
+    0.7381
+   ],
+   "r": [
+    0.0442,
+    0.0423
+   ],
+   "kz": 1.0
+  },
+  "tail_31": {
+   "kind": "rod",
+   "space": "body",
+   "label": "over_garment",
+   "colour": "skin",
+   "core": false,
+   "a": [
+    0.4007,
+    0.3468,
+    0.7381
+   ],
+   "b": [
+    0.3882,
+    0.3957,
+    0.7363
+   ],
+   "r": [
+    0.0423,
+    0.0403
+   ],
+   "kz": 1.0
+  },
+  "tail_32": {
+   "kind": "rod",
+   "space": "body",
+   "label": "over_garment",
+   "colour": "skin",
+   "core": false,
+   "a": [
+    0.3882,
+    0.3957,
+    0.7363
+   ],
+   "b": [
+    0.3726,
+    0.436,
+    0.7345
+   ],
+   "r": [
+    0.0403,
+    0.0383
+   ],
+   "kz": 1.0
+  },
+  "tail_33": {
+   "kind": "rod",
+   "space": "body",
+   "label": "over_garment",
+   "colour": "skin",
+   "core": false,
+   "a": [
+    0.3726,
+    0.436,
+    0.7345
+   ],
+   "b": [
+    0.3517,
+    0.4724,
+    0.7327
+   ],
+   "r": [
+    0.0383,
+    0.0363
+   ],
+   "kz": 1.0
+  },
+  "tail_34": {
+   "kind": "rod",
+   "space": "body",
+   "label": "over_garment",
+   "colour": "skin",
+   "core": false,
+   "a": [
+    0.3517,
+    0.4724,
+    0.7327
+   ],
+   "b": [
+    0.3232,
+    0.5036,
+    0.7308
+   ],
+   "r": [
+    0.0363,
+    0.0342
+   ],
+   "kz": 1.0
+  },
+  "tail_35": {
+   "kind": "rod",
+   "space": "body",
+   "label": "over_garment",
+   "colour": "skin",
+   "core": false,
+   "a": [
+    0.3232,
+    0.5036,
+    0.7308
+   ],
+   "b": [
+    0.2953,
+    0.5328,
+    0.7289
+   ],
+   "r": [
+    0.0342,
+    0.0321
+   ],
+   "kz": 1.0
+  },
+  "tail_36": {
+   "kind": "rod",
+   "space": "body",
+   "label": "over_garment",
+   "colour": "skin",
+   "core": false,
+   "a": [
+    0.2953,
+    0.5328,
+    0.7289
+   ],
+   "b": [
+    0.2741,
+    0.5639,
+    0.727
+   ],
+   "r": [
+    0.0321,
+    0.03
+   ],
+   "kz": 1.0
+  },
+  "tail_37": {
+   "kind": "rod",
+   "space": "body",
+   "label": "over_garment",
+   "colour": "skin",
+   "core": false,
+   "a": [
+    0.2741,
+    0.5639,
+    0.727
+   ],
+   "b": [
+    0.2573,
+    0.5953,
+    0.725
+   ],
+   "r": [
+    0.03,
+    0.0278
+   ],
+   "kz": 1.0
+  },
+  "tail_38": {
+   "kind": "rod",
+   "space": "body",
+   "label": "over_garment",
+   "colour": "skin",
+   "core": false,
+   "a": [
+    0.2573,
+    0.5953,
+    0.725
+   ],
+   "b": [
+    0.2495,
+    0.6251,
+    0.723
+   ],
+   "r": [
+    0.0278,
+    0.0256
+   ],
+   "kz": 1.0
+  },
+  "tail_39": {
+   "kind": "rod",
+   "space": "body",
+   "label": "over_garment",
+   "colour": "skin",
+   "core": false,
+   "a": [
+    0.2495,
+    0.6251,
+    0.723
+   ],
+   "b": [
+    0.2533,
+    0.6542,
+    0.721
+   ],
+   "r": [
+    0.0256,
+    0.0233
+   ],
+   "kz": 1.0
+  },
+  "tail_40": {
+   "kind": "rod",
+   "space": "body",
+   "label": "over_garment",
+   "colour": "skin",
+   "core": false,
+   "a": [
+    0.2533,
+    0.6542,
+    0.721
+   ],
+   "b": [
+    0.2645,
+    0.6807,
+    0.7189
+   ],
+   "r": [
+    0.0233,
+    0.0211
+   ],
+   "kz": 1.0
+  },
+  "tail_41": {
+   "kind": "rod",
+   "space": "body",
+   "label": "over_garment",
+   "colour": "skin",
+   "core": false,
+   "a": [
+    0.2645,
+    0.6807,
+    0.7189
+   ],
+   "b": [
+    0.2803,
+    0.7019,
+    0.7169
+   ],
+   "r": [
+    0.0211,
+    0.0187
+   ],
+   "kz": 1.0
+  },
+  "tail_42": {
+   "kind": "rod",
+   "space": "body",
+   "label": "over_garment",
+   "colour": "skin",
+   "core": false,
+   "a": [
+    0.2803,
+    0.7019,
+    0.7169
+   ],
+   "b": [
+    0.3029,
+    0.7188,
+    0.7147
+   ],
+   "r": [
+    0.0187,
+    0.0164
+   ],
+   "kz": 1.0
+  },
+  "tail_43": {
+   "kind": "rod",
+   "space": "body",
+   "label": "over_garment",
+   "colour": "skin",
+   "core": false,
+   "a": [
+    0.3029,
+    0.7188,
+    0.7147
    ],
    "b": [
     0.32,
@@ -527,7 +1028,7 @@
     0.7126
    ],
    "r": [
-    0.0183,
+    0.0164,
     0.014
    ],
    "kz": 1.0
@@ -536,12 +1037,20 @@
  "symmetry_words": "the body left-right symmetric",
  "head_scale": 1.195,
  "notes": [
-  "hands drawn 16 % wider than the draft: the legacy pack's world scale (0.0594, span 59 world px; naga_female is 156) makes a normal palm smaller than derive.PALM_MIN_WORLD, which would drop the grip pose"
+  "hands drawn 16 % wider than the draft: the legacy pack's world scale (0.0594, span 59 world px; naga_female is 156) makes a normal palm smaller than derive.PALM_MIN_WORLD, which would drop the grip pose",
+  "p3 (2026-11-29): tail coil on the image left as legacy (tail_s_curve.py), belly_plates blob = a narrow light-lavender column (colours.belly from the legacy belly), positive lavender words for belly/tail/claws"
  ],
  "dome": "smooth top of the skull, covered in broad flat lavender plate scales",
  "face_paint": "the head as a smooth top of the skull in broad flat plate scales seen from above with, in the narrow strip along its bottom edge, a natural naga face strongly foreshortened from above, a smooth scaled brow over two yellow slit-pupil eyes and a broad flat snake snout with two small nostrils",
- "hands_paint": "each hand with five well-formed lavender fingers ending in smooth rounded lavender fingertips",
- "feet_paint": "each foot front with three long toes ending in short pale lavender claws",
+ "hands_paint": "each hand with five well-formed lavender fingers, each finger scaled to its rounded lavender tip",
+ "feet_paint": "each foot front with three long lavender toes ending in short dark violet claws",
  "build": "average",
- "note": "The space above the head and the shoulders is plain grey background; the whole tail lies on the floor below the shoulder line, in front of the body."
+ "note": "The space above the head and the shoulders is plain grey background; the whole tail lies on the floor below the shoulder line, coiled around the body. Every scale of the body, belly and tail is a shade of lavender.",
+ "colours": {
+  "belly": [
+   178,
+   161,
+   214
+  ]
+ }
 }

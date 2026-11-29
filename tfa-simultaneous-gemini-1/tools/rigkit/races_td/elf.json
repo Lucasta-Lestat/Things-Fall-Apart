@@ -56,17 +56,7 @@
   "deep": 1.0,
   "up": 0.15,
   "tall": 0.6,
-  "wide": 1.05,
-  "strands": {
-   "part": "side",
-   "side": -1,
-   "n": 11,
-   "wave": 0.35,
-   "depth": 0.3,
-   "seed": 5,
-   "rim": 6,
-   "rim_cut": 0.6
-  }
+  "wide": 1.05
  },
  "hair": [
   215,
@@ -89,190 +79,506 @@
   ]
  },
  "look": "a young elf man with fair skin, a thick tousled mop of light buttery golden blond hair, long pointed ears and a slender, lean build with narrow shoulders and long thin arms",
- "dome": "loose shaggy tousled mop of pale buttery golden blond hair, wider than the skull, with an irregular ragged outline of chunky locks and stray tufts",
+ "dome": "loose shaggy mop of pale buttery golden blond hair, wider than the skull, its wavy locks all combed forward from the back of the head toward the brow",
  "dome_cover_tilt": "hair",
  "skin_words": "fair skin, its gentle lighter tints",
  "line_words": "crisp, dark brown contour line",
  "face_tilt": "the long fringe of the hair hanging over the brow and the eyes, and under the fringe only the tip of the nose and the small front of the chin peeking out. The chin is the bottom edge of the head, with the chest starting directly below it. A long pointed ear sticks out sideways from under the hair on each side of the head.",
  "torso_tilt": "first the top plane of a slim narrow chest, then, tucked under the chest, a short glimpse of the flat upper belly.",
  "torso_paint": "the torso as one slim smooth narrow chest with a flat upper belly below it",
- "face_paint": "the head as a loose shaggy tousled mop of pale buttery golden blond hair seen from above, thick chunky locks tumbling forward from the back of the crown over the brow and falling out to either side over the roots of the ears, an untidy ragged fringe hanging down over the face, and a few stray tufts sticking out past the outline at the back corners of the head, with the small nose tip and chin in fair skin just under the fringe",
+ "face_paint": "the head as a loose shaggy tousled mop of pale buttery golden blond hair seen from above, long wavy locks sweeping forward from the back of the head toward the brow, the outer locks curving down along the sides over the roots of the ears, a ragged fringe of uneven pointed lock tips hanging over the brow, and a couple of short flicks curling out at the back corners of the head, with the small nose tip and chin in fair skin just under the fringe",
  "arms_paint": "narrow shoulders with lean, defined deltoids and fine collarbones across the shoulder band; long slim level arms with lean, defined biceps and forearm muscles, wiry and slender from shoulder to wrist",
  "features": {
-  "tuft_back_l": {
+  "lock_mid_0": {
    "kind": "rod",
    "label": "hair",
    "colour": "hair",
    "core": false,
    "a": [
-    -0.8,
-    -0.9,
-    0.9
-   ],
-   "b": [
-    -1.6,
+    0.15,
     -1.4,
-    0.65
-   ],
-   "r": [
-    0.5,
-    0.36
-   ],
-   "kz": 0.75
-  },
-  "tuft_back_r": {
-   "kind": "rod",
-   "label": "hair",
-   "colour": "hair",
-   "core": false,
-   "a": [
-    0.8,
-    -0.8,
-    0.9
+    0.716
    ],
    "b": [
-    1.6,
-    -1.15,
-    0.6
-   ],
-   "r": [
-    0.48,
-    0.3
-   ],
-   "kz": 0.75
-  },
-  "tuft_top": {
-   "kind": "rod",
-   "label": "hair",
-   "colour": "hair",
-   "core": false,
-   "a": [
-    0.1,
-    -1.1,
-    0.95
-   ],
-   "b": [
-    0.35,
-    -1.8,
-    0.75
-   ],
-   "r": [
-    0.45,
-    0.28
-   ],
-   "kz": 0.75
-  },
-  "lock_l_mid": {
-   "kind": "rod",
-   "label": "hair",
-   "colour": "hair",
-   "core": false,
-   "a": [
-    -1.1,
-    -0.3,
-    0.8
-   ],
-   "b": [
-    -1.7,
-    -0.35,
-    0.55
-   ],
-   "r": [
-    0.48,
-    0.34
-   ],
-   "kz": 0.75
-  },
-  "lock_side_l": {
-   "kind": "rod",
-   "label": "hair",
-   "colour": "hair",
-   "core": false,
-   "a": [
-    -1.1,
-    0.4,
-    0.6
-   ],
-   "b": [
-    -1.45,
-    0.95,
-    0.2
-   ],
-   "r": [
-    0.44,
-    0.28
-   ],
-   "kz": 0.75
-  },
-  "lock_side_r": {
-   "kind": "rod",
-   "label": "hair",
-   "colour": "hair",
-   "core": false,
-   "a": [
-    1.1,
-    0.5,
-    0.6
-   ],
-   "b": [
-    1.55,
-    1.1,
-    0.1
+    -0.05,
+    -0.6,
+    1.253
    ],
    "r": [
     0.46,
-    0.28
+    0.395
    ],
-   "kz": 0.75
+   "kz": 0.5
   },
-  "fringe_l": {
+  "lock_mid_1": {
    "kind": "rod",
    "label": "hair",
    "colour": "hair",
    "core": false,
    "a": [
-    -0.55,
-    0.6,
-    0.85
+    -0.05,
+    -0.6,
+    1.253
    ],
    "b": [
-    -0.7,
-    1.45,
-    0.2
+    0.2,
+    0.3,
+    1.243
    ],
    "r": [
-    0.45,
-    0.3
+    0.395,
+    0.33
    ],
-   "kz": 0.75
+   "kz": 0.5
   },
-  "fringe_r": {
+  "lock_mid_2": {
    "kind": "rod",
    "label": "hair",
    "colour": "hair",
    "core": false,
    "a": [
-    0.5,
-    0.6,
-    0.85
+    0.2,
+    0.3,
+    1.243
    ],
    "b": [
-    0.62,
+    0.05,
+    1.0,
+    0.949
+   ],
+   "r": [
+    0.33,
+    0.265
+   ],
+   "kz": 0.5
+  },
+  "lock_mid_3": {
+   "kind": "rod",
+   "label": "hair",
+   "colour": "hair",
+   "core": false,
+   "a": [
+    0.05,
+    1.0,
+    0.949
+   ],
+   "b": [
+    0.15,
+    1.55,
+    0.15
+   ],
+   "r": [
+    0.265,
+    0.2
+   ],
+   "kz": 0.5
+  },
+  "lock_l_0": {
+   "kind": "rod",
+   "label": "hair",
+   "colour": "hair",
+   "core": false,
+   "a": [
+    -0.45,
+    -1.3,
+    0.722
+   ],
+   "b": [
+    -0.75,
+    -0.5,
+    1.124
+   ],
+   "r": [
+    0.46,
+    0.395
+   ],
+   "kz": 0.5
+  },
+  "lock_l_1": {
+   "kind": "rod",
+   "label": "hair",
+   "colour": "hair",
+   "core": false,
+   "a": [
+    -0.75,
+    -0.5,
+    1.124
+   ],
+   "b": [
+    -0.65,
+    0.4,
+    1.112
+   ],
+   "r": [
+    0.395,
+    0.33
+   ],
+   "kz": 0.5
+  },
+  "lock_l_2": {
+   "kind": "rod",
+   "label": "hair",
+   "colour": "hair",
+   "core": false,
+   "a": [
+    -0.65,
+    0.4,
+    1.112
+   ],
+   "b": [
+    -0.6,
+    1.05,
+    0.775
+   ],
+   "r": [
+    0.33,
+    0.265
+   ],
+   "kz": 0.5
+  },
+  "lock_l_3": {
+   "kind": "rod",
+   "label": "hair",
+   "colour": "hair",
+   "core": false,
+   "a": [
+    -0.6,
+    1.05,
+    0.775
+   ],
+   "b": [
+    -0.35,
     1.5,
     0.15
    ],
    "r": [
+    0.265,
+    0.2
+   ],
+   "kz": 0.5
+  },
+  "lock_r_0": {
+   "kind": "rod",
+   "label": "hair",
+   "colour": "hair",
+   "core": false,
+   "a": [
+    0.6,
+    -1.2,
+    0.73
+   ],
+   "b": [
+    0.85,
+    -0.4,
+    1.09
+   ],
+   "r": [
+    0.44,
+    0.38
+   ],
+   "kz": 0.5
+  },
+  "lock_r_1": {
+   "kind": "rod",
+   "label": "hair",
+   "colour": "hair",
+   "core": false,
+   "a": [
+    0.85,
+    -0.4,
+    1.09
+   ],
+   "b": [
+    0.75,
+    0.45,
+    1.054
+   ],
+   "r": [
+    0.38,
+    0.32
+   ],
+   "kz": 0.5
+  },
+  "lock_r_2": {
+   "kind": "rod",
+   "label": "hair",
+   "colour": "hair",
+   "core": false,
+   "a": [
+    0.75,
+    0.45,
+    1.054
+   ],
+   "b": [
+    0.75,
+    1.05,
+    0.678
+   ],
+   "r": [
+    0.32,
+    0.26
+   ],
+   "kz": 0.5
+  },
+  "lock_r_3": {
+   "kind": "rod",
+   "label": "hair",
+   "colour": "hair",
+   "core": false,
+   "a": [
+    0.75,
+    1.05,
+    0.678
+   ],
+   "b": [
+    0.5,
+    1.45,
+    0.15
+   ],
+   "r": [
+    0.26,
+    0.2
+   ],
+   "kz": 0.5
+  },
+  "lock_sl_0": {
+   "kind": "rod",
+   "label": "hair",
+   "colour": "hair",
+   "core": false,
+   "a": [
+    -0.95,
+    -1.0,
+    0.653
+   ],
+   "b": [
+    -1.4,
+    -0.2,
+    0.666
+   ],
+   "r": [
     0.42,
+    0.347
+   ],
+   "kz": 0.5
+  },
+  "lock_sl_1": {
+   "kind": "rod",
+   "label": "hair",
+   "colour": "hair",
+   "core": false,
+   "a": [
+    -1.4,
+    -0.2,
+    0.666
+   ],
+   "b": [
+    -1.4,
+    0.6,
+    0.234
+   ],
+   "r": [
+    0.347,
+    0.273
+   ],
+   "kz": 0.5
+  },
+  "lock_sl_2": {
+   "kind": "rod",
+   "label": "hair",
+   "colour": "hair",
+   "core": false,
+   "a": [
+    -1.4,
+    0.6,
+    0.234
+   ],
+   "b": [
+    -1.05,
+    1.3,
+    0.15
+   ],
+   "r": [
+    0.273,
+    0.2
+   ],
+   "kz": 0.5
+  },
+  "lock_sr_0": {
+   "kind": "rod",
+   "label": "hair",
+   "colour": "hair",
+   "core": false,
+   "a": [
+    1.05,
+    -0.9,
+    0.628
+   ],
+   "b": [
+    1.45,
+    -0.1,
+    0.587
+   ],
+   "r": [
+    0.42,
+    0.34
+   ],
+   "kz": 0.5
+  },
+  "lock_sr_1": {
+   "kind": "rod",
+   "label": "hair",
+   "colour": "hair",
+   "core": false,
+   "a": [
+    1.45,
+    -0.1,
+    0.587
+   ],
+   "b": [
+    1.45,
+    0.65,
+    0.1
+   ],
+   "r": [
+    0.34,
+    0.26
+   ],
+   "kz": 0.5
+  },
+  "lock_sr_2": {
+   "kind": "rod",
+   "label": "hair",
+   "colour": "hair",
+   "core": false,
+   "a": [
+    1.45,
+    0.65,
+    0.1
+   ],
+   "b": [
+    1.1,
+    1.25,
+    0.15
+   ],
+   "r": [
+    0.26,
+    0.18
+   ],
+   "kz": 0.5
+  },
+  "flick_l_0": {
+   "kind": "rod",
+   "label": "hair",
+   "colour": "hair",
+   "core": false,
+   "a": [
+    -0.7,
+    -1.35,
+    0.639
+   ],
+   "b": [
+    -1.3,
+    -1.5,
+    0.1
+   ],
+   "r": [
+    0.4,
+    0.3
+   ],
+   "kz": 0.5
+  },
+  "flick_l_1": {
+   "kind": "rod",
+   "label": "hair",
+   "colour": "hair",
+   "core": false,
+   "a": [
+    -1.3,
+    -1.5,
+    0.1
+   ],
+   "b": [
+    -1.65,
+    -1.35,
+    0.15
+   ],
+   "r": [
+    0.3,
+    0.2
+   ],
+   "kz": 0.5
+  },
+  "flick_r_0": {
+   "kind": "rod",
+   "label": "hair",
+   "colour": "hair",
+   "core": false,
+   "a": [
+    0.75,
+    -1.3,
+    0.649
+   ],
+   "b": [
+    1.35,
+    -1.35,
+    0.1
+   ],
+   "r": [
+    0.38,
     0.28
    ],
-   "kz": 0.75
+   "kz": 0.5
+  },
+  "flick_r_1": {
+   "kind": "rod",
+   "label": "hair",
+   "colour": "hair",
+   "core": false,
+   "a": [
+    1.35,
+    -1.35,
+    0.1
+   ],
+   "b": [
+    1.7,
+    -1.1,
+    0.15
+   ],
+   "r": [
+    0.28,
+    0.18
+   ],
+   "kz": 0.5
+  },
+  "tuft_0": {
+   "kind": "rod",
+   "label": "hair",
+   "colour": "hair",
+   "core": false,
+   "a": [
+    0.2,
+    -1.5,
+    0.836
+   ],
+   "b": [
+    0.4,
+    -2.1,
+    0.15
+   ],
+   "r": [
+    0.32,
+    0.16
+   ],
+   "kz": 0.5
   }
  },
  "notes": [
   "head-size rule: the legacy head frame (0.207 of the half span) is a circle on the hair mass; skull built at 0.150, hair cap x1.38",
   "depth band widened to 0.316: with the legacy head size the humanoid figure is 0.304 deep (the head, not the camera, sets the depth)",
   "second pass 2026-11-28: crown strands n48 painted as a literal mushroom-gill rosette (p2a); side part n18 wave 0.8 depth 0.25 fixed it (p2b). Ears broadened and raised (ear_tilt [0.05,0.15,0.06], ear_len 0.11, reach 16.3 % = legacy), head_scale 1.19 to keep in-game head 1.00; hair tint lightened to legacy's buttery gold. Installed p2c_2 as elf/tilt15.",
-  "third pass 2026-11-28: judge rejected p2c_2's hair as a pinwheel/cauliflower rosette. hair_bushy ring + fringe ring replaced by hand-placed asymmetric rod locks (back tufts, side locks, fringe); strands n11 wave 0.35 side -1; prompt rewritten as a shaggy forward-swept mop; arms 'lean, defined'."
+  "third pass 2026-11-28: judge rejected p2c_2's hair as a pinwheel/cauliflower rosette. hair_bushy ring + fringe ring replaced by hand-placed asymmetric rod locks (back tufts, side locks, fringe); strands n11 wave 0.35 side -1; prompt rewritten as a shaggy forward-swept mop; arms 'lean, defined'.",
+  "third pass, round 2 (2026-11-29): the p3a guide's rod locks radiated from the centre like a splat. Strands removed (strand_field is always rays from one point: crown or parting, so no setting gives a forward sweep). The hair is now cap + 23 rods laid ON the cap surface (z = cap surface + dz, start sunk -0.35): 5 wavy forward-combed locks back->brow converging on the fringe, 2 side locks hugging the outline over the ear roots, 2 back-corner flicks, 1 back tuft. Generated by a throwaway script from polyline paths; headsize 0.997, ears 16.31 % vs 16.33 %."
  ],
  "head_scale": 1.195,
  "head_pivot_z": 1.8,
@@ -289,5 +595,5 @@
  "install": {
   "painting": "p2c_2.png"
  },
- "hair_paint": "The hair is a messy, asymmetric mop of broad separate locks, each lock long and gently bent, lying forward and sideways toward the face and the ears like hair tousled by the wind, each lock shaded on its own in the hair's colour, so the hair's outline is ragged and uneven, with stray tufts poking out here and there."
+ "hair_paint": "The hair is a messy, slightly asymmetric mop of broad overlapping locks, each lock long, wavy and gently S-curved, all lying in one direction, forward toward the face like hair tousled by a wind from behind, each lock shaded on its own in the hair's colour, so the hair's outline is soft and uneven, with pointed lock tips along the fringe and a few stray flicks at the back."
 }

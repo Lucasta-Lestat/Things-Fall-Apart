@@ -9,14 +9,14 @@
  "belly_half": 0.2122,
  "pec_half": 0.1354,
  "upper_arm_r": [
-  0.098,
-  0.088
+  0.086,
+  0.072
  ],
  "elbow_x": 0.5636,
  "wrist_x": 0.76,
  "palm_rx": 0.072,
  "palm_ry": 0.056,
- "finger_r": 0.0165,
+ "finger_r": 0.0185,
  "foot_x_tilt": 0.1417,
  "foot_w": 0.0649,
  "toe_y_tilt": 0.2035,
@@ -38,7 +38,7 @@
    274
   ]
  },
- "look": "a male goluna, a broad, heavy, muscular owl-like bird-folk wearing one continuous coat of short pale grey-white feathers, with a round feathered head topped by a small pointed feather crest at the crown, a short hooked beak tip, tapered muscular feathered arms, slender grey bird-like hands and two small folded grey-teal wings on its back",
+ "look": "a male goluna, a broad, heavy, muscular owl-like bird-folk wearing one continuous coat of short pale grey-white feathers, with a round feathered head topped by a small pointed feather crest at the crown, a short hooked beak tip, strong feathered arms tapering to slim wrists, slender grey bird-like hands and two small folded grey-teal wings on its back",
  "torso_tilt": "first the top plane of the broad rounded chest, one soft mass, then, tucked under the chest, a short glimpse of the upper belly.",
  "torso_paint": "the torso as one broad heavy muscular chest under short overlapping pale feathers in even rows",
  "features": {
@@ -64,336 +64,6 @@
     0.31,
     0.125,
     0.135
-   ]
-  },
-  "tuft_n_l0": {
-   "kind": "blob",
-   "space": "body",
-   "label": "upperarm_l",
-   "at": [
-    -0.44,
-    -0.098046875,
-    1.555
-   ],
-   "r": [
-    0.038,
-    0.0238,
-    0.02
-   ]
-  },
-  "tuft_n_l1": {
-   "kind": "blob",
-   "space": "body",
-   "label": "upperarm_l",
-   "at": [
-    -0.5,
-    -0.094140625,
-    1.555
-   ],
-   "r": [
-    0.038,
-    0.0238,
-    0.02
-   ]
-  },
-  "tuft_n_l2": {
-   "kind": "blob",
-   "space": "body",
-   "label": "upperarm_l",
-   "at": [
-    -0.56,
-    -0.09023437499999999,
-    1.555
-   ],
-   "r": [
-    0.038,
-    0.034,
-    0.02
-   ]
-  },
-  "tuft_n_l3": {
-   "kind": "blob",
-   "space": "body",
-   "label": "forearm_l",
-   "at": [
-    -0.615,
-    -0.08476578411405296,
-    1.555
-   ],
-   "r": [
-    0.038,
-    0.034,
-    0.02
-   ]
-  },
-  "tuft_n_l4": {
-   "kind": "blob",
-   "space": "body",
-   "label": "forearm_l",
-   "at": [
-    -0.67,
-    -0.07916496945010183,
-    1.555
-   ],
-   "r": [
-    0.038,
-    0.034,
-    0.02
-   ]
-  },
-  "tuft_n_l5": {
-   "kind": "blob",
-   "space": "body",
-   "label": "forearm_l",
-   "at": [
-    -0.725,
-    -0.07356415478615072,
-    1.555
-   ],
-   "r": [
-    0.038,
-    0.034,
-    0.02
-   ]
-  },
-  "tuft_s_l6": {
-   "kind": "blob",
-   "space": "body",
-   "label": "upperarm_l",
-   "at": [
-    -0.47,
-    0.09409375,
-    1.55
-   ],
-   "r": [
-    0.036,
-    0.018,
-    0.02
-   ]
-  },
-  "tuft_s_l7": {
-   "kind": "blob",
-   "space": "body",
-   "label": "upperarm_l",
-   "at": [
-    -0.53,
-    0.09018749999999999,
-    1.55
-   ],
-   "r": [
-    0.036,
-    0.018,
-    0.02
-   ]
-  },
-  "tuft_s_l8": {
-   "kind": "blob",
-   "space": "body",
-   "label": "forearm_l",
-   "at": [
-    -0.59,
-    0.08531160896130346,
-    1.55
-   ],
-   "r": [
-    0.036,
-    0.018,
-    0.02
-   ]
-  },
-  "tuft_s_l9": {
-   "kind": "blob",
-   "space": "body",
-   "label": "forearm_l",
-   "at": [
-    -0.65,
-    0.07920162932790224,
-    1.55
-   ],
-   "r": [
-    0.036,
-    0.018,
-    0.02
-   ]
-  },
-  "tuft_s_l10": {
-   "kind": "blob",
-   "space": "body",
-   "label": "forearm_l",
-   "at": [
-    -0.71,
-    0.07309164969450102,
-    1.55
-   ],
-   "r": [
-    0.036,
-    0.018,
-    0.02
-   ]
-  },
-  "tuft_n_r11": {
-   "kind": "blob",
-   "space": "body",
-   "label": "upperarm_r",
-   "at": [
-    0.44,
-    -0.098046875,
-    1.555
-   ],
-   "r": [
-    0.038,
-    0.0238,
-    0.02
-   ]
-  },
-  "tuft_n_r12": {
-   "kind": "blob",
-   "space": "body",
-   "label": "upperarm_r",
-   "at": [
-    0.5,
-    -0.094140625,
-    1.555
-   ],
-   "r": [
-    0.038,
-    0.0238,
-    0.02
-   ]
-  },
-  "tuft_n_r13": {
-   "kind": "blob",
-   "space": "body",
-   "label": "upperarm_r",
-   "at": [
-    0.56,
-    -0.09023437499999999,
-    1.555
-   ],
-   "r": [
-    0.038,
-    0.034,
-    0.02
-   ]
-  },
-  "tuft_n_r14": {
-   "kind": "blob",
-   "space": "body",
-   "label": "forearm_r",
-   "at": [
-    0.615,
-    -0.08476578411405296,
-    1.555
-   ],
-   "r": [
-    0.038,
-    0.034,
-    0.02
-   ]
-  },
-  "tuft_n_r15": {
-   "kind": "blob",
-   "space": "body",
-   "label": "forearm_r",
-   "at": [
-    0.67,
-    -0.07916496945010183,
-    1.555
-   ],
-   "r": [
-    0.038,
-    0.034,
-    0.02
-   ]
-  },
-  "tuft_n_r16": {
-   "kind": "blob",
-   "space": "body",
-   "label": "forearm_r",
-   "at": [
-    0.725,
-    -0.07356415478615072,
-    1.555
-   ],
-   "r": [
-    0.038,
-    0.034,
-    0.02
-   ]
-  },
-  "tuft_s_r17": {
-   "kind": "blob",
-   "space": "body",
-   "label": "upperarm_r",
-   "at": [
-    0.47,
-    0.09409375,
-    1.55
-   ],
-   "r": [
-    0.036,
-    0.018,
-    0.02
-   ]
-  },
-  "tuft_s_r18": {
-   "kind": "blob",
-   "space": "body",
-   "label": "upperarm_r",
-   "at": [
-    0.53,
-    0.09018749999999999,
-    1.55
-   ],
-   "r": [
-    0.036,
-    0.018,
-    0.02
-   ]
-  },
-  "tuft_s_r19": {
-   "kind": "blob",
-   "space": "body",
-   "label": "forearm_r",
-   "at": [
-    0.59,
-    0.08531160896130346,
-    1.55
-   ],
-   "r": [
-    0.036,
-    0.018,
-    0.02
-   ]
-  },
-  "tuft_s_r20": {
-   "kind": "blob",
-   "space": "body",
-   "label": "forearm_r",
-   "at": [
-    0.65,
-    0.07920162932790224,
-    1.55
-   ],
-   "r": [
-    0.036,
-    0.018,
-    0.02
-   ]
-  },
-  "tuft_s_r21": {
-   "kind": "blob",
-   "space": "body",
-   "label": "forearm_r",
-   "at": [
-    0.71,
-    0.07309164969450102,
-    1.55
-   ],
-   "r": [
-    0.036,
-    0.018,
-    0.02
    ]
   },
   "mantle": {
@@ -457,76 +127,30 @@
    ],
    "kz": 0.8
   },
-  "wing_ridge_0": {
+  "wing_covert": {
    "kind": "rod",
    "space": "body",
    "label": "over_garment",
    "core": false,
    "mirror": true,
    "colour": "skin",
-   "kz": 0.7,
+   "kz": 0.6,
    "a": [
-    0.1,
-    -0.16,
-    1.5
-   ],
-   "b": [
-    0.17,
-    -0.23,
-    1.55
-   ],
-   "r": [
-    0.054,
-    0.058
-   ],
-   "guide": "Behind each shoulder a small folded wing rises beside the neck, a narrow pale lobe of covert feathers with a few mid-grey flight feathers tucked under it, and between the two wings a narrow crest of three upright pale grey tail feathers stands behind the head.",
-   "paint": "each folded wing as a small narrow pale lobe of soft covert feathers over a few long mid-grey flight feathers with a faint teal cast, and the tail as a narrow upright crest of three long pale grey feathers with a dark central quill, a little greyer than the body"
-  },
-  "wing_ridge_1": {
-   "kind": "rod",
-   "space": "body",
-   "label": "over_garment",
-   "core": false,
-   "mirror": true,
-   "colour": "skin",
-   "kz": 0.7,
-   "a": [
-    0.17,
-    -0.23,
-    1.55
+    0.11,
+    -0.12,
+    1.52
    ],
    "b": [
     0.25,
-    -0.255,
-    1.54
+    -0.245,
+    1.55
    ],
    "r": [
-    0.058,
-    0.054
-   ]
-  },
-  "wing_ridge_2": {
-   "kind": "rod",
-   "space": "body",
-   "label": "over_garment",
-   "core": false,
-   "mirror": true,
-   "colour": "skin",
-   "kz": 0.7,
-   "a": [
-    0.25,
-    -0.255,
-    1.54
+    0.07,
+    0.038
    ],
-   "b": [
-    0.31,
-    -0.22,
-    1.5
-   ],
-   "r": [
-    0.054,
-    0.042
-   ]
+   "guide": "Behind each shoulder a small wing lies folded against the upper back beside the neck: a narrow pale lobe of covert feathers pointing back and out, with three slim mid-grey flight feathers lying close together along its outer edge, and between the two wings a narrow crest of three upright pale grey tail feathers stands behind the head.",
+   "paint": "each folded wing as a small narrow pale lobe of soft covert feathers with three slim mid-grey flight feathers with a faint teal cast lying close along its outer edge, and the tail as a narrow upright crest of three long pale grey feathers with a dark central quill, a little greyer than the body"
   },
   "wing_flight_0": {
    "kind": "rod",
@@ -537,18 +161,18 @@
    "colour": "wing",
    "kz": 0.3,
    "a": [
-    0.15,
+    0.16,
     -0.12,
-    1.4
+    1.47
    ],
    "b": [
-    0.22,
-    -0.27,
-    1.42
+    0.29,
+    -0.275,
+    1.49
    ],
    "r": [
-    0.025,
-    0.032
+    0.038,
+    0.015
    ]
   },
   "wing_flight_1": {
@@ -560,18 +184,18 @@
    "colour": "wing",
    "kz": 0.3,
    "a": [
-    0.15,
-    -0.12,
-    1.4
+    0.185,
+    -0.115,
+    1.46
    ],
    "b": [
-    0.28,
+    0.315,
     -0.25,
-    1.42
+    1.48
    ],
    "r": [
-    0.025,
-    0.032
+    0.038,
+    0.015
    ]
   },
   "wing_flight_2": {
@@ -583,18 +207,18 @@
    "colour": "wing",
    "kz": 0.3,
    "a": [
-    0.15,
-    -0.12,
-    1.4
+    0.205,
+    -0.11,
+    1.45
    ],
    "b": [
-    0.33,
-    -0.2,
-    1.42
+    0.335,
+    -0.215,
+    1.47
    ],
    "r": [
-    0.025,
-    0.032
+    0.038,
+    0.015
    ]
   },
   "tail_0": {
@@ -611,8 +235,8 @@
     1.3
    ],
    "b": [
-    -0.06,
-    -0.345,
+    -0.055,
+    -0.32,
     1.46
    ],
    "r": [
@@ -635,7 +259,7 @@
    ],
    "b": [
     0.0,
-    -0.375,
+    -0.345,
     1.46
    ],
    "r": [
@@ -657,8 +281,8 @@
     1.3
    ],
    "b": [
-    0.06,
-    -0.345,
+    0.055,
+    -0.32,
     1.46
    ],
    "r": [
@@ -687,6 +311,330 @@
     0.06
    ],
    "kz": 0.7
+  },
+  "feather_l0": {
+   "kind": "rod",
+   "space": "body",
+   "label": "upperarm_l",
+   "core": true,
+   "colour": "skin",
+   "mirror": false,
+   "a": [
+    -0.47,
+    -0.0459,
+    1.555
+   ],
+   "b": [
+    -0.415,
+    -0.1209,
+    1.56
+   ],
+   "r": [
+    0.03,
+    0.004
+   ],
+   "kz": 0.3,
+   "guide": "A few pointed feathers stand out along the back edge of each arm, pointing back toward the shoulder, and two smaller ones along the front edge of each forearm.",
+   "paint": "the pointed arm feathers as short soft pale feathers with fine tips"
+  },
+  "feather_l1": {
+   "kind": "rod",
+   "space": "body",
+   "label": "upperarm_l",
+   "core": true,
+   "colour": "skin",
+   "mirror": false,
+   "a": [
+    -0.53,
+    -0.044,
+    1.555
+   ],
+   "b": [
+    -0.475,
+    -0.119,
+    1.56
+   ],
+   "r": [
+    0.03,
+    0.004
+   ],
+   "kz": 0.3
+  },
+  "feather_l2": {
+   "kind": "rod",
+   "space": "body",
+   "label": "forearm_l",
+   "core": true,
+   "colour": "skin",
+   "mirror": false,
+   "a": [
+    -0.6,
+    -0.0378,
+    1.555
+   ],
+   "b": [
+    -0.545,
+    -0.1128,
+    1.56
+   ],
+   "r": [
+    0.03,
+    0.004
+   ],
+   "kz": 0.3
+  },
+  "feather_l3": {
+   "kind": "rod",
+   "space": "body",
+   "label": "forearm_l",
+   "core": true,
+   "colour": "skin",
+   "mirror": false,
+   "a": [
+    -0.665,
+    -0.0327,
+    1.555
+   ],
+   "b": [
+    -0.61,
+    -0.1077,
+    1.56
+   ],
+   "r": [
+    0.03,
+    0.004
+   ],
+   "kz": 0.3
+  },
+  "feather_l4": {
+   "kind": "rod",
+   "space": "body",
+   "label": "forearm_l",
+   "core": true,
+   "colour": "skin",
+   "mirror": false,
+   "a": [
+    -0.72,
+    -0.0284,
+    1.555
+   ],
+   "b": [
+    -0.665,
+    -0.1034,
+    1.56
+   ],
+   "r": [
+    0.03,
+    0.004
+   ],
+   "kz": 0.3
+  },
+  "feather_l5": {
+   "kind": "rod",
+   "space": "body",
+   "label": "forearm_l",
+   "core": true,
+   "colour": "skin",
+   "mirror": false,
+   "a": [
+    -0.62,
+    0.0363,
+    1.555
+   ],
+   "b": [
+    -0.5842,
+    0.0851,
+    1.56
+   ],
+   "r": [
+    0.022,
+    0.004
+   ],
+   "kz": 0.3
+  },
+  "feather_l6": {
+   "kind": "rod",
+   "space": "body",
+   "label": "forearm_l",
+   "core": true,
+   "colour": "skin",
+   "mirror": false,
+   "a": [
+    -0.69,
+    0.0308,
+    1.555
+   ],
+   "b": [
+    -0.6542,
+    0.0796,
+    1.56
+   ],
+   "r": [
+    0.022,
+    0.004
+   ],
+   "kz": 0.3
+  },
+  "feather_r7": {
+   "kind": "rod",
+   "space": "body",
+   "label": "upperarm_r",
+   "core": true,
+   "colour": "skin",
+   "mirror": false,
+   "a": [
+    0.47,
+    -0.0459,
+    1.555
+   ],
+   "b": [
+    0.415,
+    -0.1209,
+    1.56
+   ],
+   "r": [
+    0.03,
+    0.004
+   ],
+   "kz": 0.3
+  },
+  "feather_r8": {
+   "kind": "rod",
+   "space": "body",
+   "label": "upperarm_r",
+   "core": true,
+   "colour": "skin",
+   "mirror": false,
+   "a": [
+    0.53,
+    -0.044,
+    1.555
+   ],
+   "b": [
+    0.475,
+    -0.119,
+    1.56
+   ],
+   "r": [
+    0.03,
+    0.004
+   ],
+   "kz": 0.3
+  },
+  "feather_r9": {
+   "kind": "rod",
+   "space": "body",
+   "label": "forearm_r",
+   "core": true,
+   "colour": "skin",
+   "mirror": false,
+   "a": [
+    0.6,
+    -0.0378,
+    1.555
+   ],
+   "b": [
+    0.545,
+    -0.1128,
+    1.56
+   ],
+   "r": [
+    0.03,
+    0.004
+   ],
+   "kz": 0.3
+  },
+  "feather_r10": {
+   "kind": "rod",
+   "space": "body",
+   "label": "forearm_r",
+   "core": true,
+   "colour": "skin",
+   "mirror": false,
+   "a": [
+    0.665,
+    -0.0327,
+    1.555
+   ],
+   "b": [
+    0.61,
+    -0.1077,
+    1.56
+   ],
+   "r": [
+    0.03,
+    0.004
+   ],
+   "kz": 0.3
+  },
+  "feather_r11": {
+   "kind": "rod",
+   "space": "body",
+   "label": "forearm_r",
+   "core": true,
+   "colour": "skin",
+   "mirror": false,
+   "a": [
+    0.72,
+    -0.0284,
+    1.555
+   ],
+   "b": [
+    0.665,
+    -0.1034,
+    1.56
+   ],
+   "r": [
+    0.03,
+    0.004
+   ],
+   "kz": 0.3
+  },
+  "feather_r12": {
+   "kind": "rod",
+   "space": "body",
+   "label": "forearm_r",
+   "core": true,
+   "colour": "skin",
+   "mirror": false,
+   "a": [
+    0.62,
+    0.0363,
+    1.555
+   ],
+   "b": [
+    0.5842,
+    0.0851,
+    1.56
+   ],
+   "r": [
+    0.022,
+    0.004
+   ],
+   "kz": 0.3
+  },
+  "feather_r13": {
+   "kind": "rod",
+   "space": "body",
+   "label": "forearm_r",
+   "core": true,
+   "colour": "skin",
+   "mirror": false,
+   "a": [
+    0.69,
+    0.0308,
+    1.555
+   ],
+   "b": [
+    0.6542,
+    0.0796,
+    1.56
+   ],
+   "r": [
+    0.022,
+    0.004
+   ],
+   "kz": 0.3
   }
  },
  "head_scale": 1.257,
@@ -697,7 +645,8 @@
  "notes": [
   "depth band widened to 0.315: with the legacy head size the humanoid figure is 0.303 deep (the head, not the camera, sets the depth)",
   "p2 (2026-11-28): wings rebuilt as a pale covert ridge + covert mass over a fan of mid-grey flight feathers, tail as a 5-feather pale fan (legacy colours sampled); explicit thumb rods (the shared hand hides the thumb under this race's wide palm); chosen p2c_4 needs contour darken (pale grey contour vs grey ground)",
-  "p2d (2026-11-28, corrective): back plumage cut to legacy size (3-rod wing lobe, 3 flight feathers, 3-feather tail crest), crown crest added, slender hands (palm 0.072x0.056, finger_r 0.0165, thin thumbs), arm/hand/finish words per judge; aim for a native slate contour (no darken)"
+  "p2d (2026-11-28, corrective): back plumage cut to legacy size (3-rod wing lobe, 3 flight feathers, 3-feather tail crest), crown crest added, slender hands (palm 0.072x0.056, finger_r 0.0165, thin thumbs), arm/hand/finish words per judge; aim for a native slate contour (no darken)",
+  "p3 (2026-11-29): arm tuft blobs (beaded puffs) replaced by pointed feather rods on the arm edges; arms tapered (upper 0.086-0.072, forearm 0.068-0.044 to match the legacy wrist); wings rebuilt as one narrow covert lobe + three parallel flight feathers lying close (folded, not fanned); tail crest shortened to the wing tops as in legacy; install with the painted contour (no darken)"
  ],
  "foot": {
   "kind": "claw",
@@ -706,12 +655,12 @@
   "spread": 0.3,
   "claw": 0.5
  },
- "hands_paint": "each hand as a slender grey bird-like hand with five long slender grey fingers, fine scaly texture and small dark nails",
- "arms_paint": "the shoulder band and the level arms as tapered muscular feathered arms, short overlapping pale feathers in rows, with short tufts along the outer edge",
+ "hands_paint": "each hand as a slender grey bird-like hand, a narrow palm with four long separate slender fingers and a thumb, fine scaly texture and small dark nails",
+ "arms_paint": "the shoulder band and the level arms as strong feathered arms that taper to slim wrists, short overlapping pale feathers lying smooth in rows along the arm",
  "note": "One continuous coat of short, overlapping pale grey-white feathers covers the head, shoulders, arms and chest, each feather a small soft painted mark, with gouache-like matte shading like the swatch and a thin dark slate-grey outline around the whole figure.",
  "forearm_r": [
-  0.088,
-  0.068
+  0.068,
+  0.044
  ],
  "normal_blur": 5.0,
  "colours": {

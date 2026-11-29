@@ -43,7 +43,7 @@
  "dome_cover_tilt": "beard",
  "torso_tilt": "first the top plane of a broad bare muscular chest with two pecs and nipples, then, below the chest, the top of a firm round belly.",
  "torso_paint": "the torso as a broad bare muscular chest with two pecs and nipples, with a firm round belly below it",
- "face_paint": "the head as a tall pointed orange-red cap seen from above, its brim pulled down low and resting right on the bridge of the nose, its sides resting on thick curly silver hair tufts that cover both temples and the sides of the head, with, in the narrow strip along its bottom edge under the brim, the lower face of an old man strongly foreshortened from above, the small nose tip in the same fair cream skin as the arms, a short bushy white moustache over a small rounded chin tuft",
+ "face_paint": "the head as a tall pointed orange-red cap seen from above, its brim pulled down low and resting right on the bridge of the nose, its sides resting on thin soft wisps of fine silver hair at both temples, with, in the narrow strip along its bottom edge under the brim, the lower face of an old man strongly foreshortened from above, the small nose tip in the same fair cream skin as the arms, a short bushy white moustache over a small rounded chin tuft",
  "arms_paint": "thick rounded shoulders across the shoulder band; short strong level arms",
  "colours": {
   "hat": [
@@ -77,23 +77,28 @@
    "guide": "Under the nose a small rounded tuft of white hair sits on the chin."
   },
   "side_hair": {
-   "kind": "blob",
+   "kind": "rod",
    "space": "head",
    "label": "hair",
    "colour": "beard",
-   "at": [
-    0.98,
-    0.45,
-    -0.55
+   "a": [
+    1.05,
+    0.1,
+    -0.25
+   ],
+   "b": [
+    0.55,
+    1.05,
+    -0.86
    ],
    "r": [
-    0.3,
-    0.42,
-    0.32
+    0.2,
+    0.14
    ],
+   "kz": 1.0,
    "mirror": true,
-   "guide": "The brim of the cap rests on thick tufts of short curly white hair at both temples, running down the sides of the face to the moustache.",
-   "paint": "the hair as short curly silver tufts hugging the cap rim"
+   "guide": "The brim of the cap rests on thin soft wisps of white hair at both temples, running down the sides of the face to the moustache.",
+   "paint": "the temple hair as thin soft wisps of fine straight silver hair lying flat against the cheeks under the cap rim"
   },
   "moustache": {
    "kind": "blob",
@@ -113,47 +118,9 @@
    "mirror": true,
    "guide": "",
    "paint": "the moustache as a short bushy white moustache with soft blue-grey shading"
-  },
-  "jaw_hair": {
-   "kind": "blob",
-   "space": "head",
-   "label": "hair",
-   "colour": "beard",
-   "at": [
-    0.72,
-    0.92,
-    -0.82
-   ],
-   "r": [
-    0.26,
-    0.28,
-    0.24
-   ],
-   "mirror": true,
-   "guide": "",
-   "paint": ""
-  },
-  "temple_hair": {
-   "kind": "blob",
-   "space": "head",
-   "label": "hair",
-   "colour": "beard",
-   "at": [
-    0.98,
-    0.12,
-    -0.28
-   ],
-   "r": [
-    0.3,
-    0.36,
-    0.34
-   ],
-   "mirror": true,
-   "guide": "",
-   "paint": ""
   }
  },
- "head_scale": 1.665,
+ "head_scale": 1.59,
  "depth_band": [
   0.22,
   0.312
@@ -163,7 +130,8 @@
   "Paint with: python tools/rigkit/out/plan/gnome_male/gen_flat_cap.py <tag> 4  (gen_plan.gen with the cap shading flattened in the tinted guide; the plain Lambert cone reads as gloss). After install check the head frame against 9.16 world px; lower head_scale toward 1.60 if painted tufts inflate it.",
   "Painter pass 2 (2026-11-28): p2a (matte cap fixed, nose skin-coloured; 2 of 4 too frontal, cap brownish) then p2b with crimson cap and wavy hair wording. tilt15 = p2b_2 (IoU 0.978, install IoU 0.990, head frame 9.27 vs legacy 9.16 world px). Small ears peek beside the cap (legacy shows none).",
   "Painter pass 3 (corrective): cap orange-red (hat colour 188,64,48, tomato wording), beard shrunk to a small chin tuft, jaw_hair blobs join temple tufts to the moustache, chest with pecs named; ears rejected by eye.",
-  "Painter pass 3 result: p3a (4 gens; p3b hit HTTP 402, no images). tilt15 = p3a_3e.png = p3a_3 (IoU 0.972) with two post edits: both ears painted over with the neighbouring curl tufts, cap shifted to legacy hue (mean 164,54,40 vs legacy 167,54,43) and the white glint on the nose removed. Installed hair=paint (tufts labelled head); head frame 9.87 vs legacy 9.16 world px (+7.8 %, painted tufts wider than the guide's)."
+  "Painter pass 3 result: p3a (4 gens; p3b hit HTTP 402, no images). tilt15 = p3a_3e.png = p3a_3 (IoU 0.972) with two post edits: both ears painted over with the neighbouring curl tufts, cap shifted to legacy hue (mean 164,54,40 vs legacy 167,54,43) and the white glint on the nose removed. Installed hair=paint (tufts labelled head); head frame 9.87 vs legacy 9.16 world px (+7.8 %, painted tufts wider than the guide's).",
+  "Painter pass 4 (2026-11-29, tags p4a-p4c; p3a was taken): head_scale 1.665 -> 1.59 and the temple/side/jaw hair blobs replaced by one thin mirrored rod per side (temple to moustache corner) so the guide shows thin wisps, not puffs; hair wording now 'thin soft wisps of fine straight silver hair' (the old 'curly tufts' wording painted ornamental scrolls that widened the head frame to +7.8 %). Guide headsize now 0.951 of legacy (painted tufts ran about +8 % over the guide before). p4a got HTTP 402 on every call (Gemini credits depleted): nothing painted, tilt15 is still p3a_3e. Next run: python tools/rigkit/out/plan/gnome_male/gen_flat_cap.py p4a 4."
  ],
  "brow": 0.35,
  "face_fwd": -0.012,

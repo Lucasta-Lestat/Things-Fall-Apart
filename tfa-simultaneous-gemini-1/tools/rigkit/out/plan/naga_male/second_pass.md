@@ -28,3 +28,25 @@ fingertips "smooth rounded lavender fingertips"; a note keeps the space above th
   (better than p2a_4: no hoop over the head).
 - p2c: 0 painted (402). Its guide narrows the belly bulge (`belly_half` 0.2044 -> 0.15, torso_tilt "narrow rounded
   upper belly"); this is in the spec now and UNTESTED. Next painter: paint p2d on it first.
+
+## Third pass (2026-11-29, p3a): guide and prompt fixed, 0 painted (HTTP 402 again)
+
+- Tail: `tail_s_curve.py` CTRL now gives the legacy topology: a round coil with a visible hole on the floor beside the
+  belly under the IMAGE-LEFT arm, then behind the body, out under the right arm and down the image right in the old S.
+  44 rods, R0 0.08. All floor points have y >= -0.22, so nothing shows north of the shoulder line.
+- Belly: feature `belly_plates` (body blob, colour `belly` = [178,161,214], a shade over the legacy belly median
+  166,148,201) is a narrow column at the sternum; the words say "light lavender ribbed belly plates ... the same
+  lavender hue as the skin a shade lighter" (no "pale"); torso words ask for a V-shaped chest tapering to the waist.
+- Tail and claws: "covered all round in the same lavender scales as the arms"; toes "short dark violet claws";
+  fingers "scaled to its rounded lavender tip"; note "every scale of the body, belly and tail is a shade of lavender".
+- Head size unchanged: headsize 1.003. Core depth/span 0.294 (ok).
+- Limit: the "flat dome / shell" trunk outline is the anat rib-cage ellipsoid, whose half width is always
+  `shoulder_half + 0.005` (gen_plan.primitives). No spec knob narrows the rib cage below the shoulders without also
+  narrowing the shoulders, so a V taper cannot be built in the guide from this spec.
+- Next painter: `gen --race naga_male --n 4 --tag p3b` on this guide (p3a holds the snapshot, no candidates).
+
+## Third pass, retry (2026-11-29, p3b): 0 painted (HTTP 402 again)
+
+- `gen --race naga_male --n 4 --tag p3b` on the unchanged p3a guide: the first call returned HTTP 402 (prepayment
+  credits depleted) three times, then "[stop] no image credits". The guide was the same as p3a (same prompt), so the
+  p3b snapshot was deleted. Nothing installed; tilt15 is still p2b_1. Paint on this guide once Gemini credits are topped up.

@@ -1,13 +1,13 @@
 {
  "base": "vampire_base",
  "pack": "vampire_female/default",
- "shoulder_half": 0.3423,
- "delt_r": 0.084,
+ "shoulder_half": 0.315,
+ "delt_r": 0.06,
  "trunk_depth_n": 0.1314,
  "chest_depth_s": 0.1725,
  "belly_depth_s": 0.1564,
  "belly_half": 0.1748,
- "pec_half": 0.1129,
+ "pec_half": 0.095,
  "upper_arm_r": [
   0.0666,
   0.0545
@@ -41,7 +41,8 @@
    "wave": 1.4,
    "rim_cut": 0.35
   },
-  "fwd": -0.6
+  "fwd": -0.6,
+  "wide": 1.12
  },
  "hair": [
   47,
@@ -57,30 +58,27 @@
    223
   ]
  },
- "look": "a slender, delicate vampire woman with ashen ivory-pale skin, a wild mane of curly tousled black hair, short pointed ears, narrow softly rounded shoulders, slim smooth arms and a modest feminine bust visible just below the chin",
- "dome": "wild mane of curly tousled black hair",
- "torso_tilt": "first the top plane of a slender chest with a modest, softly rounded feminine bust just below the chin, then, tucked under it, a short glimpse of the upper belly.",
- "torso_paint": "the torso as a slender feminine chest with a modest, softly rounded bust just below the chin and a smooth soft upper belly below it",
- "face_paint": "the head as a wild mane of curly black hair seen from above, coming to a widow's peak over the forehead, with, in the narrow strip along its bottom edge, a small, delicate, heart-shaped feminine face strongly foreshortened from above, fine thin arched brows, calm half-lidded eyes, a small nose tip the same ivory as the cheeks, small closed lips and a small pointed chin",
- "arms_paint": "narrow, softly rounded shoulders and delicate collarbones across the shoulder band; slim smooth arms with soft, simple forms and slender wrists",
+ "look": "a slender, delicate young vampire woman with ashen ivory-pale skin, a wild mane of wavy tousled black hair, short pointed ears, narrow gently sloping shoulders, slim smooth arms and a full, softly rounded feminine bust right below the chin",
+ "dome": "wild mane of wavy tousled black hair",
+ "torso_tilt": "first a woman's bust, two softly rounded breasts right below the chin, then, tucked under them, a short glimpse of a smooth soft stomach.",
+ "torso_paint": "the torso as a woman's soft, smooth chest with two full, softly rounded breasts right below the chin, exactly the sculpt's two round forms, and a smooth soft stomach curving away below them",
+ "face_paint": "the head as a wild mane of wavy black hair seen from above, coming to a widow's peak over the forehead, with, in the narrow strip along its bottom edge, a small, delicate, heart-shaped feminine face strongly foreshortened from above, fine thin arched brows, calm half-lidded eyes, a small nose tip the same ivory as the cheeks, small closed lips and a small pointed chin",
+ "arms_paint": "narrow, gently sloping, softly rounded feminine shoulders and delicate collarbones across the shoulder band; slim smooth arms with soft, simple tapering forms and slender wrists, the skin smooth and plain like porcelain",
  "features": {
   "hair_bushy": {
    "size": 0.55,
-   "radius": 1.25,
-   "count": 15,
+   "radius": 1.22,
+   "count": 18,
    "arc": [
-    60,
-    300
+    50,
+    310
    ]
   },
   "hair_long": {
-   "width": 2.0,
-   "depth": 1.05,
-   "back": 0.75,
-   "paint": "the hair on the shoulders as a few loose black curls lying on the shoulder tops"
-  },
-  "bust": {
-   "size": 1.8
+   "width": 2.6,
+   "depth": 1.15,
+   "back": 0.8,
+   "paint": "the hair on the shoulders as a few loose wavy black locks lying on the shoulder tops"
   },
   "ears": {
    "kind": "ears_up",
@@ -103,73 +101,22 @@
    "guide": "A short pointed ear lies flat against each side of the hair beside the face, its tip pointing up and back.",
    "paint": "each ear as a short pale pointed ear lying flat against the side of the hair, its tip pointing upward"
   },
-  "curl_side": {
-   "kind": "rod",
-   "label": "hair",
-   "colour": "hair",
-   "core": false,
+  "breasts": {
+   "kind": "blob",
+   "space": "body",
+   "label": "body",
+   "colour": "skin",
+   "core": true,
    "mirror": true,
-   "guide": "",
-   "paint": "",
-   "a": [
-    1.3,
-    -0.2,
-    0.0
-   ],
-   "b": [
-    2.0,
-    -0.5,
-    -0.2
+   "at": [
+    0.095,
+    0.15,
+    1.36
    ],
    "r": [
-    0.42,
-    0.2
-   ]
-  },
-  "curl_back": {
-   "kind": "rod",
-   "label": "hair",
-   "colour": "hair",
-   "core": false,
-   "mirror": true,
-   "guide": "",
-   "paint": "",
-   "a": [
-    1.1,
-    -1.3,
-    0.3
-   ],
-   "b": [
-    1.65,
-    -1.95,
-    0.1
-   ],
-   "r": [
-    0.42,
-    0.2
-   ]
-  },
-  "curl_top": {
-   "kind": "rod",
-   "label": "hair",
-   "colour": "hair",
-   "core": false,
-   "mirror": true,
-   "guide": "",
-   "paint": "",
-   "a": [
-    0.35,
-    -1.9,
-    0.5
-   ],
-   "b": [
-    0.7,
-    -2.45,
-    0.3
-   ],
-   "r": [
-    0.4,
-    0.18
+    0.09,
+    0.08,
+    0.085
    ]
   }
  },
@@ -177,9 +124,10 @@
   "head-size rule: the legacy head frame (0.204 of the half span) is a circle on the hair mass; skull built at 0.150, hair cap x1.36",
   "depth band widened to 0.309: with the legacy head size the humanoid figure is 0.297 deep (the head, not the camera, sets the depth)",
   "p2c (2026-11-28): p2c_3 installed as tilt15 with hair=guide (head frame 11.53 vs legacy 11.34 world px). hair=paint gave 9.92 (-12.5 %) because the painted face is taller than the guide's face strip; with hair=guide the top of the painted face (brows/eyes) is labelled hair, so a hood covers the whole face.",
-  "p2d (corrective pass): guide reworked: cap.fwd -0.6 so brow and eyes are out from under the hair (face label covers them); bust 1.8; ears as short upward ears_up lying on the hair (ear_len 0); lumpy curl rods round the hair rim; head_scale 1.212 for head frame 1.00 vs legacy."
+  "p2d (corrective pass): guide reworked: cap.fwd -0.6 so brow and eyes are out from under the hair (face label covers them); bust 1.8; ears as short upward ears_up lying on the hair (ear_len 0); lumpy curl rods round the hair rim; head_scale 1.212 for head frame 1.00 vs legacy.",
+  "p3 (third pass, 2026-11-29): female read rebuilt in the guide: bust preset replaced by two round 'breasts' blobs (body space, x 0.095, y 0.15, z 1.36, r 0.09/0.08/0.085) flanking and below the chin like legacy; shoulder_half 0.3423->0.315, delt_r 0.084->0.06, pec_half 0.1129->0.095; spiky curl rods removed (they read as a sunburst crown), hair_bushy 18 lumps r1.22, cap.wide 1.12, hair_long width 2.6 over the shoulders like legacy; head_scale 1.16 (headsize 1.002), core depth 0.3045. Words: wavy (legacy) not curly, matte wool-like hair with no sheen, soft stomach instead of upper belly. Not painted: Gemini HTTP 402 on the first call of p3a."
  ],
- "head_scale": 1.212,
+ "head_scale": 1.16,
  "head_pivot_z": 1.8,
  "head_back": -0.03,
  "depth_band": [
@@ -188,11 +136,12 @@
  ],
  "ear_len": 0.0,
  "build": "slim",
- "hair_paint": "The hair is matte black curly tousled hair with a soft blue-grey tint, the curls filling the sculpt's hair shape exactly, its edge the same size and lumpy outline as the sculpt's, each rounded lump of the outline a curl ending in a flicked curl tip, each curl shaded on its own in soft blue-black with a soft matte sheen.",
- "note": "The whole figure stays the exact size and outline of the sculpt, hair included. The small face is tucked along the head's lower edge, the same narrow strip the sculpt shows, one even ivory-pale colour with cool grey shading. The forms are flat matte gouache with soft even light, like a painted miniature.",
+ "hair_paint": "The hair is a wild mane of wavy tousled black hair in flat matte charcoal black with dusky violet-grey steps of tone, filling the sculpt's hair shape exactly, its edge the same size and lumpy outline as the sculpt's, each lump a loose wavy lock ending in a flicked tip, the locks flowing outward from the crown, the whole mass as matte as soft wool.",
+ "note": "The whole figure stays the exact size and outline of the sculpt, hair included. She is unmistakably a woman: soft, slender and smooth, with a graceful feminine figure. The small face is tucked along the head's lower edge, the same narrow strip the sculpt shows, one even ivory-pale colour with cool grey shading. The forms are flat matte gouache with soft even light, like a painted miniature.",
  "install": {
   "painting": "p2c_3.png",
   "hair": "guide"
  },
- "face_tilt": "the fringe of the hair coming to a widow's peak, right under it fine brows over two calm half-lidded eyes, then a small nose tip, and just behind the nose small lips and the front of a small pointed chin. Brow, nose tip and chin sit close together, squeezed by the steep view, and the chin is the bottom edge of the head, with the chest starting directly below it."
+ "face_tilt": "the fringe of the hair coming to a widow's peak, right under it fine brows over two calm half-lidded eyes, then a small nose tip, and just behind the nose small lips and the front of a small pointed chin. Brow, nose tip and chin sit close together, squeezed by the steep view, and the chin is the bottom edge of the head, with the chest starting directly below it.",
+ "skin_words": "ashen ivory-pale skin, its soft cool grey shading"
 }

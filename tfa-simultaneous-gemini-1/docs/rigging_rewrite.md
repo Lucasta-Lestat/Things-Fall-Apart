@@ -306,7 +306,7 @@ A brand-new item has no earlier art, so put any picture of its material at `tool
 
 ### 4.2 What fails the spec today
 
-Updated 2026-11-29, after the second race pass (section 4.3, "Second race pass").
+Updated 2026-11-29, after the second race pass (section 4.3, "Second race pass"); the third pass painted nothing (credits), so the counts below still hold.
 
 **Races.** Of the 52 default packs:
 
@@ -331,7 +331,7 @@ The Gemini key works again as of this run (it was out of credits on 2026-11-01).
 
 **Batch A: races to the overhead camera.** Regenerate the 34 three-quarter races, image-to-image from their current painting, with the human male as the camera reference. Each needs a new label map (auto-draft plus a pass by eye) and then `build_race`. Order: orc and orc_female first, since they are the named problem and the most common enemy, then half_orc, goblin, human_female and the launch-map races, then the rest.
 
-**Status 2026-11-29.** Batch A: 44 of 52 races promoted to the standard (17 in the first pass, 27 in the second), 8 held with their repaint waiting as `tilt15` (see "Second race pass" below). Batch B and C: 13 of 14 worn items promoted; `leather_boot` and `plate_sabaton` were promoted with the races, `breastplate` is being redone. `venonan_vestament`, `steel_greaves` and the two pants have no rig2 pack yet and were not painted.
+**Status 2026-11-29.** Batch A: 44 of 52 races promoted to the standard (17 in the first pass, 27 in the second), 8 held with their repaint waiting as `tilt15` (see "Second race pass" below; the third pass re-guided all 8 but got 0 paintings, Gemini HTTP 402). Batch B and C: 13 of 14 worn items promoted; `leather_boot` and `plate_sabaton` were promoted with the races, `breastplate` is being redone. `venonan_vestament`, `steel_greaves` and the two pants have no rig2 pack yet and were not painted.
 
 **Batch B: torso garments from above.** Regenerate the nine garments as true overhead views with a visible back panel: peasants_stained_shirt, nobles_blouse, dark_robes, padded_vest, leather_armor, chain_shirt, legionnaires_armor, breastplate, venonan_vestament.
 
@@ -636,6 +636,21 @@ Open after the second pass:
 - **Guide limits seen again:** five fingers only (newt_male, goatmen); the thumb hides under a wide palm (goluna_male worked round it); `plan_features.expand` cannot name rods on a forearm; the `strand_field` crown rays read as sideways bands on wide heads.
 - `gen_plan compare`'s outfit list has no `red_cape` row, so most judges could not see the cape on their race. The cast sheet shows it on 8 repainted races; on all 8 the collar sits behind the head, not above it.
 - Nothing was looked at in the running game.
+
+**Third race pass (2026-11-29, 0 generations).** The 8 held races got reworked specs and guides (each race's `second_pass.md` lists the changes and the exact `gen_plan gen ... --tag` command to run), but every Gemini call returned HTTP 402 (prepaid credits depleted). No OpenAI fallback, by ruling. Nothing was painted or promoted; all 8 stay `hold` (`race_pass3_status.json`).
+
+| Race | Gens | Final | Waiting on |
+|---|---|---|---|
+| elf | 0 | hold | p3a: hair re-guided as locks combed forward (no crown rosette) |
+| gnome_male | 0 | hold | p4a (via `gen_flat_cap.py`): head_scale 1.59, thin temple wisps instead of curly tufts (tilt15 head is +7.7 %) |
+| goluna_male | 0 | hold | p3a: pointed arm-feather rods, slim wrists, folded narrow wings |
+| half_orc_female | 0 | hold | p3a: bare brow band, locks combed back, broad ears |
+| naga_female | 0 | hold | p3a: two round bust forms, scaled torso |
+| naga_male | 0 | hold | p3b: lavender belly plates; guide cannot build a V taper (rib cage = shoulder width) |
+| orc_female | 0 | hold | p3c: bust below the chin, wider light mane, ears in front of the mane |
+| vampire_female | 0 | hold | p3a: round bust, sloping shoulders, matte wavy hair |
+
+Integration was run anyway: `build_race` (all packs) changed nothing under `Rigs/`; the fit gate before and after is byte-identical to `gate_after_pass2` (2,829 / 200 / 16 over 105 packs; `gate_before_pass3.txt`, `gate_after_pass3.txt`); parity 2,660 checks, 0 failures; one headless `--import` (526 PNGs under `Rigs/`, all `.import` current by source md5, no orphans, only the two known addon errors). Sheets: `pass3_before_after.jpg` (the 8, legacy against waiting `tilt15`), `cast_after.jpg` regenerated (the same 44 defaults), `boot_cuff_held_pass3.jpg` (the 8 held defaults bare, in `leather_boot`, in `plate_sabaton`): the cuff ring still floats on the same 6 legged defaults; elf and gnome_male tuck it under the trunk.
 
 **Add a new race** (or repaint one):
 

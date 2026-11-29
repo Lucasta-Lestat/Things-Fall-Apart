@@ -36,3 +36,27 @@ The guide was re-rendered with these changes (`guide_t15_tint.png`; head size ch
   both. Item/fit issue, not this race.
 - Open: a lighter band with a soft rim under the bust remains (milder than p2b's plastron); legs still short scaled
   columns with four toes (legacy has the same columns, softer toes); bust readable but modest.
+
+## Third pass (2026-11-29): guide fixed, not painted (HTTP 402)
+
+- Held because the bust read as one wide pale crescent (plastron) and the feet had a net texture.
+- Cause in the guide: the `bust` preset draws two wide flat lobes (rx = 0.92 x pec_half at x = +-0.95 x pec_half)
+  that meet at the centre, sit below the pec ledge and only take a `size` knob, so they made one shelf; with
+  `belly_half` 0.155 a wide belly crescent with a dark rim showed under the snout tip.
+- Spec: `bust` is now a mirrored body `blob` (label body, core) at [0.135, 0.17, 1.36], r [0.088, 0.085, 0.095]:
+  two separate round forms either side of the snout tip, high enough to cover the pec ledge. `belly_half` 0.10,
+  `belly_depth_s` 0.15 (narrow belly column between and below the busts). `torso_paint` / `feet_paint` ask for the
+  arms' small overlapping lavender scales over the whole torso and the feet, one even tone; the breasts are named
+  once (the blob's guide sentence). Guide depth/span 0.2767, head size unchanged (1.002).
+- Look: `p3_guide_vs_legacy.jpg` (legacy top, new guide below).
+- p3a: the first call returned HTTP 402 (prepaid credits depleted) after three retries; nothing was painted, the
+  installed tilt15 is still p2c_4. Next painter: run `gen --race naga_female --n 4 --tag p3a` as is.
+
+## Third pass retry (2026-11-29): still HTTP 402
+
+- Guide re-rendered (depth/span 0.2767, ok) and checked beside the legacy: two separate round bust forms either
+  side of the snout tip, narrow belly between them. `p3_guide_vs_legacy.jpg` was rebuilt (the previous file showed
+  an elf by mistake): legacy on top, new guide below.
+- p3a: the first call again returned HTTP 402 (prepaid credits depleted) after three retries. Nothing painted,
+  nothing installed; tilt15 is still p2c_4. No OpenAI fallback used. Next painter: top up Gemini credits, then
+  `gen --race naga_female --n 4 --tag p3a`.
