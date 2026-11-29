@@ -69,5 +69,8 @@
   ]
  },
  "note": "The underside of the chest and the belly are a paler tan, plated with broad belly scutes.",
- "notes": "Legacy: heavy muscular dragon-woman, orange-rust scales (154,73,45), pale tan belly scutes, two pale swept horns, short cheek spikes, midline scute ridge on skull, amber eyes, clawed hands, 4 clawed toes, no hair, no tail."
+ "notes": "Legacy: heavy muscular dragon-woman, orange-rust scales (154,73,45), pale tan belly scutes, two pale swept horns, short cheek spikes, midline scute ridge on skull, amber eyes, clawed hands, 4 clawed toes, no hair, no tail.",
+ "install": {
+  "painting": "r2_1.png"
+ }
 }

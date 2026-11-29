@@ -42,31 +42,28 @@
    188
   ]
  },
- "look": "a female sobruaro, a stocky cactus-folk woman with deep green cactus skin dotted with small clusters of short cream spines, and a round ribbed barrel-cactus head",
+ "look": "a female sobruaro, a lean cactus-folk woman with deep green cactus skin dotted with small clusters of short cream spines, and a round ribbed barrel-cactus head",
  "torso_tilt": "first the top plane of the chest with the two rounded swells of a full bust side by side, then, tucked under them, a short glimpse of the round belly.",
- "torso_paint": "the torso as one stocky rounded chest with a full smooth bust and a round belly below it",
- "arms_paint": "rounded shoulders across the shoulder band; level, smooth, softly rounded arms like cactus limbs",
+ "torso_paint": "the torso as one rounded chest with a full smooth bust and a round belly below it",
+ "arms_paint": "rounded shoulders across the shoulder band; level, lean, softly muscled arms like cactus limbs",
  "features": {
   "bust": {
    "size": 2.0
   }
  },
  "head_scale": 1.436,
- "foot": {
-  "kind": "claw",
-  "toes": 3,
-  "toe_len": 0.7,
-  "spread": 0.15,
-  "claw": 0.0
- },
  "cap": {
   "thick": 1.0,
   "label": "face",
   "wide": 1.12
  },
  "dome": "round barrel-cactus top of the head, its dozen rounded ribs fanning out from the crown like the segments of a pumpkin",
- "hands_paint": "each hand a thick cactus hand with stubby rounded fingers and a short thumb",
- "feet_tilt": "At the very bottom the front halves of the two bare feet stand on the floor far below, toes pointing at the bottom of the picture, each a stubby foot front with three short rounded toes side by side.",
- "feet_paint": "each foot front as a stubby green cactus foot with three short rounded toes",
- "note": "Small clusters of two or three short cream spines sit sparsely along the ribs of the head and over the shoulders, arms and chest, each one tiny."
+ "hands_paint": "each hand a green cactus hand with four slender rounded fingers and a thumb, like a human hand",
+ "feet_tilt": "At the very bottom the front halves of the two bare feet stand on the floor far below, toes pointing at the bottom of the picture, each a green foot front with five short rounded toes side by side.",
+ "feet_paint": "each foot front as a bare green cactus foot with five short rounded toes",
+ "note": "The head shows a dozen deep rounded vertical ribs, each rib a raised lighter green ridge with a dark groove between neighbours. Small clusters of two or three short cream spines sit sparsely along the ribs of the head and over the shoulders, arms and chest, each one tiny.",
+ "build": "slim",
+ "install": {
+  "painting": "p2a_3.png"
+ }
 }

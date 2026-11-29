@@ -40,7 +40,7 @@
  },
  "look": "a male sahuagin, a fish-folk with teal scaled skin, a finned head with a blunt snout, fin-like ears, webbed hands, forearm fins and a tall back fin",
  "torso_tilt": "first the top plane of the broad chest with its two pectoral muscles meeting at the breastbone, then, tucked under the chest, a short glimpse of the upper belly.",
- "torso_paint": "the torso as one broad scaled chest with two full pectoral muscles and a firm paler upper belly below them",
+ "torso_paint": "the torso as one broad chest of teal scales with two full pectoral muscles, and tucked below them a short strip of lighter teal belly scales",
  "features": {
   "dorsal_fin": {
    "h": 0.17
@@ -69,6 +69,13 @@
    "flat": 0.3,
    "guide": "A pointed fin-like ear rises from each side of the head and sweeps up and backward.",
    "paint": "each ear fin as a thin ribbed membrane between pointed spines"
+  },
+  "snout": {
+   "len": 0.85,
+   "r": [
+    0.6,
+    0.44
+   ]
   }
  },
  "head_scale": 1.195,
@@ -82,5 +89,10 @@
   "claw": 0.35,
   "toe_len": 0.8
  },
- "face_tilt": "a brow ridge that shades the eyes into two dark slits, and in front of it a blunt fish snout that juts forward to a wide mouth. Brow and snout sit close together, squeezed by the steep view, and the tip of the snout is the bottom edge of the head, with the chest starting directly below it."
+ "face_tilt": "a heavy brow ridge over two pale yellow eyes, and in front of it a long blunt fish snout that juts forward to a wide lipless mouth lined with small sharp white teeth. Brow and snout sit close together, squeezed by the steep view, and the tip of the snout is the bottom edge of the head, with the chest starting directly below it.",
+ "build": "heavy",
+ "face_paint": "the head as a scaled top of the skull seen from above with, in the narrow strip along its bottom edge, a natural sahuagin face strongly foreshortened from above, a ridged brow over pale yellow eyes and a long blunt scaled fish snout with a wide toothy mouth",
+ "install": {
+  "painting": "p2b_3.png"
+ }
 }

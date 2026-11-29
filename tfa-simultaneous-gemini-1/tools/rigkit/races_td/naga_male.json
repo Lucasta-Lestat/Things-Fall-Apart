@@ -6,7 +6,7 @@
  "trunk_depth_n": 0.1711,
  "chest_depth_s": 0.2192,
  "belly_depth_s": 0.1961,
- "belly_half": 0.2044,
+ "belly_half": 0.15,
  "pec_half": 0.1307,
  "upper_arm_r": [
   0.0919,
@@ -42,23 +42,495 @@
    196
   ]
  },
- "look": "a male naga, a serpent-folk with lavender scales, a smooth snake head with yellow slit-pupil eyes, a pale ribbed belly, a muscular build and a long serpent tail",
- "torso_tilt": "first the top plane of the broad chest with its two pectoral muscles meeting at the breastbone, then, tucked under the chest, a short glimpse of the upper belly.",
- "torso_paint": "the torso as one broad chest with two full pectoral muscles and, below them, a firm upper belly of pale lavender ribbed belly plates",
+ "look": "a male naga, a serpent-folk with lavender scales, a smooth snake head with yellow slit-pupil eyes, a narrow column of pale ribbed belly plates down the middle of the torso, a muscular build and a long serpent tail lying in front of him",
+ "torso_tilt": "first the top plane of the broad chest with its two pectoral muscles meeting at the breastbone, then, tucked under the chest, a short glimpse of a narrow rounded upper belly.",
+ "torso_paint": "the torso as one broad chest of lavender scaled muscle with two full pectoral muscles out to the shoulders and, down the centre of the torso directly under the snout, a narrow column of pale ribbed belly plates about as wide as the head, with lavender scaled muscle on both sides of it",
  "features": {
-  "tail": {
-   "len": 0.66,
-   "r": [
-    0.12,
-    0.02
+  "tail_00": {
+   "kind": "rod",
+   "space": "body",
+   "label": "over_garment",
+   "colour": "skin",
+   "core": false,
+   "a": [
+    0.19,
+    0.0,
+    0.92
    ],
-   "curl": 180,
-   "side": 1,
-   "paint": "the tail as a thick tapering serpent tail in the same lavender scales",
-   "tip": 0.5,
-   "guide": "Behind the character a thick serpent tail lies on the floor: it comes out past the back, curls round toward the right of the picture, passes under the arm and runs forward to a tapering tip beside the feet.",
-   "tip_curl": -40,
-   "taper": 2.2
+   "b": [
+    0.2265,
+    0.0282,
+    0.82
+   ],
+   "r": [
+    0.078,
+    0.0774
+   ],
+   "kz": 1.0,
+   "guide": "In front of the character a thick serpent tail lies on the floor: it comes out from under the belly beside the foot on the right of the picture and sweeps down toward the bottom right of the picture in a long tapering S-curve that ends below the feet.",
+   "paint": "the tail as a long thick tapering serpent tail in the same lavender scales, lying on the floor in front of the body"
+  },
+  "tail_01": {
+   "kind": "rod",
+   "space": "body",
+   "label": "over_garment",
+   "colour": "skin",
+   "core": false,
+   "a": [
+    0.2265,
+    0.0282,
+    0.82
+   ],
+   "b": [
+    0.2769,
+    0.0686,
+    0.7686
+   ],
+   "r": [
+    0.0774,
+    0.0762
+   ],
+   "kz": 1.0
+  },
+  "tail_02": {
+   "kind": "rod",
+   "space": "body",
+   "label": "over_garment",
+   "colour": "skin",
+   "core": false,
+   "a": [
+    0.2769,
+    0.0686,
+    0.7686
+   ],
+   "b": [
+    0.319,
+    0.1101,
+    0.7673
+   ],
+   "r": [
+    0.0762,
+    0.0748
+   ],
+   "kz": 1.0
+  },
+  "tail_03": {
+   "kind": "rod",
+   "space": "body",
+   "label": "over_garment",
+   "colour": "skin",
+   "core": false,
+   "a": [
+    0.319,
+    0.1101,
+    0.7673
+   ],
+   "b": [
+    0.353,
+    0.1526,
+    0.7657
+   ],
+   "r": [
+    0.0748,
+    0.073
+   ],
+   "kz": 1.0
+  },
+  "tail_04": {
+   "kind": "rod",
+   "space": "body",
+   "label": "over_garment",
+   "colour": "skin",
+   "core": false,
+   "a": [
+    0.353,
+    0.1526,
+    0.7657
+   ],
+   "b": [
+    0.3803,
+    0.1973,
+    0.764
+   ],
+   "r": [
+    0.073,
+    0.0711
+   ],
+   "kz": 1.0
+  },
+  "tail_05": {
+   "kind": "rod",
+   "space": "body",
+   "label": "over_garment",
+   "colour": "skin",
+   "core": false,
+   "a": [
+    0.3803,
+    0.1973,
+    0.764
+   ],
+   "b": [
+    0.3968,
+    0.2433,
+    0.762
+   ],
+   "r": [
+    0.0711,
+    0.0689
+   ],
+   "kz": 1.0
+  },
+  "tail_06": {
+   "kind": "rod",
+   "space": "body",
+   "label": "over_garment",
+   "colour": "skin",
+   "core": false,
+   "a": [
+    0.3968,
+    0.2433,
+    0.762
+   ],
+   "b": [
+    0.4028,
+    0.2917,
+    0.7599
+   ],
+   "r": [
+    0.0689,
+    0.0665
+   ],
+   "kz": 1.0
+  },
+  "tail_07": {
+   "kind": "rod",
+   "space": "body",
+   "label": "over_garment",
+   "colour": "skin",
+   "core": false,
+   "a": [
+    0.4028,
+    0.2917,
+    0.7599
+   ],
+   "b": [
+    0.4012,
+    0.3389,
+    0.7576
+   ],
+   "r": [
+    0.0665,
+    0.064
+   ],
+   "kz": 1.0
+  },
+  "tail_08": {
+   "kind": "rod",
+   "space": "body",
+   "label": "over_garment",
+   "colour": "skin",
+   "core": false,
+   "a": [
+    0.4012,
+    0.3389,
+    0.7576
+   ],
+   "b": [
+    0.3935,
+    0.3823,
+    0.7551
+   ],
+   "r": [
+    0.064,
+    0.0613
+   ],
+   "kz": 1.0
+  },
+  "tail_09": {
+   "kind": "rod",
+   "space": "body",
+   "label": "over_garment",
+   "colour": "skin",
+   "core": false,
+   "a": [
+    0.3935,
+    0.3823,
+    0.7551
+   ],
+   "b": [
+    0.3789,
+    0.4231,
+    0.7525
+   ],
+   "r": [
+    0.0613,
+    0.0584
+   ],
+   "kz": 1.0
+  },
+  "tail_10": {
+   "kind": "rod",
+   "space": "body",
+   "label": "over_garment",
+   "colour": "skin",
+   "core": false,
+   "a": [
+    0.3789,
+    0.4231,
+    0.7525
+   ],
+   "b": [
+    0.36,
+    0.46,
+    0.7498
+   ],
+   "r": [
+    0.0584,
+    0.0554
+   ],
+   "kz": 1.0
+  },
+  "tail_11": {
+   "kind": "rod",
+   "space": "body",
+   "label": "over_garment",
+   "colour": "skin",
+   "core": false,
+   "a": [
+    0.36,
+    0.46,
+    0.7498
+   ],
+   "b": [
+    0.3355,
+    0.4913,
+    0.747
+   ],
+   "r": [
+    0.0554,
+    0.0522
+   ],
+   "kz": 1.0
+  },
+  "tail_12": {
+   "kind": "rod",
+   "space": "body",
+   "label": "over_garment",
+   "colour": "skin",
+   "core": false,
+   "a": [
+    0.3355,
+    0.4913,
+    0.747
+   ],
+   "b": [
+    0.3077,
+    0.519,
+    0.744
+   ],
+   "r": [
+    0.0522,
+    0.0489
+   ],
+   "kz": 1.0
+  },
+  "tail_13": {
+   "kind": "rod",
+   "space": "body",
+   "label": "over_garment",
+   "colour": "skin",
+   "core": false,
+   "a": [
+    0.3077,
+    0.519,
+    0.744
+   ],
+   "b": [
+    0.285,
+    0.5473,
+    0.741
+   ],
+   "r": [
+    0.0489,
+    0.0455
+   ],
+   "kz": 1.0
+  },
+  "tail_14": {
+   "kind": "rod",
+   "space": "body",
+   "label": "over_garment",
+   "colour": "skin",
+   "core": false,
+   "a": [
+    0.285,
+    0.5473,
+    0.741
+   ],
+   "b": [
+    0.2664,
+    0.5769,
+    0.7378
+   ],
+   "r": [
+    0.0455,
+    0.042
+   ],
+   "kz": 1.0
+  },
+  "tail_15": {
+   "kind": "rod",
+   "space": "body",
+   "label": "over_garment",
+   "colour": "skin",
+   "core": false,
+   "a": [
+    0.2664,
+    0.5769,
+    0.7378
+   ],
+   "b": [
+    0.2532,
+    0.6061,
+    0.7345
+   ],
+   "r": [
+    0.042,
+    0.0383
+   ],
+   "kz": 1.0
+  },
+  "tail_16": {
+   "kind": "rod",
+   "space": "body",
+   "label": "over_garment",
+   "colour": "skin",
+   "core": false,
+   "a": [
+    0.2532,
+    0.6061,
+    0.7345
+   ],
+   "b": [
+    0.2496,
+    0.6337,
+    0.7311
+   ],
+   "r": [
+    0.0383,
+    0.0345
+   ],
+   "kz": 1.0
+  },
+  "tail_17": {
+   "kind": "rod",
+   "space": "body",
+   "label": "over_garment",
+   "colour": "skin",
+   "core": false,
+   "a": [
+    0.2496,
+    0.6337,
+    0.7311
+   ],
+   "b": [
+    0.2555,
+    0.6608,
+    0.7276
+   ],
+   "r": [
+    0.0345,
+    0.0306
+   ],
+   "kz": 1.0
+  },
+  "tail_18": {
+   "kind": "rod",
+   "space": "body",
+   "label": "over_garment",
+   "colour": "skin",
+   "core": false,
+   "a": [
+    0.2555,
+    0.6608,
+    0.7276
+   ],
+   "b": [
+    0.2668,
+    0.6848,
+    0.724
+   ],
+   "r": [
+    0.0306,
+    0.0266
+   ],
+   "kz": 1.0
+  },
+  "tail_19": {
+   "kind": "rod",
+   "space": "body",
+   "label": "over_garment",
+   "colour": "skin",
+   "core": false,
+   "a": [
+    0.2668,
+    0.6848,
+    0.724
+   ],
+   "b": [
+    0.2828,
+    0.7042,
+    0.7203
+   ],
+   "r": [
+    0.0266,
+    0.0225
+   ],
+   "kz": 1.0
+  },
+  "tail_20": {
+   "kind": "rod",
+   "space": "body",
+   "label": "over_garment",
+   "colour": "skin",
+   "core": false,
+   "a": [
+    0.2828,
+    0.7042,
+    0.7203
+   ],
+   "b": [
+    0.3042,
+    0.7197,
+    0.7165
+   ],
+   "r": [
+    0.0225,
+    0.0183
+   ],
+   "kz": 1.0
+  },
+  "tail_21": {
+   "kind": "rod",
+   "space": "body",
+   "label": "over_garment",
+   "colour": "skin",
+   "core": false,
+   "a": [
+    0.3042,
+    0.7197,
+    0.7165
+   ],
+   "b": [
+    0.32,
+    0.73,
+    0.7126
+   ],
+   "r": [
+    0.0183,
+    0.014
+   ],
+   "kz": 1.0
   }
  },
  "symmetry_words": "the body left-right symmetric",
@@ -68,6 +540,8 @@
  ],
  "dome": "smooth top of the skull, covered in broad flat lavender plate scales",
  "face_paint": "the head as a smooth top of the skull in broad flat plate scales seen from above with, in the narrow strip along its bottom edge, a natural naga face strongly foreshortened from above, a smooth scaled brow over two yellow slit-pupil eyes and a broad flat snake snout with two small nostrils",
- "hands_paint": "each hand with five well-formed fingers with smooth rounded tips",
- "feet_paint": "each foot front with three long toes ending in short pale lavender claws"
+ "hands_paint": "each hand with five well-formed lavender fingers ending in smooth rounded lavender fingertips",
+ "feet_paint": "each foot front with three long toes ending in short pale lavender claws",
+ "build": "average",
+ "note": "The space above the head and the shoulders is plain grey background; the whole tail lies on the floor below the shoulder line, in front of the body."
 }

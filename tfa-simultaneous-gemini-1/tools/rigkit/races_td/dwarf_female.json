@@ -56,5 +56,8 @@
   "painter: r1_2 installed as tilt15 (painted on head_scale 1.63). r2 tried head_scale 1.70 + 'tawny light-brown' hair: hair went blond and faces enlarged; r3 (1.70, ginger-brown) gave gloss or beards past the feet. Installed head frame is 0.934 of legacy (snap trims the bumpy braid outline)."
  ],
  "head_scale": 1.63,
- "note": "The hair on the scalp runs in rows of plaits from the fringe back over the crown, and each hanging braid and the beard braid is bound near its end by one dull iron band."
+ "note": "The hair on the scalp runs in rows of plaits from the fringe back over the crown, and each hanging braid and the beard braid is bound near its end by one dull iron band.",
+ "install": {
+  "painting": "r1_2.png"
+ }
 }

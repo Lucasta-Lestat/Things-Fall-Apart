@@ -11,10 +11,17 @@ Refused when <race>/legacy already exists, or when <from> inherits from default 
 inherit from itself). Re-skin variants that inherit `default` (orc/ashen) are listed: they were
 painted on the OLD canvas and must be made again on the new one (tools.rigkit.reskin).
 
+The promoted pack's painting, guide and install options are written into the race spec's "install"
+block (tools/rigkit/races_td/<race>.json) when it has none, so `install_plan --race <race>` rebuilds
+the default from the spec alone.
+
 Afterwards: build_race, check, export_parity, and one Godot --import.
 """
 import argparse
+import collections
+import json
 import os
+import re
 import shutil
 import sys
 
@@ -38,6 +45,30 @@ def _retarget(folder, race, old, new):
     if new == "default":
         data["promoted_from"] = old
     core.save_json(p, data)
+
+
+def record_install(race, data):
+    """Write the race spec's "install" block from a promoted pack's race.json (source + options)."""
+    spec = os.path.join(os.path.dirname(os.path.abspath(__file__)), "races_td", race + ".json")
+    m = re.match(r"gen_plan paint-over: (\S+) \(guide (\S+?),", data.get("source", ""))
+    if not os.path.exists(spec) or not m:
+        return None
+    with open(spec, encoding="utf-8") as f:
+        d = json.load(f, object_pairs_hook=collections.OrderedDict)
+    if d.get("install"):
+        return None
+    block = collections.OrderedDict(painting=m.group(1))
+    if m.group(2) != re.sub(r"_\d+\.png$", "", m.group(1)) + ".guide":
+        block["guide"] = m.group(2)
+    defaults = {"head_snap": True, "hair": "guide", "keep_legs": False, "keep_shoulder_cut": False,
+                "snap_symmetric": False, "contour": "paint"}
+    for k, v in sorted((data.get("install", {}).get("options") or {}).items()):
+        if defaults.get(k) != v:
+            block[k] = v
+    d["install"] = block
+    with open(spec, "w", encoding="utf-8") as f:
+        f.write(json.dumps(d, indent=1, ensure_ascii=False) + "\n")
+    return block
 
 
 def promote(race, src="tilt15", drop=()):
@@ -65,6 +96,9 @@ def promote(race, src="tilt15", drop=()):
         if v not in ("default", "legacy") and os.path.exists(p) and core.load_json(p).get("inherits") == "default":
             stale.append(v)
     print("[ok ] %s: %s -> default, old default -> legacy" % (race, src))
+    block = record_install(race, core.load_json(os.path.join(d_default, "race.json")))
+    if block:
+        print("      races_td/%s.json \"install\": %s" % (race, json.dumps(block)))
     for v in stale:
         print("      %s/%s inherits default and was made for the OLD painting: make it again" % (race, v))
     return stale

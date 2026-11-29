@@ -21,7 +21,8 @@
   "layer": "through",
   "pose": "grip",
   "hands": 1,
-  "grip_length": 30.0
+  "grip_length": 30.0,
+  "style": "spear"
  },
  "item_ids": [
   "spear"

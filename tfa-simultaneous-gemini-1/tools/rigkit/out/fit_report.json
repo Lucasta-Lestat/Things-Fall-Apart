@@ -1,8 +1,8 @@
 {
  "counts": {
-  "ok": 2384,
-  "WARN": 129,
-  "FAIL": 10
+  "ok": 2304,
+  "WARN": 202,
+  "FAIL": 17
  },
  "rows": [
   {
@@ -12,7 +12,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.292,
+   "rise": 0.043,
+   "low": 0.0
   },
   {
    "race": "aedelf_female",
@@ -22,9 +25,9 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.987,
-   "spill": 0.036,
-   "stretch": 1.25
+   "cover": 0.983,
+   "spill": 0.042,
+   "stretch": 1.34
   },
   {
    "race": "aedelf_female",
@@ -34,9 +37,9 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.995,
-   "spill": 0.003,
-   "stretch": 1.25
+   "cover": 0.999,
+   "spill": 0.008,
+   "stretch": 1.34
   },
   {
    "race": "aedelf_female",
@@ -46,8 +49,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 0.999,
-   "visible": 0.816
+   "gripped": 0.811,
+   "visible": 0.879,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "aedelf_female",
@@ -67,9 +73,9 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.983,
-   "spill": 0.079,
-   "stretch": 1.25
+   "cover": 0.996,
+   "spill": 0.077,
+   "stretch": 1.34
   },
   {
    "race": "aedelf_female",
@@ -79,7 +85,7 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.98
+   "cover": 0.984
   },
   {
    "race": "aedelf_female",
@@ -109,9 +115,9 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.991,
-   "spill": 0.004,
-   "stretch": 1.25
+   "cover": 0.989,
+   "spill": 0.01,
+   "stretch": 1.34
   },
   {
    "race": "aedelf_female",
@@ -121,9 +127,9 @@
    "side": "l",
    "status": "ok",
    "why": "",
-   "cover": 0.945,
+   "cover": 0.939,
    "spill": 0.167,
-   "stretch": 1.3
+   "stretch": 1.28
   },
   {
    "race": "aedelf_female",
@@ -133,9 +139,9 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "cover": 0.936,
-   "spill": 0.18,
-   "stretch": 1.15
+   "cover": 0.94,
+   "spill": 0.166,
+   "stretch": 1.23
   },
   {
    "race": "aedelf_female",
@@ -198,8 +204,8 @@
    "status": "ok",
    "why": "",
    "cover": 1.0,
-   "spill": 0.079,
-   "stretch": 1.25
+   "spill": 0.085,
+   "stretch": 1.34
   },
   {
    "race": "aedelf_female",
@@ -207,10 +213,13 @@
    "item": "longsword",
    "slot": "main_hand",
    "side": "r",
-   "status": "ok",
-   "why": "",
-   "gripped": 0.999,
-   "visible": 0.833
+   "status": "WARN",
+   "why": "74% of the handle is inside the hand",
+   "gripped": 0.746,
+   "visible": 0.951,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "aedelf_female",
@@ -220,9 +229,9 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.995,
-   "spill": 0.003,
-   "stretch": 1.25
+   "cover": 0.998,
+   "spill": 0.007,
+   "stretch": 1.34
   },
   {
    "race": "aedelf_female",
@@ -232,9 +241,9 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.996,
-   "spill": 0.007,
-   "stretch": 1.25
+   "cover": 1.0,
+   "spill": 0.012,
+   "stretch": 1.34
   },
   {
    "race": "aedelf_female",
@@ -244,9 +253,9 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.995,
-   "spill": 0.011,
-   "stretch": 1.25
+   "cover": 0.999,
+   "spill": 0.016,
+   "stretch": 1.34
   },
   {
    "race": "aedelf_female",
@@ -308,9 +317,9 @@
    "side": "l",
    "status": "ok",
    "why": "",
-   "cover": 0.95,
+   "cover": 0.946,
    "spill": 0.154,
-   "stretch": 1.3
+   "stretch": 1.28
   },
   {
    "race": "aedelf_female",
@@ -320,9 +329,9 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "cover": 0.944,
-   "spill": 0.164,
-   "stretch": 1.15
+   "cover": 0.946,
+   "spill": 0.153,
+   "stretch": 1.23
   },
   {
    "race": "aedelf_female",
@@ -331,7 +340,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.537,
+   "rise": 0.0,
+   "low": 0.085
   },
   {
    "race": "aedelf_female",
@@ -340,9 +352,12 @@
    "slot": "main_hand",
    "side": "r",
    "status": "WARN",
-   "why": "67% of the handle is inside the hand",
-   "gripped": 0.676,
-   "visible": 0.655
+   "why": "65% of the handle is inside the hand",
+   "gripped": 0.653,
+   "visible": 0.975,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "aedelf_female",
@@ -351,7 +366,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.034,
+   "rise": 0.0,
+   "low": 0.0
   },
   {
    "race": "aedelf_female",
@@ -385,8 +403,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 0.986,
-   "visible": 0.821
+   "gripped": 0.817,
+   "visible": 0.874,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "aedelf_female",
@@ -548,8 +569,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 0.988,
-   "visible": 0.842
+   "gripped": 0.753,
+   "visible": 0.949,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "aedelf_female",
@@ -670,7 +694,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.367,
+   "rise": 0.0,
+   "low": 0.133
   },
   {
    "race": "aedelf_female",
@@ -679,9 +706,12 @@
    "slot": "main_hand",
    "side": "r",
    "status": "WARN",
-   "why": "61% of the handle is inside the hand",
-   "gripped": 0.61,
-   "visible": 0.663
+   "why": "66% of the handle is inside the hand",
+   "gripped": 0.664,
+   "visible": 0.973,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "aedelf_male",
@@ -690,7 +720,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.319,
+   "rise": 0.061,
+   "low": 0.0
   },
   {
    "race": "aedelf_male",
@@ -700,9 +733,9 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.983,
-   "spill": 0.042,
-   "stretch": 1.41
+   "cover": 0.989,
+   "spill": 0.039,
+   "stretch": 1.38
   },
   {
    "race": "aedelf_male",
@@ -713,8 +746,8 @@
    "status": "ok",
    "why": "",
    "cover": 1.0,
-   "spill": 0.002,
-   "stretch": 1.41
+   "spill": 0.0,
+   "stretch": 1.38
   },
   {
    "race": "aedelf_male",
@@ -724,8 +757,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.809
+   "gripped": 0.871,
+   "visible": 0.833,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "aedelf_male",
@@ -745,9 +781,9 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.981,
-   "spill": 0.088,
-   "stretch": 1.41
+   "cover": 0.976,
+   "spill": 0.086,
+   "stretch": 1.38
   },
   {
    "race": "aedelf_male",
@@ -757,7 +793,7 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.983
+   "cover": 0.98
   },
   {
    "race": "aedelf_male",
@@ -787,9 +823,9 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.992,
-   "spill": 0.003,
-   "stretch": 1.41
+   "cover": 0.993,
+   "spill": 0.0,
+   "stretch": 1.38
   },
   {
    "race": "aedelf_male",
@@ -799,8 +835,8 @@
    "side": "l",
    "status": "ok",
    "why": "",
-   "cover": 0.929,
-   "spill": 0.172,
+   "cover": 0.931,
+   "spill": 0.176,
    "stretch": 1.38
   },
   {
@@ -811,9 +847,9 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "cover": 0.939,
-   "spill": 0.184,
-   "stretch": 1.37
+   "cover": 0.931,
+   "spill": 0.178,
+   "stretch": 1.38
   },
   {
    "race": "aedelf_male",
@@ -876,8 +912,8 @@
    "status": "ok",
    "why": "",
    "cover": 1.0,
-   "spill": 0.09,
-   "stretch": 1.41
+   "spill": 0.088,
+   "stretch": 1.38
   },
   {
    "race": "aedelf_male",
@@ -887,8 +923,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.839
+   "gripped": 0.836,
+   "visible": 0.927,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "aedelf_male",
@@ -899,8 +938,8 @@
    "status": "ok",
    "why": "",
    "cover": 1.0,
-   "spill": 0.002,
-   "stretch": 1.41
+   "spill": 0.0,
+   "stretch": 1.38
   },
   {
    "race": "aedelf_male",
@@ -911,8 +950,8 @@
    "status": "ok",
    "why": "",
    "cover": 1.0,
-   "spill": 0.006,
-   "stretch": 1.41
+   "spill": 0.002,
+   "stretch": 1.38
   },
   {
    "race": "aedelf_male",
@@ -923,8 +962,8 @@
    "status": "ok",
    "why": "",
    "cover": 1.0,
-   "spill": 0.006,
-   "stretch": 1.41
+   "spill": 0.002,
+   "stretch": 1.38
   },
   {
    "race": "aedelf_male",
@@ -986,8 +1025,8 @@
    "side": "l",
    "status": "ok",
    "why": "",
-   "cover": 0.933,
-   "spill": 0.159,
+   "cover": 0.935,
+   "spill": 0.164,
    "stretch": 1.38
   },
   {
@@ -998,9 +1037,9 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "cover": 0.944,
-   "spill": 0.17,
-   "stretch": 1.37
+   "cover": 0.936,
+   "spill": 0.165,
+   "stretch": 1.38
   },
   {
    "race": "aedelf_male",
@@ -1009,7 +1048,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.543,
+   "rise": 0.0,
+   "low": 0.087
   },
   {
    "race": "aedelf_male",
@@ -1019,8 +1061,11 @@
    "side": "r",
    "status": "WARN",
    "why": "handle 7.1 wide, fist 6.1",
-   "gripped": 0.836,
-   "visible": 0.64
+   "gripped": 0.771,
+   "visible": 0.959,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "aedelf_male",
@@ -1029,7 +1074,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.274,
+   "rise": 0.118,
+   "low": 0.0
   },
   {
    "race": "aedelf_male",
@@ -1063,8 +1111,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.81
+   "gripped": 0.866,
+   "visible": 0.832,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "aedelf_male",
@@ -1226,8 +1277,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.842
+   "gripped": 0.832,
+   "visible": 0.927,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "aedelf_male",
@@ -1348,7 +1402,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.564,
+   "rise": 0.0,
+   "low": 0.065
   },
   {
    "race": "aedelf_male",
@@ -1358,8 +1415,11 @@
    "side": "r",
    "status": "WARN",
    "why": "handle 7.1 wide, fist 6.1",
-   "gripped": 0.781,
-   "visible": 0.661
+   "gripped": 0.77,
+   "visible": 0.958,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "cerebrals_female",
@@ -1368,7 +1428,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.368,
+   "rise": 0.0,
+   "low": 0.0
   },
   {
    "race": "cerebrals_female",
@@ -1378,7 +1441,7 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.992,
+   "cover": 0.99,
    "spill": 0.056,
    "stretch": 1.46
   },
@@ -1390,7 +1453,7 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.997,
+   "cover": 0.996,
    "spill": 0.01,
    "stretch": 1.46
   },
@@ -1402,8 +1465,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.813
+   "gripped": 0.822,
+   "visible": 0.865,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "cerebrals_female",
@@ -1424,7 +1490,7 @@
    "status": "ok",
    "why": "",
    "cover": 0.993,
-   "spill": 0.096,
+   "spill": 0.097,
    "stretch": 1.46
   },
   {
@@ -1465,7 +1531,7 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.996,
+   "cover": 0.995,
    "spill": 0.01,
    "stretch": 1.46
   },
@@ -1477,9 +1543,9 @@
    "side": "l",
    "status": "ok",
    "why": "",
-   "cover": 0.932,
+   "cover": 0.928,
    "spill": 0.188,
-   "stretch": 1.29
+   "stretch": 1.32
   },
   {
    "race": "cerebrals_female",
@@ -1565,8 +1631,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.848
+   "gripped": 0.764,
+   "visible": 0.945,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "cerebrals_female",
@@ -1576,7 +1645,7 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.995,
+   "cover": 0.993,
    "spill": 0.008,
    "stretch": 1.46
   },
@@ -1588,7 +1657,7 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 1.0,
+   "cover": 0.999,
    "spill": 0.014,
    "stretch": 1.46
   },
@@ -1600,7 +1669,7 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.997,
+   "cover": 0.996,
    "spill": 0.019,
    "stretch": 1.46
   },
@@ -1615,7 +1684,7 @@
    "why": "",
    "cover": 1.0,
    "spill": 0.0,
-   "stretch": 1.5
+   "stretch": 1.43
   },
   {
    "race": "cerebrals_female",
@@ -1628,7 +1697,7 @@
    "why": "",
    "cover": 1.0,
    "spill": 0.0,
-   "stretch": 1.43
+   "stretch": 1.41
   },
   {
    "race": "cerebrals_female",
@@ -1664,9 +1733,9 @@
    "side": "l",
    "status": "ok",
    "why": "",
-   "cover": 0.935,
-   "spill": 0.17,
-   "stretch": 1.29
+   "cover": 0.932,
+   "spill": 0.171,
+   "stretch": 1.32
   },
   {
    "race": "cerebrals_female",
@@ -1676,7 +1745,7 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "cover": 0.938,
+   "cover": 0.937,
    "spill": 0.174,
    "stretch": 1.31
   },
@@ -1687,7 +1756,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.614,
+   "rise": 0.0,
+   "low": 0.067
   },
   {
    "race": "cerebrals_female",
@@ -1696,9 +1768,12 @@
    "slot": "main_hand",
    "side": "r",
    "status": "WARN",
-   "why": "72% of the handle is inside the hand",
-   "gripped": 0.725,
-   "visible": 0.688
+   "why": "68% of the handle is inside the hand",
+   "gripped": 0.68,
+   "visible": 0.971,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "cerebrals_female",
@@ -1707,7 +1782,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.137,
+   "rise": 0.0,
+   "low": 0.0
   },
   {
    "race": "cerebrals_female",
@@ -1741,8 +1819,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.812
+   "gripped": 0.842,
+   "visible": 0.847,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "cerebrals_female",
@@ -1904,8 +1985,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.853
+   "gripped": 0.797,
+   "visible": 0.938,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "cerebrals_female",
@@ -2026,7 +2110,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.446,
+   "rise": 0.0,
+   "low": 0.077
   },
   {
    "race": "cerebrals_female",
@@ -2035,9 +2122,12 @@
    "slot": "main_hand",
    "side": "r",
    "status": "WARN",
-   "why": "68% of the handle is inside the hand",
-   "gripped": 0.688,
-   "visible": 0.718
+   "why": "72% of the handle is inside the hand",
+   "gripped": 0.722,
+   "visible": 0.966,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "cerebrals_male",
@@ -2046,7 +2136,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.118,
+   "rise": 0.0,
+   "low": 0.0
   },
   {
    "race": "cerebrals_male",
@@ -2078,10 +2171,13 @@
    "item": "dagger",
    "slot": "main_hand",
    "side": "r",
-   "status": "ok",
-   "why": "",
-   "gripped": 1.0,
-   "visible": 0.802
+   "status": "WARN",
+   "why": "5.0 world px behind the hold point, all inside the fist",
+   "gripped": 0.965,
+   "visible": 0.806,
+   "tip": 1.0,
+   "butt": null,
+   "under": 0.0
   },
   {
    "race": "cerebrals_male",
@@ -2243,8 +2339,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.835
+   "gripped": 0.941,
+   "visible": 0.88,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "cerebrals_male",
@@ -2365,7 +2464,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.501,
+   "rise": 0.0,
+   "low": 0.081
   },
   {
    "race": "cerebrals_male",
@@ -2375,8 +2477,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 0.959,
-   "visible": 0.745
+   "gripped": 0.926,
+   "visible": 0.928,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "cerebrals_male",
@@ -2385,7 +2490,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.063,
+   "rise": 0.0,
+   "low": 0.0
   },
   {
    "race": "cerebrals_male",
@@ -2417,10 +2525,13 @@
    "item": "dagger",
    "slot": "main_hand",
    "side": "r",
-   "status": "ok",
-   "why": "",
-   "gripped": 1.0,
-   "visible": 0.804
+   "status": "WARN",
+   "why": "5.0 world px behind the hold point, all inside the fist",
+   "gripped": 0.955,
+   "visible": 0.81,
+   "tip": 1.0,
+   "butt": null,
+   "under": 0.0
   },
   {
    "race": "cerebrals_male",
@@ -2582,8 +2693,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.834
+   "gripped": 0.928,
+   "visible": 0.891,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "cerebrals_male",
@@ -2704,7 +2818,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.396,
+   "rise": 0.0,
+   "low": 0.078
   },
   {
    "race": "cerebrals_male",
@@ -2714,8 +2831,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 0.968,
-   "visible": 0.736
+   "gripped": 0.892,
+   "visible": 0.935,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "dhampir_female",
@@ -2724,7 +2844,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.184,
+   "rise": 0.0,
+   "low": 0.0
   },
   {
    "race": "dhampir_female",
@@ -2732,11 +2855,11 @@
    "item": "breastplate",
    "slot": "torso",
    "side": "",
-   "status": "WARN",
-   "why": "12% off the body",
-   "cover": 1.0,
-   "spill": 0.126,
-   "stretch": 1.14
+   "status": "ok",
+   "why": "",
+   "cover": 0.986,
+   "spill": 0.029,
+   "stretch": 1.15
   },
   {
    "race": "dhampir_female",
@@ -2744,11 +2867,11 @@
    "item": "chain_shirt",
    "slot": "torso",
    "side": "",
-   "status": "WARN",
-   "why": "10% off the body",
+   "status": "ok",
+   "why": "",
    "cover": 1.0,
-   "spill": 0.101,
-   "stretch": 1.14
+   "spill": 0.0,
+   "stretch": 1.15
   },
   {
    "race": "dhampir_female",
@@ -2758,8 +2881,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.809
+   "gripped": 0.878,
+   "visible": 0.829,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "dhampir_female",
@@ -2777,11 +2903,11 @@
    "item": "dark_robes",
    "slot": "torso",
    "side": "",
-   "status": "WARN",
-   "why": "19% off the body",
-   "cover": 0.981,
-   "spill": 0.196,
-   "stretch": 1.14
+   "status": "ok",
+   "why": "",
+   "cover": 0.979,
+   "spill": 0.075,
+   "stretch": 1.15
   },
   {
    "race": "dhampir_female",
@@ -2791,7 +2917,7 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.982
+   "cover": 0.981
   },
   {
    "race": "dhampir_female",
@@ -2819,11 +2945,11 @@
    "item": "leather_armor",
    "slot": "torso",
    "side": "",
-   "status": "WARN",
-   "why": "16% off the body",
-   "cover": 1.0,
-   "spill": 0.162,
-   "stretch": 1.14
+   "status": "ok",
+   "why": "",
+   "cover": 0.991,
+   "spill": 0.001,
+   "stretch": 1.15
   },
   {
    "race": "dhampir_female",
@@ -2833,9 +2959,9 @@
    "side": "l",
    "status": "ok",
    "why": "",
-   "cover": 0.921,
-   "spill": 0.199,
-   "stretch": 1.18
+   "cover": 0.926,
+   "spill": 0.196,
+   "stretch": 1.14
   },
   {
    "race": "dhampir_female",
@@ -2845,9 +2971,9 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "cover": 0.922,
-   "spill": 0.197,
-   "stretch": 1.16
+   "cover": 0.924,
+   "spill": 0.202,
+   "stretch": 1.17
   },
   {
    "race": "dhampir_female",
@@ -2907,11 +3033,11 @@
    "item": "legionnaires_armor",
    "slot": "torso",
    "side": "",
-   "status": "WARN",
-   "why": "19% off the body",
+   "status": "ok",
+   "why": "",
    "cover": 1.0,
-   "spill": 0.198,
-   "stretch": 1.14
+   "spill": 0.075,
+   "stretch": 1.15
   },
   {
    "race": "dhampir_female",
@@ -2921,8 +3047,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.838
+   "gripped": 0.85,
+   "visible": 0.923,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "dhampir_female",
@@ -2933,8 +3062,8 @@
    "status": "ok",
    "why": "",
    "cover": 1.0,
-   "spill": 0.086,
-   "stretch": 1.14
+   "spill": 0.0,
+   "stretch": 1.15
   },
   {
    "race": "dhampir_female",
@@ -2942,11 +3071,11 @@
    "item": "padded_vest",
    "slot": "torso",
    "side": "",
-   "status": "WARN",
-   "why": "11% off the body",
+   "status": "ok",
+   "why": "",
    "cover": 1.0,
-   "spill": 0.116,
-   "stretch": 1.14
+   "spill": 0.002,
+   "stretch": 1.15
   },
   {
    "race": "dhampir_female",
@@ -2957,8 +3086,8 @@
    "status": "ok",
    "why": "",
    "cover": 1.0,
-   "spill": 0.095,
-   "stretch": 1.14
+   "spill": 0.005,
+   "stretch": 1.15
   },
   {
    "race": "dhampir_female",
@@ -2984,7 +3113,7 @@
    "why": "",
    "cover": 1.0,
    "spill": 0.0,
-   "stretch": 1.18
+   "stretch": 1.15
   },
   {
    "race": "dhampir_female",
@@ -3020,21 +3149,21 @@
    "side": "l",
    "status": "ok",
    "why": "",
-   "cover": 0.924,
-   "spill": 0.18,
-   "stretch": 1.18
-  },
-  {
-   "race": "dhampir_female",
-   "variant": "default",
-   "item": "plate_sabaton",
-   "slot": "feet",
-   "side": "r",
-   "status": "ok",
-   "why": "",
-   "cover": 0.925,
+   "cover": 0.93,
    "spill": 0.179,
-   "stretch": 1.16
+   "stretch": 1.14
+  },
+  {
+   "race": "dhampir_female",
+   "variant": "default",
+   "item": "plate_sabaton",
+   "slot": "feet",
+   "side": "r",
+   "status": "ok",
+   "why": "",
+   "cover": 0.928,
+   "spill": 0.185,
+   "stretch": 1.17
   },
   {
    "race": "dhampir_female",
@@ -3043,7 +3172,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.491,
+   "rise": 0.0,
+   "low": 0.075
   },
   {
    "race": "dhampir_female",
@@ -3053,8 +3185,11 @@
    "side": "r",
    "status": "WARN",
    "why": "handle 7.1 wide, fist 6.3",
-   "gripped": 0.864,
-   "visible": 0.665
+   "gripped": 0.789,
+   "visible": 0.956,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "dhampir_female",
@@ -3063,7 +3198,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.318,
+   "rise": 0.246,
+   "low": 0.0
   },
   {
    "race": "dhampir_female",
@@ -3097,8 +3235,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.808
+   "gripped": 0.886,
+   "visible": 0.827,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "dhampir_female",
@@ -3260,8 +3401,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.842
+   "gripped": 0.861,
+   "visible": 0.919,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "dhampir_female",
@@ -3382,7 +3526,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.365,
+   "rise": 0.0,
+   "low": 0.074
   },
   {
    "race": "dhampir_female",
@@ -3392,8 +3539,11 @@
    "side": "r",
    "status": "WARN",
    "why": "handle 7.1 wide, fist 6.6",
-   "gripped": 0.846,
-   "visible": 0.689
+   "gripped": 0.807,
+   "visible": 0.953,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "dhampir_male",
@@ -3401,8 +3551,11 @@
    "item": "adventurer_pack",
    "slot": "back",
    "side": "",
-   "status": "ok",
-   "why": ""
+   "status": "WARN",
+   "why": "stands 1.32 head radii above the head",
+   "shown": 0.887,
+   "rise": 1.323,
+   "low": 0.0
   },
   {
    "race": "dhampir_male",
@@ -3434,10 +3587,13 @@
    "item": "dagger",
    "slot": "main_hand",
    "side": "r",
-   "status": "ok",
-   "why": "",
-   "gripped": 1.0,
-   "visible": 0.796
+   "status": "WARN",
+   "why": "5.0 world px behind the hold point, all inside the fist",
+   "gripped": 0.99,
+   "visible": 0.793,
+   "tip": 1.0,
+   "butt": null,
+   "under": 0.0
   },
   {
    "race": "dhampir_male",
@@ -3599,8 +3755,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.832
+   "gripped": 0.964,
+   "visible": 0.842,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "dhampir_male",
@@ -3720,8 +3879,11 @@
    "item": "red_cape",
    "slot": "back",
    "side": "",
-   "status": "ok",
-   "why": ""
+   "status": "WARN",
+   "why": "stands 0.71 head radii above the head",
+   "shown": 0.773,
+   "rise": 0.707,
+   "low": 0.017
   },
   {
    "race": "dhampir_male",
@@ -3731,8 +3893,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 0.999,
-   "visible": 0.703
+   "gripped": 0.987,
+   "visible": 0.908,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "dhampir_male",
@@ -3740,8 +3905,11 @@
    "item": "adventurer_pack",
    "slot": "back",
    "side": "",
-   "status": "ok",
-   "why": ""
+   "status": "WARN",
+   "why": "stands 1.14 head radii above the head",
+   "shown": 0.899,
+   "rise": 1.141,
+   "low": 0.0
   },
   {
    "race": "dhampir_male",
@@ -3773,10 +3941,13 @@
    "item": "dagger",
    "slot": "main_hand",
    "side": "r",
-   "status": "ok",
-   "why": "",
-   "gripped": 1.0,
-   "visible": 0.795
+   "status": "WARN",
+   "why": "5.0 world px behind the hold point, all inside the fist",
+   "gripped": 0.99,
+   "visible": 0.795,
+   "tip": 1.0,
+   "butt": null,
+   "under": 0.0
   },
   {
    "race": "dhampir_male",
@@ -3938,8 +4109,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.832
+   "gripped": 0.964,
+   "visible": 0.845,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "dhampir_male",
@@ -4059,8 +4233,11 @@
    "item": "red_cape",
    "slot": "back",
    "side": "",
-   "status": "ok",
-   "why": ""
+   "status": "WARN",
+   "why": "stands 0.52 head radii above the head",
+   "shown": 0.738,
+   "rise": 0.515,
+   "low": 0.0
   },
   {
    "race": "dhampir_male",
@@ -4070,8 +4247,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.686
+   "gripped": 0.987,
+   "visible": 0.909,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "draconian_female",
@@ -4080,7 +4260,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.777,
+   "rise": 0.362,
+   "low": 0.0
   },
   {
    "race": "draconian_female",
@@ -4090,9 +4273,9 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.991,
-   "spill": 0.073,
-   "stretch": 1.0
+   "cover": 0.998,
+   "spill": 0.0,
+   "stretch": 0.99
   },
   {
    "race": "draconian_female",
@@ -4102,9 +4285,9 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.972,
-   "spill": 0.058,
-   "stretch": 1.0
+   "cover": 0.99,
+   "spill": 0.001,
+   "stretch": 0.99
   },
   {
    "race": "draconian_female",
@@ -4112,10 +4295,13 @@
    "item": "dagger",
    "slot": "main_hand",
    "side": "r",
-   "status": "ok",
-   "why": "",
-   "gripped": 1.0,
-   "visible": 0.796
+   "status": "WARN",
+   "why": "5.0 world px behind the hold point, all inside the fist",
+   "gripped": 0.989,
+   "visible": 0.791,
+   "tip": 1.0,
+   "butt": null,
+   "under": 0.0
   },
   {
    "race": "draconian_female",
@@ -4133,11 +4319,11 @@
    "item": "dark_robes",
    "slot": "torso",
    "side": "",
-   "status": "WARN",
-   "why": "12% off the body",
-   "cover": 0.931,
-   "spill": 0.122,
-   "stretch": 1.0
+   "status": "ok",
+   "why": "",
+   "cover": 0.943,
+   "spill": 0.061,
+   "stretch": 0.99
   },
   {
    "race": "draconian_female",
@@ -4147,7 +4333,7 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.981
+   "cover": 0.978
   },
   {
    "race": "draconian_female",
@@ -4175,11 +4361,11 @@
    "item": "leather_armor",
    "slot": "torso",
    "side": "",
-   "status": "WARN",
-   "why": "10% off the body",
-   "cover": 0.968,
-   "spill": 0.102,
-   "stretch": 1.0
+   "status": "ok",
+   "why": "",
+   "cover": 0.987,
+   "spill": 0.001,
+   "stretch": 0.99
   },
   {
    "race": "draconian_female",
@@ -4189,8 +4375,8 @@
    "side": "l",
    "status": "ok",
    "why": "",
-   "cover": 0.937,
-   "spill": 0.27,
+   "cover": 0.938,
+   "spill": 0.269,
    "stretch": 0.99
   },
   {
@@ -4201,8 +4387,8 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "cover": 0.936,
-   "spill": 0.27,
+   "cover": 0.937,
+   "spill": 0.269,
    "stretch": 0.99
   },
   {
@@ -4263,11 +4449,11 @@
    "item": "legionnaires_armor",
    "slot": "torso",
    "side": "",
-   "status": "WARN",
-   "why": "10% off the body",
-   "cover": 0.984,
-   "spill": 0.108,
-   "stretch": 1.0
+   "status": "ok",
+   "why": "",
+   "cover": 1.0,
+   "spill": 0.043,
+   "stretch": 0.99
   },
   {
    "race": "draconian_female",
@@ -4277,8 +4463,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.832
+   "gripped": 0.968,
+   "visible": 0.837,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "draconian_female",
@@ -4288,9 +4477,9 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.976,
-   "spill": 0.059,
-   "stretch": 1.0
+   "cover": 0.99,
+   "spill": 0.011,
+   "stretch": 0.99
   },
   {
    "race": "draconian_female",
@@ -4300,9 +4489,9 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.983,
-   "spill": 0.068,
-   "stretch": 1.0
+   "cover": 0.997,
+   "spill": 0.006,
+   "stretch": 0.99
   },
   {
    "race": "draconian_female",
@@ -4312,9 +4501,9 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.989,
-   "spill": 0.052,
-   "stretch": 1.0
+   "cover": 1.0,
+   "spill": 0.001,
+   "stretch": 0.99
   },
   {
    "race": "draconian_female",
@@ -4327,7 +4516,7 @@
    "why": "",
    "cover": 1.0,
    "spill": 0.0,
-   "stretch": 0.92
+   "stretch": 0.87
   },
   {
    "race": "draconian_female",
@@ -4340,7 +4529,7 @@
    "why": "",
    "cover": 1.0,
    "spill": 0.0,
-   "stretch": 0.86
+   "stretch": 0.85
   },
   {
    "race": "draconian_female",
@@ -4376,7 +4565,7 @@
    "side": "l",
    "status": "ok",
    "why": "",
-   "cover": 0.937,
+   "cover": 0.939,
    "spill": 0.249,
    "stretch": 0.99
   },
@@ -4389,7 +4578,7 @@
    "status": "ok",
    "why": "",
    "cover": 0.937,
-   "spill": 0.249,
+   "spill": 0.248,
    "stretch": 0.99
   },
   {
@@ -4399,7 +4588,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.659,
+   "rise": 0.0,
+   "low": 0.0
   },
   {
    "race": "draconian_female",
@@ -4409,8 +4601,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.672
+   "gripped": 0.99,
+   "visible": 0.905,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "draconian_female",
@@ -4419,7 +4614,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.813,
+   "rise": 0.574,
+   "low": 0.0
   },
   {
    "race": "draconian_female",
@@ -4451,10 +4649,13 @@
    "item": "dagger",
    "slot": "main_hand",
    "side": "r",
-   "status": "ok",
-   "why": "",
-   "gripped": 1.0,
-   "visible": 0.795
+   "status": "WARN",
+   "why": "5.0 world px behind the hold point, all inside the fist",
+   "gripped": 0.996,
+   "visible": 0.79,
+   "tip": 1.0,
+   "butt": null,
+   "under": 0.0
   },
   {
    "race": "draconian_female",
@@ -4616,8 +4817,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.831
+   "gripped": 0.971,
+   "visible": 0.829,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "draconian_female",
@@ -4738,7 +4942,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.683,
+   "rise": 0.127,
+   "low": 0.003
   },
   {
    "race": "draconian_female",
@@ -4748,8 +4955,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.69
+   "gripped": 0.994,
+   "visible": 0.901,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "draconian_male",
@@ -4758,7 +4968,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.738,
+   "rise": 0.291,
+   "low": 0.0
   },
   {
    "race": "draconian_male",
@@ -4768,8 +4981,8 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.995,
-   "spill": 0.025,
+   "cover": 0.999,
+   "spill": 0.0,
    "stretch": 1.0
   },
   {
@@ -4780,8 +4993,8 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.986,
-   "spill": 0.024,
+   "cover": 0.99,
+   "spill": 0.0,
    "stretch": 1.0
   },
   {
@@ -4790,10 +5003,13 @@
    "item": "dagger",
    "slot": "main_hand",
    "side": "r",
-   "status": "ok",
-   "why": "",
-   "gripped": 1.0,
-   "visible": 0.795
+   "status": "WARN",
+   "why": "5.0 world px behind the hold point, all inside the fist",
+   "gripped": 0.989,
+   "visible": 0.792,
+   "tip": 1.0,
+   "butt": null,
+   "under": 0.0
   },
   {
    "race": "draconian_male",
@@ -4813,8 +5029,8 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.942,
-   "spill": 0.09,
+   "cover": 0.943,
+   "spill": 0.061,
    "stretch": 1.0
   },
   {
@@ -4825,7 +5041,7 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.98
+   "cover": 0.979
   },
   {
    "race": "draconian_male",
@@ -4855,8 +5071,8 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.983,
-   "spill": 0.041,
+   "cover": 0.986,
+   "spill": 0.0,
    "stretch": 1.0
   },
   {
@@ -4867,9 +5083,9 @@
    "side": "l",
    "status": "ok",
    "why": "",
-   "cover": 0.942,
-   "spill": 0.268,
-   "stretch": 0.97
+   "cover": 0.941,
+   "spill": 0.266,
+   "stretch": 0.98
   },
   {
    "race": "draconian_male",
@@ -4879,9 +5095,9 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "cover": 0.943,
-   "spill": 0.27,
-   "stretch": 0.97
+   "cover": 0.941,
+   "spill": 0.268,
+   "stretch": 0.98
   },
   {
    "race": "draconian_male",
@@ -4943,8 +5159,8 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.999,
-   "spill": 0.067,
+   "cover": 1.0,
+   "spill": 0.041,
    "stretch": 1.0
   },
   {
@@ -4955,8 +5171,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.831
+   "gripped": 0.969,
+   "visible": 0.834,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "draconian_male",
@@ -4966,8 +5185,8 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.985,
-   "spill": 0.029,
+   "cover": 0.989,
+   "spill": 0.011,
    "stretch": 1.0
   },
   {
@@ -4978,8 +5197,8 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.994,
-   "spill": 0.032,
+   "cover": 0.997,
+   "spill": 0.005,
    "stretch": 1.0
   },
   {
@@ -4990,8 +5209,8 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.997,
-   "spill": 0.021,
+   "cover": 1.0,
+   "spill": 0.001,
    "stretch": 1.0
   },
   {
@@ -5005,7 +5224,7 @@
    "why": "",
    "cover": 1.0,
    "spill": 0.0,
-   "stretch": 0.85
+   "stretch": 0.83
   },
   {
    "race": "draconian_male",
@@ -5054,9 +5273,9 @@
    "side": "l",
    "status": "ok",
    "why": "",
-   "cover": 0.944,
-   "spill": 0.247,
-   "stretch": 0.97
+   "cover": 0.943,
+   "spill": 0.246,
+   "stretch": 0.98
   },
   {
    "race": "draconian_male",
@@ -5067,8 +5286,8 @@
    "status": "ok",
    "why": "",
    "cover": 0.944,
-   "spill": 0.249,
-   "stretch": 0.97
+   "spill": 0.248,
+   "stretch": 0.98
   },
   {
    "race": "draconian_male",
@@ -5077,7 +5296,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.64,
+   "rise": 0.0,
+   "low": 0.0
   },
   {
    "race": "draconian_male",
@@ -5087,8 +5309,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.671
+   "gripped": 0.993,
+   "visible": 0.904,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "draconian_male",
@@ -5097,7 +5322,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.84,
+   "rise": 0.619,
+   "low": 0.0
   },
   {
    "race": "draconian_male",
@@ -5129,10 +5357,13 @@
    "item": "dagger",
    "slot": "main_hand",
    "side": "r",
-   "status": "ok",
-   "why": "",
-   "gripped": 1.0,
-   "visible": 0.794
+   "status": "WARN",
+   "why": "5.0 world px behind the hold point, all inside the fist",
+   "gripped": 0.996,
+   "visible": 0.786,
+   "tip": 1.0,
+   "butt": null,
+   "under": 0.0
   },
   {
    "race": "draconian_male",
@@ -5294,8 +5525,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.831
+   "gripped": 0.974,
+   "visible": 0.824,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "draconian_male",
@@ -5416,7 +5650,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.691,
+   "rise": 0.175,
+   "low": 0.001
   },
   {
    "race": "draconian_male",
@@ -5426,8 +5663,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.688
+   "gripped": 0.996,
+   "visible": 0.898,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "dwarf_female",
@@ -5436,7 +5676,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.211,
+   "rise": 0.0,
+   "low": 0.0
   },
   {
    "race": "dwarf_female",
@@ -5446,9 +5689,9 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.984,
-   "spill": 0.015,
-   "stretch": 1.01
+   "cover": 0.953,
+   "spill": 0.0,
+   "stretch": 1.28
   },
   {
    "race": "dwarf_female",
@@ -5458,9 +5701,9 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.966,
-   "spill": 0.002,
-   "stretch": 1.01
+   "cover": 0.909,
+   "spill": 0.0,
+   "stretch": 1.28
   },
   {
    "race": "dwarf_female",
@@ -5468,10 +5711,13 @@
    "item": "dagger",
    "slot": "main_hand",
    "side": "r",
-   "status": "ok",
-   "why": "",
-   "gripped": 1.0,
-   "visible": 0.802
+   "status": "WARN",
+   "why": "5.0 world px behind the hold point, all inside the fist",
+   "gripped": 0.971,
+   "visible": 0.805,
+   "tip": 1.0,
+   "butt": null,
+   "under": 0.0
   },
   {
    "race": "dwarf_female",
@@ -5489,11 +5735,11 @@
    "item": "dark_robes",
    "slot": "torso",
    "side": "",
-   "status": "ok",
-   "why": "",
-   "cover": 0.913,
-   "spill": 0.031,
-   "stretch": 1.01
+   "status": "WARN",
+   "why": "covers 85%",
+   "cover": 0.858,
+   "spill": 0.001,
+   "stretch": 1.28
   },
   {
    "race": "dwarf_female",
@@ -5503,7 +5749,7 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.981
+   "cover": 0.982
   },
   {
    "race": "dwarf_female",
@@ -5533,9 +5779,9 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.965,
-   "spill": 0.031,
-   "stretch": 1.01
+   "cover": 0.895,
+   "spill": 0.0,
+   "stretch": 1.28
   },
   {
    "race": "dwarf_female",
@@ -5545,9 +5791,9 @@
    "side": "l",
    "status": "ok",
    "why": "",
-   "cover": 0.901,
-   "spill": 0.219,
-   "stretch": 0.81
+   "cover": 0.909,
+   "spill": 0.222,
+   "stretch": 0.79
   },
   {
    "race": "dwarf_female",
@@ -5557,9 +5803,9 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "cover": 0.886,
-   "spill": 0.226,
-   "stretch": 0.84
+   "cover": 0.877,
+   "spill": 0.227,
+   "stretch": 0.82
   },
   {
    "race": "dwarf_female",
@@ -5621,9 +5867,9 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 1.0,
-   "spill": 0.037,
-   "stretch": 1.01
+   "cover": 0.995,
+   "spill": 0.006,
+   "stretch": 1.28
   },
   {
    "race": "dwarf_female",
@@ -5633,8 +5879,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.834
+   "gripped": 0.944,
+   "visible": 0.874,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "dwarf_female",
@@ -5644,9 +5893,9 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.964,
-   "spill": 0.005,
-   "stretch": 1.01
+   "cover": 0.903,
+   "spill": 0.004,
+   "stretch": 1.28
   },
   {
    "race": "dwarf_female",
@@ -5656,9 +5905,9 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.971,
-   "spill": 0.004,
-   "stretch": 1.01
+   "cover": 0.934,
+   "spill": 0.0,
+   "stretch": 1.28
   },
   {
    "race": "dwarf_female",
@@ -5668,9 +5917,9 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.973,
-   "spill": 0.002,
-   "stretch": 1.01
+   "cover": 0.948,
+   "spill": 0.0,
+   "stretch": 1.28
   },
   {
    "race": "dwarf_female",
@@ -5683,7 +5932,7 @@
    "why": "",
    "cover": 1.0,
    "spill": 0.0,
-   "stretch": 0.95
+   "stretch": 0.94
   },
   {
    "race": "dwarf_female",
@@ -5696,7 +5945,7 @@
    "why": "",
    "cover": 1.0,
    "spill": 0.0,
-   "stretch": 0.93
+   "stretch": 0.91
   },
   {
    "race": "dwarf_female",
@@ -5732,9 +5981,9 @@
    "side": "l",
    "status": "ok",
    "why": "",
-   "cover": 0.905,
-   "spill": 0.203,
-   "stretch": 0.81
+   "cover": 0.916,
+   "spill": 0.207,
+   "stretch": 0.79
   },
   {
    "race": "dwarf_female",
@@ -5744,9 +5993,9 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "cover": 0.888,
-   "spill": 0.211,
-   "stretch": 0.84
+   "cover": 0.88,
+   "spill": 0.214,
+   "stretch": 0.82
   },
   {
    "race": "dwarf_female",
@@ -5755,7 +6004,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.417,
+   "rise": 0.0,
+   "low": 0.059
   },
   {
    "race": "dwarf_female",
@@ -5765,8 +6017,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 0.998,
-   "visible": 0.613
+   "gripped": 0.94,
+   "visible": 0.925,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "dwarf_female",
@@ -5775,7 +6030,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.233,
+   "rise": 0.0,
+   "low": 0.0
   },
   {
    "race": "dwarf_female",
@@ -5807,10 +6065,13 @@
    "item": "dagger",
    "slot": "main_hand",
    "side": "r",
-   "status": "ok",
-   "why": "",
-   "gripped": 1.0,
-   "visible": 0.798
+   "status": "WARN",
+   "why": "5.0 world px behind the hold point, all inside the fist",
+   "gripped": 0.978,
+   "visible": 0.8,
+   "tip": 1.0,
+   "butt": null,
+   "under": 0.0
   },
   {
    "race": "dwarf_female",
@@ -5972,8 +6233,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.833
+   "gripped": 0.955,
+   "visible": 0.857,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "dwarf_female",
@@ -6094,7 +6358,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.409,
+   "rise": 0.0,
+   "low": 0.064
   },
   {
    "race": "dwarf_female",
@@ -6104,8 +6371,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 0.991,
-   "visible": 0.658
+   "gripped": 0.971,
+   "visible": 0.916,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "dwarf_male",
@@ -6114,7 +6384,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.498,
+   "rise": 0.255,
+   "low": 0.0
   },
   {
    "race": "dwarf_male",
@@ -6124,9 +6397,9 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 1.0,
-   "spill": 0.093,
-   "stretch": 0.97
+   "cover": 0.998,
+   "spill": 0.019,
+   "stretch": 0.98
   },
   {
    "race": "dwarf_male",
@@ -6137,8 +6410,8 @@
    "status": "ok",
    "why": "",
    "cover": 1.0,
-   "spill": 0.069,
-   "stretch": 0.97
+   "spill": 0.0,
+   "stretch": 0.98
   },
   {
    "race": "dwarf_male",
@@ -6146,10 +6419,13 @@
    "item": "dagger",
    "slot": "main_hand",
    "side": "r",
-   "status": "ok",
-   "why": "",
-   "gripped": 1.0,
-   "visible": 0.801
+   "status": "WARN",
+   "why": "5.0 world px behind the hold point, all inside the fist",
+   "gripped": 0.974,
+   "visible": 0.803,
+   "tip": 1.0,
+   "butt": null,
+   "under": 0.0
   },
   {
    "race": "dwarf_male",
@@ -6167,11 +6443,11 @@
    "item": "dark_robes",
    "slot": "torso",
    "side": "",
-   "status": "WARN",
-   "why": "16% off the body",
-   "cover": 0.934,
-   "spill": 0.163,
-   "stretch": 0.97
+   "status": "ok",
+   "why": "",
+   "cover": 0.935,
+   "spill": 0.067,
+   "stretch": 0.98
   },
   {
    "race": "dwarf_male",
@@ -6181,7 +6457,7 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.983
+   "cover": 0.982
   },
   {
    "race": "dwarf_male",
@@ -6209,11 +6485,11 @@
    "item": "leather_armor",
    "slot": "torso",
    "side": "",
-   "status": "WARN",
-   "why": "11% off the body",
+   "status": "ok",
+   "why": "",
    "cover": 1.0,
-   "spill": 0.116,
-   "stretch": 0.97
+   "spill": 0.0,
+   "stretch": 0.98
   },
   {
    "race": "dwarf_male",
@@ -6223,8 +6499,8 @@
    "side": "l",
    "status": "ok",
    "why": "",
-   "cover": 0.903,
-   "spill": 0.296,
+   "cover": 0.9,
+   "spill": 0.294,
    "stretch": 1.1
   },
   {
@@ -6236,7 +6512,7 @@
    "status": "ok",
    "why": "",
    "cover": 0.9,
-   "spill": 0.297,
+   "spill": 0.296,
    "stretch": 1.1
   },
   {
@@ -6297,11 +6573,11 @@
    "item": "legionnaires_armor",
    "slot": "torso",
    "side": "",
-   "status": "WARN",
-   "why": "15% off the body",
+   "status": "ok",
+   "why": "",
    "cover": 1.0,
-   "spill": 0.159,
-   "stretch": 0.97
+   "spill": 0.064,
+   "stretch": 0.98
   },
   {
    "race": "dwarf_male",
@@ -6311,8 +6587,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.834
+   "gripped": 0.95,
+   "visible": 0.869,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "dwarf_male",
@@ -6322,9 +6601,9 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 1.0,
-   "spill": 0.06,
-   "stretch": 0.97
+   "cover": 0.999,
+   "spill": 0.002,
+   "stretch": 0.98
   },
   {
    "race": "dwarf_male",
@@ -6335,8 +6614,8 @@
    "status": "ok",
    "why": "",
    "cover": 1.0,
-   "spill": 0.082,
-   "stretch": 0.97
+   "spill": 0.0,
+   "stretch": 0.98
   },
   {
    "race": "dwarf_male",
@@ -6347,8 +6626,8 @@
    "status": "ok",
    "why": "",
    "cover": 1.0,
-   "spill": 0.063,
-   "stretch": 0.97
+   "spill": 0.0,
+   "stretch": 0.98
   },
   {
    "race": "dwarf_male",
@@ -6361,7 +6640,7 @@
    "why": "",
    "cover": 1.0,
    "spill": 0.0,
-   "stretch": 1.03
+   "stretch": 1.01
   },
   {
    "race": "dwarf_male",
@@ -6374,7 +6653,7 @@
    "why": "",
    "cover": 1.0,
    "spill": 0.0,
-   "stretch": 1.03
+   "stretch": 1.01
   },
   {
    "race": "dwarf_male",
@@ -6410,8 +6689,8 @@
    "side": "l",
    "status": "ok",
    "why": "",
-   "cover": 0.908,
-   "spill": 0.275,
+   "cover": 0.905,
+   "spill": 0.273,
    "stretch": 1.1
   },
   {
@@ -6423,7 +6702,7 @@
    "status": "ok",
    "why": "",
    "cover": 0.905,
-   "spill": 0.276,
+   "spill": 0.275,
    "stretch": 1.1
   },
   {
@@ -6433,7 +6712,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.467,
+   "rise": 0.0,
+   "low": 0.053
   },
   {
    "race": "dwarf_male",
@@ -6443,8 +6725,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 0.999,
-   "visible": 0.629
+   "gripped": 0.947,
+   "visible": 0.922,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "dwarf_male",
@@ -6453,7 +6738,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.611,
+   "rise": 0.299,
+   "low": 0.0
   },
   {
    "race": "dwarf_male",
@@ -6485,10 +6773,13 @@
    "item": "dagger",
    "slot": "main_hand",
    "side": "r",
-   "status": "ok",
-   "why": "",
-   "gripped": 1.0,
-   "visible": 0.797
+   "status": "WARN",
+   "why": "5.0 world px behind the hold point, all inside the fist",
+   "gripped": 0.986,
+   "visible": 0.796,
+   "tip": 1.0,
+   "butt": null,
+   "under": 0.0
   },
   {
    "race": "dwarf_male",
@@ -6650,8 +6941,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.832
+   "gripped": 0.965,
+   "visible": 0.847,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "dwarf_male",
@@ -6772,7 +7066,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.553,
+   "rise": 0.0,
+   "low": 0.032
   },
   {
    "race": "dwarf_male",
@@ -6782,8 +7079,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 0.996,
-   "visible": 0.665
+   "gripped": 0.984,
+   "visible": 0.91,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "elf",
@@ -6792,7 +7092,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.131,
+   "rise": 0.0,
+   "low": 0.0
   },
   {
    "race": "elf",
@@ -6826,8 +7129,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.81
+   "gripped": 0.864,
+   "visible": 0.836,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "elf",
@@ -6989,8 +7295,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.837
+   "gripped": 0.827,
+   "visible": 0.93,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "elf",
@@ -7111,7 +7420,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.471,
+   "rise": 0.0,
+   "low": 0.055
   },
   {
    "race": "elf",
@@ -7120,9 +7432,12 @@
    "slot": "main_hand",
    "side": "r",
    "status": "WARN",
-   "why": "74% of the handle is inside the hand",
-   "gripped": 0.745,
-   "visible": 0.631
+   "why": "handle 7.1 wide, fist 5.9",
+   "gripped": 0.762,
+   "visible": 0.96,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "elf",
@@ -7131,7 +7446,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.264,
+   "rise": 0.0,
+   "low": 0.0
   },
   {
    "race": "elf",
@@ -7165,8 +7483,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.808
+   "gripped": 0.879,
+   "visible": 0.829,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "elf",
@@ -7328,8 +7649,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.831
+   "gripped": 0.857,
+   "visible": 0.921,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "elf",
@@ -7450,7 +7774,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.454,
+   "rise": 0.0,
+   "low": 0.058
   },
   {
    "race": "elf",
@@ -7460,8 +7787,11 @@
    "side": "r",
    "status": "WARN",
    "why": "handle 7.1 wide, fist 6.4",
-   "gripped": 0.849,
-   "visible": 0.608
+   "gripped": 0.797,
+   "visible": 0.955,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "gnome_female",
@@ -7470,7 +7800,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.148,
+   "rise": 0.0,
+   "low": 0.0
   },
   {
    "race": "gnome_female",
@@ -7504,8 +7837,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.807
+   "gripped": 0.91,
+   "visible": 0.822,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "gnome_female",
@@ -7667,8 +8003,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.825
+   "gripped": 0.895,
+   "visible": 0.909,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "gnome_female",
@@ -7789,7 +8128,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.579,
+   "rise": 0.0,
+   "low": 0.076
   },
   {
    "race": "gnome_female",
@@ -7799,8 +8141,11 @@
    "side": "r",
    "status": "WARN",
    "why": "handle 7.1 wide, fist 7.1",
-   "gripped": 0.867,
-   "visible": 0.601
+   "gripped": 0.841,
+   "visible": 0.947,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "gnome_female",
@@ -7809,7 +8154,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.152,
+   "rise": 0.0,
+   "low": 0.0
   },
   {
    "race": "gnome_female",
@@ -7843,8 +8191,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.809
+   "gripped": 0.877,
+   "visible": 0.829,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "gnome_female",
@@ -8006,8 +8357,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.81
+   "gripped": 0.849,
+   "visible": 0.923,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "gnome_female",
@@ -8128,7 +8482,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.581,
+   "rise": 0.0,
+   "low": 0.077
   },
   {
    "race": "gnome_female",
@@ -8138,8 +8495,11 @@
    "side": "r",
    "status": "WARN",
    "why": "handle 7.1 wide, fist 6.3",
-   "gripped": 0.869,
-   "visible": 0.569
+   "gripped": 0.789,
+   "visible": 0.956,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "gnome_male",
@@ -8148,7 +8508,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.348,
+   "rise": 0.0,
+   "low": 0.0
   },
   {
    "race": "gnome_male",
@@ -8182,8 +8545,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.806
+   "gripped": 0.926,
+   "visible": 0.82,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "gnome_male",
@@ -8345,8 +8711,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.828
+   "gripped": 0.906,
+   "visible": 0.904,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "gnome_male",
@@ -8467,7 +8836,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.564,
+   "rise": 0.0,
+   "low": 0.045
   },
   {
    "race": "gnome_male",
@@ -8477,8 +8849,11 @@
    "side": "r",
    "status": "WARN",
    "why": "handle 7.1 wide, fist 7.4",
-   "gripped": 0.892,
-   "visible": 0.592
+   "gripped": 0.856,
+   "visible": 0.944,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "gnome_male",
@@ -8487,7 +8862,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.377,
+   "rise": 0.0,
+   "low": 0.0
   },
   {
    "race": "gnome_male",
@@ -8521,8 +8899,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.808
+   "gripped": 0.898,
+   "visible": 0.824,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "gnome_male",
@@ -8684,8 +9065,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.813
+   "gripped": 0.881,
+   "visible": 0.913,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "gnome_male",
@@ -8806,7 +9190,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.455,
+   "rise": 0.0,
+   "low": 0.052
   },
   {
    "race": "gnome_male",
@@ -8816,8 +9203,11 @@
    "side": "r",
    "status": "WARN",
    "why": "handle 7.1 wide, fist 6.9",
-   "gripped": 0.906,
-   "visible": 0.568
+   "gripped": 0.826,
+   "visible": 0.949,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "goatmen_female",
@@ -8826,7 +9216,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.589,
+   "rise": 0.305,
+   "low": 0.0
   },
   {
    "race": "goatmen_female",
@@ -8836,9 +9229,9 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.996,
-   "spill": 0.023,
-   "stretch": 1.16
+   "cover": 0.99,
+   "spill": 0.02,
+   "stretch": 1.1
   },
   {
    "race": "goatmen_female",
@@ -8848,9 +9241,9 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.998,
-   "spill": 0.003,
-   "stretch": 1.16
+   "cover": 1.0,
+   "spill": 0.0,
+   "stretch": 1.1
   },
   {
    "race": "goatmen_female",
@@ -8860,8 +9253,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.805
+   "gripped": 0.935,
+   "visible": 0.817,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "goatmen_female",
@@ -8881,9 +9277,9 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.981,
-   "spill": 0.066,
-   "stretch": 1.16
+   "cover": 0.977,
+   "spill": 0.071,
+   "stretch": 1.1
   },
   {
    "race": "goatmen_female",
@@ -8893,7 +9289,7 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.982
+   "cover": 0.981
   },
   {
    "race": "goatmen_female",
@@ -8923,9 +9319,9 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.999,
-   "spill": 0.001,
-   "stretch": 1.16
+   "cover": 0.996,
+   "spill": 0.0,
+   "stretch": 1.1
   },
   {
    "race": "goatmen_female",
@@ -8935,7 +9331,7 @@
    "side": "l",
    "status": "ok",
    "why": "",
-   "cover": 0.975,
+   "cover": 0.976,
    "spill": 0.216,
    "stretch": 1.26
   },
@@ -8947,9 +9343,9 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "cover": 0.981,
-   "spill": 0.216,
-   "stretch": 1.24
+   "cover": 0.974,
+   "spill": 0.217,
+   "stretch": 1.26
   },
   {
    "race": "goatmen_female",
@@ -9011,9 +9407,9 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.999,
-   "spill": 0.073,
-   "stretch": 1.16
+   "cover": 1.0,
+   "spill": 0.068,
+   "stretch": 1.1
   },
   {
    "race": "goatmen_female",
@@ -9023,8 +9419,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.836
+   "gripped": 0.913,
+   "visible": 0.901,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "goatmen_female",
@@ -9034,9 +9433,9 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.998,
-   "spill": 0.003,
-   "stretch": 1.16
+   "cover": 1.0,
+   "spill": 0.0,
+   "stretch": 1.1
   },
   {
    "race": "goatmen_female",
@@ -9046,9 +9445,9 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.999,
-   "spill": 0.005,
-   "stretch": 1.16
+   "cover": 1.0,
+   "spill": 0.0,
+   "stretch": 1.1
   },
   {
    "race": "goatmen_female",
@@ -9058,9 +9457,9 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.999,
-   "spill": 0.004,
-   "stretch": 1.16
+   "cover": 1.0,
+   "spill": 0.0,
+   "stretch": 1.1
   },
   {
    "race": "goatmen_female",
@@ -9122,7 +9521,7 @@
    "side": "l",
    "status": "ok",
    "why": "",
-   "cover": 0.984,
+   "cover": 0.985,
    "spill": 0.195,
    "stretch": 1.26
   },
@@ -9134,9 +9533,9 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "cover": 0.988,
-   "spill": 0.197,
-   "stretch": 1.24
+   "cover": 0.983,
+   "spill": 0.196,
+   "stretch": 1.26
   },
   {
    "race": "goatmen_female",
@@ -9145,7 +9544,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.635,
+   "rise": 0.0,
+   "low": 0.045
   },
   {
    "race": "goatmen_female",
@@ -9155,8 +9557,11 @@
    "side": "r",
    "status": "WARN",
    "why": "handle 7.1 wide, fist 7.5",
-   "gripped": 0.939,
-   "visible": 0.62
+   "gripped": 0.867,
+   "visible": 0.942,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "goatmen_female",
@@ -9165,7 +9570,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.509,
+   "rise": 0.095,
+   "low": 0.0
   },
   {
    "race": "goatmen_female",
@@ -9199,8 +9607,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.806
+   "gripped": 0.934,
+   "visible": 0.818,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "goatmen_female",
@@ -9362,8 +9773,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.836
+   "gripped": 0.913,
+   "visible": 0.902,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "goatmen_female",
@@ -9484,7 +9898,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.56,
+   "rise": 0.0,
+   "low": 0.04
   },
   {
    "race": "goatmen_female",
@@ -9494,8 +9911,11 @@
    "side": "r",
    "status": "WARN",
    "why": "handle 7.1 wide, fist 7.5",
-   "gripped": 0.894,
-   "visible": 0.666
+   "gripped": 0.864,
+   "visible": 0.942,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "goatmen_male",
@@ -9504,7 +9924,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.401,
+   "rise": 0.075,
+   "low": 0.0
   },
   {
    "race": "goatmen_male",
@@ -9536,10 +9959,13 @@
    "item": "dagger",
    "slot": "main_hand",
    "side": "r",
-   "status": "ok",
-   "why": "",
-   "gripped": 1.0,
-   "visible": 0.802
+   "status": "WARN",
+   "why": "5.0 world px behind the hold point, all inside the fist",
+   "gripped": 0.968,
+   "visible": 0.806,
+   "tip": 1.0,
+   "butt": null,
+   "under": 0.0
   },
   {
    "race": "goatmen_male",
@@ -9701,8 +10127,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.834
+   "gripped": 0.941,
+   "visible": 0.877,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "goatmen_male",
@@ -9823,7 +10252,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.581,
+   "rise": 0.0,
+   "low": 0.046
   },
   {
    "race": "goatmen_male",
@@ -9833,8 +10265,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 0.975,
-   "visible": 0.655
+   "gripped": 0.936,
+   "visible": 0.927,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "goatmen_male",
@@ -9843,7 +10278,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.518,
+   "rise": 0.545,
+   "low": 0.0
   },
   {
    "race": "goatmen_male",
@@ -9875,10 +10313,13 @@
    "item": "dagger",
    "slot": "main_hand",
    "side": "r",
-   "status": "ok",
-   "why": "",
-   "gripped": 1.0,
-   "visible": 0.8
+   "status": "WARN",
+   "why": "5.0 world px behind the hold point, all inside the fist",
+   "gripped": 0.977,
+   "visible": 0.803,
+   "tip": 1.0,
+   "butt": null,
+   "under": 0.0
   },
   {
    "race": "goatmen_male",
@@ -10040,8 +10481,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.833
+   "gripped": 0.949,
+   "visible": 0.867,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "goatmen_male",
@@ -10162,7 +10606,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.479,
+   "rise": 0.0,
+   "low": 0.062
   },
   {
    "race": "goatmen_male",
@@ -10172,8 +10619,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 0.995,
-   "visible": 0.615
+   "gripped": 0.951,
+   "visible": 0.921,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "goblin_female",
@@ -10182,7 +10632,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.221,
+   "rise": 0.0,
+   "low": 0.0
   },
   {
    "race": "goblin_female",
@@ -10216,8 +10669,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.806
+   "gripped": 0.917,
+   "visible": 0.819,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "goblin_female",
@@ -10379,8 +10835,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.84
+   "gripped": 0.9,
+   "visible": 0.905,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "goblin_female",
@@ -10501,7 +10960,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.517,
+   "rise": 0.0,
+   "low": 0.065
   },
   {
    "race": "goblin_female",
@@ -10511,8 +10973,11 @@
    "side": "r",
    "status": "WARN",
    "why": "handle 7.1 wide, fist 7.3",
-   "gripped": 0.881,
-   "visible": 0.743
+   "gripped": 0.852,
+   "visible": 0.944,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "goblin_female",
@@ -10521,7 +10986,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.838,
+   "rise": 0.906,
+   "low": 0.0
   },
   {
    "race": "goblin_female",
@@ -10555,8 +11023,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.813
+   "gripped": 0.83,
+   "visible": 0.866,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "goblin_female",
@@ -10718,8 +11189,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.856
+   "gripped": 0.764,
+   "visible": 0.946,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "goblin_female",
@@ -10840,7 +11314,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.596,
+   "rise": 0.43,
+   "low": 0.029
   },
   {
    "race": "goblin_female",
@@ -10849,9 +11326,12 @@
    "slot": "main_hand",
    "side": "r",
    "status": "WARN",
-   "why": "handle 7.1 wide, fist 4.9",
-   "gripped": 0.797,
-   "visible": 0.727
+   "why": "68% of the handle is inside the hand",
+   "gripped": 0.683,
+   "visible": 0.971,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "goblin_male",
@@ -10860,7 +11340,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.564,
+   "rise": 0.38,
+   "low": 0.0
   },
   {
    "race": "goblin_male",
@@ -10870,9 +11353,9 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.961,
-   "spill": 0.056,
-   "stretch": 1.48
+   "cover": 0.968,
+   "spill": 0.086,
+   "stretch": 1.32
   },
   {
    "race": "goblin_male",
@@ -10882,9 +11365,9 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.94,
-   "spill": 0.024,
-   "stretch": 1.48
+   "cover": 0.949,
+   "spill": 0.04,
+   "stretch": 1.32
   },
   {
    "race": "goblin_male",
@@ -10894,8 +11377,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 0.992,
-   "visible": 0.823
+   "gripped": 0.788,
+   "visible": 0.901,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "goblin_male",
@@ -10915,9 +11401,9 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.989,
-   "spill": 0.036,
-   "stretch": 1.48
+   "cover": 0.993,
+   "spill": 0.077,
+   "stretch": 1.32
   },
   {
    "race": "goblin_male",
@@ -10957,9 +11443,9 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.983,
-   "spill": 0.034,
-   "stretch": 1.48
+   "cover": 0.985,
+   "spill": 0.054,
+   "stretch": 1.32
   },
   {
    "race": "goblin_male",
@@ -10969,9 +11455,9 @@
    "side": "l",
    "status": "ok",
    "why": "",
-   "cover": 0.938,
-   "spill": 0.251,
-   "stretch": 1.18
+   "cover": 0.912,
+   "spill": 0.246,
+   "stretch": 1.29
   },
   {
    "race": "goblin_male",
@@ -10981,9 +11467,9 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "cover": 0.938,
-   "spill": 0.251,
-   "stretch": 1.18
+   "cover": 0.912,
+   "spill": 0.247,
+   "stretch": 1.29
   },
   {
    "race": "goblin_male",
@@ -11043,11 +11529,11 @@
    "item": "legionnaires_armor",
    "slot": "torso",
    "side": "",
-   "status": "ok",
-   "why": "",
+   "status": "WARN",
+   "why": "11% off the body",
    "cover": 1.0,
-   "spill": 0.078,
-   "stretch": 1.48
+   "spill": 0.113,
+   "stretch": 1.32
   },
   {
    "race": "goblin_male",
@@ -11055,10 +11541,13 @@
    "item": "longsword",
    "slot": "main_hand",
    "side": "r",
-   "status": "ok",
-   "why": "",
-   "gripped": 0.976,
-   "visible": 0.857
+   "status": "WARN",
+   "why": "70% of the handle is inside the hand",
+   "gripped": 0.709,
+   "visible": 0.959,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "goblin_male",
@@ -11068,9 +11557,9 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.936,
-   "spill": 0.022,
-   "stretch": 1.48
+   "cover": 0.946,
+   "spill": 0.037,
+   "stretch": 1.32
   },
   {
    "race": "goblin_male",
@@ -11080,9 +11569,9 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.959,
-   "spill": 0.028,
-   "stretch": 1.48
+   "cover": 0.966,
+   "spill": 0.046,
+   "stretch": 1.32
   },
   {
    "race": "goblin_male",
@@ -11092,9 +11581,9 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.943,
-   "spill": 0.029,
-   "stretch": 1.48
+   "cover": 0.951,
+   "spill": 0.046,
+   "stretch": 1.32
   },
   {
    "race": "goblin_male",
@@ -11107,7 +11596,7 @@
    "why": "",
    "cover": 1.0,
    "spill": 0.0,
-   "stretch": 1.4
+   "stretch": 1.38
   },
   {
    "race": "goblin_male",
@@ -11120,7 +11609,7 @@
    "why": "",
    "cover": 1.0,
    "spill": 0.0,
-   "stretch": 1.39
+   "stretch": 1.38
   },
   {
    "race": "goblin_male",
@@ -11156,9 +11645,9 @@
    "side": "l",
    "status": "ok",
    "why": "",
-   "cover": 0.946,
-   "spill": 0.229,
-   "stretch": 1.18
+   "cover": 0.917,
+   "spill": 0.226,
+   "stretch": 1.29
   },
   {
    "race": "goblin_male",
@@ -11168,9 +11657,9 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "cover": 0.946,
-   "spill": 0.23,
-   "stretch": 1.18
+   "cover": 0.917,
+   "spill": 0.227,
+   "stretch": 1.29
   },
   {
    "race": "goblin_male",
@@ -11179,7 +11668,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.428,
+   "rise": 0.0,
+   "low": 0.08
   },
   {
    "race": "goblin_male",
@@ -11188,9 +11680,12 @@
    "slot": "main_hand",
    "side": "r",
    "status": "WARN",
-   "why": "70% of the handle is inside the hand",
-   "gripped": 0.701,
-   "visible": 0.705
+   "why": "57% of the handle is inside the hand",
+   "gripped": 0.578,
+   "visible": 0.981,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "goblin_male",
@@ -11199,7 +11694,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.229,
+   "rise": 0.0,
+   "low": 0.0
   },
   {
    "race": "goblin_male",
@@ -11233,8 +11731,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.808
+   "gripped": 0.901,
+   "visible": 0.825,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "goblin_male",
@@ -11396,8 +11897,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.837
+   "gripped": 0.875,
+   "visible": 0.915,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "goblin_male",
@@ -11518,7 +12022,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.546,
+   "rise": 0.0,
+   "low": 0.06
   },
   {
    "race": "goblin_male",
@@ -11528,8 +12035,11 @@
    "side": "r",
    "status": "WARN",
    "why": "handle 7.1 wide, fist 6.8",
-   "gripped": 0.835,
-   "visible": 0.662
+   "gripped": 0.821,
+   "visible": 0.95,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "goluna_female",
@@ -11538,7 +12048,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.262,
+   "rise": 0.0,
+   "low": 0.0
   },
   {
    "race": "goluna_female",
@@ -11570,10 +12083,13 @@
    "item": "dagger",
    "slot": "main_hand",
    "side": "r",
-   "status": "ok",
-   "why": "",
-   "gripped": 1.0,
-   "visible": 0.801
+   "status": "WARN",
+   "why": "5.0 world px behind the hold point, all inside the fist",
+   "gripped": 0.975,
+   "visible": 0.805,
+   "tip": 1.0,
+   "butt": null,
+   "under": 0.0
   },
   {
    "race": "goluna_female",
@@ -11735,8 +12251,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.834
+   "gripped": 0.943,
+   "visible": 0.876,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "goluna_female",
@@ -11857,7 +12376,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.414,
+   "rise": 0.0,
+   "low": 0.049
   },
   {
    "race": "goluna_female",
@@ -11867,8 +12389,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 0.975,
-   "visible": 0.694
+   "gripped": 0.934,
+   "visible": 0.926,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "goluna_female",
@@ -11877,7 +12402,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.483,
+   "rise": 0.108,
+   "low": 0.0
   },
   {
    "race": "goluna_female",
@@ -11909,10 +12437,13 @@
    "item": "dagger",
    "slot": "main_hand",
    "side": "r",
-   "status": "ok",
-   "why": "",
-   "gripped": 1.0,
-   "visible": 0.8
+   "status": "WARN",
+   "why": "5.0 world px behind the hold point, all inside the fist",
+   "gripped": 0.979,
+   "visible": 0.8,
+   "tip": 1.0,
+   "butt": null,
+   "under": 0.0
   },
   {
    "race": "goluna_female",
@@ -12074,8 +12605,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.833
+   "gripped": 0.953,
+   "visible": 0.863,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "goluna_female",
@@ -12196,7 +12730,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.456,
+   "rise": 0.0,
+   "low": 0.054
   },
   {
    "race": "goluna_female",
@@ -12206,8 +12743,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 0.991,
-   "visible": 0.667
+   "gripped": 0.96,
+   "visible": 0.919,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "goluna_male",
@@ -12215,8 +12755,11 @@
    "item": "adventurer_pack",
    "slot": "back",
    "side": "",
-   "status": "ok",
-   "why": ""
+   "status": "FAIL",
+   "why": "stands 1.69 head radii above the head",
+   "shown": 0.535,
+   "rise": 1.692,
+   "low": 0.0
   },
   {
    "race": "goluna_male",
@@ -12250,8 +12793,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 0.999,
-   "visible": 0.813
+   "gripped": 0.834,
+   "visible": 0.856,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "goluna_male",
@@ -12413,8 +12959,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.801
+   "gripped": 0.78,
+   "visible": 0.942,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "goluna_male",
@@ -12534,8 +13083,11 @@
    "item": "red_cape",
    "slot": "back",
    "side": "",
-   "status": "ok",
-   "why": ""
+   "status": "WARN",
+   "why": "stands 1.00 head radii above the head",
+   "shown": 0.671,
+   "rise": 1.0,
+   "low": 0.013
   },
   {
    "race": "goluna_male",
@@ -12544,9 +13096,12 @@
    "slot": "main_hand",
    "side": "r",
    "status": "WARN",
-   "why": "65% of the handle is inside the hand",
-   "gripped": 0.651,
-   "visible": 0.573
+   "why": "70% of the handle is inside the hand",
+   "gripped": 0.703,
+   "visible": 0.968,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "goluna_male",
@@ -12554,8 +13109,11 @@
    "item": "adventurer_pack",
    "slot": "back",
    "side": "",
-   "status": "ok",
-   "why": ""
+   "status": "WARN",
+   "why": "stands 1.04 head radii above the head",
+   "shown": 0.456,
+   "rise": 1.04,
+   "low": 0.0
   },
   {
    "race": "goluna_male",
@@ -12589,8 +13147,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.813
+   "gripped": 0.833,
+   "visible": 0.859,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "goluna_male",
@@ -12752,8 +13313,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.792
+   "gripped": 0.779,
+   "visible": 0.943,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "goluna_male",
@@ -12874,7 +13438,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.588,
+   "rise": 0.39,
+   "low": 0.041
   },
   {
    "race": "goluna_male",
@@ -12883,9 +13450,12 @@
    "slot": "main_hand",
    "side": "r",
    "status": "WARN",
-   "why": "72% of the handle is inside the hand",
-   "gripped": 0.729,
-   "visible": 0.54
+   "why": "69% of the handle is inside the hand",
+   "gripped": 0.698,
+   "visible": 0.969,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "grimalkin_female",
@@ -12894,7 +13464,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.472,
+   "rise": 0.443,
+   "low": 0.0
   },
   {
    "race": "grimalkin_female",
@@ -12904,9 +13477,9 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.994,
-   "spill": 0.009,
-   "stretch": 1.41
+   "cover": 0.978,
+   "spill": 0.014,
+   "stretch": 1.4
   },
   {
    "race": "grimalkin_female",
@@ -12916,9 +13489,9 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.995,
+   "cover": 0.998,
    "spill": 0.0,
-   "stretch": 1.41
+   "stretch": 1.4
   },
   {
    "race": "grimalkin_female",
@@ -12926,10 +13499,13 @@
    "item": "dagger",
    "slot": "main_hand",
    "side": "r",
-   "status": "ok",
-   "why": "",
-   "gripped": 1.0,
-   "visible": 0.802
+   "status": "WARN",
+   "why": "5.0 world px behind the hold point, all inside the fist",
+   "gripped": 0.96,
+   "visible": 0.809,
+   "tip": 1.0,
+   "butt": null,
+   "under": 0.0
   },
   {
    "race": "grimalkin_female",
@@ -12949,9 +13525,9 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.963,
-   "spill": 0.045,
-   "stretch": 1.41
+   "cover": 0.967,
+   "spill": 0.056,
+   "stretch": 1.4
   },
   {
    "race": "grimalkin_female",
@@ -12961,7 +13537,7 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.982
+   "cover": 0.98
   },
   {
    "race": "grimalkin_female",
@@ -12991,9 +13567,9 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.995,
+   "cover": 0.988,
    "spill": 0.0,
-   "stretch": 1.41
+   "stretch": 1.4
   },
   {
    "race": "grimalkin_female",
@@ -13003,9 +13579,9 @@
    "side": "l",
    "status": "ok",
    "why": "",
-   "cover": 0.944,
-   "spill": 0.21,
-   "stretch": 0.84
+   "cover": 0.94,
+   "spill": 0.215,
+   "stretch": 0.85
   },
   {
    "race": "grimalkin_female",
@@ -13015,9 +13591,9 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "cover": 0.947,
-   "spill": 0.212,
-   "stretch": 0.85
+   "cover": 0.943,
+   "spill": 0.215,
+   "stretch": 0.84
   },
   {
    "race": "grimalkin_female",
@@ -13079,9 +13655,9 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.997,
-   "spill": 0.05,
-   "stretch": 1.41
+   "cover": 1.0,
+   "spill": 0.059,
+   "stretch": 1.4
   },
   {
    "race": "grimalkin_female",
@@ -13091,8 +13667,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.834
+   "gripped": 0.933,
+   "visible": 0.882,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "grimalkin_female",
@@ -13102,9 +13681,9 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.995,
+   "cover": 0.997,
    "spill": 0.0,
-   "stretch": 1.41
+   "stretch": 1.4
   },
   {
    "race": "grimalkin_female",
@@ -13114,9 +13693,9 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.995,
+   "cover": 1.0,
    "spill": 0.0,
-   "stretch": 1.41
+   "stretch": 1.4
   },
   {
    "race": "grimalkin_female",
@@ -13126,9 +13705,9 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.995,
+   "cover": 0.999,
    "spill": 0.0,
-   "stretch": 1.41
+   "stretch": 1.4
   },
   {
    "race": "grimalkin_female",
@@ -13141,7 +13720,7 @@
    "why": "",
    "cover": 1.0,
    "spill": 0.0,
-   "stretch": 1.0
+   "stretch": 0.99
   },
   {
    "race": "grimalkin_female",
@@ -13154,7 +13733,7 @@
    "why": "",
    "cover": 1.0,
    "spill": 0.0,
-   "stretch": 1.11
+   "stretch": 0.97
   },
   {
    "race": "grimalkin_female",
@@ -13190,21 +13769,21 @@
    "side": "l",
    "status": "ok",
    "why": "",
-   "cover": 0.944,
-   "spill": 0.193,
-   "stretch": 0.84
-  },
-  {
-   "race": "grimalkin_female",
-   "variant": "default",
-   "item": "plate_sabaton",
-   "slot": "feet",
-   "side": "r",
-   "status": "ok",
-   "why": "",
-   "cover": 0.947,
-   "spill": 0.193,
+   "cover": 0.941,
+   "spill": 0.196,
    "stretch": 0.85
+  },
+  {
+   "race": "grimalkin_female",
+   "variant": "default",
+   "item": "plate_sabaton",
+   "slot": "feet",
+   "side": "r",
+   "status": "ok",
+   "why": "",
+   "cover": 0.943,
+   "spill": 0.197,
+   "stretch": 0.84
   },
   {
    "race": "grimalkin_female",
@@ -13213,7 +13792,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.542,
+   "rise": 0.0,
+   "low": 0.064
   },
   {
    "race": "grimalkin_female",
@@ -13223,8 +13805,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 0.983,
-   "visible": 0.656
+   "gripped": 0.92,
+   "visible": 0.93,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "grimalkin_female",
@@ -13233,7 +13818,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.298,
+   "rise": 0.035,
+   "low": 0.0
   },
   {
    "race": "grimalkin_female",
@@ -13265,10 +13853,13 @@
    "item": "dagger",
    "slot": "main_hand",
    "side": "r",
-   "status": "ok",
-   "why": "",
-   "gripped": 1.0,
-   "visible": 0.801
+   "status": "WARN",
+   "why": "5.0 world px behind the hold point, all inside the fist",
+   "gripped": 0.968,
+   "visible": 0.807,
+   "tip": 1.0,
+   "butt": null,
+   "under": 0.0
   },
   {
    "race": "grimalkin_female",
@@ -13430,8 +14021,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.834
+   "gripped": 0.94,
+   "visible": 0.878,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "grimalkin_female",
@@ -13552,7 +14146,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.566,
+   "rise": 0.0,
+   "low": 0.055
   },
   {
    "race": "grimalkin_female",
@@ -13562,8 +14159,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 0.967,
-   "visible": 0.677
+   "gripped": 0.929,
+   "visible": 0.927,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "grimalkin_male",
@@ -13572,7 +14172,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.253,
+   "rise": 0.0,
+   "low": 0.0
   },
   {
    "race": "grimalkin_male",
@@ -13582,9 +14185,9 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.993,
-   "spill": 0.02,
-   "stretch": 1.23
+   "cover": 0.982,
+   "spill": 0.01,
+   "stretch": 1.25
   },
   {
    "race": "grimalkin_male",
@@ -13594,9 +14197,9 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.991,
-   "spill": 0.005,
-   "stretch": 1.23
+   "cover": 1.0,
+   "spill": 0.0,
+   "stretch": 1.25
   },
   {
    "race": "grimalkin_male",
@@ -13604,10 +14207,13 @@
    "item": "dagger",
    "slot": "main_hand",
    "side": "r",
-   "status": "ok",
-   "why": "",
-   "gripped": 1.0,
-   "visible": 0.802
+   "status": "WARN",
+   "why": "5.0 world px behind the hold point, all inside the fist",
+   "gripped": 0.967,
+   "visible": 0.806,
+   "tip": 1.0,
+   "butt": null,
+   "under": 0.0
   },
   {
    "race": "grimalkin_male",
@@ -13628,8 +14234,8 @@
    "status": "ok",
    "why": "",
    "cover": 0.923,
-   "spill": 0.077,
-   "stretch": 1.23
+   "spill": 0.06,
+   "stretch": 1.25
   },
   {
    "race": "grimalkin_male",
@@ -13639,7 +14245,7 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.983
+   "cover": 0.981
   },
   {
    "race": "grimalkin_male",
@@ -13669,9 +14275,9 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 1.0,
-   "spill": 0.019,
-   "stretch": 1.23
+   "cover": 0.99,
+   "spill": 0.0,
+   "stretch": 1.25
   },
   {
    "race": "grimalkin_male",
@@ -13681,7 +14287,7 @@
    "side": "l",
    "status": "ok",
    "why": "",
-   "cover": 0.953,
+   "cover": 0.954,
    "spill": 0.231,
    "stretch": 0.91
   },
@@ -13693,9 +14299,9 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "cover": 0.955,
-   "spill": 0.232,
-   "stretch": 0.92
+   "cover": 0.953,
+   "spill": 0.231,
+   "stretch": 0.91
   },
   {
    "race": "grimalkin_male",
@@ -13757,9 +14363,9 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.994,
-   "spill": 0.092,
-   "stretch": 1.23
+   "cover": 1.0,
+   "spill": 0.055,
+   "stretch": 1.25
   },
   {
    "race": "grimalkin_male",
@@ -13769,8 +14375,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.835
+   "gripped": 0.94,
+   "visible": 0.876,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "grimalkin_male",
@@ -13780,9 +14389,9 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.993,
-   "spill": 0.004,
-   "stretch": 1.23
+   "cover": 1.0,
+   "spill": 0.001,
+   "stretch": 1.25
   },
   {
    "race": "grimalkin_male",
@@ -13792,9 +14401,9 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.992,
-   "spill": 0.008,
-   "stretch": 1.23
+   "cover": 1.0,
+   "spill": 0.0,
+   "stretch": 1.25
   },
   {
    "race": "grimalkin_male",
@@ -13804,9 +14413,9 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.992,
-   "spill": 0.005,
-   "stretch": 1.23
+   "cover": 1.0,
+   "spill": 0.0,
+   "stretch": 1.25
   },
   {
    "race": "grimalkin_male",
@@ -13819,7 +14428,7 @@
    "why": "",
    "cover": 1.0,
    "spill": 0.0,
-   "stretch": 1.05
+   "stretch": 1.06
   },
   {
    "race": "grimalkin_male",
@@ -13832,7 +14441,7 @@
    "why": "",
    "cover": 1.0,
    "spill": 0.0,
-   "stretch": 1.07
+   "stretch": 1.04
   },
   {
    "race": "grimalkin_male",
@@ -13868,7 +14477,7 @@
    "side": "l",
    "status": "ok",
    "why": "",
-   "cover": 0.952,
+   "cover": 0.953,
    "spill": 0.212,
    "stretch": 0.91
   },
@@ -13880,9 +14489,9 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "cover": 0.955,
+   "cover": 0.952,
    "spill": 0.212,
-   "stretch": 0.92
+   "stretch": 0.91
   },
   {
    "race": "grimalkin_male",
@@ -13891,7 +14500,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.428,
+   "rise": 0.0,
+   "low": 0.079
   },
   {
    "race": "grimalkin_male",
@@ -13901,8 +14513,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 0.982,
-   "visible": 0.664
+   "gripped": 0.934,
+   "visible": 0.926,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "grimalkin_male",
@@ -13911,7 +14526,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.24,
+   "rise": 0.0,
+   "low": 0.0
   },
   {
    "race": "grimalkin_male",
@@ -13943,10 +14561,13 @@
    "item": "dagger",
    "slot": "main_hand",
    "side": "r",
-   "status": "ok",
-   "why": "",
-   "gripped": 1.0,
-   "visible": 0.804
+   "status": "WARN",
+   "why": "5.0 world px behind the hold point, all inside the fist",
+   "gripped": 0.96,
+   "visible": 0.809,
+   "tip": 1.0,
+   "butt": null,
+   "under": 0.0
   },
   {
    "race": "grimalkin_male",
@@ -14108,8 +14729,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.835
+   "gripped": 0.93,
+   "visible": 0.885,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "grimalkin_male",
@@ -14230,7 +14854,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.585,
+   "rise": 0.0,
+   "low": 0.056
   },
   {
    "race": "grimalkin_male",
@@ -14240,8 +14867,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 0.953,
-   "visible": 0.677
+   "gripped": 0.914,
+   "visible": 0.932,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "half_elf_female",
@@ -14250,7 +14880,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.124,
+   "rise": 0.0,
+   "low": 0.0
   },
   {
    "race": "half_elf_female",
@@ -14282,10 +14915,13 @@
    "item": "dagger",
    "slot": "main_hand",
    "side": "r",
-   "status": "ok",
-   "why": "",
-   "gripped": 1.0,
-   "visible": 0.804
+   "status": "WARN",
+   "why": "5.0 world px behind the hold point, all inside the fist",
+   "gripped": 0.957,
+   "visible": 0.811,
+   "tip": 1.0,
+   "butt": null,
+   "under": 0.0
   },
   {
    "race": "half_elf_female",
@@ -14447,8 +15083,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.834
+   "gripped": 0.928,
+   "visible": 0.891,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "half_elf_female",
@@ -14569,7 +15208,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.43,
+   "rise": 0.0,
+   "low": 0.098
   },
   {
    "race": "half_elf_female",
@@ -14579,8 +15221,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 0.933,
-   "visible": 0.726
+   "gripped": 0.895,
+   "visible": 0.936,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "half_elf_female",
@@ -14589,7 +15234,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.372,
+   "rise": 0.0,
+   "low": 0.0
   },
   {
    "race": "half_elf_female",
@@ -14623,8 +15271,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.807
+   "gripped": 0.915,
+   "visible": 0.82,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "half_elf_female",
@@ -14786,8 +15437,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.836
+   "gripped": 0.903,
+   "visible": 0.907,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "half_elf_female",
@@ -14908,7 +15562,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.616,
+   "rise": 0.0,
+   "low": 0.07
   },
   {
    "race": "half_elf_female",
@@ -14918,8 +15575,11 @@
    "side": "r",
    "status": "WARN",
    "why": "handle 7.1 wide, fist 7.2",
-   "gripped": 0.928,
-   "visible": 0.716
+   "gripped": 0.849,
+   "visible": 0.945,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "half_elf_male",
@@ -14928,7 +15588,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.621,
+   "rise": 0.188,
+   "low": 0.0
   },
   {
    "race": "half_elf_male",
@@ -14938,7 +15601,7 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.997,
+   "cover": 0.994,
    "spill": 0.002,
    "stretch": 1.05
   },
@@ -14950,7 +15613,7 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.998,
+   "cover": 1.0,
    "spill": 0.0,
    "stretch": 1.05
   },
@@ -14960,10 +15623,13 @@
    "item": "dagger",
    "slot": "main_hand",
    "side": "r",
-   "status": "ok",
-   "why": "",
-   "gripped": 1.0,
-   "visible": 0.798
+   "status": "WARN",
+   "why": "5.0 world px behind the hold point, all inside the fist",
+   "gripped": 0.982,
+   "visible": 0.796,
+   "tip": 1.0,
+   "butt": null,
+   "under": 0.0
   },
   {
    "race": "half_elf_male",
@@ -14984,7 +15650,7 @@
    "status": "ok",
    "why": "",
    "cover": 0.962,
-   "spill": 0.053,
+   "spill": 0.051,
    "stretch": 1.05
   },
   {
@@ -14995,7 +15661,7 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.978
+   "cover": 0.984
   },
   {
    "race": "half_elf_male",
@@ -15025,7 +15691,7 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.998,
+   "cover": 0.999,
    "spill": 0.0,
    "stretch": 1.05
   },
@@ -15037,9 +15703,9 @@
    "side": "l",
    "status": "ok",
    "why": "",
-   "cover": 0.925,
-   "spill": 0.233,
-   "stretch": 1.09
+   "cover": 0.919,
+   "spill": 0.232,
+   "stretch": 1.1
   },
   {
    "race": "half_elf_male",
@@ -15050,7 +15716,7 @@
    "status": "ok",
    "why": "",
    "cover": 0.924,
-   "spill": 0.233,
+   "spill": 0.232,
    "stretch": 1.09
   },
   {
@@ -15113,8 +15779,8 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.999,
-   "spill": 0.051,
+   "cover": 1.0,
+   "spill": 0.046,
    "stretch": 1.05
   },
   {
@@ -15125,8 +15791,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.833
+   "gripped": 0.961,
+   "visible": 0.848,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "half_elf_male",
@@ -15136,7 +15805,7 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.997,
+   "cover": 0.999,
    "spill": 0.003,
    "stretch": 1.05
   },
@@ -15148,7 +15817,7 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.998,
+   "cover": 0.999,
    "spill": 0.0,
    "stretch": 1.05
   },
@@ -15160,7 +15829,7 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.997,
+   "cover": 0.999,
    "spill": 0.0,
    "stretch": 1.05
   },
@@ -15175,7 +15844,7 @@
    "why": "",
    "cover": 1.0,
    "spill": 0.0,
-   "stretch": 1.01
+   "stretch": 1.0
   },
   {
    "race": "half_elf_male",
@@ -15224,9 +15893,9 @@
    "side": "l",
    "status": "ok",
    "why": "",
-   "cover": 0.928,
+   "cover": 0.923,
    "spill": 0.212,
-   "stretch": 1.09
+   "stretch": 1.1
   },
   {
    "race": "half_elf_male",
@@ -15236,8 +15905,8 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "cover": 0.927,
-   "spill": 0.213,
+   "cover": 0.928,
+   "spill": 0.211,
    "stretch": 1.09
   },
   {
@@ -15247,7 +15916,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.639,
+   "rise": 0.0,
+   "low": 0.04
   },
   {
    "race": "half_elf_male",
@@ -15257,8 +15929,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.674
+   "gripped": 0.985,
+   "visible": 0.911,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "half_elf_male",
@@ -15267,7 +15942,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.749,
+   "rise": 0.393,
+   "low": 0.0
   },
   {
    "race": "half_elf_male",
@@ -15299,10 +15977,13 @@
    "item": "dagger",
    "slot": "main_hand",
    "side": "r",
-   "status": "ok",
-   "why": "",
-   "gripped": 1.0,
-   "visible": 0.797
+   "status": "WARN",
+   "why": "5.0 world px behind the hold point, all inside the fist",
+   "gripped": 0.987,
+   "visible": 0.795,
+   "tip": 1.0,
+   "butt": null,
+   "under": 0.0
   },
   {
    "race": "half_elf_male",
@@ -15464,8 +16145,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.832
+   "gripped": 0.963,
+   "visible": 0.846,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "half_elf_male",
@@ -15586,7 +16270,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.673,
+   "rise": 0.0,
+   "low": 0.018
   },
   {
    "race": "half_elf_male",
@@ -15596,8 +16283,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 0.997,
-   "visible": 0.691
+   "gripped": 0.984,
+   "visible": 0.91,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "half_orc_female",
@@ -15606,7 +16296,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.185,
+   "rise": 0.0,
+   "low": 0.0
   },
   {
    "race": "half_orc_female",
@@ -15638,10 +16331,13 @@
    "item": "dagger",
    "slot": "main_hand",
    "side": "r",
-   "status": "ok",
-   "why": "",
-   "gripped": 1.0,
-   "visible": 0.797
+   "status": "WARN",
+   "why": "5.0 world px behind the hold point, all inside the fist",
+   "gripped": 0.984,
+   "visible": 0.796,
+   "tip": 1.0,
+   "butt": null,
+   "under": 0.0
   },
   {
    "race": "half_orc_female",
@@ -15803,8 +16499,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.833
+   "gripped": 0.959,
+   "visible": 0.851,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "half_orc_female",
@@ -15925,7 +16624,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.577,
+   "rise": 0.0,
+   "low": 0.048
   },
   {
    "race": "half_orc_female",
@@ -15935,8 +16637,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 0.994,
-   "visible": 0.681
+   "gripped": 0.978,
+   "visible": 0.913,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "half_orc_female",
@@ -15945,7 +16650,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.8,
+   "rise": 0.892,
+   "low": 0.0
   },
   {
    "race": "half_orc_female",
@@ -15977,10 +16685,13 @@
    "item": "dagger",
    "slot": "main_hand",
    "side": "r",
-   "status": "ok",
-   "why": "",
-   "gripped": 1.0,
-   "visible": 0.801
+   "status": "WARN",
+   "why": "5.0 world px behind the hold point, all inside the fist",
+   "gripped": 0.971,
+   "visible": 0.803,
+   "tip": 1.0,
+   "butt": null,
+   "under": 0.0
   },
   {
    "race": "half_orc_female",
@@ -16142,8 +16853,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.834
+   "gripped": 0.947,
+   "visible": 0.867,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "half_orc_female",
@@ -16264,7 +16978,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.651,
+   "rise": 0.394,
+   "low": 0.0
   },
   {
    "race": "half_orc_female",
@@ -16274,8 +16991,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.65
+   "gripped": 0.951,
+   "visible": 0.921,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "half_orc_male",
@@ -16283,8 +17003,11 @@
    "item": "adventurer_pack",
    "slot": "back",
    "side": "",
-   "status": "ok",
-   "why": ""
+   "status": "WARN",
+   "why": "stands 1.05 head radii above the head",
+   "shown": 0.808,
+   "rise": 1.05,
+   "low": 0.0
   },
   {
    "race": "half_orc_male",
@@ -16295,7 +17018,7 @@
    "status": "ok",
    "why": "",
    "cover": 1.0,
-   "spill": 0.008,
+   "spill": 0.0,
    "stretch": 1.07
   },
   {
@@ -16307,7 +17030,7 @@
    "status": "ok",
    "why": "",
    "cover": 0.999,
-   "spill": 0.012,
+   "spill": 0.0,
    "stretch": 1.07
   },
   {
@@ -16316,10 +17039,13 @@
    "item": "dagger",
    "slot": "main_hand",
    "side": "r",
-   "status": "ok",
-   "why": "",
-   "gripped": 1.0,
-   "visible": 0.798
+   "status": "WARN",
+   "why": "5.0 world px behind the hold point, all inside the fist",
+   "gripped": 0.982,
+   "visible": 0.795,
+   "tip": 1.0,
+   "butt": null,
+   "under": 0.0
   },
   {
    "race": "half_orc_male",
@@ -16340,7 +17066,7 @@
    "status": "ok",
    "why": "",
    "cover": 0.959,
-   "spill": 0.093,
+   "spill": 0.049,
    "stretch": 1.07
   },
   {
@@ -16351,7 +17077,7 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.985
+   "cover": 0.981
   },
   {
    "race": "half_orc_male",
@@ -16382,7 +17108,7 @@
    "status": "ok",
    "why": "",
    "cover": 0.999,
-   "spill": 0.015,
+   "spill": 0.0,
    "stretch": 1.07
   },
   {
@@ -16405,7 +17131,7 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "cover": 0.912,
+   "cover": 0.913,
    "spill": 0.224,
    "stretch": 1.15
   },
@@ -16470,7 +17196,7 @@
    "status": "ok",
    "why": "",
    "cover": 1.0,
-   "spill": 0.085,
+   "spill": 0.052,
    "stretch": 1.07
   },
   {
@@ -16481,8 +17207,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.832
+   "gripped": 0.962,
+   "visible": 0.846,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "half_orc_male",
@@ -16493,7 +17222,7 @@
    "status": "ok",
    "why": "",
    "cover": 0.998,
-   "spill": 0.01,
+   "spill": 0.002,
    "stretch": 1.07
   },
   {
@@ -16505,7 +17234,7 @@
    "status": "ok",
    "why": "",
    "cover": 0.999,
-   "spill": 0.02,
+   "spill": 0.0,
    "stretch": 1.07
   },
   {
@@ -16517,7 +17246,7 @@
    "status": "ok",
    "why": "",
    "cover": 1.0,
-   "spill": 0.011,
+   "spill": 0.0,
    "stretch": 1.07
   },
   {
@@ -16592,7 +17321,7 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "cover": 0.915,
+   "cover": 0.916,
    "spill": 0.205,
    "stretch": 1.15
   },
@@ -16603,7 +17332,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.729,
+   "rise": 0.354,
+   "low": 0.033
   },
   {
    "race": "half_orc_male",
@@ -16613,8 +17345,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.674
+   "gripped": 0.986,
+   "visible": 0.909,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "half_orc_male",
@@ -16622,8 +17357,11 @@
    "item": "adventurer_pack",
    "slot": "back",
    "side": "",
-   "status": "ok",
-   "why": ""
+   "status": "WARN",
+   "why": "stands 1.32 head radii above the head",
+   "shown": 0.883,
+   "rise": 1.324,
+   "low": 0.0
   },
   {
    "race": "half_orc_male",
@@ -16655,10 +17393,13 @@
    "item": "dagger",
    "slot": "main_hand",
    "side": "r",
-   "status": "ok",
-   "why": "",
-   "gripped": 1.0,
-   "visible": 0.8
+   "status": "WARN",
+   "why": "5.0 world px behind the hold point, all inside the fist",
+   "gripped": 0.975,
+   "visible": 0.801,
+   "tip": 1.0,
+   "butt": null,
+   "under": 0.0
   },
   {
    "race": "half_orc_male",
@@ -16820,8 +17561,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.833
+   "gripped": 0.954,
+   "visible": 0.86,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "half_orc_male",
@@ -16941,8 +17685,11 @@
    "item": "red_cape",
    "slot": "back",
    "side": "",
-   "status": "ok",
-   "why": ""
+   "status": "WARN",
+   "why": "stands 0.73 head radii above the head",
+   "shown": 0.79,
+   "rise": 0.734,
+   "low": 0.001
   },
   {
    "race": "half_orc_male",
@@ -16952,8 +17699,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 0.991,
-   "visible": 0.708
+   "gripped": 0.961,
+   "visible": 0.918,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "halfling_female",
@@ -16962,7 +17712,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.333,
+   "rise": 0.0,
+   "low": 0.0
   },
   {
    "race": "halfling_female",
@@ -16994,10 +17747,13 @@
    "item": "dagger",
    "slot": "main_hand",
    "side": "r",
-   "status": "ok",
-   "why": "",
-   "gripped": 1.0,
-   "visible": 0.804
+   "status": "WARN",
+   "why": "5.0 world px behind the hold point, all inside the fist",
+   "gripped": 0.959,
+   "visible": 0.811,
+   "tip": 1.0,
+   "butt": null,
+   "under": 0.0
   },
   {
    "race": "halfling_female",
@@ -17159,8 +17915,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.835
+   "gripped": 0.928,
+   "visible": 0.888,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "halfling_female",
@@ -17259,7 +18018,7 @@
    "status": "ok",
    "why": "",
    "cover": 0.997,
-   "spill": 0.222,
+   "spill": 0.221,
    "stretch": 1.12
   },
   {
@@ -17281,7 +18040,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.529,
+   "rise": 0.0,
+   "low": 0.04
   },
   {
    "race": "halfling_female",
@@ -17291,8 +18053,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 0.951,
-   "visible": 0.614
+   "gripped": 0.902,
+   "visible": 0.934,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "halfling_female",
@@ -17301,7 +18066,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.7,
+   "rise": 0.292,
+   "low": 0.0
   },
   {
    "race": "halfling_female",
@@ -17335,8 +18103,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.806
+   "gripped": 0.922,
+   "visible": 0.819,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "halfling_female",
@@ -17498,8 +18269,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.827
+   "gripped": 0.905,
+   "visible": 0.904,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "halfling_female",
@@ -17620,7 +18394,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.587,
+   "rise": 0.0,
+   "low": 0.0
   },
   {
    "race": "halfling_female",
@@ -17630,8 +18407,11 @@
    "side": "r",
    "status": "WARN",
    "why": "handle 7.1 wide, fist 7.4",
-   "gripped": 0.946,
-   "visible": 0.587
+   "gripped": 0.854,
+   "visible": 0.944,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "halfling_male",
@@ -17640,7 +18420,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.394,
+   "rise": 0.055,
+   "low": 0.0
   },
   {
    "race": "halfling_male",
@@ -17674,8 +18457,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.805
+   "gripped": 0.928,
+   "visible": 0.818,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "halfling_male",
@@ -17837,8 +18623,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.832
+   "gripped": 0.909,
+   "visible": 0.902,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "halfling_male",
@@ -17959,7 +18748,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.573,
+   "rise": 0.0,
+   "low": 0.044
   },
   {
    "race": "halfling_male",
@@ -17969,8 +18761,11 @@
    "side": "r",
    "status": "WARN",
    "why": "handle 7.1 wide, fist 7.4",
-   "gripped": 0.898,
-   "visible": 0.6
+   "gripped": 0.861,
+   "visible": 0.943,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "halfling_male",
@@ -17979,7 +18774,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.798,
+   "rise": 0.824,
+   "low": 0.0
   },
   {
    "race": "halfling_male",
@@ -18013,8 +18811,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.808
+   "gripped": 0.898,
+   "visible": 0.825,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "halfling_male",
@@ -18176,8 +18977,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.819
+   "gripped": 0.877,
+   "visible": 0.915,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "halfling_male",
@@ -18298,7 +19102,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.655,
+   "rise": 0.38,
+   "low": 0.0
   },
   {
    "race": "halfling_male",
@@ -18308,8 +19115,11 @@
    "side": "r",
    "status": "WARN",
    "why": "handle 7.1 wide, fist 6.8",
-   "gripped": 0.908,
-   "visible": 0.579
+   "gripped": 0.82,
+   "visible": 0.951,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "high_elf_female",
@@ -18318,7 +19128,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.238,
+   "rise": 0.0,
+   "low": 0.0
   },
   {
    "race": "high_elf_female",
@@ -18328,9 +19141,9 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.993,
-   "spill": 0.058,
-   "stretch": 1.41
+   "cover": 0.982,
+   "spill": 0.066,
+   "stretch": 1.4
   },
   {
    "race": "high_elf_female",
@@ -18340,9 +19153,9 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.994,
-   "spill": 0.029,
-   "stretch": 1.41
+   "cover": 0.997,
+   "spill": 0.033,
+   "stretch": 1.4
   },
   {
    "race": "high_elf_female",
@@ -18352,8 +19165,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.813
+   "gripped": 0.83,
+   "visible": 0.861,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "high_elf_female",
@@ -18373,9 +19189,9 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.996,
-   "spill": 0.068,
-   "stretch": 1.41
+   "cover": 1.0,
+   "spill": 0.078,
+   "stretch": 1.4
   },
   {
    "race": "high_elf_female",
@@ -18415,9 +19231,9 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.994,
-   "spill": 0.034,
-   "stretch": 1.41
+   "cover": 0.99,
+   "spill": 0.04,
+   "stretch": 1.4
   },
   {
    "race": "high_elf_female",
@@ -18427,9 +19243,9 @@
    "side": "l",
    "status": "ok",
    "why": "",
-   "cover": 0.934,
-   "spill": 0.185,
-   "stretch": 0.89
+   "cover": 0.935,
+   "spill": 0.183,
+   "stretch": 0.88
   },
   {
    "race": "high_elf_female",
@@ -18439,9 +19255,9 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "cover": 0.943,
-   "spill": 0.184,
-   "stretch": 0.89
+   "cover": 0.939,
+   "spill": 0.179,
+   "stretch": 0.87
   },
   {
    "race": "high_elf_female",
@@ -18501,11 +19317,11 @@
    "item": "legionnaires_armor",
    "slot": "torso",
    "side": "",
-   "status": "ok",
-   "why": "",
-   "cover": 0.999,
-   "spill": 0.092,
-   "stretch": 1.41
+   "status": "WARN",
+   "why": "10% off the body",
+   "cover": 1.0,
+   "spill": 0.104,
+   "stretch": 1.4
   },
   {
    "race": "high_elf_female",
@@ -18515,8 +19331,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.833
+   "gripped": 0.773,
+   "visible": 0.944,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "high_elf_female",
@@ -18526,9 +19345,9 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.994,
-   "spill": 0.027,
-   "stretch": 1.41
+   "cover": 0.997,
+   "spill": 0.03,
+   "stretch": 1.4
   },
   {
    "race": "high_elf_female",
@@ -18538,9 +19357,9 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.995,
-   "spill": 0.032,
-   "stretch": 1.41
+   "cover": 0.999,
+   "spill": 0.036,
+   "stretch": 1.4
   },
   {
    "race": "high_elf_female",
@@ -18550,9 +19369,9 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.994,
-   "spill": 0.034,
-   "stretch": 1.41
+   "cover": 0.997,
+   "spill": 0.039,
+   "stretch": 1.4
   },
   {
    "race": "high_elf_female",
@@ -18565,7 +19384,7 @@
    "why": "",
    "cover": 1.0,
    "spill": 0.0,
-   "stretch": 1.04
+   "stretch": 1.02
   },
   {
    "race": "high_elf_female",
@@ -18578,7 +19397,7 @@
    "why": "",
    "cover": 1.0,
    "spill": 0.0,
-   "stretch": 1.06
+   "stretch": 1.02
   },
   {
    "race": "high_elf_female",
@@ -18614,9 +19433,9 @@
    "side": "l",
    "status": "ok",
    "why": "",
-   "cover": 0.939,
-   "spill": 0.168,
-   "stretch": 0.89
+   "cover": 0.94,
+   "spill": 0.167,
+   "stretch": 0.88
   },
   {
    "race": "high_elf_female",
@@ -18626,9 +19445,9 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "cover": 0.946,
-   "spill": 0.169,
-   "stretch": 0.89
+   "cover": 0.942,
+   "spill": 0.164,
+   "stretch": 0.87
   },
   {
    "race": "high_elf_female",
@@ -18637,7 +19456,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.556,
+   "rise": 0.0,
+   "low": 0.077
   },
   {
    "race": "high_elf_female",
@@ -18646,9 +19468,12 @@
    "slot": "main_hand",
    "side": "r",
    "status": "WARN",
-   "why": "handle 7.1 wide, fist 5.1",
-   "gripped": 0.77,
-   "visible": 0.641
+   "why": "69% of the handle is inside the hand",
+   "gripped": 0.696,
+   "visible": 0.969,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "high_elf_female",
@@ -18657,7 +19482,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.257,
+   "rise": 0.0,
+   "low": 0.0
   },
   {
    "race": "high_elf_female",
@@ -18691,8 +19519,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.81
+   "gripped": 0.868,
+   "visible": 0.832,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "high_elf_female",
@@ -18854,8 +19685,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.83
+   "gripped": 0.834,
+   "visible": 0.927,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "high_elf_female",
@@ -18976,7 +19810,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.515,
+   "rise": 0.0,
+   "low": 0.082
   },
   {
    "race": "high_elf_female",
@@ -18986,8 +19823,11 @@
    "side": "r",
    "status": "WARN",
    "why": "handle 7.1 wide, fist 6.1",
-   "gripped": 0.777,
-   "visible": 0.625
+   "gripped": 0.772,
+   "visible": 0.958,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "human",
@@ -18996,7 +19836,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.743,
+   "rise": 0.825,
+   "low": 0.0
   },
   {
    "race": "human",
@@ -19028,10 +19871,13 @@
    "item": "dagger",
    "slot": "main_hand",
    "side": "r",
-   "status": "ok",
-   "why": "",
-   "gripped": 1.0,
-   "visible": 0.793
+   "status": "WARN",
+   "why": "5.0 world px behind the hold point, all inside the fist",
+   "gripped": 0.992,
+   "visible": 0.787,
+   "tip": 1.0,
+   "butt": null,
+   "under": 0.0
   },
   {
    "race": "human",
@@ -19193,8 +20039,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.831
+   "gripped": 0.973,
+   "visible": 0.827,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "human",
@@ -19314,8 +20163,11 @@
    "item": "red_cape",
    "slot": "back",
    "side": "",
-   "status": "ok",
-   "why": ""
+   "status": "WARN",
+   "why": "stands 0.47 head radii above the head",
+   "shown": 0.641,
+   "rise": 0.467,
+   "low": 0.0
   },
   {
    "race": "human",
@@ -19325,8 +20177,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.694
+   "gripped": 0.994,
+   "visible": 0.9,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "human",
@@ -19335,7 +20190,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.475,
+   "rise": 0.224,
+   "low": 0.0
   },
   {
    "race": "human",
@@ -19367,10 +20225,13 @@
    "item": "dagger",
    "slot": "main_hand",
    "side": "r",
-   "status": "ok",
-   "why": "",
-   "gripped": 1.0,
-   "visible": 0.802
+   "status": "WARN",
+   "why": "5.0 world px behind the hold point, all inside the fist",
+   "gripped": 0.966,
+   "visible": 0.807,
+   "tip": 1.0,
+   "butt": null,
+   "under": 0.0
   },
   {
    "race": "human",
@@ -19532,8 +20393,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.834
+   "gripped": 0.938,
+   "visible": 0.88,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "human",
@@ -19654,7 +20518,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.468,
+   "rise": 0.0,
+   "low": 0.0
   },
   {
    "race": "human",
@@ -19664,8 +20531,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 0.993,
-   "visible": 0.677
+   "gripped": 0.925,
+   "visible": 0.929,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "human_female",
@@ -19674,7 +20544,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.453,
+   "rise": 0.327,
+   "low": 0.0
   },
   {
    "race": "human_female",
@@ -19685,7 +20558,7 @@
    "status": "ok",
    "why": "",
    "cover": 0.981,
-   "spill": 0.068,
+   "spill": 0.069,
    "stretch": 1.34
   },
   {
@@ -19696,7 +20569,7 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.994,
+   "cover": 0.997,
    "spill": 0.022,
    "stretch": 1.34
   },
@@ -19708,8 +20581,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.808
+   "gripped": 0.894,
+   "visible": 0.826,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "human_female",
@@ -19729,8 +20605,8 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.996,
-   "spill": 0.098,
+   "cover": 1.0,
+   "spill": 0.099,
    "stretch": 1.34
   },
   {
@@ -19741,7 +20617,7 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.981
+   "cover": 0.982
   },
   {
    "race": "human_female",
@@ -19771,7 +20647,7 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.989,
+   "cover": 0.99,
    "spill": 0.026,
    "stretch": 1.34
   },
@@ -19783,7 +20659,7 @@
    "side": "l",
    "status": "ok",
    "why": "",
-   "cover": 0.929,
+   "cover": 0.93,
    "spill": 0.174,
    "stretch": 1.19
   },
@@ -19795,9 +20671,9 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "cover": 0.929,
-   "spill": 0.174,
-   "stretch": 1.19
+   "cover": 0.923,
+   "spill": 0.173,
+   "stretch": 1.22
   },
   {
    "race": "human_female",
@@ -19859,8 +20735,8 @@
    "side": "",
    "status": "WARN",
    "why": "11% off the body",
-   "cover": 0.997,
-   "spill": 0.112,
+   "cover": 1.0,
+   "spill": 0.113,
    "stretch": 1.34
   },
   {
@@ -19871,8 +20747,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.838
+   "gripped": 0.874,
+   "visible": 0.916,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "human_female",
@@ -19882,8 +20761,8 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.993,
-   "spill": 0.019,
+   "cover": 0.995,
+   "spill": 0.02,
    "stretch": 1.34
   },
   {
@@ -19894,7 +20773,7 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.996,
+   "cover": 1.0,
    "spill": 0.027,
    "stretch": 1.34
   },
@@ -19906,7 +20785,7 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.995,
+   "cover": 0.997,
    "spill": 0.032,
    "stretch": 1.34
   },
@@ -19921,7 +20800,7 @@
    "why": "",
    "cover": 1.0,
    "spill": 0.0,
-   "stretch": 1.24
+   "stretch": 1.16
   },
   {
    "race": "human_female",
@@ -19934,7 +20813,7 @@
    "why": "",
    "cover": 1.0,
    "spill": 0.0,
-   "stretch": 1.2
+   "stretch": 1.15
   },
   {
    "race": "human_female",
@@ -19982,9 +20861,9 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "cover": 0.933,
-   "spill": 0.158,
-   "stretch": 1.19
+   "cover": 0.926,
+   "spill": 0.157,
+   "stretch": 1.22
   },
   {
    "race": "human_female",
@@ -19993,7 +20872,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.562,
+   "rise": 0.0,
+   "low": 0.067
   },
   {
    "race": "human_female",
@@ -20002,9 +20884,12 @@
    "slot": "main_hand",
    "side": "r",
    "status": "WARN",
-   "why": "handle 7.1 wide, fist 6.8",
-   "gripped": 0.883,
-   "visible": 0.646
+   "why": "handle 7.1 wide, fist 6.7",
+   "gripped": 0.818,
+   "visible": 0.951,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "human_female",
@@ -20013,7 +20898,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.286,
+   "rise": 0.05,
+   "low": 0.0
   },
   {
    "race": "human_female",
@@ -20047,8 +20935,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.807
+   "gripped": 0.909,
+   "visible": 0.822,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "human_female",
@@ -20210,8 +21101,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.839
+   "gripped": 0.887,
+   "visible": 0.91,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "human_female",
@@ -20332,7 +21226,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.485,
+   "rise": 0.0,
+   "low": 0.067
   },
   {
    "race": "human_female",
@@ -20342,8 +21239,11 @@
    "side": "r",
    "status": "WARN",
    "why": "handle 7.1 wide, fist 7.1",
-   "gripped": 0.866,
-   "visible": 0.677
+   "gripped": 0.834,
+   "visible": 0.947,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "human_undead_female",
@@ -20352,7 +21252,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.492,
+   "rise": 0.2,
+   "low": 0.0
   },
   {
    "race": "human_undead_female",
@@ -20384,10 +21287,13 @@
    "item": "dagger",
    "slot": "main_hand",
    "side": "r",
-   "status": "ok",
-   "why": "",
-   "gripped": 1.0,
-   "visible": 0.802
+   "status": "WARN",
+   "why": "5.0 world px behind the hold point, all inside the fist",
+   "gripped": 0.967,
+   "visible": 0.808,
+   "tip": 1.0,
+   "butt": null,
+   "under": 0.0
   },
   {
    "race": "human_undead_female",
@@ -20549,8 +21455,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.834
+   "gripped": 0.941,
+   "visible": 0.88,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "human_undead_female",
@@ -20671,7 +21580,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.569,
+   "rise": 0.0,
+   "low": 0.058
   },
   {
    "race": "human_undead_female",
@@ -20681,8 +21593,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 0.964,
-   "visible": 0.705
+   "gripped": 0.929,
+   "visible": 0.929,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "human_undead_female",
@@ -20691,7 +21606,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.66,
+   "rise": 0.463,
+   "low": 0.0
   },
   {
    "race": "human_undead_female",
@@ -20723,10 +21641,13 @@
    "item": "dagger",
    "slot": "main_hand",
    "side": "r",
-   "status": "ok",
-   "why": "",
-   "gripped": 1.0,
-   "visible": 0.805
+   "status": "WARN",
+   "why": "5.0 world px behind the hold point, all inside the fist",
+   "gripped": 0.945,
+   "visible": 0.814,
+   "tip": 1.0,
+   "butt": null,
+   "under": 0.0
   },
   {
    "race": "human_undead_female",
@@ -20888,8 +21809,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.836
+   "gripped": 0.92,
+   "visible": 0.895,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "human_undead_female",
@@ -21010,7 +21934,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.688,
+   "rise": 0.0,
+   "low": 0.052
   },
   {
    "race": "human_undead_female",
@@ -21020,8 +21947,11 @@
    "side": "r",
    "status": "WARN",
    "why": "handle 7.1 wide, fist 7.8",
-   "gripped": 0.965,
-   "visible": 0.701
+   "gripped": 0.886,
+   "visible": 0.938,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "human_undead_male",
@@ -21029,8 +21959,11 @@
    "item": "adventurer_pack",
    "slot": "back",
    "side": "",
-   "status": "ok",
-   "why": ""
+   "status": "WARN",
+   "why": "stands 1.64 head radii above the head",
+   "shown": 0.897,
+   "rise": 1.64,
+   "low": 0.0
   },
   {
    "race": "human_undead_male",
@@ -21062,10 +21995,13 @@
    "item": "dagger",
    "slot": "main_hand",
    "side": "r",
-   "status": "ok",
-   "why": "",
-   "gripped": 1.0,
-   "visible": 0.802
+   "status": "WARN",
+   "why": "5.0 world px behind the hold point, all inside the fist",
+   "gripped": 0.963,
+   "visible": 0.807,
+   "tip": 1.0,
+   "butt": null,
+   "under": 0.0
   },
   {
    "race": "human_undead_male",
@@ -21227,8 +22163,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.834
+   "gripped": 0.936,
+   "visible": 0.88,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "human_undead_male",
@@ -21348,8 +22287,11 @@
    "item": "red_cape",
    "slot": "back",
    "side": "",
-   "status": "ok",
-   "why": ""
+   "status": "WARN",
+   "why": "stands 1.01 head radii above the head",
+   "shown": 0.797,
+   "rise": 1.014,
+   "low": 0.013
   },
   {
    "race": "human_undead_male",
@@ -21359,8 +22301,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 0.967,
-   "visible": 0.689
+   "gripped": 0.924,
+   "visible": 0.929,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "human_undead_male",
@@ -21368,8 +22313,11 @@
    "item": "adventurer_pack",
    "slot": "back",
    "side": "",
-   "status": "ok",
-   "why": ""
+   "status": "WARN",
+   "why": "stands 1.27 head radii above the head",
+   "shown": 0.928,
+   "rise": 1.275,
+   "low": 0.0
   },
   {
    "race": "human_undead_male",
@@ -21401,10 +22349,13 @@
    "item": "dagger",
    "slot": "main_hand",
    "side": "r",
-   "status": "ok",
-   "why": "",
-   "gripped": 1.0,
-   "visible": 0.803
+   "status": "WARN",
+   "why": "5.0 world px behind the hold point, all inside the fist",
+   "gripped": 0.955,
+   "visible": 0.811,
+   "tip": 1.0,
+   "butt": null,
+   "under": 0.0
   },
   {
    "race": "human_undead_male",
@@ -21566,8 +22517,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.835
+   "gripped": 0.926,
+   "visible": 0.888,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "human_undead_male",
@@ -21687,8 +22641,11 @@
    "item": "red_cape",
    "slot": "back",
    "side": "",
-   "status": "ok",
-   "why": ""
+   "status": "WARN",
+   "why": "stands 0.58 head radii above the head",
+   "shown": 0.808,
+   "rise": 0.578,
+   "low": 0.028
   },
   {
    "race": "human_undead_male",
@@ -21698,8 +22655,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 0.982,
-   "visible": 0.666
+   "gripped": 0.902,
+   "visible": 0.933,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "kobold_female",
@@ -21708,7 +22668,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.41,
+   "rise": 0.0,
+   "low": 0.0
   },
   {
    "race": "kobold_female",
@@ -21740,10 +22703,13 @@
    "item": "dagger",
    "slot": "main_hand",
    "side": "r",
-   "status": "ok",
-   "why": "",
-   "gripped": 1.0,
-   "visible": 0.804
+   "status": "WARN",
+   "why": "5.0 world px behind the hold point, all inside the fist",
+   "gripped": 0.956,
+   "visible": 0.811,
+   "tip": 1.0,
+   "butt": null,
+   "under": 0.0
   },
   {
    "race": "kobold_female",
@@ -21905,8 +22871,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.835
+   "gripped": 0.926,
+   "visible": 0.889,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "kobold_female",
@@ -22027,7 +22996,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.555,
+   "rise": 0.0,
+   "low": 0.047
   },
   {
    "race": "kobold_female",
@@ -22037,8 +23009,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 0.94,
-   "visible": 0.683
+   "gripped": 0.901,
+   "visible": 0.934,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "kobold_female",
@@ -22047,7 +23022,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.602,
+   "rise": 0.0,
+   "low": 0.0
   },
   {
    "race": "kobold_female",
@@ -22081,8 +23059,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.805
+   "gripped": 0.931,
+   "visible": 0.817,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "kobold_female",
@@ -22244,8 +23225,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.836
+   "gripped": 0.909,
+   "visible": 0.902,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "kobold_female",
@@ -22366,7 +23350,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.621,
+   "rise": 0.0,
+   "low": 0.042
   },
   {
    "race": "kobold_female",
@@ -22376,8 +23363,11 @@
    "side": "r",
    "status": "WARN",
    "why": "handle 7.1 wide, fist 7.5",
-   "gripped": 0.964,
-   "visible": 0.635
+   "gripped": 0.865,
+   "visible": 0.942,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "kobold_male",
@@ -22386,7 +23376,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.312,
+   "rise": 0.0,
+   "low": 0.0
   },
   {
    "race": "kobold_male",
@@ -22418,10 +23411,13 @@
    "item": "dagger",
    "slot": "main_hand",
    "side": "r",
-   "status": "ok",
-   "why": "",
-   "gripped": 1.0,
-   "visible": 0.805
+   "status": "WARN",
+   "why": "5.0 world px behind the hold point, all inside the fist",
+   "gripped": 0.945,
+   "visible": 0.815,
+   "tip": 1.0,
+   "butt": null,
+   "under": 0.0
   },
   {
    "race": "kobold_male",
@@ -22583,8 +23579,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.835
+   "gripped": 0.92,
+   "visible": 0.898,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "kobold_male",
@@ -22705,7 +23704,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.529,
+   "rise": 0.0,
+   "low": 0.049
   },
   {
    "race": "kobold_male",
@@ -22715,8 +23717,11 @@
    "side": "r",
    "status": "WARN",
    "why": "handle 7.1 wide, fist 7.7",
-   "gripped": 0.908,
-   "visible": 0.682
+   "gripped": 0.876,
+   "visible": 0.94,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "mephistkin_female",
@@ -22725,7 +23730,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.096,
+   "rise": 0.0,
+   "low": 0.0
   },
   {
    "race": "mephistkin_female",
@@ -22757,10 +23765,13 @@
    "item": "dagger",
    "slot": "main_hand",
    "side": "r",
-   "status": "ok",
-   "why": "",
-   "gripped": 1.0,
-   "visible": 0.798
+   "status": "WARN",
+   "why": "5.0 world px behind the hold point, all inside the fist",
+   "gripped": 0.981,
+   "visible": 0.792,
+   "tip": 1.0,
+   "butt": null,
+   "under": 0.0
   },
   {
    "race": "mephistkin_female",
@@ -22922,8 +23933,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.832
+   "gripped": 0.964,
+   "visible": 0.843,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "mephistkin_female",
@@ -23044,7 +24058,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.342,
+   "rise": 0.0,
+   "low": 0.058
   },
   {
    "race": "mephistkin_female",
@@ -23054,8 +24071,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.71
+   "gripped": 0.985,
+   "visible": 0.908,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "mephistkin_male",
@@ -23064,7 +24084,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.352,
+   "rise": 0.0,
+   "low": 0.0
   },
   {
    "race": "mephistkin_male",
@@ -23096,10 +24119,13 @@
    "item": "dagger",
    "slot": "main_hand",
    "side": "r",
-   "status": "ok",
-   "why": "",
-   "gripped": 1.0,
-   "visible": 0.801
+   "status": "WARN",
+   "why": "5.0 world px behind the hold point, all inside the fist",
+   "gripped": 0.971,
+   "visible": 0.807,
+   "tip": 1.0,
+   "butt": null,
+   "under": 0.0
   },
   {
    "race": "mephistkin_male",
@@ -23261,8 +24287,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.833
+   "gripped": 0.943,
+   "visible": 0.874,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "mephistkin_male",
@@ -23383,7 +24412,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.468,
+   "rise": 0.0,
+   "low": 0.058
   },
   {
    "race": "mephistkin_male",
@@ -23393,8 +24425,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 0.977,
-   "visible": 0.679
+   "gripped": 0.938,
+   "visible": 0.925,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "naga_female",
@@ -23403,7 +24438,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.673,
+   "rise": 0.52,
+   "low": 0.0
   },
   {
    "race": "naga_female",
@@ -23435,10 +24473,13 @@
    "item": "dagger",
    "slot": "main_hand",
    "side": "r",
-   "status": "ok",
-   "why": "",
-   "gripped": 1.0,
-   "visible": 0.797
+   "status": "WARN",
+   "why": "5.0 world px behind the hold point, all inside the fist",
+   "gripped": 0.982,
+   "visible": 0.794,
+   "tip": 1.0,
+   "butt": null,
+   "under": 0.0
   },
   {
    "race": "naga_female",
@@ -23600,8 +24641,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.833
+   "gripped": 0.961,
+   "visible": 0.845,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "naga_female",
@@ -23722,7 +24766,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.634,
+   "rise": 0.0,
+   "low": 0.04
   },
   {
    "race": "naga_female",
@@ -23732,8 +24779,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 0.999,
-   "visible": 0.709
+   "gripped": 0.985,
+   "visible": 0.909,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "naga_male",
@@ -23741,8 +24791,11 @@
    "item": "adventurer_pack",
    "slot": "back",
    "side": "",
-   "status": "ok",
-   "why": ""
+   "status": "WARN",
+   "why": "stands 1.21 head radii above the head",
+   "shown": 0.881,
+   "rise": 1.213,
+   "low": 0.0
   },
   {
    "race": "naga_male",
@@ -23776,8 +24829,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 0.964,
-   "visible": 0.826
+   "gripped": 0.796,
+   "visible": 0.89,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "naga_male",
@@ -23937,10 +24993,13 @@
    "item": "longsword",
    "slot": "main_hand",
    "side": "r",
-   "status": "ok",
-   "why": "",
-   "gripped": 0.958,
-   "visible": 0.793
+   "status": "WARN",
+   "why": "72% of the handle is inside the hand",
+   "gripped": 0.725,
+   "visible": 0.955,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "naga_male",
@@ -24060,8 +25119,11 @@
    "item": "red_cape",
    "slot": "back",
    "side": "",
-   "status": "ok",
-   "why": ""
+   "status": "WARN",
+   "why": "stands 0.50 head radii above the head",
+   "shown": 0.83,
+   "rise": 0.5,
+   "low": 0.02
   },
   {
    "race": "naga_male",
@@ -24070,9 +25132,12 @@
    "slot": "main_hand",
    "side": "r",
    "status": "WARN",
-   "why": "56% of the handle is inside the hand",
-   "gripped": 0.562,
-   "visible": 0.572
+   "why": "61% of the handle is inside the hand",
+   "gripped": 0.619,
+   "visible": 0.978,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "newt_female",
@@ -24081,7 +25146,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.559,
+   "rise": 0.525,
+   "low": 0.0
   },
   {
    "race": "newt_female",
@@ -24115,8 +25183,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.807
+   "gripped": 0.916,
+   "visible": 0.821,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "newt_female",
@@ -24278,8 +25349,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.837
+   "gripped": 0.894,
+   "visible": 0.908,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "newt_female",
@@ -24400,7 +25474,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.55,
+   "rise": 0.0,
+   "low": 0.045
   },
   {
    "race": "newt_female",
@@ -24410,8 +25487,11 @@
    "side": "r",
    "status": "WARN",
    "why": "handle 7.1 wide, fist 7.2",
-   "gripped": 0.871,
-   "visible": 0.659
+   "gripped": 0.845,
+   "visible": 0.946,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "newt_male",
@@ -24419,8 +25499,11 @@
    "item": "adventurer_pack",
    "slot": "back",
    "side": "",
-   "status": "ok",
-   "why": ""
+   "status": "FAIL",
+   "why": "stands 1.80 head radii above the head",
+   "shown": 0.89,
+   "rise": 1.796,
+   "low": 0.0
   },
   {
    "race": "newt_male",
@@ -24452,10 +25535,13 @@
    "item": "dagger",
    "slot": "main_hand",
    "side": "r",
-   "status": "ok",
-   "why": "",
-   "gripped": 1.0,
-   "visible": 0.792
+   "status": "WARN",
+   "why": "5.0 world px behind the hold point, all inside the fist",
+   "gripped": 0.995,
+   "visible": 0.787,
+   "tip": 1.0,
+   "butt": null,
+   "under": 0.0
   },
   {
    "race": "newt_male",
@@ -24617,8 +25703,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.831
+   "gripped": 0.975,
+   "visible": 0.825,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "newt_male",
@@ -24738,8 +25827,11 @@
    "item": "red_cape",
    "slot": "back",
    "side": "",
-   "status": "ok",
-   "why": ""
+   "status": "FAIL",
+   "why": "stands 1.11 head radii above the head",
+   "shown": 0.796,
+   "rise": 1.107,
+   "low": 0.01
   },
   {
    "race": "newt_male",
@@ -24749,8 +25841,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.665
+   "gripped": 0.995,
+   "visible": 0.899,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "orc",
@@ -24759,7 +25854,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.726,
+   "rise": 0.63,
+   "low": 0.0
   },
   {
    "race": "orc",
@@ -24770,7 +25868,7 @@
    "status": "ok",
    "why": "",
    "cover": 1.0,
-   "spill": 0.053,
+   "spill": 0.0,
    "stretch": 0.99
   },
   {
@@ -24782,7 +25880,7 @@
    "status": "ok",
    "why": "",
    "cover": 0.998,
-   "spill": 0.049,
+   "spill": 0.0,
    "stretch": 0.99
   },
   {
@@ -24791,10 +25889,13 @@
    "item": "dagger",
    "slot": "main_hand",
    "side": "r",
-   "status": "ok",
-   "why": "",
+   "status": "WARN",
+   "why": "5.0 world px behind the hold point, all inside the fist",
    "gripped": 1.0,
-   "visible": 0.783
+   "visible": 0.768,
+   "tip": 1.0,
+   "butt": null,
+   "under": 0.0
   },
   {
    "race": "orc",
@@ -24812,10 +25913,10 @@
    "item": "dark_robes",
    "slot": "torso",
    "side": "",
-   "status": "WARN",
-   "why": "12% off the body",
+   "status": "ok",
+   "why": "",
    "cover": 0.953,
-   "spill": 0.124,
+   "spill": 0.047,
    "stretch": 0.99
   },
   {
@@ -24826,7 +25927,7 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.981
+   "cover": 0.979
   },
   {
    "race": "orc",
@@ -24857,7 +25958,7 @@
    "status": "ok",
    "why": "",
    "cover": 0.998,
-   "spill": 0.081,
+   "spill": 0.0,
    "stretch": 0.99
   },
   {
@@ -24868,7 +25969,7 @@
    "side": "l",
    "status": "ok",
    "why": "",
-   "cover": 0.924,
+   "cover": 0.918,
    "spill": 0.241,
    "stretch": 0.99
   },
@@ -24880,9 +25981,9 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "cover": 0.925,
-   "spill": 0.247,
-   "stretch": 1.01
+   "cover": 0.921,
+   "spill": 0.244,
+   "stretch": 0.99
   },
   {
    "race": "orc",
@@ -24942,10 +26043,10 @@
    "item": "legionnaires_armor",
    "slot": "torso",
    "side": "",
-   "status": "WARN",
-   "why": "11% off the body",
+   "status": "ok",
+   "why": "",
    "cover": 1.0,
-   "spill": 0.118,
+   "spill": 0.045,
    "stretch": 0.99
   },
   {
@@ -24954,10 +26055,13 @@
    "item": "longsword",
    "slot": "main_hand",
    "side": "r",
-   "status": "ok",
-   "why": "",
-   "gripped": 1.0,
-   "visible": 0.827
+   "status": "WARN",
+   "why": "9.4 world px behind the hold point, all inside the fist",
+   "gripped": 0.994,
+   "visible": 0.804,
+   "tip": 1.0,
+   "butt": null,
+   "under": 0.0
   },
   {
    "race": "orc",
@@ -24968,7 +26072,7 @@
    "status": "ok",
    "why": "",
    "cover": 0.998,
-   "spill": 0.042,
+   "spill": 0.003,
    "stretch": 0.99
   },
   {
@@ -24980,7 +26084,7 @@
    "status": "ok",
    "why": "",
    "cover": 1.0,
-   "spill": 0.061,
+   "spill": 0.0,
    "stretch": 0.99
   },
   {
@@ -24992,7 +26096,7 @@
    "status": "ok",
    "why": "",
    "cover": 1.0,
-   "spill": 0.044,
+   "spill": 0.0,
    "stretch": 0.99
   },
   {
@@ -25001,19 +26105,6 @@
    "item": "plate_gauntlet",
    "slot": "hands",
    "side": "l",
-   "pose": "open",
-   "status": "ok",
-   "why": "",
-   "cover": 1.0,
-   "spill": 0.0,
-   "stretch": 0.85
-  },
-  {
-   "race": "orc",
-   "variant": "ashen",
-   "item": "plate_gauntlet",
-   "slot": "hands",
-   "side": "r",
    "pose": "open",
    "status": "ok",
    "why": "",
@@ -25026,6 +26117,19 @@
    "variant": "ashen",
    "item": "plate_gauntlet",
    "slot": "hands",
+   "side": "r",
+   "pose": "open",
+   "status": "ok",
+   "why": "",
+   "cover": 1.0,
+   "spill": 0.0,
+   "stretch": 0.84
+  },
+  {
+   "race": "orc",
+   "variant": "ashen",
+   "item": "plate_gauntlet",
+   "slot": "hands",
    "side": "l",
    "pose": "grip",
    "status": "ok",
@@ -25055,8 +26159,8 @@
    "side": "l",
    "status": "ok",
    "why": "",
-   "cover": 0.927,
-   "spill": 0.223,
+   "cover": 0.921,
+   "spill": 0.222,
    "stretch": 0.99
   },
   {
@@ -25067,9 +26171,9 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "cover": 0.928,
-   "spill": 0.228,
-   "stretch": 1.01
+   "cover": 0.924,
+   "spill": 0.226,
+   "stretch": 0.99
   },
   {
    "race": "orc",
@@ -25078,7 +26182,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.642,
+   "rise": 0.09,
+   "low": 0.038
   },
   {
    "race": "orc",
@@ -25089,7 +26196,10 @@
    "status": "ok",
    "why": "",
    "gripped": 1.0,
-   "visible": 0.713
+   "visible": 0.876,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "orc",
@@ -25098,7 +26208,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.726,
+   "rise": 0.63,
+   "low": 0.0
   },
   {
    "race": "orc",
@@ -25109,7 +26222,7 @@
    "status": "ok",
    "why": "",
    "cover": 1.0,
-   "spill": 0.053,
+   "spill": 0.0,
    "stretch": 0.99
   },
   {
@@ -25121,7 +26234,7 @@
    "status": "ok",
    "why": "",
    "cover": 0.998,
-   "spill": 0.049,
+   "spill": 0.0,
    "stretch": 0.99
   },
   {
@@ -25130,10 +26243,13 @@
    "item": "dagger",
    "slot": "main_hand",
    "side": "r",
-   "status": "ok",
-   "why": "",
+   "status": "WARN",
+   "why": "5.0 world px behind the hold point, all inside the fist",
    "gripped": 1.0,
-   "visible": 0.783
+   "visible": 0.768,
+   "tip": 1.0,
+   "butt": null,
+   "under": 0.0
   },
   {
    "race": "orc",
@@ -25151,10 +26267,10 @@
    "item": "dark_robes",
    "slot": "torso",
    "side": "",
-   "status": "WARN",
-   "why": "12% off the body",
+   "status": "ok",
+   "why": "",
    "cover": 0.953,
-   "spill": 0.124,
+   "spill": 0.047,
    "stretch": 0.99
   },
   {
@@ -25165,7 +26281,7 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.981
+   "cover": 0.979
   },
   {
    "race": "orc",
@@ -25196,7 +26312,7 @@
    "status": "ok",
    "why": "",
    "cover": 0.998,
-   "spill": 0.081,
+   "spill": 0.0,
    "stretch": 0.99
   },
   {
@@ -25207,7 +26323,7 @@
    "side": "l",
    "status": "ok",
    "why": "",
-   "cover": 0.924,
+   "cover": 0.918,
    "spill": 0.241,
    "stretch": 0.99
   },
@@ -25219,9 +26335,9 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "cover": 0.925,
-   "spill": 0.247,
-   "stretch": 1.01
+   "cover": 0.921,
+   "spill": 0.244,
+   "stretch": 0.99
   },
   {
    "race": "orc",
@@ -25281,10 +26397,10 @@
    "item": "legionnaires_armor",
    "slot": "torso",
    "side": "",
-   "status": "WARN",
-   "why": "11% off the body",
+   "status": "ok",
+   "why": "",
    "cover": 1.0,
-   "spill": 0.118,
+   "spill": 0.045,
    "stretch": 0.99
   },
   {
@@ -25293,10 +26409,13 @@
    "item": "longsword",
    "slot": "main_hand",
    "side": "r",
-   "status": "ok",
-   "why": "",
-   "gripped": 1.0,
-   "visible": 0.827
+   "status": "WARN",
+   "why": "9.4 world px behind the hold point, all inside the fist",
+   "gripped": 0.994,
+   "visible": 0.804,
+   "tip": 1.0,
+   "butt": null,
+   "under": 0.0
   },
   {
    "race": "orc",
@@ -25307,7 +26426,7 @@
    "status": "ok",
    "why": "",
    "cover": 0.998,
-   "spill": 0.042,
+   "spill": 0.003,
    "stretch": 0.99
   },
   {
@@ -25319,7 +26438,7 @@
    "status": "ok",
    "why": "",
    "cover": 1.0,
-   "spill": 0.061,
+   "spill": 0.0,
    "stretch": 0.99
   },
   {
@@ -25331,7 +26450,7 @@
    "status": "ok",
    "why": "",
    "cover": 1.0,
-   "spill": 0.044,
+   "spill": 0.0,
    "stretch": 0.99
   },
   {
@@ -25340,19 +26459,6 @@
    "item": "plate_gauntlet",
    "slot": "hands",
    "side": "l",
-   "pose": "open",
-   "status": "ok",
-   "why": "",
-   "cover": 1.0,
-   "spill": 0.0,
-   "stretch": 0.85
-  },
-  {
-   "race": "orc",
-   "variant": "default",
-   "item": "plate_gauntlet",
-   "slot": "hands",
-   "side": "r",
    "pose": "open",
    "status": "ok",
    "why": "",
@@ -25365,6 +26471,19 @@
    "variant": "default",
    "item": "plate_gauntlet",
    "slot": "hands",
+   "side": "r",
+   "pose": "open",
+   "status": "ok",
+   "why": "",
+   "cover": 1.0,
+   "spill": 0.0,
+   "stretch": 0.84
+  },
+  {
+   "race": "orc",
+   "variant": "default",
+   "item": "plate_gauntlet",
+   "slot": "hands",
    "side": "l",
    "pose": "grip",
    "status": "ok",
@@ -25394,8 +26513,8 @@
    "side": "l",
    "status": "ok",
    "why": "",
-   "cover": 0.927,
-   "spill": 0.223,
+   "cover": 0.921,
+   "spill": 0.222,
    "stretch": 0.99
   },
   {
@@ -25406,9 +26525,9 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "cover": 0.928,
-   "spill": 0.228,
-   "stretch": 1.01
+   "cover": 0.924,
+   "spill": 0.226,
+   "stretch": 0.99
   },
   {
    "race": "orc",
@@ -25417,7 +26536,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.642,
+   "rise": 0.09,
+   "low": 0.038
   },
   {
    "race": "orc",
@@ -25428,7 +26550,10 @@
    "status": "ok",
    "why": "",
    "gripped": 1.0,
-   "visible": 0.713
+   "visible": 0.876,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "orc",
@@ -25437,7 +26562,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.861,
+   "rise": 0.846,
+   "low": 0.0
   },
   {
    "race": "orc",
@@ -25469,10 +26597,13 @@
    "item": "dagger",
    "slot": "main_hand",
    "side": "r",
-   "status": "ok",
-   "why": "",
+   "status": "WARN",
+   "why": "5.0 world px behind the hold point, all inside the fist",
    "gripped": 1.0,
-   "visible": 0.786
+   "visible": 0.771,
+   "tip": 1.0,
+   "butt": null,
+   "under": 0.0
   },
   {
    "race": "orc",
@@ -25632,10 +26763,13 @@
    "item": "longsword",
    "slot": "main_hand",
    "side": "r",
-   "status": "ok",
-   "why": "",
-   "gripped": 1.0,
-   "visible": 0.828
+   "status": "WARN",
+   "why": "9.4 world px behind the hold point, all inside the fist",
+   "gripped": 0.998,
+   "visible": 0.803,
+   "tip": 1.0,
+   "butt": null,
+   "under": 0.0
   },
   {
    "race": "orc",
@@ -25756,7 +26890,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.735,
+   "rise": 0.419,
+   "low": 0.0
   },
   {
    "race": "orc",
@@ -25767,7 +26904,10 @@
    "status": "ok",
    "why": "",
    "gripped": 1.0,
-   "visible": 0.713
+   "visible": 0.875,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "orc_female",
@@ -25776,7 +26916,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.235,
+   "rise": 0.0,
+   "low": 0.0
   },
   {
    "race": "orc_female",
@@ -25808,10 +26951,13 @@
    "item": "dagger",
    "slot": "main_hand",
    "side": "r",
-   "status": "ok",
-   "why": "",
+   "status": "WARN",
+   "why": "5.0 world px behind the hold point, all inside the fist",
    "gripped": 1.0,
-   "visible": 0.788
+   "visible": 0.776,
+   "tip": 1.0,
+   "butt": null,
+   "under": 0.0
   },
   {
    "race": "orc_female",
@@ -25971,10 +27117,13 @@
    "item": "longsword",
    "slot": "main_hand",
    "side": "r",
-   "status": "ok",
-   "why": "",
-   "gripped": 1.0,
-   "visible": 0.829
+   "status": "WARN",
+   "why": "9.4 world px behind the hold point, all inside the fist",
+   "gripped": 0.987,
+   "visible": 0.808,
+   "tip": 1.0,
+   "butt": null,
+   "under": 0.0
   },
   {
    "race": "orc_female",
@@ -26095,7 +27244,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.546,
+   "rise": 0.0,
+   "low": 0.047
   },
   {
    "race": "orc_female",
@@ -26105,8 +27257,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.709
+   "gripped": 0.999,
+   "visible": 0.883,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "quadrelf_female",
@@ -26115,7 +27270,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.437,
+   "rise": 0.364,
+   "low": 0.0
   },
   {
    "race": "quadrelf_female",
@@ -26147,10 +27305,13 @@
    "item": "dagger",
    "slot": "main_hand",
    "side": "r",
-   "status": "ok",
-   "why": "",
-   "gripped": 1.0,
-   "visible": 0.801
+   "status": "WARN",
+   "why": "5.0 world px behind the hold point, all inside the fist",
+   "gripped": 0.971,
+   "visible": 0.805,
+   "tip": 1.0,
+   "butt": null,
+   "under": 0.0
   },
   {
    "race": "quadrelf_female",
@@ -26312,8 +27473,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.834
+   "gripped": 0.943,
+   "visible": 0.872,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "quadrelf_female",
@@ -26434,7 +27598,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.491,
+   "rise": 0.0,
+   "low": 0.074
   },
   {
    "race": "quadrelf_female",
@@ -26444,8 +27611,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 0.978,
-   "visible": 0.71
+   "gripped": 0.944,
+   "visible": 0.924,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "quadrelf_male",
@@ -26453,8 +27623,11 @@
    "item": "adventurer_pack",
    "slot": "back",
    "side": "",
-   "status": "ok",
-   "why": ""
+   "status": "WARN",
+   "why": "stands 1.21 head radii above the head",
+   "shown": 0.882,
+   "rise": 1.21,
+   "low": 0.0
   },
   {
    "race": "quadrelf_male",
@@ -26486,10 +27659,13 @@
    "item": "dagger",
    "slot": "main_hand",
    "side": "r",
-   "status": "ok",
-   "why": "",
-   "gripped": 1.0,
-   "visible": 0.795
+   "status": "WARN",
+   "why": "5.0 world px behind the hold point, all inside the fist",
+   "gripped": 0.989,
+   "visible": 0.792,
+   "tip": 1.0,
+   "butt": null,
+   "under": 0.0
   },
   {
    "race": "quadrelf_male",
@@ -26651,8 +27827,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.832
+   "gripped": 0.967,
+   "visible": 0.842,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "quadrelf_male",
@@ -26772,8 +27951,11 @@
    "item": "red_cape",
    "slot": "back",
    "side": "",
-   "status": "ok",
-   "why": ""
+   "status": "WARN",
+   "why": "stands 0.56 head radii above the head",
+   "shown": 0.757,
+   "rise": 0.562,
+   "low": 0.001
   },
   {
    "race": "quadrelf_male",
@@ -26783,8 +27965,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 0.999,
-   "visible": 0.688
+   "gripped": 0.987,
+   "visible": 0.908,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "sahuagin_female",
@@ -26792,8 +27977,11 @@
    "item": "adventurer_pack",
    "slot": "back",
    "side": "",
-   "status": "ok",
-   "why": ""
+   "status": "WARN",
+   "why": "stands 1.29 head radii above the head",
+   "shown": 0.815,
+   "rise": 1.29,
+   "low": 0.0
   },
   {
    "race": "sahuagin_female",
@@ -26825,10 +28013,13 @@
    "item": "dagger",
    "slot": "main_hand",
    "side": "r",
-   "status": "ok",
-   "why": "",
-   "gripped": 1.0,
-   "visible": 0.793
+   "status": "WARN",
+   "why": "5.0 world px behind the hold point, all inside the fist",
+   "gripped": 0.996,
+   "visible": 0.787,
+   "tip": 1.0,
+   "butt": null,
+   "under": 0.0
   },
   {
    "race": "sahuagin_female",
@@ -26990,8 +28181,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.831
+   "gripped": 0.974,
+   "visible": 0.825,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "sahuagin_female",
@@ -27111,8 +28305,11 @@
    "item": "red_cape",
    "slot": "back",
    "side": "",
-   "status": "ok",
-   "why": ""
+   "status": "WARN",
+   "why": "stands 0.79 head radii above the head",
+   "shown": 0.727,
+   "rise": 0.785,
+   "low": 0.0
   },
   {
    "race": "sahuagin_female",
@@ -27122,8 +28319,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.693
+   "gripped": 0.994,
+   "visible": 0.899,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "sahuagin_male",
@@ -27131,8 +28331,11 @@
    "item": "adventurer_pack",
    "slot": "back",
    "side": "",
-   "status": "ok",
-   "why": ""
+   "status": "WARN",
+   "why": "stands 1.62 head radii above the head",
+   "shown": 0.854,
+   "rise": 1.624,
+   "low": 0.0
   },
   {
    "race": "sahuagin_male",
@@ -27164,10 +28367,13 @@
    "item": "dagger",
    "slot": "main_hand",
    "side": "r",
-   "status": "ok",
-   "why": "",
+   "status": "WARN",
+   "why": "5.0 world px behind the hold point, all inside the fist",
    "gripped": 1.0,
-   "visible": 0.794
+   "visible": 0.786,
+   "tip": 1.0,
+   "butt": null,
+   "under": 0.0
   },
   {
    "race": "sahuagin_male",
@@ -27329,8 +28535,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.831
+   "gripped": 0.976,
+   "visible": 0.822,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "sahuagin_male",
@@ -27450,8 +28659,11 @@
    "item": "red_cape",
    "slot": "back",
    "side": "",
-   "status": "ok",
-   "why": ""
+   "status": "FAIL",
+   "why": "stands 1.14 head radii above the head",
+   "shown": 0.82,
+   "rise": 1.138,
+   "low": 0.0
   },
   {
    "race": "sahuagin_male",
@@ -27461,8 +28673,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.686
+   "gripped": 0.996,
+   "visible": 0.897,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "saurian_female",
@@ -27471,7 +28686,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.707,
+   "rise": 0.111,
+   "low": 0.0
   },
   {
    "race": "saurian_female",
@@ -27503,10 +28721,13 @@
    "item": "dagger",
    "slot": "main_hand",
    "side": "r",
-   "status": "ok",
-   "why": "",
+   "status": "WARN",
+   "why": "5.0 world px behind the hold point, all inside the fist",
    "gripped": 1.0,
-   "visible": 0.789
+   "visible": 0.781,
+   "tip": 1.0,
+   "butt": null,
+   "under": 0.0
   },
   {
    "race": "saurian_female",
@@ -27666,10 +28887,13 @@
    "item": "longsword",
    "slot": "main_hand",
    "side": "r",
-   "status": "ok",
-   "why": "",
-   "gripped": 1.0,
-   "visible": 0.83
+   "status": "WARN",
+   "why": "9.4 world px behind the hold point, all inside the fist",
+   "gripped": 0.981,
+   "visible": 0.813,
+   "tip": 1.0,
+   "butt": null,
+   "under": 0.0
   },
   {
    "race": "saurian_female",
@@ -27790,7 +29014,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.63,
+   "rise": 0.0,
+   "low": 0.001
   },
   {
    "race": "saurian_female",
@@ -27800,8 +29027,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.687
+   "gripped": 0.998,
+   "visible": 0.891,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "saurian_male",
@@ -27809,8 +29039,11 @@
    "item": "adventurer_pack",
    "slot": "back",
    "side": "",
-   "status": "ok",
-   "why": ""
+   "status": "FAIL",
+   "why": "stands 2.21 head radii above the head",
+   "shown": 0.869,
+   "rise": 2.212,
+   "low": 0.0
   },
   {
    "race": "saurian_male",
@@ -27842,10 +29075,13 @@
    "item": "dagger",
    "slot": "main_hand",
    "side": "r",
-   "status": "ok",
-   "why": "",
+   "status": "WARN",
+   "why": "5.0 world px behind the hold point, all inside the fist",
    "gripped": 1.0,
-   "visible": 0.789
+   "visible": 0.78,
+   "tip": 1.0,
+   "butt": null,
+   "under": 0.0
   },
   {
    "race": "saurian_male",
@@ -28005,10 +29241,13 @@
    "item": "longsword",
    "slot": "main_hand",
    "side": "r",
-   "status": "ok",
-   "why": "",
-   "gripped": 1.0,
-   "visible": 0.83
+   "status": "WARN",
+   "why": "9.4 world px behind the hold point, all inside the fist",
+   "gripped": 0.98,
+   "visible": 0.813,
+   "tip": 1.0,
+   "butt": null,
+   "under": 0.0
   },
   {
    "race": "saurian_male",
@@ -28128,8 +29367,11 @@
    "item": "red_cape",
    "slot": "back",
    "side": "",
-   "status": "ok",
-   "why": ""
+   "status": "FAIL",
+   "why": "stands 1.56 head radii above the head",
+   "shown": 0.82,
+   "rise": 1.556,
+   "low": 0.001
   },
   {
    "race": "saurian_male",
@@ -28139,8 +29381,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.713
+   "gripped": 0.999,
+   "visible": 0.891,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "sobruaro_female",
@@ -28149,7 +29394,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.618,
+   "rise": 0.41,
+   "low": 0.0
   },
   {
    "race": "sobruaro_female",
@@ -28181,10 +29429,13 @@
    "item": "dagger",
    "slot": "main_hand",
    "side": "r",
-   "status": "ok",
-   "why": "",
+   "status": "WARN",
+   "why": "5.0 world px behind the hold point, all inside the fist",
    "gripped": 1.0,
-   "visible": 0.791
+   "visible": 0.781,
+   "tip": 1.0,
+   "butt": null,
+   "under": 0.0
   },
   {
    "race": "sobruaro_female",
@@ -28344,10 +29595,13 @@
    "item": "longsword",
    "slot": "main_hand",
    "side": "r",
-   "status": "ok",
-   "why": "",
-   "gripped": 1.0,
-   "visible": 0.831
+   "status": "WARN",
+   "why": "9.4 world px behind the hold point, all inside the fist",
+   "gripped": 0.982,
+   "visible": 0.812,
+   "tip": 1.0,
+   "butt": null,
+   "under": 0.0
   },
   {
    "race": "sobruaro_female",
@@ -28468,7 +29722,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.593,
+   "rise": 0.0,
+   "low": 0.044
   },
   {
    "race": "sobruaro_female",
@@ -28478,8 +29735,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.714
+   "gripped": 0.999,
+   "visible": 0.89,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "sobruaro_male",
@@ -28487,8 +29747,11 @@
    "item": "adventurer_pack",
    "slot": "back",
    "side": "",
-   "status": "ok",
-   "why": ""
+   "status": "FAIL",
+   "why": "stands 1.81 head radii above the head",
+   "shown": 0.886,
+   "rise": 1.811,
+   "low": 0.0
   },
   {
    "race": "sobruaro_male",
@@ -28520,10 +29783,13 @@
    "item": "dagger",
    "slot": "main_hand",
    "side": "r",
-   "status": "ok",
-   "why": "",
+   "status": "WARN",
+   "why": "5.0 world px behind the hold point, all inside the fist",
    "gripped": 1.0,
-   "visible": 0.789
+   "visible": 0.781,
+   "tip": 1.0,
+   "butt": null,
+   "under": 0.0
   },
   {
    "race": "sobruaro_male",
@@ -28683,10 +29949,13 @@
    "item": "longsword",
    "slot": "main_hand",
    "side": "r",
-   "status": "ok",
-   "why": "",
-   "gripped": 1.0,
-   "visible": 0.83
+   "status": "WARN",
+   "why": "9.4 world px behind the hold point, all inside the fist",
+   "gripped": 0.983,
+   "visible": 0.813,
+   "tip": 1.0,
+   "butt": null,
+   "under": 0.0
   },
   {
    "race": "sobruaro_male",
@@ -28806,8 +30075,11 @@
    "item": "red_cape",
    "slot": "back",
    "side": "",
-   "status": "ok",
-   "why": ""
+   "status": "WARN",
+   "why": "stands 1.04 head radii above the head",
+   "shown": 0.803,
+   "rise": 1.044,
+   "low": 0.001
   },
   {
    "race": "sobruaro_male",
@@ -28817,8 +30089,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.71
+   "gripped": 0.998,
+   "visible": 0.891,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "vampire_female",
@@ -28827,7 +30102,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.313,
+   "rise": 0.057,
+   "low": 0.0
   },
   {
    "race": "vampire_female",
@@ -28861,8 +30139,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.808
+   "gripped": 0.891,
+   "visible": 0.825,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "vampire_female",
@@ -29024,8 +30305,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.841
+   "gripped": 0.87,
+   "visible": 0.916,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "vampire_female",
@@ -29124,7 +30408,7 @@
    "status": "ok",
    "why": "",
    "cover": 0.981,
-   "spill": 0.135,
+   "spill": 0.136,
    "stretch": 1.19
   },
   {
@@ -29146,7 +30430,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.52,
+   "rise": 0.0,
+   "low": 0.063
   },
   {
    "race": "vampire_female",
@@ -29156,8 +30443,11 @@
    "side": "r",
    "status": "WARN",
    "why": "handle 7.1 wide, fist 6.8",
-   "gripped": 0.837,
-   "visible": 0.692
+   "gripped": 0.814,
+   "visible": 0.951,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "vampire_male",
@@ -29166,7 +30456,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.85,
+   "rise": 0.904,
+   "low": 0.0
   },
   {
    "race": "vampire_male",
@@ -29198,10 +30491,13 @@
    "item": "dagger",
    "slot": "main_hand",
    "side": "r",
-   "status": "ok",
-   "why": "",
-   "gripped": 1.0,
-   "visible": 0.797
+   "status": "WARN",
+   "why": "5.0 world px behind the hold point, all inside the fist",
+   "gripped": 0.982,
+   "visible": 0.797,
+   "tip": 1.0,
+   "butt": null,
+   "under": 0.0
   },
   {
    "race": "vampire_male",
@@ -29363,8 +30659,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 1.0,
-   "visible": 0.832
+   "gripped": 0.962,
+   "visible": 0.853,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   },
   {
    "race": "vampire_male",
@@ -29485,7 +30784,10 @@
    "slot": "back",
    "side": "",
    "status": "ok",
-   "why": ""
+   "why": "",
+   "shown": 0.745,
+   "rise": 0.304,
+   "low": 0.007
   },
   {
    "race": "vampire_male",
@@ -29495,8 +30797,11 @@
    "side": "r",
    "status": "ok",
    "why": "",
-   "gripped": 0.994,
-   "visible": 0.693
+   "gripped": 0.979,
+   "visible": 0.913,
+   "tip": 1.0,
+   "butt": 1.0,
+   "under": 0.0
   }
  ]
 }

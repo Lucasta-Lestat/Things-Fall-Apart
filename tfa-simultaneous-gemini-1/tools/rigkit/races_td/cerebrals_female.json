@@ -87,5 +87,8 @@
   0.6
  ],
  "finish": "chalky, powdery matte skin like dry unglazed clay",
- "note": "The shading is gentle and diffuse: every lighter area is faint, broad and feather-soft, fading gradually into the surrounding skin, and the scalp is one even lilac dome with a faint soft glow at the crown. The face stays small inside the narrow strip at the bottom edge of the head."
+ "note": "The shading is gentle and diffuse: every lighter area is faint, broad and feather-soft, fading gradually into the surrounding skin, and the scalp is one even lilac dome with a faint soft glow at the crown. The face stays small inside the narrow strip at the bottom edge of the head.",
+ "install": {
+  "painting": "r2_3.png"
+ }
 }

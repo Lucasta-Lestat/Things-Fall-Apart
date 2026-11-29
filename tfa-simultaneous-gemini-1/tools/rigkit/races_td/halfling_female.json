@@ -15,7 +15,7 @@
  ],
  "tusk": 0.0,
  "tusk_x": 0.05,
- "ear_len": 0.03,
+ "ear_len": 0.018,
  "upper_arm_r": [
   0.099,
   0.081
@@ -52,7 +52,11 @@
  "cap": {
   "thick": 1.181,
   "label": "hair",
-  "fwd": -0.3
+  "fwd": -0.3,
+  "strands": {
+   "part": "crown",
+   "wave": 0.4
+  }
  },
  "hair": [
   171,
@@ -84,17 +88,17 @@
   "ponytail": {
    "root": [
     0.0,
-    -0.75,
-    0.85
+    -0.8,
+    0.9
    ],
    "end": [
-    0.45,
-    -1.75,
-    1.5
+    0.3,
+    -1.9,
+    1.15
    ],
    "r": [
-    0.66,
-    0.58
+    0.4,
+    0.62
    ],
    "guide": "Behind the crown a long thick tail of gathered hair, bound by a dark band at its root, rises and falls away to the right, ending in loose strand tips.",
    "paint": "the gathered hair as one long soft ponytail with loose strand ends, bound by the dark-brown tie where it leaves the head"
@@ -106,17 +110,17 @@
    "colour": "hair",
    "core": false,
    "a": [
-    0.45,
-    -1.75,
-    1.5
+    0.3,
+    -1.9,
+    1.15
    ],
    "b": [
-    1.35,
-    -1.4,
-    0.3
+    1.25,
+    -1.55,
+    0.4
    ],
    "r": [
-    0.52,
+    0.55,
     0.12
    ]
   },
@@ -127,14 +131,14 @@
    "colour": "tie",
    "core": false,
    "at": [
-    0.1,
-    -0.97,
-    1.0
+    0.03,
+    -1.02,
+    0.97
    ],
    "r": [
-    0.74,
-    0.17,
-    0.74
+    0.6,
+    0.32,
+    0.6
    ]
   },
   "fringe": {
@@ -223,7 +227,8 @@
  },
  "notes": [
   "head-size rule: the legacy head frame (0.213 of the half span) is a circle on the hair mass; skull built at 0.180, hair cap x1.18",
-  "depth band widened to 0.311: with the legacy head size the humanoid figure is 0.299 deep (the head, not the camera, sets the depth)"
+  "depth band widened to 0.311: with the legacy head size the humanoid figure is 0.299 deep (the head, not the camera, sets the depth)",
+  "p2 (2026-11-28): centre/crown strands, narrow ponytail root with a visible tie band, lighter brow and nose; chosen p2b_3, installed with hair: paint"
  ],
  "head_scale": 1.671,
  "head_pivot_z": 1.8,
@@ -234,9 +239,9 @@
  ],
  "nose_tilt": [
   0.0,
-  0.78
+  0.62
  ],
- "brow": 0.55,
+ "brow": 0.35,
  "colours": {
   "tie": [
    92,
@@ -245,5 +250,11 @@
   ]
  },
  "hands_paint": "each hand small and soft with five well-formed fingers and short fingernails",
- "finish": "chalky matte skin and matte hair"
+ "finish": "chalky matte skin and matte hair",
+ "build": "average",
+ "hair_paint": "The hair is many separate locks combed back over the top of the head from the parted fringe to the dark tie, each lock shaded on its own in the hair's colour, so the hair's outline is broken lock by lock round the fringe and the ponytail.",
+ "install": {
+  "painting": "p2b_3.png",
+  "hair": "paint"
+ }
 }

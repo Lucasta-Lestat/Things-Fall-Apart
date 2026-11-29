@@ -9,7 +9,8 @@ extends Node2D
 #  4. HANDS   the hand rig (docs 3.6): body cut-outs, fist and glove-piece
 #             vertices against core.py, and the pose rule on a built character
 #             (holding closes the hand, the fist is above the weapon, the glove
-#             above the fist, the weapon's tail under the body, removing reopens).
+#             above the fist, the weapon crosses the fist at its hold angle and its
+#             tail is over the body and sleeves, under the front; removing reopens).
 #  5. BODY    head enclosure and trunk over feet (tools/rigkit/core.py): the body
 #             polygon's quads against core.py, and on a built character: an
 #             enclosing helm hides the head and swaps the head box for the bare
@@ -130,14 +131,16 @@ func _build() -> void:
 			var plate: Array = rc.item_nodes("breastplate")
 			var cape: Array = rc.item_nodes("red_cape")
 			var helm: Array = rc.item_nodes("kettle_helm")
-			if shirt.size() == 1 and plate.size() == 1 and cape.size() == 1 and helm.size() == 1:
+			if shirt.size() == 1 and plate.size() == 1 and cape.size() == 2 and helm.size() == 1:
 				var zs: int = (shirt[0] as Polygon2D).z_index
 				var zp: int = (plate[0] as Polygon2D).z_index
-				var zc: int = (cape[0] as Polygon2D).z_index
+				var zc: int = _z(cape, "")
+				var zco: int = _z(cape, "over")
 				var zh: int = (helm[0] as Polygon2D).z_index
 				var head: Sprite2D = rc.get_node("Head")
-				_check("z order " + tag, zc < 0 and zs < zp and zp < head.z_index and head.z_index < zh,
-					"cape %d shirt %d plate %d head %d helm %d" % [zc, zs, zp, head.z_index, zh])
+				# a back item: whole art under the body, its over piece (mantle) above garments, under the head
+				_check("z order " + tag, zc < 0 and zs < zp and zp < zco and zco < head.z_index and head.z_index < zh,
+					"cape %d shirt %d plate %d mantle %d head %d helm %d" % [zc, zs, zp, zco, head.z_index, zh])
 			else:
 				_check("core outfit worn " + tag, false)
 			var g: Dictionary = rc.grip("r")
@@ -219,8 +222,36 @@ func _hands() -> void:
 		var tail: PackedByteArray = RigFit.held_tail(item, item["mesh"])
 		_check("tail cells " + str(h["item"]), tail.size() == int(h["cells"]) and tail.count(1) == int(h["tail"]),
 			"%d of %d" % [tail.count(1), tail.size()])
+		_check("hold style " + str(h["item"]), RigFit.hold_style(item) == str(h["style"])
+			and absf(RigFit.hold_angle(item, skel) - float(h["angle"])) < 0.001,
+			"%s %.1f" % [RigFit.hold_style(item), RigFit.hold_angle(item, skel)])
+	var holds: Array = hands.get("holds", [])
+	_check("hold fixture", holds.size() >= 40, "%d rows" % holds.size())
+	for hrow: Dictionary in holds:
+		var hitem: Dictionary = RigLibrary.item(str(hrow["item"]))
+		var hrace: Dictionary = RigLibrary.race(str(hrow["race"]), str(hrow["variant"]))
+		var hside: String = str(hrow["side"])
+		var hf: Dictionary = {}
+		var want_angle: Variant = hrow["angle"]
+		if want_angle == null:
+			hf = RigFit.hold_frame(hitem, skel, hrace, hside)
+		else:
+			hf = RigFit.hold_frame_at(hitem, skel, hrace, hside, float(want_angle))
+		var herr: float = RigFit._v(hf["o"]).distance_to(RigFit._v(hrow["o"]))
+		var aerr: float = RigFit._v(hf["ax"]).distance_to(RigFit._v(hrow["ax"]))
+		worst = maxf(worst, herr)
+		_check("hold frame %s %s/%s %s %s" % [hrow["item"], hrow["race"], hrow["variant"], hside, want_angle],
+			herr <= TOLERANCE and aerr < 0.0001 and absf(float(hf["lx"]) - float(hrow["lx"])) < 0.001,
+			"off by %.4f px, axis %.6f" % [herr, aerr])
 	print("hands: worst error %.4f px" % worst)
 	_hand_poses()
+
+
+func skel_slots_z(slot: String) -> int:
+	var skel: Dictionary = RigLibrary.skeleton()
+	var slots: Dictionary = skel["slots"]
+	var d: Dictionary = slots[slot]
+	return int(d["z"])
 
 
 func _z(nodes: Array, part: String) -> int:
@@ -255,7 +286,10 @@ func _hand_poses() -> void:
 		_check("sword split " + tag, sword.size() == 2, "%d nodes" % sword.size())
 		if fist != null and sword.size() == 2:
 			var zb: int = (body as Node2D).z_index
-			_check("layering " + tag, _z(sword, "tail") < zb and zb < _z(sword, "front") and _z(sword, "front") < fist.z_index
+			# the tail (pommel side of the fist) is over the body and sleeves, under the item's front
+			var sleeve_z: int = skel_slots_z("torso") + 3
+			_check("layering " + tag, zb < _z(sword, "tail") and sleeve_z < _z(sword, "tail")
+				and _z(sword, "tail") < _z(sword, "front") and _z(sword, "front") < fist.z_index
 				and fist.z_index < _z(glove, "hand") and _z(glove, "hand") < _z(glove, "cuff")
 				and _z(glove, "cuff") < (rc.get_node("Head") as Node2D).z_index,
 				"tail %d body %d front %d fist %d glove %d cuff %d" % [_z(sword, "tail"), zb, _z(sword, "front"), fist.z_index,
@@ -265,6 +299,14 @@ func _hand_poses() -> void:
 		_check("glove rebuilt for the grip " + tag, glove.size() == 6 and (glove[0] as Node).is_inside_tree())
 		var g: Dictionary = rc.grip("r")
 		_check("grip pose " + tag, str(g.get("pose", "")) == "grip")
+		var race_d: Dictionary = RigLibrary.race(str(pack[0]), str(pack[1]))
+		var race_frames: Dictionary = race_d["frames"]
+		var palm_r: Dictionary = race_frames["palm_r"]
+		var hfr: Dictionary = rc.held_frame("longsword", "r")
+		var want_hf: Dictionary = RigFit.hold_frame(RigLibrary.item("longsword"), RigLibrary.skeleton(), race_d, "r")
+		var want_dir: Vector2 = RigFit._v(want_hf["ax"])
+		_check("held frame " + tag, hfr.has("position") and absf(angle_difference(float(hfr.get("rotation", 0.0)), want_dir.angle())) < 0.0001
+			and want_dir.dot(RigFit._v(palm_r["ax"])) < 0.95 and want_dir.y > 0.0, str(hfr))
 		rc.remove("longsword")
 		_check("release reopens " + tag, rc.hand_pose("r") == "open" and open_r.visible and fist != null and not fist.visible)
 		rc.set_hand_pose("l", "grip")

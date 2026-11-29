@@ -83,5 +83,8 @@
  "feet_paint": "each foot front with four short scaled toes ending in dark claws",
  "note": "A single row of raised chevron scales runs down the midline of the skull and the snout.",
  "hands_paint": "each hand scaled, with five well-formed fingers that end in short dark claws",
- "arms_paint": "the shoulder band and the level arms covered all over in small overlapping scales over firm muscle"
+ "arms_paint": "the shoulder band and the level arms covered all over in small overlapping scales over firm muscle",
+ "install": {
+  "painting": "r2_1.png"
+ }
 }

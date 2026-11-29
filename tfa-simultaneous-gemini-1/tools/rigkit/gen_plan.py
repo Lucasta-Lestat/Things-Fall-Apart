@@ -95,8 +95,10 @@ import glob
 import io
 import json
 import os
+import re
 import shutil
 import sys
+import time
 
 import numpy as np
 from PIL import Image, ImageDraw
@@ -122,6 +124,41 @@ PARTS = ["background", "body", "face", "upperarm_l", "upperarm_r", "forearm_l", 
          "hand_l", "hand_r", "foot_l", "foot_r", "leg_l", "leg_r", "hair", "over_garment"]
 PART_RGB = [(0, 0, 0)] + [PALETTE[n] for n in PARTS[1:]]
 BASE_PARTS = 13             # the labels every guide has always listed in its JSON; later ones only when used
+
+# A spec's "build" sets how much muscle the guide shows and the default words for the arms and torso.
+# Without one the guide is the one the race batch painted on (the delt cap and pecs of a heavy build,
+# which the model copies as ball deltoids and a bodybuilder's chest). `draft_build` picks one from the
+# legacy painting's forearm width. delt / pec scale the deltoid cap and the pectoral swells.
+BUILDS = {
+    "slim": dict(delt=0.62, pec=0.55,
+                 arms="smooth narrow shoulders that run straight into slim, lean arms with soft, simple forms "
+                      "and slender wrists",
+                 torso="the torso as one slim, softly modelled chest with a flat upper belly below it"),
+    "average": dict(delt=0.80, pec=0.78,
+                    arms="rounded shoulders and arms of an ordinary, moderately fit build, the forms gentle and "
+                         "broad",
+                    torso="the torso as one natural chest with a flat upper belly below it"),
+    "heavy": dict(delt=1.0, pec=1.0,
+                  arms="trapezius, deltoid and shoulder-blade muscles across the shoulder band; level arms of "
+                       "biceps, triceps and forearm muscle",
+                  torso="the torso as one natural chest with a flat upper belly below it"),
+}
+BUILD_FOREARM = (3.0, 3.75)     # legacy forearm half-width, % of fingertip span: below = slim, above = heavy
+
+
+def draft_build(race):
+    """slim / average / heavy, from the legacy painting's forearm width (its upper arm is mostly
+    deltoid in a three-quarter view, so the forearm is the honest measure). Returns (build, measures)."""
+    from . import core
+    r, v = legacy_pack(race)
+    f = core.load_race(r, v)["frames"]
+    tips = [np.array(f["hand_" + s]["o"]) + np.array(f["hand_" + s]["ax"]) * f["hand_" + s]["lx"] for s in "lr"]
+    span = float(np.hypot(*(tips[1] - tips[0])))
+    fa = 100.0 * float(np.mean([f["forearm_" + s]["ly"] for s in "lr"])) / span
+    ua = 100.0 * float(np.mean([f["upperarm_" + s]["ly"] for s in "lr"])) / span
+    b = "slim" if fa < BUILD_FOREARM[0] else "heavy" if fa >= BUILD_FOREARM[1] else "average"
+    return b, {"forearm_pct": round(fa, 2), "upperarm_pct": round(ua, 2), "shoulders_pct": round(100.0 * f["torso"]["lx"] / span, 1)}
+
 
 # ---------------------------------------------------------------- races
 # Every race is a spec file, tools/rigkit/races_td/<name>.json (fields: races_td/README.md). This
@@ -254,8 +291,13 @@ def primitives(p, anat=False):
     ell("body", (0, -(n - 0.115), 1.40), (sh + 0.02, 0.115, 0.20))            # upper back / lats
     cap("body", (-sh, -0.01), (sh, -0.01), 0.10, 0.10, 1.465, 1.15)           # shoulder girdle
     ell("body", (0, -0.035, 1.52), (0.20, 0.11, 0.09))                        # traps / neck root, a low swell
+    bk = BUILDS.get(p.get("build")) if anat else None   # no "build": the guide as the batch painted it
     for s in (-1, 1):
-        if anat:                                # a flatter cap that eases into the arm and the trapezius
+        if anat and bk:                         # a slimmer build: a smaller cap set further in and lower
+            dr = p["delt_r"] * bk["delt"]
+            ell("body", (s * (sh + 0.035 * bk["delt"]), 0.0, 1.535 - 0.02 * (1 - bk["delt"])),
+                (dr * 1.05, dr, 0.095 * bk["delt"]))
+        elif anat:                              # a flatter cap that eases into the arm and the trapezius
             ell("body", (s * (sh + 0.035), 0.0, 1.535), (p["delt_r"] * 1.05, p["delt_r"], 0.095))
         else:
             ell("body", (s * (sh + 0.045), 0.0, 1.56), (p["delt_r"], p["delt_r"] + 0.005, 0.10))  # deltoid
@@ -285,8 +327,9 @@ def primitives(p, anat=False):
         # the belly a slightly shallower mass below, the hips under that
         ph = p["pec_half"]
         ell("body", (0, cs - 0.175, 1.33), (sh + 0.005, 0.165, 0.26))         # rib cage, front at cs - 0.01
+        pk = bk["pec"] if bk else 1.0           # the build's pectoral swell (1 = the batch's guide)
         for s in (-1, 1):
-            ell("body", (s * ph * 0.93, cs - 0.105, 1.385), (ph * 1.22, 0.105, 0.115))   # pec
+            ell("body", (s * ph * 0.93, cs - 0.105 * pk, 1.385), (ph * 1.22, 0.105 * pk, 0.115 * pk))   # pec
         ell("body", (0, bs - 0.135, 1.10), (p["belly_half"], 0.135, 0.22))    # belly
         z0 = p.get("floor_z", 0.70)             # the floor; see the note on the short stance in RACES
         ell("body", (0, bs - 0.155, 0.92), (p["belly_half"] * 0.95, 0.125, 0.14))   # hips
@@ -479,7 +522,7 @@ def colour_of(p, name):
     return c
 
 
-def render_ex(race="orc", w=W, h=H, ss=SS, margin=0.035, tilt=None, over=None):
+def render_ex(race="orc", w=W, h=H, ss=SS, margin=0.035, tilt=None, over=None, drop=()):
     """Returns (clay, tint, mask, label_idx, stats, core): `core` is the mask of the humanoid figure
     alone (every primitive not tagged ":x"), the part the depth / span gate is measured on.
 
@@ -519,6 +562,8 @@ def render_ex(race="orc", w=W, h=H, ss=SS, margin=0.035, tilt=None, over=None):
     cidx = np.zeros((hh, ww), np.uint8)         # feature colour, 0 = the base rule (skin / hair cap / ivory)
     cnames = []
     for name, (cx, cy, cz), (rx, ry, rz) in prims:
+        if name.split(":")[0] in drop:          # arm_inner_x: the figure with its head taken away
+            continue
         tags = name.split(":")[1:]
         ci = 0
         for tg in tags:
@@ -556,6 +601,19 @@ def render_ex(race="orc", w=W, h=H, ss=SS, margin=0.035, tilt=None, over=None):
         tusk[j0:j1, i0:i1][win] = name.endswith(":tusk")
         skull[j0:j1, i0:i1][win] = name.endswith(":skull")
         cidx[j0:j1, i0:i1][win] = ci
+    strand = None
+    stp = (p.get("cap") or {}).get("strands") if anat else None
+    if stp:
+        strand = strand_field((label == PARTS.index("hair")) & (dep > -1e8), stp, ss, cap=skull)
+        if strand is not None:
+            # a lock-by-lock rim: between two locks the hair's edge dips in, scalloping the outline
+            rim_px = stp.get("rim", 5.0) * ss
+            hair_px = strand[1]
+            depth_in = ndi.distance_transform_edt(dep > -1e8)
+            edge = hair_px & (depth_in < rim_px)
+            cut = edge & (depth_in < rim_px * (1.0 - strand[2]) * stp.get("rim_cut", 1.0))
+            dep[cut] = -1e9
+            label[cut] = 0
     mask = dep > -1e8
     X, Y = np.meshgrid(xs, ys)
     r, hy = p["skull_r"], p["skull_y"]
@@ -601,6 +659,8 @@ def render_ex(race="orc", w=W, h=H, ss=SS, margin=0.035, tilt=None, over=None):
         clay = 205 * shade
         edge = np.hypot(*np.gradient(ndi.gaussian_filter(hs, 0.8 * ss))) * scale    # one part in front of another
         clay *= 1 - np.clip((edge - 1.4) / 3.0, 0, 1) * 0.50
+    if strand is not None:                      # strand lines on the hair: the direction the locks flow
+        clay = np.where(strand[1] & mask, clay * (1.0 - stp.get("depth", 0.30) * (1.0 - strand[0]) ** 2), clay)
     dist_in = ndi.distance_transform_edt(mask)
     outline = np.clip(1.25 - dist_in / (2.4 * ss), 0, 1)   # a bold contour: the painting keeps its weight
     clay = clay * (1 - 0.75 * outline) + 45 * 0.75 * outline
@@ -652,6 +712,108 @@ def render_ex(race="orc", w=W, h=H, ss=SS, margin=0.035, tilt=None, over=None):
     return clay_im, tint_im, m, lab.astype(np.uint8), stats, Image.fromarray((cnp * 255).astype(np.uint8))
 
 
+def arm_inner_x(race, tilt=None):
+    """Where each upper arm's label starts, image x, with the head and every head feature taken away.
+    install_plan.fix_shoulders moves the shoulder cut there; read off the full guide it lands under
+    a thick horn or a mane lying over the shoulder (goatmen_male). {"l": x, "r": x}."""
+    head = [n for n in PARTS if n not in ("background", "body") and not n.startswith(("upperarm", "forearm", "hand",
+                                                                                         "foot", "leg", "over_garment"))]
+    lab = render_ex(race, tilt=tilt, drop=tuple(head))[3]
+    out = {}
+    for s, pick in (("l", np.max), ("r", np.min)):
+        cols = np.nonzero((lab == PARTS.index("upperarm_" + s)).any(0))[0]
+        if len(cols):
+            out[s] = int(pick(cols))
+    return out
+
+
+def strand_field(hair, stp, ss, cap=None):
+    """Strand lines for a hair cap seen from above: lines that flow out from the crown, or away from a
+    centre or side parting running from the crown to the front hairline. stp = the spec's
+    cap.strands: {"part": "crown" | "centre" | "side", "n": lines round the crown (40), "wave": waviness
+    (0 = straight, 1 = curly), "depth": line darkness (0.30), "rim": px the outline dips between two
+    locks (5), "rim_cut": share of that dip (1)}. Every hair-labelled pixel gets the lines (cap, mane,
+    locks). Returns (strand pattern 0..1 where 0 is a line, hair mask, lock pattern) or None."""
+    if not hair.any():
+        return None
+    ys, xs = np.nonzero(hair)
+    x0, x1, y0, y1 = xs.min(), xs.max(), ys.min(), ys.max()
+    # the crown sits on the cap over the skull (`cap`), not on all hair: long locks down the chest
+    # or a ponytail would drag it down to the face and fan the lines out from the forehead
+    capm = (cap & hair) if cap is not None else None
+    cys, cxs = np.nonzero(capm) if capm is not None and capm.any() else (ys, xs)
+    cx0, cx1, cy0, cy1 = cxs.min(), cxs.max(), cys.min(), cys.max()
+    cx = 0.5 * (cx0 + cx1)
+    cy = cy0 + 0.42 * (cy1 - cy0)               # the crown, a little above the middle of the head
+    part = stp.get("part", "crown")
+    if part == "side":
+        cx += 0.22 * (cx1 - cx0) * (1 if stp.get("side", 1) > 0 else -1)
+    hh, ww = hair.shape
+    Y, X = np.mgrid[0:hh, 0:ww].astype(np.float32)
+    dx, dy = X - cx, Y - cy
+    if part in ("centre", "side"):
+        # locks fall away from the parting to either side: angle measured from the parting line
+        # (north-south), mirrored, so lines leave it at a slant and sweep down the sides
+        a = np.arctan2(np.abs(dx) + 0.06 * (x1 - x0), dy * 0.85)
+    else:
+        a = np.arctan2(dx, -dy)
+    r = np.hypot(dx, dy) / max(float(x1 - x0), 1.0)
+    n = float(stp.get("n", 40))
+    wave = float(stp.get("wave", 0.3))
+    # each line keeps its direction out from the crown; a wave bends it gently to and fro along its
+    # length (never a growing twist, which reads as a whirlpool)
+    # an uneven field: strands of different widths and darkness, the way real locks part and clump
+    rs = np.random.RandomState(int(stp.get("seed", 11)))
+    jit = ndi.gaussian_filter(rs.standard_normal(hair.shape).astype(np.float32), 9.0 * ss)
+    jit *= 1.0 / max(float(np.abs(jit).max()), 1e-6)
+    ph = n * a + wave * 1.1 * np.sin(r * 22.0) + 2.2 * jit
+    pat = 0.5 + 0.5 * np.cos(ph)
+    pat = 1.0 - (1.0 - pat) * np.clip(r / 0.10, 0.0, 1.0) * (0.65 + 0.35 * np.cos(5.0 * jit))   # soft at the crown
+    # locks: a coarser pattern that scallops the rim, one lobe per few strands
+    lock = 0.5 + 0.5 * np.cos(max(round(n / 3.0), 6) * a + wave * 0.6 * np.sin(r * 22.0))
+    pat = np.where(hair, pat, 1.0).astype(np.float32)
+    lock = np.where(hair, lock, 1.0).astype(np.float32)
+    return pat, hair, lock
+
+
+def _head_reach(lab_rgb, span):
+    """How far the head labels (face + hair: ears, horns, hair) reach sideways from the head's own
+    centre column, and how wide the head is at its widest row, as % of fingertip span."""
+    from .derive import label_masks
+    m = label_masks(lab_rgb)
+    head = m["face"] | m.get("hair", np.zeros_like(m["face"]))
+    ys, xs = np.nonzero(head)
+    cx = float(np.median(xs))
+    return 100.0 * float(max(xs.max() - cx, cx - xs.min())) / span
+
+
+def ear_check(race, tilt=None):
+    """Ear size against the legacy painting: the head labels' sideways reach (ear tip to the head's
+    centre line) as a share of fingertip span, legacy pack against the guide. Both views see an ear
+    that sticks out sideways at nearly its full length, so the two should agree; `ear_len` scales
+    the reach beyond the skull. Returns a dict with a suggested ear_len."""
+    from . import core
+    r, v = legacy_pack(race)
+    pack = core.load_race(r, v)
+    lab = np.asarray(Image.open(os.path.join(core.race_dir(r, v), pack.get("labels", "labels.png"))).convert("RGB"))
+    f = pack["frames"]
+    tips = [np.array(f["hand_" + s]["o"]) + np.array(f["hand_" + s]["ax"]) * f["hand_" + s]["lx"] for s in "lr"]
+    leg = _head_reach(lab, float(np.hypot(*(tips[1] - tips[0]))))
+    _, _, _, glab, st, _ = render_ex(race, tilt=tilt)
+    gl = np.array(PART_RGB, np.uint8)[glab]
+    now = _head_reach(gl, float(st["span_px"]))
+    p = tilt_params(RACES[race], True)
+    el = float(p.get("ear_len", 0.0))
+    skull = 100.0 * float(st["skull_r_px"]) / float(st["span_px"])
+    hs = float(p.get("head_scale", 1.0))
+    out = dict(legacy_reach_pct=round(leg, 2), guide_reach_pct=round(now, 2), skull_r_pct=round(skull, 2), ear_len=el)
+    if el > 0 and now > skull:
+        # reach beyond the skull ~ ear_len * head_scale (half-span units = 50 % of span)
+        want = el + (leg - now) / (50.0 * hs)
+        out["ear_len_suggested"] = round(max(want, 0.0), 4)
+    return out
+
+
 def race_out(race):
     d = os.path.join(OUT, race)
     os.makedirs(d, exist_ok=True)
@@ -683,6 +845,7 @@ def save_guide(race, tilt=None):
         core.save(g + "_core.png")
     lab_rgb = np.array(PART_RGB, np.uint8)[lab]
     Image.fromarray(lab_rgb).save(g + "_labels.png")
+    stats["arm_inner_x"] = arm_inner_x(race, tilt)
     make_swatch(race, out)
     try:                                        # prove the label map feeds derive.py as it stands
         frames, notes = derive_frames(lab_rgb, 1.0)
@@ -777,11 +940,11 @@ def build_prompt_tilt(race, guide, swatch, tilt, note=None):
                       "side by side, the big toe on the inner side.")
     if body_g:
         feet_tilt += " " + " ".join(body_g)
-    arms_paint = p.get("arms_paint", "trapezius, deltoid and shoulder-blade muscles across the shoulder band; level "
-                                     "arms of biceps, triceps and forearm muscle")
+    bw = BUILDS.get(p.get("build"), BUILDS["heavy"])
+    arms_paint = p.get("arms_paint", bw["arms"])
     hands_paint = p.get("hands_paint", "each hand with five well-formed fingers, knuckles and short fingernails")
     feet_paint = p.get("feet_paint", "each foot front with five natural toes with short dull toenails")
-    torso_paint = p.get("torso_paint", "the torso as one natural chest with a flat upper belly below it")
+    torso_paint = p.get("torso_paint", bw["torso"])
     if feat_p:
         torso_paint += "; " + "; ".join(feat_p)
     t = (
@@ -818,16 +981,30 @@ def build_prompt_tilt(race, guide, swatch, tilt, note=None):
         t += " " + p["note"]
     if note:
         t += " " + note
+    if hair_cap(p):
+        t += " " + p.get("hair_paint", HAIR_PAINT)
     if swatch:
         t += (
             " Image 2 is a small close-up swatch of this character's painted %s, for colour and finish "
-            "only: match its %s, its smooth cel-like painted matte shading with a few broad, soft-edged, "
-            "low-contrast highlights per muscle and one on the %s, mirrored left and right, every highlight a lighter tint of the skin hue, "
-            "and its %s, about four pixels thick around the whole silhouette and around the head, crisp "
-            "everywhere, with thinner dark lines separating the muscles and the features, across the whole "
-            "figure."
-        ) % (p.get("swatch_of", "skin"), p["skin_words"], p.get("dome_cover_tilt", "scalp"), p["line_words"])
+            "only: match its %s, its soft matte painted shading, the forms modelled by gentle steps of tone "
+            "within that hue like gouache on paper, and its %s, a thin crisp line about two pixels thick around "
+            "the whole silhouette and around the head, with finer lines only where one form overlaps another."
+        ) % (p.get("swatch_of", "skin"), p["skin_words"], p["line_words"])
     return t
+
+
+HAIR_PAINT = ("The hair is many separate locks and strands that flow outward from the crown and the parting the "
+              "sculpt shows, each lock shaded on its own in the hair's colour, so the hair's outline is broken and lock by "
+              "lock all the way round.")
+
+
+def hair_cap(p):
+    """The race has a hair-labelled cap (or hair features): its prompt gets the strand sentence."""
+    p = tilt_params(p, True)
+    if p.get("cap") and p["cap"].get("label", "hair") == "hair" and not p["cap"].get("hat"):
+        return True
+    return any((v or {}).get("kind", k) in ("hair_long", "hair_bushy", "locks", "ponytail", "bun")
+               for k, v in (p.get("features") or {}).items())
 
 
 def gen(race, n, tag, guide="tint", swatch=True, text=None, tilt=None, note=None):
@@ -858,17 +1035,19 @@ def gen(race, n, tag, guide="tint", swatch=True, text=None, tilt=None, note=None
     log_p = os.path.join(out, "calls.json")
     log = json.load(open(log_p)) if os.path.exists(log_p) else []
     made = []
+    out_of_credits = False
     for i in range(1, n + 1):
         name = "%s_%d" % (tag, i)
-        try:
-            raw, model = generate(parts)
-        except RuntimeError as e:               # a refused / empty answer still spent a call
-            raw = None
-            print("[FAIL] %s: %s" % (name, e))
+        raw, model, err = generate_retry(generate, parts, name)
+        if raw is None:                         # a refused / empty answer still spent a call
+            print("[FAIL] %s: %s" % (name, err))
+            out_of_credits = out_of_credits or http_code(err) == 402
         log.append(name if raw else name + " FAILED")
         with open(log_p, "w") as f:
             json.dump(log, f)
         if raw is None:
+            if out_of_credits:                  # retried and still 402: the rest would fail the same way
+                break
             continue
         p = os.path.join(out, name + ".png")
         with open(p, "wb") as f:
@@ -878,9 +1057,42 @@ def gen(race, n, tag, guide="tint", swatch=True, text=None, tilt=None, note=None
                            race=race, guide=guide, swatch=swatch, tilt_deg=tilt), f, indent=1)
         print("[ok ] %s via %s %s  (Gemini calls so far: %d)" % (p, model, Image.open(io.BytesIO(raw)).size, len(log)))
         made.append(p)
-    if made:
-        check(race, made, tag)
+    if not made:
+        raise NoImages("no image credits: every Gemini call failed (HTTP 402, payment required)" if out_of_credits
+                       else "no images made: every Gemini call failed (see the [FAIL] lines above)")
+    check(race, made, tag)
     return made
+
+
+class NoImages(RuntimeError):
+    """`gen` made no image at all: main() prints the reason and exits non-zero."""
+
+
+RETRY_CODES = (402, 429, 500, 502, 503, 504)
+RETRY_WAITS = (5, 20, 60)                       # seconds before each further attempt
+
+
+def http_code(err):
+    m = re.search(r"HTTP (\d{3})", str(err or ""))
+    return int(m.group(1)) if m else None
+
+
+def generate_retry(generate, parts, name, waits=RETRY_WAITS):
+    """One candidate: the call, retried after a pause on a quota, credit or server error (402, 429,
+    5xx), which are often transient. Returns (raw png bytes or None, model, last error)."""
+    err = None
+    for k in range(len(waits) + 1):
+        try:
+            raw, model = generate(parts)
+            return raw, model, None
+        except RuntimeError as e:
+            err = e
+            code = http_code(e)
+            if code not in RETRY_CODES or k == len(waits):
+                break
+            print("[wait] %s: HTTP %d, retry %d of %d in %d s" % (name, code, k + 1, len(waits), waits[k]))
+            time.sleep(waits[k])
+    return None, None, err
 
 
 # ---------------------------------------------------------------- check
@@ -1105,6 +1317,9 @@ def head_sheet(paths, stats, guide_path, dst, zoom=3):
 def contact_sheet(race, paths, tag=None, pad=14):
     """<tag>_sheet.jpg: the candidates stacked, each cropped to the guide figure's box."""
     out = race_out(race)
+    if not paths:
+        print("contact sheet: no candidates to show")
+        return None
     tag = tag or _tag_of(paths[0])
     sj = os.path.join(out, tag + ".guide.json")
     x0, y0, x1, y1 = json.load(open(sj))["bbox"] if os.path.exists(sj) else (0, 0, W - 1, H - 1)
@@ -1123,6 +1338,9 @@ def contact_sheet(race, paths, tag=None, pad=14):
 
 def check(race, paths, tag=None):
     out = race_out(race)
+    if not paths:
+        print("check: no candidates")
+        return []
     res = []
     for p in paths:
         pre = os.path.join(os.path.dirname(p), _tag_of(p))
@@ -1276,6 +1494,8 @@ def main(argv=None):
     c.add_argument("images", nargs="*"); c.add_argument("--race", default="orc"); c.add_argument("--tag", default="")
     d = sub.add_parser("dome")
     d.add_argument("images", nargs="*"); d.add_argument("--race", default="orc"); d.add_argument("--tag", default="")
+    e = sub.add_parser("ears", help="ear reach against the legacy painting; also prints the drafted build")
+    e.add_argument("--race", default="orc")
     z = sub.add_parser("headsize"); z.add_argument("--race", default="orc")
     z.add_argument("--legacy", default=None, help="pack to keep the head size of (default <race>/default)")
     z.add_argument("--tilt", type=float, default=None, help=th)
@@ -1298,6 +1518,11 @@ def main(argv=None):
         all_guides_sheet(a.races or None, fresh=a.fresh)
     elif a.cmd == "compare":
         compare(a.race, a.variant, a.legacy)
+    elif a.cmd == "ears":
+        info = ear_check(a.race)
+        b, bm = draft_build(a.race)
+        info.update(build_drafted=b, build_now=RACES[a.race].get("build"), **bm)
+        print(json.dumps(info))
     elif a.cmd == "headsize":
         hs, info = head_scale_for(a.race, a.legacy, a.tilt)
         print(json.dumps(info))
@@ -1311,7 +1536,11 @@ def main(argv=None):
         save_guide(a.race, a.tilt)
     elif a.cmd == "gen":
         text = open(a.text_file, encoding="utf-8").read().strip() if a.text_file else None
-        gen(a.race, a.n, a.tag, a.guide, not a.no_swatch, text, a.tilt, a.note or None)
+        try:
+            gen(a.race, a.n, a.tag, a.guide, not a.no_swatch, text, a.tilt, a.note or None)
+        except NoImages as e:
+            print("[stop] %s: %s" % (a.race, e))
+            return 3
     else:
         check(a.race, a.images, a.tag or None)
     return 0

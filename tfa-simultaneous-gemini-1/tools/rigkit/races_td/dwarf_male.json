@@ -50,5 +50,8 @@
   0.012,
   0.0
  ],
- "finish": "chalky matte skin with soft low-contrast shading"
+ "finish": "chalky matte skin with soft low-contrast shading",
+ "install": {
+  "painting": "r2_1.png"
+ }
 }

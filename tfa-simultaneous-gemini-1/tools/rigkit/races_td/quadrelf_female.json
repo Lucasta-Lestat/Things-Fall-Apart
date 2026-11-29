@@ -35,7 +35,11 @@
  ],
  "cap": {
   "thick": 1.329,
-  "label": "hair"
+  "label": "hair",
+  "strands": {
+   "part": "centre",
+   "wave": 0.3
+  }
  },
  "hair": [
   110,
@@ -70,5 +74,10 @@
  "notes": [
   "head-size rule: the legacy head frame (0.199 of the half span) is a circle on the hair mass; skull built at 0.150, hair cap x1.33"
  ],
- "head_scale": 1.372
+ "head_scale": 1.372,
+ "build": "slim",
+ "ear_len": 0.071,
+ "install": {
+  "painting": "p2a_3.png"
+ }
 }

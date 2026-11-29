@@ -30,7 +30,7 @@ there, never what is absent.
 
 | Field | Meaning |
 |---|---|
-| `shell` | `torso`, `bucket`, `brim`, `open`, `hood` or `foot`. Sets the slot (torso / head / feet) |
+| `shell` | `torso`, `bucket`, `brim`, `open`, `hood`, `foot` or `back`. Sets the slot (torso / head / feet / back) |
 | `swatch.box` | `[x0, y0, x1, y1]` crop of the ORIGINAL `Rigs/items/<item>/art.png`: the material reference shown to the model, the source of `ground: auto`, and the target of `tone_match`. Pick a patch of the main material with as little empty background as possible |
 | `ground` | `auto` (default), `blue`, `green` or `magenta`: the key colour. `auto` = the key hue farthest from the swatch's hues; a colourless swatch (steel, black cloth) gets green |
 | `tint_pct` | Luminance percentile of the original art the guide's flat tint is read above (default 65). Lower = a darker guide |
@@ -72,6 +72,27 @@ there, never what is absent.
 `inflate`, `cuff` (height, 0.10), `cuff_wide`, `cuff_open` (share of the cuff's top that is open),
 `toe_point` (0 round ... 1 long point), `toe_reach`. One boot, painted on the image-left foot; the
 rig mirrors it. The cuff's open top is ground and is keyed out, so the wearer's leg shows through it.
+
+### `back` knobs (cape, pack)
+
+The guide is rendered WITH the proxy's trunk and arms as occluders: only what the camera sees past
+the body is painted (the head is left out, so the collar behind it is painted; the race's head is drawn
+over it). `install` makes two pictures on the same frames: `art.png`, the whole item plus the part the
+trunk hides (filled from the painting's own colours, shaded), drawn under the body; and `over.png`, the
+painting where it lies on the body (mantle, collar, clasp, straps), drawn again at the back slot's
+`over_z` (above torso garments, under the head). `layer` 1 = cape, 2 = pack (straps over the mantle).
+`item.json` `rise` = how far the item genuinely stands above the head on the proxy; the gate warns
+beyond it.
+
+| Knob | Meaning |
+|---|---|
+| `kind` | `cape` or `pack` |
+| `layer` | 1 cape, 2 pack |
+| cape: `inflate`, `mantle_low`, `front_max`, `v_open`, `clasp_out` | Mantle: cloth clearance; lowest z of its edge over the arms; how far forward it reaches; how fast its two front edges part below the clasp (a V) |
+| cape: `collar_r`, `collar_tube`, `collar_back`, `clasp` | Rolled collar round the neck (thicker at the back) and the throat clasp |
+| cape: `top`, `hem`, `half_top`, `half_hem`, `depth_top`, `depth_hem`, `wrap_deg` | The hanging body: a half-ellipse sheet round the back from the mantle to `hem` above the floor, widening to the hem; `wrap_deg` stops it short of the sides so its edges stay behind the arms |
+| pack: `box_half`, `box_depth`, `box_h`, `box_top`, `squareness`, `flap`, `pockets`, `handle`, `bedroll` | The bag: a rounded block (superellipse exponent `squareness`) behind the shoulder blades, a top flap, side pockets, an optional top loop and bedroll |
+| pack: `strap_x`, `strap_w`, `strap_t`, `strap_end`, `strap_out` | Shoulder straps shrink-wrapped over the trunk from the back (0 deg) over the shoulder (90) down the chest to `strap_end`, drifting `strap_out` outward |
 
 ## What the guide fixes and what it does not
 

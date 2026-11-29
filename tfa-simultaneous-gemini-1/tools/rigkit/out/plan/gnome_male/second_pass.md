@@ -1,0 +1,11 @@
+# gnome_male: second pass
+
+**Verdict (race batch):** rejected after 8 generations. Judge: Glossy cap, pink bulb nose; head 6.9 % larger.
+
+**Changed in the spec (2026-11-28):** build heavy (legacy forearm 4.0 % of span); the cap is marked as a hat.
+
+Shared changes for every race: the swatch sentence asks for soft matte shading in steps of the skin's own hue and a thin two-pixel contour (no highlights per muscle or on the scalp); haired races get a sentence on separate locks flowing from the crown; the build knob sets the deltoid caps and pectoral swells of the guide.
+
+**For the painter:** Judge: glossy cap, pink bulb nose, head 6.9 % larger. The gloss request is gone from the shared prompt. Run gen_plan headsize before painting and nudge head_scale if in_game_head_now_vs_legacy is above 1.03. Watch the nose colour (skin, not pink).
+
+The guide was re-rendered with these changes (`guide_t15_tint.png`; head size checked with `gen_plan headsize`, ears with `gen_plan ears`). Paint with a NEW tag. Sheet: `tools/rigkit/out/plan/second_pass_guides.jpg`.

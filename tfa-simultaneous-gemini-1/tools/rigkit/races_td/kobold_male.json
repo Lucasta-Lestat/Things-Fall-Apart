@@ -122,5 +122,12 @@
  "torso_paint": "the torso as one athletic chest of green scales with broad cream belly plates down its middle",
  "hands_paint": "each hand with five well-formed scaled fingers that end in curved golden-brown claws",
  "feet_tilt": "At the very bottom the front halves of the two feet stand on the floor far below, toes pointing at the bottom of the picture, each a broad foot front with four long toes that fan out and end in claws.",
- "feet_paint": "each foot front with four scaled toes ending in golden-brown claws"
+ "feet_paint": "each foot front with four scaled toes ending in golden-brown claws",
+ "build": "average",
+ "install": {
+  "painting": "p2a_1.png",
+  "guide": "p2a_fix.guide",
+  "snap_symmetric": true,
+  "match_by": "span"
+ }
 }

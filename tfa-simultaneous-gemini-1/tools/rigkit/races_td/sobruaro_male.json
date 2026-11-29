@@ -54,9 +54,14 @@
   0.02,
   1.5
  ],
- "face_tilt": "the ribs of the head running down to a low smooth brow with one small rounded nose nub at its centre. The brow and the nub sit close together, squeezed by the steep view, and the nub is the bottom edge of the head, with the chest starting directly below it.",
- "face_paint": "the head as a smooth barrel cactus seen from above, with five broad rounded ribs running from the back of the head forward to the brow, and, in the narrow strip along its bottom edge, a low shadowed brow with one small rounded nose nub at its centre",
+ "face_tilt": "the smooth ribs of the head running on down over the front of the head and gathering at one small rounded nose nub, a plain cactus head without other features. The nub is the bottom edge of the head, with the chest starting directly below it.",
+ "face_paint": "the head as one smooth barrel cactus seen from above, its broad rounded ribs running from the back of the head forward and down over the front, gathering at one small rounded nose nub in the narrow strip along its bottom edge, the plain green cactus surface of the head unbroken elsewhere",
  "hands_paint": "each hand with five well-formed thick green fingers with knuckles and blunt rounded fingertips",
  "feet_paint": "each foot front with five short blunt green toes",
- "note": "Sparse small pale cream thorn spines, each a few pixels long, dot the head, the shoulders, the upper back and the arms, as in the swatch."
+ "note": "Sparse small pale cream thorn spines, each a few pixels long, dot the head, the shoulders, the upper back and the arms, as in the swatch.",
+ "build": "average",
+ "arms_paint": "broad, powerful shoulders and thick, strong arms of a burly build, the muscle forms broad, rounded and softly shaded",
+ "install": {
+  "painting": "p2b_1.png"
+ }
 }

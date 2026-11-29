@@ -64,5 +64,9 @@
  "face_tilt": "a heavy brow ridge whose overhang shades the eye sockets into two dark slits, right under it the broad tip of the nose, and just behind the nose the front of the jaw with one small ivory tusk rising from each corner of the lower lip. Brow, nose tip and tusks sit close together, squeezed by the steep view, and the tusks and lower lip are the bottom edge of the head, with the chest starting directly below them. A pointed ear sticks out sideways from each side of the head.",
  "torso_tilt": "first the top plane of the broad chest with its two pectoral muscles meeting at the breastbone, then, tucked under the chest, a short glimpse of the upper belly.",
  "face_paint": "the head as a big bald scalp with, in the narrow strip along its bottom edge, a natural orc face strongly foreshortened from above, a scowling brow over shadowed eye slits, a broad nose tip and the front of a heavy jaw with its two small tusks",
- "torso_paint": "the torso as one broad chest with two full pectoral muscles and a firm upper belly below them"
+ "torso_paint": "the torso as one broad chest with two full pectoral muscles and a firm upper belly below them",
+ "install": {
+  "painting": "tilt15_head_3.png",
+  "guide": "tilt15_head.guide"
+ }
 }

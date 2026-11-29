@@ -1,0 +1,39 @@
+{
+ "item": "red_cape",
+ "proxy": "orc",
+ "tilt_deg": 15.0,
+ "zoom": 1.439,
+ "slot": "back",
+ "frames": {
+  "back": {
+   "o": [
+    686.95,
+    242.11
+   ],
+   "ax": [
+    1.0,
+    0.00269
+   ],
+   "lx": 266.119,
+   "ly": 128.042
+  }
+ },
+ "ground": [
+  58,
+  110,
+  215
+ ],
+ "px_per_unit": 920.73,
+ "proxy_head_scale": 1.362,
+ "shell": "back",
+ "build": "proxy",
+ "ground_name": "blue",
+ "ground_why": "mean hue distance 143 deg from the swatch",
+ "one_sided": false,
+ "kind": "cape",
+ "layer": 1,
+ "rise_over_head_r": 0.08,
+ "shown_share": 0.827,
+ "over_share": 0.749,
+ "camera_iou_vs_gen_plan": 1.0
+}

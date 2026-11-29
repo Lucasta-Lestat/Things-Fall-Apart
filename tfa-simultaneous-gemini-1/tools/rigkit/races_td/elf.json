@@ -15,7 +15,7 @@
  ],
  "tusk": 0.0,
  "tusk_x": 0.05,
- "ear_len": 0.15,
+ "ear_len": 0.11,
  "upper_arm_r": [
   0.086,
   0.073
@@ -56,18 +56,28 @@
   "deep": 1.0,
   "up": 0.15,
   "tall": 0.6,
-  "wide": 1.05
+  "wide": 1.05,
+  "strands": {
+   "part": "side",
+   "side": -1,
+   "n": 11,
+   "wave": 0.35,
+   "depth": 0.3,
+   "seed": 5,
+   "rim": 6,
+   "rim_cut": 0.6
+  }
  },
  "hair": [
-  238,
-  203,
-  143
+  215,
+  175,
+  118
  ],
  "tusk_x_tilt": 0.046,
  "ear_tilt": [
-  0.026,
-  0.1,
-  0.03
+  0.05,
+  0.15,
+  0.06
  ],
  "swatch": {
   "src": "Rigs/races/elf/default/body.png",
@@ -78,46 +88,193 @@
    268
   ]
  },
- "look": "a young elf man with fair skin, a thick tousled mop of pale golden blond hair, long pointed ears and a slender, lean build with narrow shoulders and long thin arms",
- "dome": "thick tousled mop of pale golden blond hair, wider than the skull, with soft locks all round its uneven edge",
+ "look": "a young elf man with fair skin, a thick tousled mop of light buttery golden blond hair, long pointed ears and a slender, lean build with narrow shoulders and long thin arms",
+ "dome": "loose shaggy tousled mop of pale buttery golden blond hair, wider than the skull, with an irregular ragged outline of chunky locks and stray tufts",
  "dome_cover_tilt": "hair",
  "skin_words": "fair skin, its gentle lighter tints",
  "line_words": "crisp, dark brown contour line",
  "face_tilt": "the long fringe of the hair hanging over the brow and the eyes, and under the fringe only the tip of the nose and the small front of the chin peeking out. The chin is the bottom edge of the head, with the chest starting directly below it. A long pointed ear sticks out sideways from under the hair on each side of the head.",
  "torso_tilt": "first the top plane of a slim narrow chest, then, tucked under the chest, a short glimpse of the flat upper belly.",
  "torso_paint": "the torso as one slim smooth narrow chest with a flat upper belly below it",
- "face_paint": "the head as a thick tousled mop of pale golden blond hair seen from above, many fine bright strands in soft wavy locks swept out from the crown, the fringe falling over the brow, with the small nose tip and chin in fair skin just under the fringe",
- "arms_paint": "small smooth narrow shoulders and fine collarbones across the shoulder band; long thin level arms, smooth and slender from shoulder to wrist",
+ "face_paint": "the head as a loose shaggy tousled mop of pale buttery golden blond hair seen from above, thick chunky locks tumbling forward from the back of the crown over the brow and falling out to either side over the roots of the ears, an untidy ragged fringe hanging down over the face, and a few stray tufts sticking out past the outline at the back corners of the head, with the small nose tip and chin in fair skin just under the fringe",
+ "arms_paint": "narrow shoulders with lean, defined deltoids and fine collarbones across the shoulder band; long slim level arms with lean, defined biceps and forearm muscles, wiry and slender from shoulder to wrist",
  "features": {
-  "hair_bushy": {
-   "count": 10,
-   "size": 0.52,
-   "radius": 1.5,
-   "arc": [
-    55,
-    305
+  "tuft_back_l": {
+   "kind": "rod",
+   "label": "hair",
+   "colour": "hair",
+   "core": false,
+   "a": [
+    -0.8,
+    -0.9,
+    0.9
    ],
-   "z": 0.2,
-   "core": false
+   "b": [
+    -1.6,
+    -1.4,
+    0.65
+   ],
+   "r": [
+    0.5,
+    0.36
+   ],
+   "kz": 0.75
   },
-  "fringe": {
-   "kind": "hair_bushy",
-   "count": 4,
-   "size": 0.45,
-   "radius": 1.25,
-   "arc": [
-    -42,
-    42
+  "tuft_back_r": {
+   "kind": "rod",
+   "label": "hair",
+   "colour": "hair",
+   "core": false,
+   "a": [
+    0.8,
+    -0.8,
+    0.9
    ],
-   "z": 0.35,
-   "core": false
+   "b": [
+    1.6,
+    -1.15,
+    0.6
+   ],
+   "r": [
+    0.48,
+    0.3
+   ],
+   "kz": 0.75
+  },
+  "tuft_top": {
+   "kind": "rod",
+   "label": "hair",
+   "colour": "hair",
+   "core": false,
+   "a": [
+    0.1,
+    -1.1,
+    0.95
+   ],
+   "b": [
+    0.35,
+    -1.8,
+    0.75
+   ],
+   "r": [
+    0.45,
+    0.28
+   ],
+   "kz": 0.75
+  },
+  "lock_l_mid": {
+   "kind": "rod",
+   "label": "hair",
+   "colour": "hair",
+   "core": false,
+   "a": [
+    -1.1,
+    -0.3,
+    0.8
+   ],
+   "b": [
+    -1.7,
+    -0.35,
+    0.55
+   ],
+   "r": [
+    0.48,
+    0.34
+   ],
+   "kz": 0.75
+  },
+  "lock_side_l": {
+   "kind": "rod",
+   "label": "hair",
+   "colour": "hair",
+   "core": false,
+   "a": [
+    -1.1,
+    0.4,
+    0.6
+   ],
+   "b": [
+    -1.45,
+    0.95,
+    0.2
+   ],
+   "r": [
+    0.44,
+    0.28
+   ],
+   "kz": 0.75
+  },
+  "lock_side_r": {
+   "kind": "rod",
+   "label": "hair",
+   "colour": "hair",
+   "core": false,
+   "a": [
+    1.1,
+    0.5,
+    0.6
+   ],
+   "b": [
+    1.55,
+    1.1,
+    0.1
+   ],
+   "r": [
+    0.46,
+    0.28
+   ],
+   "kz": 0.75
+  },
+  "fringe_l": {
+   "kind": "rod",
+   "label": "hair",
+   "colour": "hair",
+   "core": false,
+   "a": [
+    -0.55,
+    0.6,
+    0.85
+   ],
+   "b": [
+    -0.7,
+    1.45,
+    0.2
+   ],
+   "r": [
+    0.45,
+    0.3
+   ],
+   "kz": 0.75
+  },
+  "fringe_r": {
+   "kind": "rod",
+   "label": "hair",
+   "colour": "hair",
+   "core": false,
+   "a": [
+    0.5,
+    0.6,
+    0.85
+   ],
+   "b": [
+    0.62,
+    1.5,
+    0.15
+   ],
+   "r": [
+    0.42,
+    0.28
+   ],
+   "kz": 0.75
   }
  },
  "notes": [
   "head-size rule: the legacy head frame (0.207 of the half span) is a circle on the hair mass; skull built at 0.150, hair cap x1.38",
-  "depth band widened to 0.316: with the legacy head size the humanoid figure is 0.304 deep (the head, not the camera, sets the depth)"
+  "depth band widened to 0.316: with the legacy head size the humanoid figure is 0.304 deep (the head, not the camera, sets the depth)",
+  "second pass 2026-11-28: crown strands n48 painted as a literal mushroom-gill rosette (p2a); side part n18 wave 0.8 depth 0.25 fixed it (p2b). Ears broadened and raised (ear_tilt [0.05,0.15,0.06], ear_len 0.11, reach 16.3 % = legacy), head_scale 1.19 to keep in-game head 1.00; hair tint lightened to legacy's buttery gold. Installed p2c_2 as elf/tilt15.",
+  "third pass 2026-11-28: judge rejected p2c_2's hair as a pinwheel/cauliflower rosette. hair_bushy ring + fringe ring replaced by hand-placed asymmetric rod locks (back tufts, side locks, fringe); strands n11 wave 0.35 side -1; prompt rewritten as a shaggy forward-swept mop; arms 'lean, defined'."
  ],
- "head_scale": 1.165,
+ "head_scale": 1.195,
  "head_pivot_z": 1.8,
  "head_back": -0.03,
  "depth_band": [
@@ -127,5 +284,10 @@
  "face_fwd": 0.055,
  "hands_paint": "each hand slender with five well-formed fingers and short fingernails",
  "finish": "flat matte skin with small soft shading under even diffuse light",
- "note": "The hair is pale golden blond, light and bright like straw in sunlight, with thin crisp dark golden-brown lines between the locks. The whole figure is slim and youthful, with flat matte skin in even diffuse light."
+ "note": "The hair is pale buttery golden blond like ripe wheat in sunlight, with soft honey-gold shading inside each lock and thin crisp dark golden-brown lines between the locks. Each long pointed ear is broad at its root and rises outward from under the hair. The whole figure is slim, lean and youthful, with flat matte skin in even diffuse light.",
+ "build": "slim",
+ "install": {
+  "painting": "p2c_2.png"
+ },
+ "hair_paint": "The hair is a messy, asymmetric mop of broad separate locks, each lock long and gently bent, lying forward and sideways toward the face and the ears like hair tousled by the wind, each lock shaded on its own in the hair's colour, so the hair's outline is ragged and uneven, with stray tufts poking out here and there."
 }

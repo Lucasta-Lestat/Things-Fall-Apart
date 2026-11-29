@@ -43,9 +43,16 @@ def _fit_tile(img, tile):
 
 
 def _crop(img, canvas, margin=0.55):
-    """Trim the padded canvas to the body plus a share of the padding."""
+    """Trim the padded canvas to the body plus a share of the padding, grown to take in
+    anything drawn outside that (a long held weapon), so nothing is cut off."""
     p = int(canvas.pad * (1.0 - margin))
-    return img[p:img.shape[0] - p, p:img.shape[1] - p]
+    h, w = img.shape[:2]
+    ys, xs = np.nonzero(np.any(np.abs(img[:, :, :3].astype(int) - np.array(BG)) > 12, axis=2))
+    x0, y0, x1, y1 = p, p, w - p, h - p
+    if len(xs):
+        x0, y0 = max(min(x0, int(xs.min()) - 4), 0), max(min(y0, int(ys.min()) - 4), 0)
+        x1, y1 = min(max(x1, int(xs.max()) + 5), w), min(max(y1, int(ys.max()) + 5), h)
+    return img[y0:y1, x0:x1]
 
 
 def outfit_sheet(races, outfits, out_path, tile=(300, 210)):

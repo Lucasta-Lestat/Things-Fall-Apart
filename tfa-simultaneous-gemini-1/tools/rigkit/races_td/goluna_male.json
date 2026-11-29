@@ -14,9 +14,9 @@
  ],
  "elbow_x": 0.5636,
  "wrist_x": 0.76,
- "palm_rx": 0.088,
- "palm_ry": 0.078,
- "finger_r": 0.0225,
+ "palm_rx": 0.072,
+ "palm_ry": 0.056,
+ "finger_r": 0.0165,
  "foot_x_tilt": 0.1417,
  "foot_w": 0.0649,
  "toe_y_tilt": 0.2035,
@@ -38,9 +38,9 @@
    274
   ]
  },
- "look": "a male goluna, a broad, heavy, soft owl-like bird-folk wearing one continuous fluffy coat of short pale grey-white feathers, with a round feathered head, a short hooked beak tip, thick feathered arms and two folded grey-teal wings on its back",
+ "look": "a male goluna, a broad, heavy, muscular owl-like bird-folk wearing one continuous coat of short pale grey-white feathers, with a round feathered head topped by a small pointed feather crest at the crown, a short hooked beak tip, tapered muscular feathered arms, slender grey bird-like hands and two small folded grey-teal wings on its back",
  "torso_tilt": "first the top plane of the broad rounded chest, one soft mass, then, tucked under the chest, a short glimpse of the upper belly.",
- "torso_paint": "the torso as one broad soft rounded mass of fluffy chest plumage, short overlapping feathers in even rows",
+ "torso_paint": "the torso as one broad heavy muscular chest under short overlapping pale feathers in even rows",
  "features": {
   "ruff": null,
   "beak": {
@@ -411,200 +411,293 @@
     0.12
    ]
   },
-  "wing_lead": {
+  "thumb_l": {
+   "kind": "rod",
+   "space": "body",
+   "label": "hand_l",
+   "core": true,
+   "colour": "skin",
+   "mirror": false,
+   "a": [
+    -0.815,
+    0.035,
+    1.535
+   ],
+   "b": [
+    -0.86,
+    0.115,
+    1.535
+   ],
+   "r": [
+    0.017,
+    0.013
+   ],
+   "kz": 0.8
+  },
+  "thumb_r": {
+   "kind": "rod",
+   "space": "body",
+   "label": "hand_r",
+   "core": true,
+   "colour": "skin",
+   "mirror": false,
+   "a": [
+    0.815,
+    0.035,
+    1.535
+   ],
+   "b": [
+    0.86,
+    0.115,
+    1.535
+   ],
+   "r": [
+    0.017,
+    0.013
+   ],
+   "kz": 0.8
+  },
+  "wing_ridge_0": {
    "kind": "rod",
    "space": "body",
    "label": "over_garment",
    "core": false,
    "mirror": true,
    "colour": "skin",
+   "kz": 0.7,
    "a": [
     0.1,
-    -0.28,
-    1.42
+    -0.16,
+    1.5
    ],
    "b": [
-    0.25,
-    -0.33,
-    1.42
+    0.17,
+    -0.23,
+    1.55
    ],
    "r": [
-    0.04,
-    0.04
+    0.054,
+    0.058
    ],
-   "kz": 0.6,
-   "guide": "Behind each shoulder a folded wing rises from the upper back, a pale fluffy ridge along its top with a row of darker grey-teal flight feathers hanging under it, and between the two wings a narrow fan of darker tail feathers shows behind the head.",
-   "paint": "each folded wing as a pale fluffy top ridge over a row of darker grey-teal flight feathers, and the tail as a narrow fan of darker grey-teal feathers"
+   "guide": "Behind each shoulder a small folded wing rises beside the neck, a narrow pale lobe of covert feathers with a few mid-grey flight feathers tucked under it, and between the two wings a narrow crest of three upright pale grey tail feathers stands behind the head.",
+   "paint": "each folded wing as a small narrow pale lobe of soft covert feathers over a few long mid-grey flight feathers with a faint teal cast, and the tail as a narrow upright crest of three long pale grey feathers with a dark central quill, a little greyer than the body"
   },
-  "wing_lead2": {
+  "wing_ridge_1": {
    "kind": "rod",
    "space": "body",
    "label": "over_garment",
    "core": false,
    "mirror": true,
    "colour": "skin",
+   "kz": 0.7,
+   "a": [
+    0.17,
+    -0.23,
+    1.55
+   ],
+   "b": [
+    0.25,
+    -0.255,
+    1.54
+   ],
+   "r": [
+    0.058,
+    0.054
+   ]
+  },
+  "wing_ridge_2": {
+   "kind": "rod",
+   "space": "body",
+   "label": "over_garment",
+   "core": false,
+   "mirror": true,
+   "colour": "skin",
+   "kz": 0.7,
    "a": [
     0.25,
-    -0.33,
-    1.42
+    -0.255,
+    1.54
    ],
    "b": [
-    0.39,
-    -0.27,
+    0.31,
+    -0.22,
+    1.5
+   ],
+   "r": [
+    0.054,
+    0.042
+   ]
+  },
+  "wing_flight_0": {
+   "kind": "rod",
+   "space": "body",
+   "label": "over_garment",
+   "core": false,
+   "mirror": true,
+   "colour": "wing",
+   "kz": 0.3,
+   "a": [
+    0.15,
+    -0.12,
     1.4
    ],
-   "r": [
-    0.04,
-    0.034
+   "b": [
+    0.22,
+    -0.27,
+    1.42
    ],
-   "kz": 0.6
+   "r": [
+    0.025,
+    0.032
+   ]
   },
-  "wing_dark_0": {
+  "wing_flight_1": {
    "kind": "rod",
    "space": "body",
    "label": "over_garment",
    "core": false,
    "mirror": true,
    "colour": "wing",
+   "kz": 0.3,
    "a": [
-    0.13,
-    -0.3,
-    1.36
+    0.15,
+    -0.12,
+    1.4
    ],
    "b": [
-    0.165,
-    -0.13,
-    1.36
+    0.28,
+    -0.25,
+    1.42
    ],
    "r": [
-    0.046,
-    0.036
-   ],
-   "kz": 0.3
+    0.025,
+    0.032
+   ]
   },
-  "wing_dark_1": {
+  "wing_flight_2": {
    "kind": "rod",
    "space": "body",
    "label": "over_garment",
    "core": false,
    "mirror": true,
    "colour": "wing",
+   "kz": 0.3,
    "a": [
-    0.2,
-    -0.3,
-    1.36
+    0.15,
+    -0.12,
+    1.4
    ],
    "b": [
-    0.23500000000000001,
-    -0.13,
-    1.36
+    0.33,
+    -0.2,
+    1.42
    ],
    "r": [
-    0.046,
-    0.036
-   ],
-   "kz": 0.3
+    0.025,
+    0.032
+   ]
   },
-  "wing_dark_2": {
-   "kind": "rod",
-   "space": "body",
-   "label": "over_garment",
-   "core": false,
-   "mirror": true,
-   "colour": "wing",
-   "a": [
-    0.27,
-    -0.3,
-    1.36
-   ],
-   "b": [
-    0.30500000000000005,
-    -0.13,
-    1.36
-   ],
-   "r": [
-    0.046,
-    0.036
-   ],
-   "kz": 0.3
-  },
-  "wing_dark_3": {
-   "kind": "rod",
-   "space": "body",
-   "label": "over_garment",
-   "core": false,
-   "mirror": true,
-   "colour": "wing",
-   "a": [
-    0.34,
-    -0.3,
-    1.36
-   ],
-   "b": [
-    0.375,
-    -0.13,
-    1.36
-   ],
-   "r": [
-    0.046,
-    0.036
-   ],
-   "kz": 0.3
-  },
-  "tail_c": {
+  "tail_0": {
    "kind": "rod",
    "space": "body",
    "label": "over_garment",
    "core": false,
    "mirror": false,
    "colour": "tailfan",
+   "kz": 0.3,
    "a": [
-    0,
-    -0.2,
-    1.1
+    0.0,
+    -0.16,
+    1.3
    ],
    "b": [
-    0,
-    -0.43,
-    1.05
+    -0.06,
+    -0.345,
+    1.46
    ],
    "r": [
-    0.04,
-    0.036
-   ],
-   "kz": 0.3
+    0.028,
+    0.042
+   ]
   },
-  "tail_s": {
+  "tail_1": {
    "kind": "rod",
    "space": "body",
    "label": "over_garment",
    "core": false,
-   "mirror": true,
+   "mirror": false,
    "colour": "tailfan",
+   "kz": 0.3,
    "a": [
-    0.02,
-    -0.2,
-    1.1
+    0.0,
+    -0.16,
+    1.3
    ],
    "b": [
-    0.07,
-    -0.41,
-    1.05
+    0.0,
+    -0.375,
+    1.46
    ],
    "r": [
-    0.04,
-    0.034
+    0.028,
+    0.042
+   ]
+  },
+  "tail_2": {
+   "kind": "rod",
+   "space": "body",
+   "label": "over_garment",
+   "core": false,
+   "mirror": false,
+   "colour": "tailfan",
+   "kz": 0.3,
+   "a": [
+    0.0,
+    -0.16,
+    1.3
    ],
-   "kz": 0.3
+   "b": [
+    0.06,
+    -0.345,
+    1.46
+   ],
+   "r": [
+    0.028,
+    0.042
+   ]
+  },
+  "crown_crest": {
+   "kind": "rod",
+   "space": "head",
+   "label": "face",
+   "core": true,
+   "colour": "skin",
+   "a": [
+    0.0,
+    -0.35,
+    0.85
+   ],
+   "b": [
+    0.0,
+    -1.12,
+    0.8
+   ],
+   "r": [
+    0.42,
+    0.06
+   ],
+   "kz": 0.7
   }
  },
- "head_scale": 1.253,
+ "head_scale": 1.257,
  "depth_band": [
   0.22,
   0.315
  ],
  "notes": [
-  "depth band widened to 0.315: with the legacy head size the humanoid figure is 0.303 deep (the head, not the camera, sets the depth)"
+  "depth band widened to 0.315: with the legacy head size the humanoid figure is 0.303 deep (the head, not the camera, sets the depth)",
+  "p2 (2026-11-28): wings rebuilt as a pale covert ridge + covert mass over a fan of mid-grey flight feathers, tail as a 5-feather pale fan (legacy colours sampled); explicit thumb rods (the shared hand hides the thumb under this race's wide palm); chosen p2c_4 needs contour darken (pale grey contour vs grey ground)",
+  "p2d (2026-11-28, corrective): back plumage cut to legacy size (3-rod wing lobe, 3 flight feathers, 3-feather tail crest), crown crest added, slender hands (palm 0.072x0.056, finger_r 0.0165, thin thumbs), arm/hand/finish words per judge; aim for a native slate contour (no darken)"
  ],
  "foot": {
   "kind": "claw",
@@ -613,9 +706,9 @@
   "spread": 0.3,
   "claw": 0.5
  },
- "hands_paint": "each hand as a broad soft hand coated in the same pale feathers, with five thick feathered fingers with rounded tips",
- "arms_paint": "the shoulder band and the level arms as thick soft rounded sleeves of fluffy plumage, short overlapping pale feathers in rows, with small feather tufts breaking their edges",
- "note": "One continuous coat of soft, short, overlapping pale grey-white feathers covers the head, shoulders, arms, hands and chest, each feather a small rounded soft-edged mark, giving the whole figure a soft fluffy silhouette and even chalky matte shading like the swatch.",
+ "hands_paint": "each hand as a slender grey bird-like hand with five long slender grey fingers, fine scaly texture and small dark nails",
+ "arms_paint": "the shoulder band and the level arms as tapered muscular feathered arms, short overlapping pale feathers in rows, with short tufts along the outer edge",
+ "note": "One continuous coat of short, overlapping pale grey-white feathers covers the head, shoulders, arms and chest, each feather a small soft painted mark, with gouache-like matte shading like the swatch and a thin dark slate-grey outline around the whole figure.",
  "forearm_r": [
   0.088,
   0.068
@@ -623,19 +716,20 @@
  "normal_blur": 5.0,
  "colours": {
   "wing": [
-   124,
-   137,
-   138
+   140,
+   152,
+   152
   ],
   "tailfan": [
-   146,
-   158,
-   157
+   168,
+   176,
+   172
   ]
  },
  "face_tilt": "a soft feathered brow over two small dark eyes and between them a short hooked beak tip that points down. Brow, eyes and beak sit close together, squeezed by the steep view, and the tip of the beak is the bottom edge of the head, with the chest starting directly below it.",
- "face_paint": "the head as a round fluffy feathered top of the head seen from above with, in the narrow strip along its bottom edge, a calm goluna face strongly foreshortened from above, a soft feathered brow over two small round dark eyes and a short hooked grey beak tip",
+ "face_paint": "the head as a round feathered top of the head seen from above, a small pointed feather crest at the crown, with, in the narrow strip along its bottom edge, a calm goluna face strongly foreshortened from above, a smooth rounded feathered brow over two small round dark eyes and a short hooked grey beak tip",
  "feet_tilt": "At the very bottom the front ends of the two feet stand on the floor far below, each a short foot front with three short thick toes side by side that end in small claw tips, the two feet alike.",
  "feet_paint": "each foot front as three short thick grey toes with small dark claw tips, the two feet mirror images",
- "finish": "chalky matte plumage with even soft shading"
+ "finish": "matte painterly plumage with soft gouache shading",
+ "build": "heavy"
 }

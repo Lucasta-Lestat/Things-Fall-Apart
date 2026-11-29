@@ -26,7 +26,8 @@
  ],
  "cap": {
   "thick": 1.195,
-  "colour": "hat"
+  "colour": "hat",
+  "hat": true
  },
  "swatch": {
   "src": "Rigs/races/gnome_male/default/body.png",
@@ -37,18 +38,18 @@
    369
   ]
  },
- "look": "a gnome man with fair skin, a tall pointed cap of thick dry red wool felt, a white beard and a small sturdy body",
- "dome": "tall pointed cap of thick dry red wool felt",
+ "look": "a gnome man with fair skin, a tall pointed cap of thick dry orange-red wool felt, a short bushy white moustache and a small sturdy muscular body",
+ "dome": "tall pointed cap of thick dry orange-red wool felt",
  "dome_cover_tilt": "beard",
- "torso_tilt": "first the top plane of a deep barrel chest, then, below the chest, the top of a firm round belly.",
- "torso_paint": "the torso as one deep barrel chest with a firm round belly below it",
- "face_paint": "the head as a tall pointed red cap seen from above, its brim resting low over the face, with, in the narrow strip along its bottom edge under the brim, the lower face of an old man strongly foreshortened from above in the same skin as the arms, a white moustache and the white bearded chin",
+ "torso_tilt": "first the top plane of a broad bare muscular chest with two pecs and nipples, then, below the chest, the top of a firm round belly.",
+ "torso_paint": "the torso as a broad bare muscular chest with two pecs and nipples, with a firm round belly below it",
+ "face_paint": "the head as a tall pointed orange-red cap seen from above, its brim pulled down low and resting right on the bridge of the nose, its sides resting on thick curly silver hair tufts that cover both temples and the sides of the head, with, in the narrow strip along its bottom edge under the brim, the lower face of an old man strongly foreshortened from above, the small nose tip in the same fair cream skin as the arms, a short bushy white moustache over a small rounded chin tuft",
  "arms_paint": "thick rounded shoulders across the shoulder band; short strong level arms",
  "colours": {
   "hat": [
-   176,
-   44,
-   36
+   186,
+   58,
+   50
   ],
   "beard": [
    226,
@@ -60,19 +61,20 @@
   "hat_cone": {
    "len": 4.5,
    "lean": 1.2,
-   "paint": "the cap as thick dry wool felt in one flat diffuse red with soft broad brush shading"
+   "paint": "the cap as thick dry wool felt in a bright warm orange-red, the colour of a ripe tomato, painted with visible loose brushstrokes and soft cloth folds, its surface as matte as chalk"
   },
   "beard": {
    "colour": "beard",
-   "len": 0.55,
-   "paint": "the beard as soft white hair",
-   "width": 1.0,
+   "len": 0.26,
+   "paint": "the chin tuft as a small rounded tuft of short curly silver-white hair",
+   "width": 0.42,
    "at": [
     0.0,
-    0.95,
-    -1.2
+    1.05,
+    -1.12
    ],
-   "depth": 0.5
+   "depth": 0.32,
+   "guide": "Under the nose a small rounded tuft of white hair sits on the chin."
   },
   "side_hair": {
    "kind": "blob",
@@ -90,8 +92,8 @@
     0.32
    ],
    "mirror": true,
-   "guide": "A tuft of white hair shows on each side of the head under the brim of the cap, joining the beard.",
-   "paint": "the side tufts as soft white hair"
+   "guide": "The brim of the cap rests on thick tufts of short curly white hair at both temples, running down the sides of the face to the moustache.",
+   "paint": "the hair as short curly silver tufts hugging the cap rim"
   },
   "moustache": {
    "kind": "blob",
@@ -99,14 +101,52 @@
    "label": "hair",
    "colour": "beard",
    "at": [
-    0.3,
-    1.2,
-    -0.86
+    0.32,
+    1.22,
+    -0.88
    ],
    "r": [
-    0.36,
+    0.4,
     0.2,
     0.17
+   ],
+   "mirror": true,
+   "guide": "",
+   "paint": "the moustache as a short bushy white moustache with soft blue-grey shading"
+  },
+  "jaw_hair": {
+   "kind": "blob",
+   "space": "head",
+   "label": "hair",
+   "colour": "beard",
+   "at": [
+    0.72,
+    0.92,
+    -0.82
+   ],
+   "r": [
+    0.26,
+    0.28,
+    0.24
+   ],
+   "mirror": true,
+   "guide": "",
+   "paint": ""
+  },
+  "temple_hair": {
+   "kind": "blob",
+   "space": "head",
+   "label": "hair",
+   "colour": "beard",
+   "at": [
+    0.98,
+    0.12,
+    -0.28
+   ],
+   "r": [
+    0.3,
+    0.36,
+    0.34
    ],
    "mirror": true,
    "guide": "",
@@ -120,17 +160,24 @@
  ],
  "notes": [
   "depth band widened to 0.312: with the legacy head size the humanoid figure is 0.300 deep (the head, not the camera, sets the depth)",
-  "INSTALLED pack is still r1_4 (rejected by the judge: glossy cap, pink nose, ears, brows, head +6.9 %). Its labels.png carries a hand fix (cap contour rim trunk -> hair); re-running install_plan on any candidate undoes that and it must be reapplied.",
-  "Corrective pass 2026-11-28: spec retuned (no brow, smaller nose, moustache blobs over the nose, shorter raised beard so the belly shows, narrower side tufts, matte felt wording, swatch highlight sentence moved off the cap). NOT yet painted: Gemini returned HTTP 402 (credits depleted) on all 5 calls of tag r3.",
-  "Paint with: python tools/rigkit/out/plan/gnome_male/gen_flat_cap.py <tag> 4  (gen_plan.gen with the cap shading flattened in the tinted guide; the plain Lambert cone reads as gloss). After install check the head frame against 9.16 world px; lower head_scale toward 1.60 if painted tufts inflate it."
+  "Paint with: python tools/rigkit/out/plan/gnome_male/gen_flat_cap.py <tag> 4  (gen_plan.gen with the cap shading flattened in the tinted guide; the plain Lambert cone reads as gloss). After install check the head frame against 9.16 world px; lower head_scale toward 1.60 if painted tufts inflate it.",
+  "Painter pass 2 (2026-11-28): p2a (matte cap fixed, nose skin-coloured; 2 of 4 too frontal, cap brownish) then p2b with crimson cap and wavy hair wording. tilt15 = p2b_2 (IoU 0.978, install IoU 0.990, head frame 9.27 vs legacy 9.16 world px). Small ears peek beside the cap (legacy shows none).",
+  "Painter pass 3 (corrective): cap orange-red (hat colour 188,64,48, tomato wording), beard shrunk to a small chin tuft, jaw_hair blobs join temple tufts to the moustache, chest with pecs named; ears rejected by eye.",
+  "Painter pass 3 result: p3a (4 gens; p3b hit HTTP 402, no images). tilt15 = p3a_3e.png = p3a_3 (IoU 0.972) with two post edits: both ears painted over with the neighbouring curl tufts, cap shifted to legacy hue (mean 164,54,40 vs legacy 167,54,43) and the white glint on the nose removed. Installed hair=paint (tufts labelled head); head frame 9.87 vs legacy 9.16 world px (+7.8 %, painted tufts wider than the guide's)."
  ],
  "brow": 0.35,
  "face_fwd": -0.012,
  "head_back": -0.015,
  "finish": "chalky matte skin, dry matte wool felt",
- "face_tilt": "the brim of the cap, right under the brim the tip of the nose, a white moustache lying over the lower half of the nose, and the bearded chin. They sit close together, squeezed by the steep view, and the beard is the bottom edge of the head, with the chest starting directly below it.",
+ "face_tilt": "the brim of the cap, right under the brim the tip of the nose, a short bushy white moustache under the nose, and a small rounded chin tuft. They sit close together, squeezed by the steep view, and the chin tuft is the bottom edge of the head, with the broad bare chest starting directly below it.",
  "nose_tilt": [
   0.0,
   0.82
- ]
+ ],
+ "build": "heavy",
+ "install": {
+  "painting": "p3a_3e.png",
+  "guide": "p3a.guide",
+  "hair": "paint"
+ }
 }

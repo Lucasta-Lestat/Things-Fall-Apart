@@ -51,5 +51,8 @@
  "features": {},
  "head_scale": 1.279,
  "head_pivot_z": 1.7,
- "head_back": -0.012
+ "head_back": -0.012,
+ "install": {
+  "painting": "r2_4.png"
+ }
 }

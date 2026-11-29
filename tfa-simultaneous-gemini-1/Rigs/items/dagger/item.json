@@ -21,7 +21,8 @@
   "layer": "through",
   "pose": "grip",
   "hands": 1,
-  "grip_length": 8.0
+  "grip_length": 8.0,
+  "style": "dagger"
  },
  "item_ids": [
   "dagger"

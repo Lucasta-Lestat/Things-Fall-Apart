@@ -77,5 +77,9 @@
   0.09,
   0.012
  ],
- "note": "The hair is matte, painted in a few broad soft strands of dark brown with one gentle lighter band."
+ "note": "The hair is matte, painted in a few broad soft strands of dark brown with one gentle lighter band.",
+ "install": {
+  "painting": "r2_2.png",
+  "hair": "paint"
+ }
 }

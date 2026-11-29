@@ -97,5 +97,9 @@
  "notes": [
   "head-size rule: the legacy head frame (0.254 of the half span) is a circle on the hair mass; skull built at 0.150, hair cap x1.69"
  ],
- "head_scale": 1.355
+ "head_scale": 1.355,
+ "install": {
+  "painting": "r2_1.png",
+  "hair": "paint"
+ }
 }

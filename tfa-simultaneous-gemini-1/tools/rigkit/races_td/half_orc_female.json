@@ -34,14 +34,22 @@
   56
  ],
  "cap": {
-  "thick": 1.354,
+  "thick": 1.5,
   "label": "hair",
-  "wide": 1.12
+  "wide": 1.12,
+  "strands": {
+   "part": "crown",
+   "n": 18,
+   "wave": 0.6,
+   "depth": 0.22,
+   "rim": 5
+  },
+  "deep": 0.9
  },
  "hair": [
-  104,
   80,
-  60
+  64,
+  50
  ],
  "swatch": {
   "src": "Rigs/races/half_orc_female/default/body.png",
@@ -52,71 +60,37 @@
    263
   ]
  },
- "look": "a heavy-set half-orc woman with olive-green skin, a wide shaggy mane of warm mid-brown hair, long pointed ears, two lower tusks and a soft, plump, full-figured build",
- "dome": "wide shaggy mane of warm mid-brown hair",
+ "look": "a full-figured half-orc woman with olive-green skin, a thick shaggy mane of dark earthy-brown hair swept back from a heavy brow, long pointed ears, a fierce scowl, two strong lower tusks and a soft, plump build",
+ "dome": "thick shaggy mane of dark earthy-brown hair swept back from the brow",
  "dome_cover_tilt": "hair",
  "torso_tilt": "first the top plane of the chest, then two soft round breasts resting side by side below the chin, then, tucked under them, a short glimpse of the soft rounded belly.",
- "torso_paint": "the torso as a woman's soft chest with two full round breasts and a soft rounded belly below them, all in smooth fat without muscle lines",
- "face_paint": "the head as a wide shaggy mane of warm mid-brown hair seen from above, its tousled locks spreading sideways over the roots of the ears and curling outward at the edge, with, in the narrow strip along its bottom edge, a natural half-orc woman's face strongly foreshortened from above, a low brow over shadowed eye slits, a broad olive-green nose tip and a rounded jaw with two ivory tusks and two small teeth between them",
+ "torso_paint": "the torso as a woman's soft chest with two full round breasts and a soft rounded belly below them, all smooth soft flesh",
+ "face_paint": "the head as a thick shaggy mane of dark earthy-brown hair seen from above, swept back from a bare heavy brow and gathered high on the crown, with, in the narrow strip along its bottom edge, a fierce half-orc woman's face strongly foreshortened from above: a bare olive-green heavy furrowed brow ridge right under the hairline, a fierce scowl, narrow slitted eyes, a broad flat nose and a rounded jaw with two strong ivory lower tusks; on each side of the mane a long pointed olive-green ear angled out and up",
  "arms_paint": "soft sloping shoulders across the shoulder band; level arms that are plump smooth tapering tubes of soft flesh",
  "features": {
   "hair_bushy": {
-   "count": 15,
-   "radius": 1.22,
-   "size": 0.45,
-   "z": 0.0,
+   "count": 13,
+   "radius": 1.12,
+   "size": 0.4,
+   "z": 0.15,
    "arc": [
-    60,
-    300
+    70,
+    290
    ]
-  },
-  "hair_side": {
-   "kind": "blob",
-   "space": "head",
-   "label": "hair",
-   "colour": "hair",
-   "at": [
-    1.38,
-    -0.05,
-    0.0
-   ],
-   "r": [
-    0.6,
-    0.7,
-    0.45
-   ],
-   "mirror": true
-  },
-  "hair_side2": {
-   "kind": "blob",
-   "space": "head",
-   "label": "hair",
-   "colour": "hair",
-   "at": [
-    1.25,
-    0.55,
-    -0.1
-   ],
-   "r": [
-    0.45,
-    0.45,
-    0.4
-   ],
-   "mirror": true
   },
   "bust": {
    "kind": "blob",
    "space": "body",
    "label": "body",
    "at": [
-    0.125,
-    0.15,
-    1.28
+    0.12,
+    0.165,
+    1.33
    ],
    "r": [
     0.105,
-    0.075,
-    0.085
+    0.08,
+    0.095
    ],
    "mirror": true
   }
@@ -124,7 +98,8 @@
  "notes": [
   "head-size rule: the legacy head frame (0.203 of the half span) is a circle on the hair mass; skull built at 0.150, hair cap x1.35",
   "depth band widened to 0.317: with the legacy head size the humanoid figure is 0.305 deep (the head, not the camera, sets the depth)",
-  "corrective pass: softer proxy (delt, arms, belly), bust as blobs, side hair lobes; gen_plan's swatch sentence hard-codes 'per muscle' / 'lines separating the muscles', so this race is generated with --text-file out/plan/half_orc_female/prompt_soft.txt (the built prompt with those two phrases replaced)"
+  "corrective pass: softer proxy (delt, arms, belly), bust as blobs, side hair lobes; gen_plan's swatch sentence hard-codes 'per muscle' / 'lines separating the muscles', so this race is generated with --text-file out/plan/half_orc_female/prompt_soft.txt (the built prompt with those two phrases replaced)",
+  "corrective pass 3 (2026-11-28): side hair lobes removed (hair stayed on the shoulders); hair cap thick 1.5 / deep 0.9 keeps the head frame (headsize ~1.0) and bares a brow band; crown strands n18; ears angled out and up (ear_tilt sweep/rise); words: swept-back mane, bare heavy brow, fierce scowl"
  ],
  "head_scale": 1.29,
  "head_pivot_z": 1.8,
@@ -134,13 +109,21 @@
   0.317
  ],
  "anat": {
-  "ear_len": 0.125,
+  "ear_len": 0.092,
   "ear_tilt": [
-   0.028,
-   0.02,
-   0.03
+   0.034,
+   0.065,
+   0.07
   ]
  },
- "note": "She is a plump, soft-bodied woman: smooth rounded limbs, full round breasts and a soft belly, painted with broad flat matte shading over smooth rounded forms, with one faint wide highlight per limb. Her head keeps exactly the sculpt's proportions, the tousled hair covering most of it and the small face tucked along its lower edge.",
- "finish": "dry chalky matte skin like gouache on paper"
+ "note": "She is a plump, soft-bodied woman: smooth rounded limbs, full round breasts and a soft belly, painted with broad flat matte shading over smooth rounded forms, with one faint wide highlight per limb. Her head keeps exactly the sculpt's proportions: the swept-back mane covers the top of it, and the fierce scowling face with its bare brow fills the strip along its lower edge.",
+ "finish": "dry chalky matte skin like gouache on paper",
+ "build": "slim",
+ "ear_len": 0.113,
+ "hair_paint": "The mane is thick shaggy locks that start at a hairline just above the bare brow and sweep back over the top of the head toward the crown and the back of the head, each lock shaded on its own in the hair's dark earthy brown, so the mane's outline is shaggy lock by lock and the hair stays on the head.",
+ "install": {
+  "painting": "p2b_2.png",
+  "hair": "paint"
+ },
+ "face_tilt": "a bare heavy furrowed brow ridge whose overhang shades the eye sockets into two narrow dark slits, right under it the broad flat tip of the nose, and just behind the nose the front of the jaw with one strong ivory tusk rising from each corner of the lower lip. Brow, nose tip and tusks sit close together, squeezed by the steep view, and the tusks and lower lip are the bottom edge of the head, with the chest starting directly below them. A long pointed ear angles out and up from each side of the head."
 }

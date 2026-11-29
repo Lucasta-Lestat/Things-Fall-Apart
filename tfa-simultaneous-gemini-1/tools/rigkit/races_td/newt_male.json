@@ -62,5 +62,12 @@
   "claw": 0.0
  },
  "hands_paint": "each hand as a salamander hand with soft smooth fingers with rounded tips and a little webbing at their bases",
- "face_paint": "the head as a smooth rounded top of the skull seen from above with, in the narrow strip along its bottom edge, a natural newt-folk face strongly foreshortened from above, two amber eyes with dark pupils set wide apart at the sides of a broad rounded salamander snout with two small nostrils at its tip"
+ "face_paint": "the head as a smooth rounded top of the skull seen from above with, in the narrow strip along its bottom edge, a natural newt-folk face strongly foreshortened from above, two amber eyes with dark pupils set wide apart at the sides of a broad rounded salamander snout with two small nostrils at its tip",
+ "build": "average",
+ "arms_paint": "broad rounded shoulders with a strong trapezius mass and thick, smoothly muscled arms, the forms full, rounded and soft-edged like a salamander's",
+ "skin_words": "smooth, even orange-red skin",
+ "finish": "soft matte smooth skin like velvet, its shading broad and gentle",
+ "install": {
+  "painting": "p2a_1.png"
+ }
 }

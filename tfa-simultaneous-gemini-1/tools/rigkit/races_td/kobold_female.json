@@ -39,7 +39,7 @@
    206
   ]
  },
- "look": "a female kobold, a small dragon-like reptile-folk covered in deep brown-orange ochre scales, with a narrow cream band of belly plates down the middle of the chest, a horned dragon head with a broad blunt snout and a sturdy compact build",
+ "look": "a female kobold, a small slender dragon-like reptile-folk covered in golden-brown ochre scales edged in dark brown, with a cream band of banded belly plates down the middle of the chest, a horned dragon head with a broad blunt snout",
  "skin_words": "deep brown-orange ochre scales, its small overlapping scale pattern",
  "line_words": "thin, crisp, dark brown contour line",
  "features": {
@@ -84,13 +84,13 @@
     -0.25
    ],
    "b": [
-    1.12,
-    -0.08,
-    -0.2
+    1.05,
+    -0.05,
+    -0.22
    ],
    "r": [
-    0.13,
-    0.04
+    0.1,
+    0.03
    ],
    "mirror": true,
    "core": false,
@@ -113,10 +113,16 @@
   "spread": 0.34
  },
  "face_paint": "the head as a top of the skull seen from above covered in small overlapping scales, with a row of raised keeled scales along its midline and, in the narrow strip along its bottom edge, a natural kobold face strongly foreshortened from above, a heavy scaled brow over small pale eyes and a broad blunt snout with two nostrils",
- "torso_paint": "the torso as a sturdy chest whose middle is a narrow band of cream-coloured banded belly plates, framed on both sides by flanks of small overlapping deep ochre scales, and a flat upper belly below",
+ "torso_paint": "the torso as a slender chest whose middle is a band of cream-coloured banded belly plates, framed on both sides by flanks of small overlapping ochre scales, and a flat upper belly below",
  "feet_tilt": "At the very bottom the front halves of the two feet stand on the floor far below, toes pointing at the bottom of the picture, each a broad foot front with four toes that fan out and end in claws.",
  "feet_paint": "each foot front with four scaled toes ending in short dark claws",
  "arms_paint": "the shoulder band and the level arms covered all over in small overlapping deep ochre scales, each scale edged with a fine brown line",
- "finish": "soft matte painterly scaled skin with low contrast",
- "note": "Small overlapping scales cover the whole body, densely and evenly, in a deep brown-orange ochre midtone."
+ "finish": "soft matte painterly scaled skin, shaded in rich golden-brown and warm umber tones like a gouache illustration",
+ "note": "Small overlapping scales cover the whole body, densely and evenly, in a deep brown-orange ochre midtone.",
+ "build": "slim",
+ "face_tilt": "a heavy scaled brow ridge over two small pale eyes, and in front of it a broad blunt scaled snout that juts forward to a rounded tip with two nostrils on top. Brow and snout sit close together, squeezed by the steep view, and the tip of the snout is the bottom edge of the head, with the chest starting directly below it.",
+ "install": {
+  "painting": "p2a_2.png",
+  "head_snap": false
+ }
 }

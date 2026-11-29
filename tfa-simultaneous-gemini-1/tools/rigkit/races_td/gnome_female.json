@@ -37,7 +37,8 @@
   "wide": 1.2,
   "deep": 0.92,
   "fwd": -1.42,
-  "up": 0.55
+  "up": 0.55,
+  "hat": true
  },
  "swatch": {
   "src": "Rigs/races/gnome_female/default/body.png",
@@ -48,20 +49,20 @@
    347
   ]
  },
- "look": "a plump soft-bodied mushroom gnome woman with pale cream skin, smooth rounded limbs, a soft full bust, a round belly and, in place of hair, a wide warm orange-red toadstool cap with white spots",
- "dome": "wide bell-shaped warm orange-red toadstool cap, with a soft low peak, a flared rim and about twenty white spots of mixed sizes scattered over it",
+ "look": "a plump soft-bodied mushroom gnome woman with pale cream skin, smooth rounded limbs, a soft full bust, a round belly and, in place of hair, a wide bright scarlet-red fly agaric toadstool cap with white spots",
+ "dome": "wide bell-shaped bright scarlet-red toadstool cap, with a soft low peak, a flared rim and about twenty white spots of mixed sizes scattered over it",
  "dome_cover_tilt": "toadstool cap",
  "face_tilt": "the lower face peeping from beneath the cap's front rim: the small tip of the nose and, below it, a small rounded chin, with the chest starting directly below the chin.",
- "face_paint": "the head as a wide bell-shaped warm orange-red toadstool cap seen from above, keeping every white spot of the sculpt where and how large it is, with, beneath its front rim, a small soft nose tip and a small rounded chin in the cap's shadow",
+ "face_paint": "the head as a wide bell-shaped bright scarlet-red toadstool cap seen from above, keeping every white spot of the sculpt where and how large it is, with, beneath its front rim, a small soft nose tip and a small rounded chin in the cap's shadow",
  "torso_tilt": "first two soft round breasts seen from above, hanging low side by side, each with a curved lower edge, then, below them, the top of a smooth round belly.",
- "torso_paint": "the torso as a woman's soft chest with two full round breasts, each closed below by one soft curved line, over a smooth plump round belly with a small navel",
+ "torso_paint": "the torso as a woman's soft chest with two full round breasts of smooth plain skin, each closed below by one soft curved line, over a smooth plump round belly with a small navel",
  "arms_paint": "soft smooth rounded shoulders across the shoulder band; short soft smooth level arms",
  "symmetry_words": "the body left-right symmetric",
  "colours": {
   "cap": [
-   190,
-   68,
-   48
+   186,
+   52,
+   40
   ],
   "spot": [
    240,
@@ -453,5 +454,9 @@
   }
  },
  "head_scale": 1.22,
- "note": "The toadstool cap is dry and velvety matte like felt, the same size and shape as the sculpt's cap, and only her small soft chin and nose tip show beneath the cap rim. Her skin is smooth and soft all over, with gentle rounded forms."
+ "note": "The toadstool cap is a bright scarlet red like a fly agaric, dry and velvety matte like felt, the same size and shape as the sculpt's cap, its white spots soft round flecks with creamy edges, and only her small soft chin and nose tip show beneath the cap rim. Her skin is smooth and soft all over, with gentle rounded forms.",
+ "build": "average",
+ "install": {
+  "painting": "p2c_2.png"
+ }
 }

@@ -250,6 +250,8 @@ def target_frame(item, skel, race, name, side=None):
     if tname not in race["frames"]:
         raise KeyError("race %s has no frame %r" % (race.get("id"), tname))
     fr = dict(race["frames"][tname])
+    if name == "grip" and side and is_held(item) and hand_rig_ok(race, side):
+        fr = hold_frame(item, skel, race, side)       # the fist closes across the item (docs 3.6)
     ease = ease_for(item, skel)
     mode = scale_mode(item, skel)
     if mode == "uniform":
@@ -371,9 +373,9 @@ def missing_frames(item, skel, race):
 # A hand has a POSE. "open" is the hand in the race painting; "grip" is the shared
 # fist of the race's hand set (Rigs/hands/<set>), fitted to the race's palm frame and
 # coloured through the race's skin ramp. Holding anything closes that hand: the open
-# hand's cells are hidden, the fist is drawn OVER the item, and whatever of the item
-# lies behind its hold point is drawn under the body (palm down, a haft runs under
-# the forearm). A glove is the showing hand drawn again through the glove's own
+# hand's cells are hidden and the fist is drawn OVER the item, which crosses the fist
+# at the hold angle (hold_frame), so its tip shows on one side of the fist and its
+# pommel or butt (the "tail") on the other. A glove is the showing hand drawn again through the glove's own
 # colour ramp, plus rigid cuff / back-of-hand pieces cut from the glove's art.
 
 TAIL_BACK = 2.0          # world px behind the hold point where a held item's tail starts
@@ -513,11 +515,89 @@ def rest_quads(size, parts, overlap=PART_OVERLAP):
     return out
 
 
+HELD_SLOTS = ("main_hand", "off_hand")
+
+
+def is_held(item):
+    return item.get("slot") in HELD_SLOTS
+
+
+def hold_style(item):
+    """The item's hold style: item.json hold.style, else guessed from the hold block
+    (shield = layered over the hand, two_handed, spear = no guard, dagger = short)."""
+    hold = item.get("hold", {})
+    if hold.get("style"):
+        return str(hold["style"])
+    if hold.get("layer") == "over":
+        return "shield"
+    if int(hold.get("hands", 1)) == 2:
+        return "two_handed"
+    if not hold.get("guard", True):
+        return "spear"
+    if float(item.get("total_length", 0.0)) <= 30.0:
+        return "dagger"
+    return "sword"
+
+
+def hold_angle(item, skel):
+    """Degrees between the forearm and the item's tip direction in the palm frame;
+    positive turns the tip toward the character's front. item.json hold.angle, else the
+    style's default in skeleton.json hands.hold.angles."""
+    hold = item.get("hold", {})
+    if "angle" in hold:
+        return float(hold["angle"])
+    spec = skel.get("hands", {}).get("hold", {})
+    return float(spec.get("angles", {}).get(hold_style(item), 0.0))
+
+
+def hold_frame(item, skel, race, side, angle=None):
+    """The race-side frame a held item's `grip` frame lands on (hand rig only).
+
+    Seen from above, palm down, a closed hand holds a handle ACROSS its fingers. The
+    handle passes through the hold centre, `back` palm half-widths behind the front of
+    the fist (the race's grip frame), at `angle` degrees from the forearm toward the
+    character's front. The fist round the centre is an ellipse: `back` along the
+    forearm, `across` sideways. An item with a guard has its hold point at the back of
+    the guard, so that lands where the handle line leaves the ellipse (the guard rests
+    against the side of the fist); an item without one is held at the centre. The axis
+    is the tip direction; lx = ly = the grip frame's pack px per world px."""
+    spec = skel.get("hands", {}).get("hold", {})
+    back = float(spec.get("back", 0.27))
+    across = float(spec.get("across", 0.92))
+    palm = race["frames"]["palm_" + side]
+    g = race["frames"]["grip_" + side]
+    ly = float(palm["ly"])
+    ax = np.asarray(palm["ax"], float)
+    pp = _perp(palm) * (-1.0 if side == "l" else 1.0)    # toward the front on both sides
+    a = math.radians(hold_angle(item, skel) if angle is None else float(angle))
+    d = math.cos(a) * ax + math.sin(a) * pp
+    guard = bool(item.get("hold", {}).get("guard", True))
+    c = hold_centre(skel, race, side, guard)
+    e = 0.0
+    if guard:
+        e = ly / math.sqrt((math.cos(a) / back) ** 2 + (math.sin(a) / across) ** 2)
+    o = c + e * d
+    return {"o": [float(o[0]), float(o[1])], "ax": [float(d[0]), float(d[1])],
+            "lx": float(g["lx"]), "ly": float(g["ly"])}
+
+
+def hold_centre(skel, race, side, guard=True):
+    """Where the handle crosses the fist (pack px): see hold_frame. A shaft (no guard) is
+    held deeper, `shaft_back` palm half-widths behind the front, so the fingers close
+    over it and it shows on both sides of the fist."""
+    spec = skel.get("hands", {}).get("hold", {})
+    back = float(spec.get("back", 0.27) if guard else spec.get("shaft_back", 0.6))
+    palm = race["frames"]["palm_" + side]
+    g = race["frames"]["grip_" + side]
+    return np.asarray(g["o"], float) - back * float(palm["ly"]) * np.asarray(palm["ax"], float)
+
+
 def held_tail(item, mesh):
     """Per mesh cell: True when the cell lies well behind the item's hold point (its
-    `grip` frame origin, which sits at the front of the fist), i.e. on the pommel/butt
-    side. Those cells are drawn under the body when the item's hold says tail "under".
-    The cut is TAIL_BACK world px behind the hold point, so it is hidden by the fist."""
+    `grip` frame origin: the back of the guard, or the middle of a shaft), i.e. on the
+    pommel/butt side. When the item's hold says tail "under" those cells are drawn at the
+    slot's tail_z: under the fist and the item's front, over the body and sleeves. The
+    cut is TAIL_BACK world px behind the hold point, so it is hidden by the fist."""
     f = item["frames"]["grip"]
     x0, y0, step = mesh["x0"], mesh["y0"], mesh["step"]
     c = np.array([(x0 + (i + 0.5) * step, y0 + (j + 0.5) * step) for i, j in mesh["cells"]], float)
@@ -536,6 +616,23 @@ def held_layers(item, skel, race, side):
     if hold.get("tail", "under") == "under" and "hold" in item:
         return slot["z"], slot.get("tail_z", slot["z"])
     return slot["z"], None
+
+
+def item_z(item, skel):
+    """The draw layer of an item's art (held items: see held_layers): the slot's z, plus
+    the item's `layer` - 1 in a slot that has `layers` (torso garments, back items)."""
+    slot = skel["slots"][item["slot"]]
+    return int(slot["z"]) + (int(item.get("layer", 1)) - 1 if "layers" in slot else 0)
+
+
+def over_z(item, skel):
+    """The draw layer of an item's `over` piece (docs 3.7, back items): a second picture
+    on the same frames, the part of a cape or pack that lies ON the wearer (mantle,
+    collar, straps). The item's art is drawn whole under the body at item_z; the over
+    piece is drawn again at the slot's `over_z` (above torso garments, under the head),
+    offset by `layer` like the art, so a pack's straps lie over a cape's mantle."""
+    slot = skel["slots"][item["slot"]]
+    return int(slot.get("over_z", slot["z"])) + (int(item.get("layer", 1)) - 1 if "layers" in slot else 0)
 
 
 def hand_poses(items, skel, race):

@@ -444,6 +444,20 @@ func _build_item(item_id: String) -> Array[Node]:
 		var poly: Polygon2D = _mesh_polygon("Item_%s%s" % [item_id, suffix], tex, verts, fitted, tris, z)
 		_tag(poly, item_id, slot_name, side, "")
 		nodes.append(poly)
+		if item.has("over"):
+			# the part lying ON the wearer (cape mantle, pack straps): a second picture on the
+			# same frames, drawn again above torso garments (core.over_z)
+			var ov: Dictionary = item["over"]
+			var otex: Texture2D = load("%s/%s" % [item["_dir"], ov["art"]])
+			var omesh: Dictionary = RigFit.mesh_from_cells(ov["mesh"])
+			var overts: PackedVector2Array = omesh["verts"]
+			var ofitted: PackedVector2Array = RigFit.fit_points(item, skel, _race, overts, side)
+			var oz: int = int(slot.get("over_z", slot["z"]))
+			if slot.has("layers"):
+				oz += int(item.get("layer", 1)) - 1
+			var opoly: Polygon2D = _mesh_polygon("Item_%s%s_over" % [item_id, suffix], otex, overts, ofitted, omesh["tris"], oz)
+			_tag(opoly, item_id, slot_name, side, "over")
+			nodes.append(opoly)
 	return nodes
 
 
@@ -485,8 +499,8 @@ func _build_glove(item_id: String, item: Dictionary, tex: Texture2D, side: Strin
 ## Where a held item goes, in this node's space: {position, rotation, px_per_world}.
 ## The weapon's own art points -Y at rotation 0 and the grip axis is the blade
 ## direction, matching what ProceduralCharacter does with the old rig's grip_r/l.
-## With the hand rig the position is the FRONT of the closed fist, where the item's
-## hold point goes (item.json "hold": `offset` world px behind its gameplay grip point).
+## With the hand rig the position is the FRONT of the closed fist along the forearm;
+## a held item itself crosses the fist at its hold angle: see held_frame().
 func grip(side: String) -> Dictionary:
 	var frames: Dictionary = _race.get("frames", {})
 	var key: String = "grip_" + side
@@ -496,6 +510,28 @@ func grip(side: String) -> Dictionary:
 	var ax: Vector2 = RigFit._v(f["ax"])
 	return {"position": RigFit._v(f["o"]) - _origin, "rotation": ax.angle(), "px_per_world": float(f["lx"]),
 		"pose": hand_pose(side)}
+
+
+## Where a held item actually lies in this hand, in this node's space: {position,
+## rotation, px_per_world, angle}. `position` is the item's hold point (the back of its
+## guard, or the middle of a shaft), `rotation` the tip direction: the item crosses the
+## closed fist at its hold angle (item.json hold.angle or the style default in
+## skeleton.json hands.hold, degrees from the forearm toward the front). Phase 2 may
+## rotate it. Without the hand rig this is grip(side) with angle 0.
+func held_frame(item_id: String, side: String) -> Dictionary:
+	var item: Dictionary = RigLibrary.item(item_id)
+	if item.is_empty() or not RigFit.is_held(item):
+		return {}
+	if not RigFit.hand_rig_ok(_race, side):
+		var g: Dictionary = grip(side)
+		if not g.is_empty():
+			g["angle"] = 0.0
+		return g
+	var skel: Dictionary = RigLibrary.skeleton()
+	var f: Dictionary = RigFit.hold_frame(item, skel, _race, side)
+	var ax: Vector2 = RigFit._v(f["ax"])
+	return {"position": RigFit._v(f["o"]) - _origin, "rotation": ax.angle(), "px_per_world": float(f["lx"]),
+		"angle": RigFit.hold_angle(item, skel)}
 
 
 ## Where the SECOND hand closes on a two-handed item held in `side`'s hand, in this

@@ -104,5 +104,9 @@
  "depth_band": [
   0.22,
   0.311
- ]
+ ],
+ "install": {
+  "painting": "r1_3.png",
+  "hair": "paint"
+ }
 }

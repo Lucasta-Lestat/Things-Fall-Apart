@@ -13,9 +13,9 @@
  "gender": "male",
  "source": "gen_plan paint-over: r2_4.png (guide r2.guide, tilt 15.0 deg)",
  "install": {
-  "match": "half_orc_male/default",
+  "match": "half_orc_male/legacy",
   "match_by": "span",
-  "guide_iou": 0.9514,
+  "guide_iou": 0.9516,
   "px_per_source_px": 0.77517,
   "key": {
    "ground_rgb": [
@@ -23,43 +23,55 @@
     126,
     126
    ],
-   "shadow_px": 674,
-   "silhouette_px": 206950
+   "shadow_px": 525,
+   "pocket_px": 114,
+   "web_px": 1,
+   "silhouette_px": 207105
   },
   "label_fixes": [
    "shoulder l: 3881 px of trunk outboard of x=477 relabelled upper arm (cut was inside the deltoid)",
    "shoulder r: 3987 px of trunk outboard of x=897 relabelled upper arm (cut was inside the deltoid)",
    "legs: 1 px of thigh sliver folded into the nearest label (no leg frame from this camera)",
-   "head: label snapped to the painted contour (area x1.09 of the guide's head)"
-  ]
+   "head: label snapped to the painted contour (area x1.11 of the guide's head; 557 px of head rim kept)",
+   "head ring: 45 px of thin trunk label round the top of the head given to the head"
+  ],
+  "options": {
+   "head_snap": true,
+   "hair": "guide",
+   "keep_legs": false,
+   "keep_shoulder_cut": false,
+   "snap_symmetric": false,
+   "contour": "paint"
+  }
  },
+ "promoted_from": "tilt15",
  "skin": {
   "stops": [
-   0.1355,
-   0.2513,
-   0.3622,
-   0.4293
+   0.1203,
+   0.249,
+   0.3631,
+   0.4295
   ],
   "ramp": [
    [
-    0.1322,
-    0.1485,
-    0.0772
+    0.1168,
+    0.1321,
+    0.0685
    ],
    [
-    0.2516,
-    0.2665,
-    0.1726
+    0.2494,
+    0.2639,
+    0.1712
    ],
    [
-    0.3655,
-    0.3861,
-    0.2305
+    0.3665,
+    0.387,
+    0.2311
    ],
    [
-    0.4372,
-    0.4556,
-    0.2736
+    0.4374,
+    0.4558,
+    0.2737
    ]
   ]
  },
@@ -70,7 +82,7 @@
     [
      29,
      17,
-     19
+     18
     ],
     [
      30,
@@ -80,7 +92,7 @@
     [
      31,
      13,
-     30
+     29
     ],
     [
      32,
@@ -89,7 +101,7 @@
     ],
     [
      32,
-     40,
+     41,
      48
     ],
     [
@@ -264,17 +276,17 @@
     ],
     [
      66,
-     6,
+     7,
      58
     ],
     [
      67,
-     6,
+     7,
      57
     ],
     [
      68,
-     6,
+     7,
      56
     ],
     [
@@ -300,7 +312,7 @@
     [
      72,
      9,
-     25
+     24
     ],
     [
      72,
@@ -369,7 +381,7 @@
    "runs": [
     [
      29,
-     493,
+     494,
      495
     ],
     [
@@ -665,18 +677,18 @@
    "file": "head.png",
    "offset": [
     405,
-    14
+    10
    ]
   },
   "bare": {
    "file": "bare.png",
    "offset": [
     400,
-    9
+    5
    ],
    "size": [
     224,
-    188
+    192
    ]
   },
   "trunk": {
@@ -705,7 +717,7 @@
     -0.08263
    ],
    "lx": 119.152,
-   "ly": 50.272
+   "ly": 50.263
   },
   "forearm_l": {
    "o": [
@@ -717,7 +729,7 @@
     0.00698
    ],
    "lx": 128.843,
-   "ly": 32.862
+   "ly": 32.85
   },
   "hand_l": {
    "o": [
@@ -729,7 +741,7 @@
     0.15849
    ],
    "lx": 90.749,
-   "ly": 29.543
+   "ly": 29.416
   },
   "grip_l": {
    "o": [
@@ -773,23 +785,23 @@
     110.46
    ],
    "ax": [
-    0.99703,
-    -0.07703
+    0.99694,
+    -0.07811
    ],
-   "lx": 118.991,
-   "ly": 50.13
+   "lx": 119.064,
+   "ly": 50.074
   },
   "forearm_r": {
    "o": [
-    794.43,
-    101.29
+    794.49,
+    101.16
    ],
    "ax": [
     1.0,
-    -0.00023
+    0.00081
    ],
-   "lx": 128.97,
-   "ly": 32.853
+   "lx": 128.908,
+   "ly": 32.865
   },
   "hand_r": {
    "o": [
@@ -806,11 +818,11 @@
   "grip_r": {
    "o": [
     972.3,
-    101.25
+    101.3
    ],
    "ax": [
     1.0,
-    -0.00023
+    0.00081
    ],
    "lx": 6.967,
    "ly": 6.967
@@ -822,10 +834,10 @@
    ],
    "ax": [
     1.0,
-    -0.00023
+    0.00081
    ],
-   "lx": 52.198,
-   "ly": 35.619
+   "lx": 52.605,
+   "ly": 35.622
   },
   "wrist_r": {
    "o": [
@@ -834,10 +846,10 @@
    ],
    "ax": [
     1.0,
-    -0.00023
+    0.00081
    ],
-   "lx": 25.04,
-   "ly": 25.04
+   "lx": 25.042,
+   "ly": 25.042
   },
   "torso": {
    "o": [
@@ -850,43 +862,43 @@
    ],
    "lx": 164.301,
    "ly": 152.488,
-   "ly_neg": 93.504
+   "ly_neg": 78.536
   },
   "back": {
    "o": [
     511.46,
-    17.01
+    31.98
    ],
    "ax": [
     1.0,
     -0.00032
    ],
    "lx": 164.301,
-   "ly": 93.504
+   "ly": 78.536
   },
   "head": {
    "o": [
     512.0,
-    82.48
+    81.54
    ],
    "ax": [
     1.0,
     0.0
    ],
-   "lx": 72.236,
-   "ly": 72.236
+   "lx": 72.442,
+   "ly": 72.442
   },
   "head_full": {
    "o": [
     511.5,
-    102.5
+    100.5
    ],
    "ax": [
     1.0,
     0.0
    ],
    "lx": 107.0,
-   "ly": 89.0
+   "ly": 91.0
   },
   "foot_l": {
    "o": [
@@ -912,6 +924,5 @@
    "lx": 37.0,
    "ly": 30.0
   }
- },
- "promoted_from": "tilt15"
+ }
 }

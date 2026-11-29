@@ -116,6 +116,13 @@
    ],
    "core": false,
    "mirror": true
+  },
+  "snout": {
+   "len": 1.25,
+   "r": [
+    0.66,
+    0.52
+   ]
   }
  },
  "head_scale": 1.135,
@@ -124,5 +131,12 @@
   "toes": 4
  },
  "feet_tilt": "At the very bottom the front halves of the two feet stand on the floor far below, toes pointing at the bottom of the picture, each a broad foot front with four long toes that fan out and end in claws.",
- "feet_paint": "each foot front with four long toes ending in short dark claws"
+ "feet_paint": "each foot front with four long toes ending in short dark claws",
+ "build": "average",
+ "torso_paint": "the torso as one sturdy scaled chest with a gentle bust line and a smooth upper belly below it",
+ "arms_paint": "the shoulder band and the level arms covered in small overlapping scales over smooth rounded forms",
+ "face_paint": "the head as a scaled top of the skull seen from above with, in the narrow strip along its bottom edge, a natural saurian face strongly foreshortened from above, a scaled brow over shadowed eyes and a broad flat crocodile snout with two nostrils on its blunt tip and a row of small pale teeth along each jaw edge",
+ "install": {
+  "painting": "p2b_3.png"
+ }
 }

@@ -15,7 +15,7 @@
  ],
  "tusk": 0.025,
  "tusk_x": 0.05,
- "ear_len": 0.105,
+ "ear_len": 0.085,
  "upper_arm_r": [
   0.099,
   0.081
@@ -51,7 +51,16 @@
  ],
  "cap": {
   "thick": 1.317,
-  "label": "hair"
+  "label": "hair",
+  "strands": {
+   "part": "crown",
+   "wave": 1.0,
+   "n": 24,
+   "rim": 14,
+   "rim_cut": 1.0
+  },
+  "wide": 1.4,
+  "deep": 0.85
  },
  "hair": [
   145,
@@ -68,15 +77,15 @@
    276
   ]
  },
- "look": "a heavy-set orc woman with olive-green skin, a wild tousled mane of light chestnut-brown hair, long pointed ears, two ivory lower tusks and a strong, thick, full-figured build",
- "dome": "wild tousled mane of light chestnut-brown hair",
+ "look": "a heavy-set muscular orc woman with olive-green skin, a full rounded bust visible below her chin and broad soft hips, a wide wild mane of light golden-chestnut hair, pointed ears, two ivory lower tusks and a strong, thick, full-figured build",
+ "dome": "wide wild mane of light golden-chestnut hair",
  "dome_cover_tilt": "hair",
  "skin_words": "fresh saturated olive-green skin, its lighter highlights",
  "line_words": "crisp, near-black green contour line",
- "face_tilt": "a heavy brow ridge whose overhang shades the eye sockets into two dark slits, right under it the broad tip of the nose, and just behind the nose the front of the jaw with one small ivory tusk rising from each corner of the lower lip. Brow, nose tip and tusks sit close together, squeezed by the steep view, and the tusks and lower lip are the bottom edge of the head, with the chest starting directly below them. A pointed ear sticks out sideways from each side of the head.",
- "torso_tilt": "first the top plane of the chest with the soft swell of the bust, then, tucked under the chest, a short glimpse of the rounded belly.",
- "torso_paint": "the torso as one broad full chest with a gentle bust line and a rounded belly below it",
- "face_paint": "the head as a wild tousled mane of light chestnut-brown hair seen from above, its wavy locks flicking outward at the edge and a few falling over the forehead, with, in the narrow strip along its bottom edge, a natural orc face strongly foreshortened from above, a scowling brow over shadowed eye slits, a broad olive-green nose tip and the front of a heavy jaw with its two ivory tusks, and a long pointed olive-green ear at each side",
+ "face_tilt": "a heavy brow ridge whose overhang shades the eye sockets into two dark slits, right under it the broad tip of the nose, and just behind the nose the front of the jaw with one small ivory tusk rising from each corner of the lower lip. Brow, nose tip and tusks sit close together, squeezed by the steep view, and the tusks and lower lip are the bottom edge of the head, with the chest starting directly below them. A pointed ear pokes out of the mane at each side of the head.",
+ "torso_tilt": "first, directly below the chin, a full rounded bust with two soft round swells side by side, then, tucked under the bust, a short glimpse of the rounded belly.",
+ "torso_paint": "the torso of a woman: a full rounded bust with two soft round swells directly below the chin, each swell shaded as one soft round form, and a rounded belly and broad soft hips below it",
+ "face_paint": "the head as a wide wild mane of light golden-chestnut hair seen from above, flaring out wide on both sides in big loose shaggy locks with lighter sunlit gold highlights, filling the sculpt's hair shape exactly, their tips curling at its scalloped edge and a few falling over the forehead, with, in the narrow strip along its bottom edge, a natural orc face strongly foreshortened from above, a scowling brow over shadowed eye slits, a broad olive-green nose tip and the front of a heavy jaw with its two ivory tusks, and a pointed olive-green ear poking out of the mane at each side",
  "arms_paint": "broad rounded shoulders across the shoulder band; thick level arms with firm, softly defined muscle",
  "features": {
   "hair_bushy": {
@@ -84,14 +93,29 @@
    "size": 0.42
   },
   "bust": {
-   "size": 1.0
+   "kind": "blob",
+   "space": "body",
+   "label": "body",
+   "colour": "skin",
+   "core": true,
+   "at": [
+    0.125,
+    0.205,
+    1.37
+   ],
+   "r": [
+    0.105,
+    0.08,
+    0.095
+   ],
+   "mirror": true
   }
  },
  "notes": [
   "head-size rule: the legacy head frame (0.211 of the half span) is a circle on the hair mass; skull built at 0.160, hair cap x1.32",
   "depth band widened to 0.333: with the legacy head size the humanoid figure is 0.321 deep (the head, not the camera, sets the depth)"
  ],
- "head_scale": 1.445,
+ "head_scale": 1.49,
  "head_pivot_z": 1.8,
  "head_back": -0.03,
  "depth_band": [
@@ -102,5 +126,13 @@
   0.03,
   0.05,
   0.02
- ]
+ ],
+ "build": "average",
+ "install": {
+  "painting": "p2b_1.png",
+  "guide": "p2bj.guide",
+  "hair": "paint",
+  "head_snap": false
+ },
+ "jaw": 1.5
 }

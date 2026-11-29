@@ -57,6 +57,7 @@
  "notes": [
   "depth band widened to 0.379: with the legacy head size the humanoid figure is 0.367 deep (the head, not the camera, sets the depth)",
   "shoulder_half 0.27 -> 0.20, delt_r 0.066 -> 0.052 after set r1: the drafted trunk came out 35 % wider than the legacy pack's torso frame (garments floated); nose_tilt/face_scale give the brow lobes room for the large eyes",
+  "second pass p2a (shared matte/2px prompt, build slim, no --note): 4 of 4 matte pink-lilac with solid dark eyes; p2a_1 rejected (cast shadow on the ground); p2a_4 installed as tilt15 (IoU 0.981 painting, 0.983 install, head frame 18.97 vs legacy 18.88 world px)",
   "corrective pass r3: judge found r2 glossy (hard-edged scalp/forearm highlights), paler than legacy, light eye corners. look/skin_words/finish/face_paint steer to a velvety matte, pink-lilac, solid-eyed figure; r3 was painted from r3.prompt.txt (gen --text-file), which also replaces the shared 'cel-like ... highlights' swatch sentence, the source of the hard highlights"
  ],
  "nose_tilt": [
@@ -66,5 +67,9 @@
  "face_scale": 1.15,
  "skin_words": "even pink-lilac skin tone",
  "finish": "velvety matte skin with gentle, smoothly blended, low-contrast painterly shading under soft diffuse overcast light",
- "face_paint": "the head as a very large smooth bald cranium seen from above with, in the narrow strip along its bottom edge, a natural cerebral face strongly foreshortened from above, two large solid dark almond eyes, each evenly dark from corner to corner with one tiny glint, a tiny nose and a small narrow chin"
+ "face_paint": "the head as a very large smooth bald cranium seen from above with, in the narrow strip along its bottom edge, a natural cerebral face strongly foreshortened from above, two large solid dark almond eyes, each evenly dark from corner to corner with one tiny glint, a tiny nose and a small narrow chin",
+ "build": "slim",
+ "install": {
+  "painting": "p2a_4.png"
+ }
 }

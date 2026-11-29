@@ -40,7 +40,7 @@
  },
  "look": "a female sahuagin, a stocky fish-folk with deep teal scaled skin, a smooth domed head with a blunt snout, ribbed fin ears, webbed clawed hands, a fin under each forearm and one tall back fin",
  "torso_tilt": "first the top plane of the chest with its two pectoral muscles meeting at the breastbone, then, tucked under the chest, a short glimpse of the flat upper belly.",
- "torso_paint": "the torso as one athletic chest with two pectoral muscles and a flat upper belly below them",
+ "torso_paint": "the torso as one trim chest with a gentle bust line and a flat upper belly below it",
  "features": {
   "crest": null,
   "dorsal_fin": null,
@@ -110,10 +110,10 @@
    "kz": 0.25
   }
  },
- "head_scale": 1.232,
+ "head_scale": 1.221,
  "head_pivot_z": 1.7,
  "head_back": -0.012,
- "ear_len": 0.06,
+ "ear_len": 0.048,
  "ear_tilt": [
   0.04,
   0.085,
@@ -129,5 +129,11 @@
  "feet_tilt": "At the very bottom the front halves of the two feet stand on the floor far below, toes pointing at the bottom of the picture, each a broad webbed foot front with four toes that fan out and end in claws.",
  "feet_paint": "each foot front with four webbed toes ending in short dark claws",
  "hands_paint": "each hand with five webbed fingers ending in small dark claws",
- "arms_paint": "the shoulder band and the level arms as smooth teal skin over firm muscle with a few patches of rounded paler scales"
+ "arms_paint": "the shoulder band and the level arms as smooth teal skin over gently rounded forms with a few patches of rounded paler scales",
+ "build": "average",
+ "face_tilt": "a smooth gently sloping brow with two dark almond-shaped eyes set wide apart, and in front of them a long blunt fish snout that runs down to a rounded tip with two small nostrils. Brow and snout sit close together, squeezed by the steep view, and the tip of the snout is the bottom edge of the head, with the chest starting directly below it. A fin-like ear sticks out sideways from each side of the head.",
+ "face_paint": "the head as a smooth domed top of the skull dotted with a few patches of rounded paler scales, seen from above, with, in the narrow strip along its bottom edge, a calm sahuagin face strongly foreshortened from above, two dark almond eyes under a smooth brow and a long blunt snout tapering down to a rounded tip with two small nostrils",
+ "install": {
+  "painting": "p2b_2.png"
+ }
 }

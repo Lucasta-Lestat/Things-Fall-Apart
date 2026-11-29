@@ -35,7 +35,11 @@
  ],
  "cap": {
   "thick": 1.06,
-  "label": "hair"
+  "label": "hair",
+  "strands": {
+   "part": "crown",
+   "wave": 0.1
+  }
  },
  "hair": [
   50,
@@ -62,5 +66,11 @@
  ],
  "head_scale": 1.313,
  "head_pivot_z": 1.7,
- "head_back": -0.012
+ "head_back": -0.012,
+ "build": "average",
+ "ear_len": 0.045,
+ "hair_paint": "The hair is long smooth separate locks combed straight back: each lock starts at the widow's peak and the hairline along the face strip at the bottom edge of the cap and runs up the picture over the top of the head to the back of the skull, each lock shaded on its own in the hair's colour, so the hair's top outline is broken lock by lock.",
+ "install": {
+  "painting": "p2a_3.png"
+ }
 }

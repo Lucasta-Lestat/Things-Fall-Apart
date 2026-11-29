@@ -35,7 +35,11 @@
  ],
  "cap": {
   "thick": 1.06,
-  "label": "hair"
+  "label": "hair",
+  "strands": {
+   "part": "crown",
+   "wave": 0.2
+  }
  },
  "hair": [
   30,
@@ -502,9 +506,19 @@
  },
  "notes": [
   "head-size rule: the legacy head frame (0.145 of the half span) is a circle on the hair mass; skull built at 0.137, hair cap x1.06",
-  "horns: hand-built S-curve of 20 mirrored rods (horn_00..horn_19, generated from a Catmull-Rom spline) because the legacy horns rise from the temples, arc back, sweep out wide and upturn at the tip; one arc cannot do that. Tip-to-tip is about 0.48 of the span as in the legacy painting."
+  "horns: hand-built S-curve of 20 mirrored rods (horn_00..horn_19, generated from a Catmull-Rom spline) because the legacy horns rise from the temples, arc back, sweep out wide and upturn at the tip; one arc cannot do that. Tip-to-tip is about 0.48 of the span as in the legacy painting.",
+  "2026-11-28 painter: p2a (head_scale 1.273) painted a wide, spread hair mass, so after the head snap the head frame came out 7-10 % over legacy; p2b lowered head_scale to 1.225 (headsize 0.972 on the guide) and added the note on close-lying swept-back hair, forelock curl and ears by the horn roots. Installed p2b_2: head frame 9.13 vs legacy 9.22 world px. hair: paint is rejected by install_plan (area x2) because the painted hair runs under the horn roots; the guide hair label is kept, so the forehead under the forelock is labelled hair."
  ],
- "head_scale": 1.245,
+ "head_scale": 1.225,
  "head_pivot_z": 1.7,
- "head_back": -0.012
+ "head_back": -0.012,
+ "build": "average",
+ "note": "The black hair lies close on the skull between the two horn bases, swept back from the brow in thick tufts with one loose lock curling onto the forehead, and the small pointed ears tuck in beside the horn roots.",
+ "install": {
+  "painting": "p2b_2.png",
+  "guide": "p2b.guide",
+  "hair": "guide",
+  "contour": "paint",
+  "head_snap": true
+ }
 }

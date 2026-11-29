@@ -1,0 +1,32 @@
+{
+ "shell": "back",
+ "kind": "cape",
+ "layer": 1,
+ "ground": "auto",
+ "swatch": {
+  "box": [
+   300,
+   300,
+   660,
+   600
+  ]
+ },
+ "what": "a single empty red travelling cape seen from above",
+ "reads": [
+  "The broad band across the middle is the cape's mantle lying over the tops of the shoulders, rounded over each shoulder point. ",
+  "Its two front edges meet at a small round clasp at the throat, at the bottom of the round opening, and part from there in a shallow V, each edge running down and out to a short rounded front corner over the chest; right below those edges the plain {ground} background begins. ",
+  "The round opening is the neck opening seen from above, ringed by a thick rolled collar of gathered cloth, and the plain {ground} background fills the entire circle from rim to rim. ",
+  "The curved cut-outs at the left and right ends of the band are where the arms leave the shoulders. ",
+  "The darker arched strip along the top is the body of the cape falling away behind the back: from this steep view only its upper part shows, a narrow arched band behind the shoulders whose ends taper to points at both sides. "
+ ],
+ "look": "a travelling cape of soft heavy wool in a warm deep brick red, seen from overhead: a rolled collar of gathered folds ringing the neck opening, a small round dark bronze clasp at the throat joining the two front edges of the mantle, the mantle lying smoothly over the shoulders, and a narrow band of the cape's deep red folds arching behind the shoulders, darker in its shadow",
+ "paint": "Turn the simple forms into believable heavy wool, every fold staying inside the block-out's outline: soft gathered folds round the rolled collar, gentle folds radiating from the collar out across the mantle to the shoulder edges, the small round bronze clasp at the throat, and long shallow folds running along the arched back band with its inner side in deep shadow",
+ "material": "warm deep brick-red wool with its soft dark crimson folds and subtle woven texture",
+ "wrap_deg": 52,
+ "front_max": 0.16,
+ "mantle_low": 1.44,
+ "v_open": 0.35,
+ "half_hem": 0.78,
+ "half_top": 0.42,
+ "hole_words": " and the round neck opening"
+}

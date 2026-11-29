@@ -87,5 +87,10 @@
  ],
  "head_scale": 1.38,
  "hands_paint": "each hand with five slender well-formed fingers, knuckles and pointed dark grey fingernails",
- "note": "The whole face is one even chalk-pale ivory with cool grey shading, and the ears stay tucked under the hair."
+ "note": "The whole face is one even chalk-pale ivory with cool grey shading, and the ears stay tucked under the hair.",
+ "install": {
+  "painting": "r2_2.png",
+  "hair": "paint",
+  "contour": "darken"
+ }
 }

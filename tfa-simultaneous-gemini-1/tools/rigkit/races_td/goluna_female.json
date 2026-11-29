@@ -39,7 +39,7 @@
    222
   ]
  },
- "look": "a female goluna, a hawk-like bird-folk woman of slender soft feminine build, covered all over in soft downy pale grey-white plumage of small overlapping feather marks, with a crested head of layered pointed feathers, a short hooked cool mid-grey beak, feathered arms, feathered hands ending in short dark slate-grey claws, and dark slate-grey bird feet",
+ "look": "a female goluna, a hawk-like bird-folk woman of slender soft feminine build, covered all over in soft downy pale grey-white plumage of small overlapping feather marks, with a crested head of layered pointed feathers, a short hooked cool mid-grey beak, feathered arms, long slender dark slate-grey fingers, and dark slate-grey bird feet",
  "torso_tilt": "first the top plane of the feathered chest with a soft rounded bust, then, tucked under it, a short glimpse of the upper belly.",
  "torso_paint": "the torso as a soft downy feathered chest with a gentle rounded feminine bust, a soft curved line under it, and a downy upper belly below",
  "features": {
@@ -580,35 +580,42 @@
    "size": 1.5
   },
   "arm_fins": {
-   "at": 0.25,
-   "size": 0.06,
+   "at": 0.38,
+   "size": 0.056,
    "guide": "A fringe of longer feathers stands out from the back edge of each forearm.",
    "paint": "each forearm fringe as a row of soft pointed flight feathers"
   },
   "fringe_a": {
    "kind": "arm_fins",
-   "at": 0.05,
-   "size": 0.052,
+   "at": 0.02,
+   "size": 0.046,
    "guide": "",
    "paint": ""
   },
   "fringe_b": {
    "kind": "arm_fins",
-   "at": 0.45,
-   "size": 0.05,
+   "at": 0.2,
+   "size": 0.034,
    "guide": "",
    "paint": ""
   },
   "fringe_c": {
    "kind": "arm_fins",
-   "at": 0.65,
-   "size": 0.04,
+   "at": 0.56,
+   "size": 0.036,
    "guide": "",
    "paint": ""
   },
   "fringe_d": {
    "kind": "arm_fins",
-   "at": 0.85,
+   "at": 0.73,
+   "size": 0.046,
+   "guide": "",
+   "paint": ""
+  },
+  "fringe_e": {
+   "kind": "arm_fins",
+   "at": 0.9,
    "size": 0.03,
    "guide": "",
    "paint": ""
@@ -622,7 +629,7 @@
  "notes": [
   "depth band widened to 0.324: with the legacy head size the humanoid figure is 0.312 deep (the head, not the camera, sets the depth)"
  ],
- "hands_paint": "each hand as a feathered hand ending in short dark claws, four fingers and a thumb",
+ "hands_paint": "each hand as long slender dark slate-grey bird fingers, four fingers and a thumb, ending in short claws, with soft pale feathers covering the wrist",
  "feet_paint": "each foot front as a dark slate-grey bird foot with three short thick rounded toes",
  "foot": {
   "kind": "claw",
@@ -653,5 +660,9 @@
  "face_tilt": "heavy pale brow feathers over two narrow dark eyes and between them a short hooked beak that points down and forward. Brow, eyes and beak sit close together, squeezed by the steep view, and the tip of the beak is the bottom edge of the head, with the chest starting directly below it.",
  "face_paint": "the head as a crested top of the head seen from above, all layered pointed feathers, and, in the narrow strip along its bottom edge, a natural goluna face strongly foreshortened from above: heavy pale brow feathers, two narrow dark glaring eyes half hidden under them, and a short hooked cool mid-grey beak",
  "finish": "flat matte gouache with low-contrast shading",
- "skin_words": "pale grey-white feathers, its small scalloped feather marks"
+ "skin_words": "pale grey-white feathers, its small scalloped feather marks",
+ "build": "average",
+ "install": {
+  "painting": "p2a_4.png"
+ }
 }

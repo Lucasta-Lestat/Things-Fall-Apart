@@ -173,6 +173,8 @@ static func target_frame(item: Dictionary, skel: Dictionary, race: Dictionary, f
 	var rframes: Dictionary = race["frames"]
 	var fi: Dictionary = iframes[frame_name]
 	var src: Dictionary = rframes[_target_name(item, skel, frame_name, side)]
+	if frame_name == "grip" and side != "" and is_held(item) and hand_rig_ok(race, side):
+		src = hold_frame(item, skel, race, side)   # the fist closes across the item (docs 3.6)
 	var fr: Dictionary = src.duplicate()
 	var ease: float = ease_for(item, skel)
 	var mode: String = scale_mode(item, skel)
@@ -466,9 +468,90 @@ static func body_quads(race: Dictionary, hand_parts: Array[Dictionary]) -> Array
 	return rest
 
 
+const HELD_SLOTS: Array[String] = ["main_hand", "off_hand"]
+
+
+static func is_held(item: Dictionary) -> bool:
+	return HELD_SLOTS.has(str(item.get("slot", "")))
+
+
+## The item's hold style: item.json hold.style, else guessed from the hold block
+## (shield = layered over the hand, two_handed, spear = no guard, dagger = short).
+static func hold_style(item: Dictionary) -> String:
+	var hold: Dictionary = item.get("hold", {})
+	if hold.has("style") and str(hold["style"]) != "":
+		return str(hold["style"])
+	if str(hold.get("layer", "")) == "over":
+		return "shield"
+	if int(hold.get("hands", 1)) == 2:
+		return "two_handed"
+	if not bool(hold.get("guard", true)):
+		return "spear"
+	if float(item.get("total_length", 0.0)) <= 30.0:
+		return "dagger"
+	return "sword"
+
+
+## Degrees between the forearm and the item's tip in the palm frame (positive = tip
+## toward the character's front): item.json hold.angle, else the style's default.
+static func hold_angle(item: Dictionary, skel: Dictionary) -> float:
+	var hold: Dictionary = item.get("hold", {})
+	if hold.has("angle"):
+		return float(hold["angle"])
+	var spec: Dictionary = _hold_spec(skel)
+	var angles: Dictionary = spec.get("angles", {})
+	return float(angles.get(hold_style(item), 0.0))
+
+
+static func _hold_spec(skel: Dictionary) -> Dictionary:
+	var hands: Dictionary = skel.get("hands", {})
+	var spec: Dictionary = hands.get("hold", {})
+	return spec
+
+
+## Where the handle crosses the fist (pack px). A shaft (no guard) is held deeper.
+static func hold_centre(skel: Dictionary, race: Dictionary, side: String, guard: bool) -> Vector2:
+	var spec: Dictionary = _hold_spec(skel)
+	var back: float = float(spec.get("back", 0.27)) if guard else float(spec.get("shaft_back", 0.6))
+	var frames: Dictionary = race["frames"]
+	var palm: Dictionary = frames["palm_" + side]
+	var g: Dictionary = frames["grip_" + side]
+	return _v(g["o"]) - _v(palm["ax"]) * (back * float(palm["ly"]))
+
+
+## The race-side frame a held item's grip frame lands on (hand rig only): the handle
+## crosses the fist at the hold centre, `angle` degrees from the forearm toward the
+## front; a guard rests where that line leaves the fist ellipse. Mirrors core.hold_frame.
+static func hold_frame(item: Dictionary, skel: Dictionary, race: Dictionary, side: String) -> Dictionary:
+	return hold_frame_at(item, skel, race, side, hold_angle(item, skel))
+
+
+static func hold_frame_at(item: Dictionary, skel: Dictionary, race: Dictionary, side: String, angle_deg: float) -> Dictionary:
+	var spec: Dictionary = _hold_spec(skel)
+	var back: float = float(spec.get("back", 0.27))
+	var across: float = float(spec.get("across", 0.92))
+	var frames: Dictionary = race["frames"]
+	var palm: Dictionary = frames["palm_" + side]
+	var g: Dictionary = frames["grip_" + side]
+	var ly: float = float(palm["ly"])
+	var ax: Vector2 = _v(palm["ax"])
+	var pp: Vector2 = _perp(palm) * (-1.0 if side == "l" else 1.0)
+	var a: float = deg_to_rad(angle_deg)
+	var d: Vector2 = ax * cos(a) + pp * sin(a)
+	var hold: Dictionary = item.get("hold", {})
+	var guard: bool = bool(hold.get("guard", true))
+	var c: Vector2 = hold_centre(skel, race, side, guard)
+	var e: float = 0.0
+	if guard:
+		e = ly / sqrt(pow(cos(a) / back, 2.0) + pow(sin(a) / across, 2.0))
+	var o: Vector2 = c + d * e
+	return {"o": [o.x, o.y], "ax": [d.x, d.y], "lx": float(g["lx"]), "ly": float(g["ly"])}
+
+
 ## Per mesh cell: 1 when the cell lies well behind the item's hold point (its grip
-## frame origin, which sits at the front of the fist). Those cells are drawn under
-## the body when the item's hold says tail "under".
+## frame origin: the back of the guard, or the middle of a shaft). Those cells are the
+## tail, drawn at the slot's tail_z (under the fist, over the body and sleeves) when
+## the item's hold says tail "under".
 static func held_tail(item: Dictionary, mesh: Dictionary) -> PackedByteArray:
 	var iframes: Dictionary = item["frames"]
 	var f: Dictionary = iframes["grip"]

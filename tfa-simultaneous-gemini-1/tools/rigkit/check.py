@@ -16,6 +16,8 @@ Hands (docs/rigging_rewrite.md 3.6). A glove gets one row per side per POSE (ope
 grip): cover is measured against the hand that is showing. A held item also gets
   gripped  share of its handle hidden inside the closed hand
   visible  share of the whole item that still shows
+  tip/butt share of the item ahead of / behind the fist that shows (both ends visible)
+  under    share of its tail hidden under the body
 
 Exit code 1 if anything FAILs. WARN is for a human to look at on the contact
 sheet. The thresholds live in THRESHOLDS so tightening the gate is one edit.
@@ -28,7 +30,7 @@ import cv2
 import numpy as np
 
 from . import core
-from .render import RaceCanvas, hand_layer, item_layers
+from .render import RaceCanvas, hand_layer, held_reach, item_layers
 
 # slot -> (cover fail, cover warn, spill warn, spill fail)
 THRESHOLDS = {
@@ -49,6 +51,9 @@ GLOVE_COVER = (0.92, 0.97)          # fail below, warn below
 GRIPPED = (0.50, 0.75)              # share of the handle hidden by the hand: fail below, warn below
 VISIBLE_WARN = 0.35                 # share of a held item still visible
 HANDLE_VS_FIST = 0.90               # handle wider than this share of the fist: WARN
+UNDER_FAIL = 0.25                   # share of a held item's tail hidden under the body: FAIL
+BACK_RISE, BACK_RISE_FAIL = 0.35, 1.0   # back items: head radii above the head beyond the item's own `rise`
+BACK_LOW = 0.30                     # back items: share shown beside the trunk below the shoulder line: WARN
 
 
 def _disc(shape, o, r):
@@ -144,37 +149,45 @@ def check_glove(canvas, item, skel, base):
 
 
 def check_held(canvas, item, skel, row, side, layers):
-    """Hand-rig measures for a held item (the hand is closed on it): is the handle
-    inside the hand, does the business end show, does the handle fit the fist."""
+    """Hand-rig measures for a held item (the hand is closed on it, the item crosses the
+    fist at its hold angle, core.hold_frame):
+
+      gripped   share of the handle round the hold centre hidden by the fist
+      visible   share of the whole item that still shows
+      tip       share of the item ahead of the fist that shows (the blade, the spear head)
+      butt      share of the item behind the fist that shows (pommel, spear butt);
+                None when the item has nothing behind the fist
+      under     share of the tail hidden under the body (the old hold's fault)
+    """
     race = canvas.data
     hold = item.get("hold", {})
     if hold.get("layer") == "over":
         return
     fist = hand_layer(canvas, skel, side, "grip")[:, :, 3] > 127
-    g = race["frames"]["grip_" + side]
-    o = np.asarray(g["o"], float) + canvas.pad
-    if not fist[int(o[1] - 2 * g["ax"][1]), int(o[0] - 2 * g["ax"][0])]:
+    c = core.hold_centre(skel, race, side, bool(hold.get("guard", True))) + canvas.pad
+    if not fist[int(round(c[1])), int(round(c[0]))]:
         row["status"] = "FAIL"
-        row["why"].append("hold point is outside the fist")
+        row["why"].append("hold centre is outside the fist")
+    hf = core.hold_frame(item, skel, race, side)
+    d = np.asarray(hf["ax"], float)
+    k = float(hf["lx"])                                  # pack px per world px
     body = canvas.place(canvas.body.astype(np.float32))[:, :, 3] > 127
     front = np.zeros(canvas.size, bool)
     tail = np.zeros(canvas.size, bool)
     zf, zt = core.held_layers(item, skel, race, side)
     for z, layer, s in layers:
         if s == side:
-            if zt is not None and z == zt:
+            if zt is not None and z == zt and zt != zf:
                 tail |= layer[:, :, 3] > 24
             else:
                 front |= layer[:, :, 3] > 24
     whole = front | tail
-    hidden = (front & fist) | (tail & (body | fist))
+    under = tail & body if (zt is not None and zt < skel["body_layers"]["body"]) else np.zeros(canvas.size, bool)
+    hidden = (whole & fist) | under
     yy, xx = np.nonzero(whole)
-    u = ((xx - o[0]) * g["ax"][0] + (yy - o[1]) * g["ax"][1]) / float(g["lx"])       # world px ahead of the fist front
-    fist_len = float(race["frames"]["palm_" + side]["ly"]) * float(race["world_scale"]) * \
-        float(core.race_hand_set(race, skel)["poses"]["grip"]["grip_u"])
-    span = float(item.get("total_length", 0.0)) * (hold.get("handle", [0, 0])[1] - hold.get("handle", [0, 0])[0])
-    reach = min(span, fist_len) if span > 0 else fist_len
-    band = (u <= 0) & (u >= -reach)
+    u = ((xx - c[0]) * d[0] + (yy - c[1]) * d[1]) / k        # world px along the item from the hold centre
+    half_w = float(race["frames"]["palm_" + side]["ly"]) / k  # the fist's half-width in world px
+    band = np.abs(u) <= 0.35 * half_w                      # the handle where it crosses the fist
     if band.any():
         row["gripped"] = round(float(hidden[yy[band], xx[band]].mean()), 3)
         if row["gripped"] < GRIPPED[0]:
@@ -184,17 +197,86 @@ def check_held(canvas, item, skel, row, side, layers):
             row["status"] = "WARN"
             row["why"].append("%d%% of the handle is inside the hand" % (100 * row["gripped"]))
     row["visible"] = round(float((whole & ~hidden).sum()) / max(float(whole.sum()), 1.0), 3)
-    ahead = (u > 0.5)
-    if not (ahead.any() and (~hidden[yy[ahead], xx[ahead]]).any()):
+    grown = cv2.dilate(fist.astype(np.uint8), np.ones((3, 3), np.uint8)) > 0
+    out = ~grown[yy, xx]                                   # item pixels clear of the fist
+    vis = ~hidden[yy, xx]
+    ahead, behind = out & (u > 0), out & (u < 0)
+    row["tip"] = round(float(vis[ahead].mean()), 3) if ahead.any() else 0.0
+    row["butt"] = round(float(vis[behind].mean()), 3) if behind.sum() > 4 else None
+    row["under"] = round(float(under.sum()) / max(float(tail.sum()), 1.0), 3)
+    if row["tip"] < 0.5:
         row["status"] = "FAIL"
         row["why"].append("nothing shows beyond the fist")
-    elif row["visible"] < VISIBLE_WARN and row["status"] == "ok":
+    if row["under"] > UNDER_FAIL:
+        row["status"] = "FAIL"
+        row["why"].append("%d%% of the tail is hidden under the body" % (100 * row["under"]))
+    if row["butt"] is not None and row["butt"] < 0.5:
+        row["status"] = "FAIL"
+        row["why"].append("the pommel/butt is hidden")
+    if row["visible"] < VISIBLE_WARN and row["status"] == "ok":
         row["status"] = "WARN"
         row["why"].append("only %d%% of the item shows" % (100 * row["visible"]))
-    fist_w = 2.0 * float(race["frames"]["palm_" + side]["ly"]) * float(race["world_scale"])
+    behind_len = float(item.get("total_length", 0.0)) * (1.0 - float(hold.get("at", 1.0)))
+    if row["butt"] is None and behind_len > 2.5 and row["status"] == "ok":
+        row["status"] = "WARN"
+        row["why"].append("%.1f world px behind the hold point, all inside the fist" % behind_len)
+    fist_w = 2.0 * half_w
     if hold.get("width") and hold["width"] > HANDLE_VS_FIST * fist_w and row["status"] == "ok":
         row["status"] = "WARN"
         row["why"].append("handle %.1f wide, fist %.1f" % (hold["width"], fist_w))
+
+
+def check_back(canvas, item, skel, row, layers):
+    """Measures for a back item (cape, pack), on the item as it SHOWS on the bare race: its
+    whole art under the body, its `over` piece (if any) over the body, the head over both.
+
+      rise    how far the shown item stands above the top of the head, inside the head's
+              columns, in head radii. Above the item's own `rise` (item.json: what the guide
+              proxy's geometry gives, e.g. a pack's box behind the head) + BACK_RISE: WARN;
+              + BACK_RISE_FAIL: FAIL. The old front-view cape stood its collar above the head.
+      low     share of the shown item that is its under-body part (the hanging cape, the bag)
+              showing south of the shoulder line beside the trunk: at the race camera a back
+              item's body hangs behind the trunk, so little of it should show there
+      shown   share of the item's pixels that show
+    """
+    race = canvas.data
+    head = canvas.mask("face", "hair")
+    body = canvas.place(canvas.body.astype(np.float32))[:, :, 3] > 127
+    zb = skel["body_layers"]["body"]
+    shown = np.zeros(canvas.size, bool)
+    whole = np.zeros(canvas.size, bool)
+    hung = np.zeros(canvas.size, bool)              # what shows of the part drawn under the body
+    for z, layer, _ in layers:
+        m = layer[:, :, 3] > 24
+        whole |= m
+        shown |= m & ~head & (~body if z < zb else True)
+        if z < zb:
+            hung |= m & ~head & ~body
+    for z, layer, _ in layers:
+        if z >= zb:
+            hung &= ~(layer[:, :, 3] > 24)              # the over piece (mantle, straps) is not hanging
+    row["shown"] = round(float(shown.sum()) / max(float(whole.sum()), 1.0), 3)
+    hy, hx = np.nonzero(head)
+    if len(hy):
+        cols = shown[:, hx.min():hx.max() + 1]
+        top = int(np.nonzero(cols.any(1))[0].min()) if cols.any() else canvas.size[0]
+        hr = max((hy.max() - hy.min()) / 2.0, 1.0)
+        row["rise"] = round(max(0.0, float(hy.min() - top)) / hr, 3)
+        own = float(item.get("rise", 0.0))
+        if row["rise"] > own + BACK_RISE_FAIL:
+            row["status"] = "FAIL"
+            row["why"].append("stands %.2f head radii above the head" % row["rise"])
+        elif row["rise"] > own + BACK_RISE and row["status"] == "ok":
+            row["status"] = "WARN"
+            row["why"].append("stands %.2f head radii above the head" % row["rise"])
+    t = race["frames"]["torso"]
+    south = np.zeros(canvas.size, bool)
+    south[int(round(t["o"][1] + canvas.pad)):, :] = True
+    if shown.any():
+        row["low"] = round(float((hung & south).sum()) / float(shown.sum()), 3)
+        if row["low"] > BACK_LOW and row["status"] == "ok":
+            row["status"] = "WARN"
+            row["why"].append("%d%% shows beside the trunk below the shoulders" % (100 * row["low"]))
 
 
 def check_pair(canvas, item, skel):
@@ -219,9 +301,9 @@ def check_pair(canvas, item, skel):
     layers = item_layers(canvas, item, skel)
     seen = set()
     for z, layer, side in layers:
-        if slot in ("main_hand", "off_hand"):
+        if slot in ("main_hand", "off_hand", "back"):
             if side in seen:
-                continue                 # front and tail are one item: one row
+                continue                 # front and tail (or a back item's art and over piece) are one item: one row
             seen.add(side)
             layer = np.maximum.reduce([l for _, l, s in layers if s == side])
         mask = layer[:, :, 3] > 24
@@ -271,6 +353,8 @@ def check_pair(canvas, item, skel):
                 row["why"].append("no hand rig: item lies on the open hand")
                 if row["status"] == "ok":
                     row["status"] = "WARN"
+        if slot == "back":
+            check_back(canvas, item, skel, row, [l for l in layers if l[2] == side])
         if mask[0].any() or mask[-1].any() or mask[:, 0].any() or mask[:, -1].any():
             if slot not in ("main_hand", "off_hand"):
                 row["status"] = "FAIL"
@@ -285,7 +369,7 @@ def run(races, items):
     loaded = [core.load_item(i) for i in items]
     rows = []
     for race, variant in races:
-        canvas = RaceCanvas(race, variant)
+        canvas = RaceCanvas(race, variant, held_reach(core.load_race(race, variant), items))
         need = [n for n in skel["required_frames"] if n not in canvas.data["frames"]]
         if need:
             rows.append({"race": race, "variant": variant, "item": "-", "slot": "-", "status": "FAIL",

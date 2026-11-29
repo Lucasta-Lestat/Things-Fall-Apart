@@ -114,5 +114,9 @@
  "head_pivot_z": 1.8,
  "head_back": -0.03,
  "ear_len": 0,
- "face_tilt": "the fringe of the hair, right under it the brow shading the eye sockets into two dark slits, then the bridge and tip of the nose, and just behind the nose the lips and the front of the chin. Brow, nose tip and chin sit close together, squeezed by the steep view, and the chin is the bottom edge of the head, with the chest starting directly below it."
+ "face_tilt": "the fringe of the hair, right under it the brow shading the eye sockets into two dark slits, then the bridge and tip of the nose, and just behind the nose the lips and the front of the chin. Brow, nose tip and chin sit close together, squeezed by the steep view, and the chin is the bottom edge of the head, with the chest starting directly below it.",
+ "install": {
+  "painting": "r3_3.png",
+  "hair": "paint"
+ }
 }

@@ -109,5 +109,8 @@
  ],
  "face_tilt": "a brow ridge that shades the eyes into two dark slits, and in front of it a long goat muzzle that juts forward to a soft nose. Brow and snout sit close together, squeezed by the steep view, and the tip of the snout is the bottom edge of the head, with the chest starting directly below it.",
  "face_paint": "the head as a furred top of the skull seen from above with, in the narrow strip along its bottom edge, a natural goat-folk face strongly foreshortened from above, a furred brow over shadowed amber eyes and a long paler tan goat muzzle with a small pink-brown nose",
- "hands_paint": "each hand furred on its back, with five well-formed fingers ending in short dark hoof-like nails"
+ "hands_paint": "each hand furred on its back, with five well-formed fingers ending in short dark hoof-like nails",
+ "install": {
+  "painting": "r1_3.png"
+ }
 }

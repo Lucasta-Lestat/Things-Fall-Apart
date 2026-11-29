@@ -71,5 +71,9 @@
   "head-size rule: the legacy head frame (0.201 of the half span) is a circle on the hair mass; skull built at 0.150, hair cap x1.34"
  ],
  "head_scale": 1.33,
- "note": "The hair is thick, soft and wavy, painted matte in loose painterly strands, bright silver-white with pale lilac shadows, and the whole hair mass is closed all the way round by the same crisp near-black violet contour line as the body."
+ "note": "The hair is thick, soft and wavy, painted matte in loose painterly strands, bright silver-white with pale lilac shadows, and the whole hair mass is closed all the way round by the same crisp near-black violet contour line as the body.",
+ "install": {
+  "painting": "r3_3.png",
+  "hair": "paint"
+ }
 }

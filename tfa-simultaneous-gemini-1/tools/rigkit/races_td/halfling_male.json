@@ -67,7 +67,11 @@
  "cap": {
   "thick": 1.213,
   "label": "hair",
-  "fwd": -0.08
+  "fwd": -0.08,
+  "strands": {
+   "part": "crown",
+   "wave": 0.7
+  }
  },
  "nose_tilt": [
   0.0,
@@ -147,12 +151,17 @@
   "proxy re-measured from the legacy pack (the shared pilot base was slimmer than the legacy painting): stocky build, hair cap split from the skull",
   "head-size rule: the legacy head frame (0.218 of the half span) is a circle on the hair mass; skull built at 0.180, hair cap x1.21",
   "depth band widened to 0.310: with the legacy head size the humanoid figure is 0.298 deep (the head, not the camera, sets the depth)",
-  "corrective pass r3+: swatch is a composite (upper-arm skin + crown hair) built in out/plan/halfling_male/swatch_src.png; fringe to the nose; softer belly; eyes/brows left unnamed"
+  "corrective pass r3+: swatch is a composite (upper-arm skin + crown hair) built in out/plan/halfling_male/swatch_src.png; fringe to the nose; softer belly; eyes/brows left unnamed",
+  "second pass p2a (2026-11-28): fringe now covers the eyes in 4 of 4, thin dark brown contour; p2a_4 installed as tilt15 (IoU 0.981, depth 0.297)"
  ],
+ "install": {
+  "painting": "p2a_4.png"
+ },
  "face_tilt": "the long fringe of the thick hair hanging down over the face as far as the nose, right under the fringe the round tip of the nose, and just behind the nose the lips and the front of a soft round chin. Fringe, nose tip and chin sit close together, squeezed by the steep view, and the chin is the bottom edge of the head, with the chest starting directly below it.",
  "finish": "chalky matte skin and soft matte hair, soft broad shading",
  "swatch_of": "skin (left patch) and hair (right patch, a piece of the crown)",
  "skin_words": "warm peach skin hue on the left patch, the warm golden light-brown of the tousled wavy hair locks on the right patch, their lighter highlights",
  "torso_tilt": "first the top plane of the soft chest, then, below the chest, the top of a round soft belly.",
- "torso_paint": "the torso as one soft fleshy chest with a round soft belly below it"
+ "torso_paint": "the torso as one soft fleshy chest with a round soft belly below it",
+ "build": "heavy"
 }

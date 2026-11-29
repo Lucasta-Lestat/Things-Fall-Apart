@@ -21,7 +21,8 @@
   "layer": "through",
   "pose": "grip",
   "hands": 1,
-  "grip_length": 12.0
+  "grip_length": 12.0,
+  "style": "sword"
  },
  "item_ids": [
   "longsword"

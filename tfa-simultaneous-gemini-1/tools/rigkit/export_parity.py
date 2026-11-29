@@ -5,7 +5,8 @@ with RigFit and fails if any vertex differs by more than a fraction of a pixel.
     python -m tools.rigkit.export_parity
 
 The "hands" block covers the hand rig (docs 3.6): the body cut-outs, the fist on
-each side, glove pieces in both poses, and which cells of a held item are tail.
+each side, glove pieces in both poses, which cells of a held item are tail, each held
+item's hold style and angle, and its hold frame on both sides at several angles.
 The "body" block covers the body polygon of packs with a head box (enclosing
 headwear) and the layers the engine must build: the quads the body is drawn with,
 the head box, whether the pack has a trunk-over-feet overlay, and which item packs
@@ -62,12 +63,25 @@ def hands(skel):
                                             "step": pstep, "sample": psample})
             row["sides"][side] = s
         out["races"].append(row)
+    out["holds"] = []
     for item_id in core.list_items():
         item = core.load_item(item_id)
         if item["slot"] in ("main_hand", "off_hand"):
             tail = core.held_tail(item, item["mesh"])
             out["held"].append({"item": item_id, "cells": int(len(tail)), "tail": int(tail.sum()),
-                                "has_hold": "hold" in item})
+                                "has_hold": "hold" in item, "style": core.hold_style(item),
+                                "angle": core.hold_angle(item, skel)})
+            # the hold frame on both sides, at the item's own angle and at a spread of others
+            for race_id, variant in HAND_RACES:
+                race = core.load_race(race_id, variant)
+                if not all(core.hand_rig_ok(race, s) for s in "lr"):
+                    continue
+                for side in "lr":
+                    for angle in (None, 0.0, 90.0, -30.0):
+                        f = core.hold_frame(item, skel, race, side, angle)
+                        out["holds"].append({"item": item_id, "race": race_id, "variant": variant, "side": side,
+                                             "angle": angle, "o": [round(v, 4) for v in f["o"]],
+                                             "ax": [round(v, 6) for v in f["ax"]], "lx": round(f["lx"], 4)})
     return out
 
 

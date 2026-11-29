@@ -95,7 +95,9 @@ SWATCH = (
     "and finish only: match its %s, its semi-realistic hand-painted brushwork with soft-edged "
     "shading, and its thin dark contour line, about three pixels thick, around the whole silhouette%s.")
 
-SHELL_SLOT = {"torso": "torso", "bucket": "head", "brim": "head", "open": "head", "hood": "head", "foot": "feet"}
+SHELL_SLOT = {"torso": "torso", "bucket": "head", "brim": "head", "open": "head", "hood": "head", "foot": "feet",
+              "back": "back"}
+BACK_MASKS = tuple(("guide_%s.png" % k, "guide_%s.png" % k) for k in ("over", "hidden", "body", "head"))
 DEFAULTS = dict(build="neutral", ground="auto", tint_pct=65.0, tone_match=0.0, encloses=False, note="",
                 hole_words="")
 
@@ -218,6 +220,7 @@ def raycast(prims, cam):
     tags = [None]
     for pr in prims:
         kind, name, (cx, cy, cz), (rx, ry, rz) = pr[:4]
+        clip = pr[-1] if callable(pr[-1]) else None      # clip(x, y, z) -> keep: a cut-away shell (back)
         if name not in tags:
             tags.append(name)
         if kind == "ell":
@@ -244,18 +247,30 @@ def raycast(prims, cam):
             lam = (-b + np.sqrt(np.clip(disc, 0, None))) / a
             n3 = np.stack([ox / rx, (oy + lam * dy) / ry, (oz + lam * dz) / rz], -1)
         else:
-            q = 1 - ((sx - cx) / rx) ** 2
+            # optional pr[5]: a superellipse footprint |dx/rx|^e + |dy/ry|^e <= 1 (e > 2: a rounded box)
+            e = float(pr[5]) if len(pr) > 5 and not callable(pr[5]) else 2.0
             lam_t = (z1 + sy * st) / ct                      # the flat top
             y_t = sy * ct + lam_t * st
-            top = (q > 0) & (((y_t - cy) / ry) ** 2 <= q)
-            y_s = cy + ry * np.sqrt(np.clip(q, 0, None))     # the wall's camera-facing (south) side
+            if e == 2.0:
+                q = 1 - ((sx - cx) / rx) ** 2
+                top = (q > 0) & (((y_t - cy) / ry) ** 2 <= q)
+                y_s = cy + ry * np.sqrt(np.clip(q, 0, None))     # the wall's camera-facing (south) side
+                gx, gy = (sx - cx) / rx ** 2, (y_s - cy) / ry ** 2
+            else:
+                q = 1 - np.abs((sx - cx) / rx) ** e
+                top = (q > 0) & (np.abs((y_t - cy) / ry) ** e <= q)
+                y_s = cy + ry * np.clip(q, 0, None) ** (1.0 / e)
+                gx = np.sign(sx - cx) * np.abs((sx - cx) / rx) ** (e - 1) / rx
+                gy = np.abs((y_s - cy) / ry) ** (e - 1) / ry
             lam_s = (y_s - sy * ct) / st
             z_s = -sy * st + lam_s * ct
             side = (q > 0) & (z_s >= z0) & (z_s <= z1) & ~top
             hit = top | side
             lam = np.where(top, lam_t, lam_s)
             n3 = np.where(top[..., None], np.array([0, 0, 1.0], np.float32),
-                          np.stack([(sx - cx) / rx ** 2, (y_s - cy) / ry ** 2, np.zeros_like(sx)], -1))
+                          np.stack([gx, gy, np.zeros_like(sx)], -1))
+        if clip is not None:
+            hit = hit & clip(sx, sy * ct + lam * st, -sy * st + lam * ct)
         sub = dep[j0:j1, i0:i1]
         win = hit & (lam > sub)
         if not win.any():
@@ -562,8 +577,175 @@ def foot_shell(spec, cam):
     return dict(prims=prims, geo=geo, frames={"foot": "foot_l"}, sigma=1.3, xc=s * fx, one_sided=True)
 
 
+def _ring(prims, centre, rx, ry, tube, n=96, tube_back=None, lift_back=0.0, tag="shell"):
+    """A torus of small spheres round a vertical axis (a rolled collar). `tube_back` thickens
+    and `lift_back` raises it toward the back (-y)."""
+    cx, cy, cz = centre
+    for a in np.linspace(0, 2 * np.pi, n, endpoint=False):
+        back = max(0.0, -float(np.sin(a)))                     # 1 at the back, 0 at the sides and front
+        tr = tube + (0.0 if tube_back is None else (tube_back - tube) * back)
+        prims.append(("ell", tag, (cx + rx * float(np.cos(a)), cy + ry * float(np.sin(a)), cz + lift_back * back),
+                      (tr, tr, tr * 0.85)))
+
+
+def back_shell(spec, cam):
+    """back: a cape or a pack, hung on the proxy's back, rendered WITH the proxy's trunk and arms as
+    occluders (render_back). Only what the camera sees past the body is painted; the rest of the
+    shell is the item's hidden part, filled in at install so a slimmer race never shows a gap.
+
+    kind "cape": a MANTLE (the upper-trunk forms inflated, cut away below a line over the shoulders
+    and open in a V at the front down to a clasp at the throat), a rolled COLLAR round the neck, and
+    the cape's BODY, a sheet that hangs from the mantle's back edge to just above the floor round the
+    back in a half-ellipse, widening toward the hem. At this camera the body falls behind the trunk:
+    only a strip behind the shoulders and its edges past the arms show.
+
+    kind "pack": a rounded BOX behind the shoulder blades (its top rises behind the neck), a top
+    flap, a bedroll across the top (optional), and two STRAPS from the top of the box over the
+    shoulders and down the front of the chest to the armpits."""
+    p, P = cam["params"], cam["prims"]
+    kind = spec.get("kind", "cape")
+    sh = p["shoulder_half"]
+    back_y = -p["trunk_depth_n"]
+    z_floor = p.get("floor_z", 0.70)
+    neck = next(q for q in P if q[0] == "body" and q[1][0] == 0 and q[2][0] < 0.14 and q[1][2] > 1.55)
+    (_, ny, nz), (nr, _, nrz) = neck[1], neck[2]
+    z_sh = 1.465 + 0.115                                       # the shoulder girdle's top
+    prims = []
+    cut = None
+    geo = dict(kind="back_" + kind)
+    if kind == "cape":
+        t = float(spec.get("inflate", 0.028))
+        z_cut = float(spec.get("mantle_low", 1.40))            # the mantle's lower edge over the arms
+        clasp_y = ny + nr + float(spec.get("clasp_out", 0.015))
+        v_open = float(spec.get("v_open", 0.25))               # how fast the front edges part below the clasp
+        front_max = float(spec.get("front_max", 0.15))         # the mantle reaches no further forward than this
+
+        def mantle_clip(x, y, z, z_cut=z_cut, clasp_y=clasp_y, v_open=v_open, front_max=front_max):
+            front = (y <= clasp_y + v_open * np.abs(x)) & (y <= front_max)      # the open V at the front
+            return front & (z >= z_cut - 0.25 * np.clip(-y / 0.2, 0, 1))      # lower toward the back
+
+        mantle = []
+        girdle = [q for q in P if q[0] == "body" and abs(q[1][2] - 1.465) < 1e-6]
+        for part, c, r in P:
+            if part != "body" or c[2] < 1.25 or (c[0] == 0 and c[1] == ny and c[2] == nz):
+                continue
+            if abs(c[2] - 1.535) < 1e-6 and abs(c[0]) > 1e-6:  # a deltoid cap: the cloth runs level over it
+                for xb in np.linspace(0.5 * c[0], c[0], 6):     # copies slid inward bridge it to the neck
+                    mantle.append((np.array([xb, c[1], c[2]], float), np.array(r, float) + t))
+                continue
+            if abs(c[2] - 1.465) < 1e-6:                       # the shoulder girdle's row of balls ...
+                continue
+            mantle.append((np.array(c, float), np.array(r, float) + t))
+        if girdle:                                             # ... becomes one smooth ellipsoid of its reach
+            gx = max(abs(q[1][0]) + q[2][0] for q in girdle)
+            g0 = girdle[0]
+            mantle.append((np.array([0.0, g0[1][1], g0[1][2]]), np.array([gx, g0[2][1], g0[2][2]]) + t))
+        # the mantle is cut on the UNION's surface (render_item), not per ellipsoid: a plane through
+        # a row of overlapping balls would leave a saw-tooth edge
+        cut = ([("ell", "shell", tuple(float(v) for v in c), tuple(float(v) for v in r)) for c, r in mantle], mantle_clip)
+
+        def mantle_top(x, y):
+            """z of the mantle's upper surface at (x, y) (before clipping)."""
+            zt = -1.0
+            for c, r in mantle:
+                q = 1 - ((x - c[0]) / r[0]) ** 2 - ((y - c[1]) / r[1]) ** 2
+                if q > 0:
+                    zt = max(zt, c[2] + r[2] * np.sqrt(q))
+            return zt
+
+        # a rolled collar lying on the mantle round the neck, thicker at the back (the gathered cowl)
+        cr = nr + float(spec.get("collar_r", 0.03))
+        tube, tube_b = float(spec.get("collar_tube", 0.022)), float(spec.get("collar_back", 0.032))
+        for a in np.linspace(0, 2 * np.pi, 120, endpoint=False):
+            bk = max(0.0, -float(np.sin(a)))
+            tr = tube + (tube_b - tube) * bk
+            x, y = cr * float(np.cos(a)), ny + cr * float(np.sin(a))
+            prims.append(("ell", "shell", (x, y, mantle_top(x, y) + tr * 0.35), (tr, tr, tr * 0.8)))
+        cl = float(spec.get("clasp", 0.022))
+        if cl:                                                 # the clasp at the throat
+            y = clasp_y
+            prims.append(("ell", "shell", (0.0, y, mantle_top(0.0, y - 0.02) + cl * 0.3), (cl, cl * 0.75, cl * 0.8)))
+        # the body: a sheet of small spheres, v from the mantle's back edge (0) to the hem (1), wrapped
+        # round the back in a half-ellipse that stops `wrap_deg` short of the sides, so its edges stay
+        # behind the arms instead of hanging beside the waist
+        top = float(spec.get("top", z_sh - 0.07))
+        hem = z_floor + float(spec.get("hem", 0.10))
+        ax0, ax1 = float(spec.get("half_top", sh + 0.10)), float(spec.get("half_hem", sh + 0.24))
+        ay0, ay1 = float(spec.get("depth_top", -back_y + t + 0.02)), float(spec.get("depth_hem", -back_y + 0.14))
+        yc = float(spec.get("wrap_y", 0.0))
+        wrap = np.radians(float(spec.get("wrap_deg", 64.0)))
+        rs, step = 0.013, 0.007
+        nv = int(np.ceil((top - hem) / step)) + 1
+        for v in np.linspace(0, 1, nv):
+            ax_, ay_ = ax0 + (ax1 - ax0) * v, ay0 + (ay1 - ay0) * v
+            z = top - (top - hem) * v
+            n = int(np.ceil(wrap * (ax_ + ay_) / step)) + 1
+            for th in np.linspace(-wrap, wrap, n):
+                prims.append(("ell", "shell", (ax_ * float(np.sin(th)), yc - ay_ * float(np.cos(th)), z), (rs, rs, rs)))
+        geo.update(collar=(0.0, ny, nz))
+    elif kind == "pack":
+        bw, bd, bh = float(spec.get("box_half", 0.20)), float(spec.get("box_depth", 0.07)), float(spec.get("box_h", 0.22))
+        top_z = float(spec.get("box_top", z_sh - 0.06))
+        by = back_y - float(spec.get("box_gap", 0.01)) - bd
+        # the bag: an upright block with rounded corners (a flat-topped superellipse cylinder) on the back
+        sq = float(spec.get("squareness", 3.5))
+        prims.append(("cyl", "shell", (0.0, by, top_z - bh), (bw, bd, bh), (top_z - 2 * bh, top_z), sq))
+        flap = float(spec.get("flap", 0.012))
+        if flap:                                               # the top flap, folded over the top, a little proud
+            prims.append(("cyl", "shell", (0.0, by - flap * 0.5, top_z - 0.02), (bw + flap * 0.5, bd + flap, 0.02 + flap),
+                          (top_z - 0.04, top_z + flap), sq))
+        pk = float(spec.get("pockets", 0.0))
+        if pk:                                                 # a side pocket low on each side of the bag
+            for s_ in (-1.0, 1.0):
+                prims.append(("cyl", "shell", (s_ * (bw + pk * 0.55), by, top_z - bh - 0.04), (pk, bd * 0.8, bh * 0.55),
+                              (top_z - 2 * bh + 0.03, top_z - 0.09), sq))
+        hd = float(spec.get("handle", 0.0))
+        if hd:                                                 # a carrying loop standing on the top
+            for a in np.linspace(0.15, np.pi - 0.15, 30):
+                prims.append(("ell", "shell", (hd * float(np.cos(a)), by, top_z + flap + hd * 0.8 * float(np.sin(a))),
+                              (0.011, 0.016, 0.011)))
+        roll = float(spec.get("bedroll", 0.0))
+        if roll:                                               # a bedroll strapped across the top
+            for xi in np.linspace(-bw * 1.05, bw * 1.05, 40):
+                prims.append(("ell", "shell", (float(xi), by + 0.01, top_z + roll * 0.8), (0.014, roll, roll)))
+        sw_ = float(spec.get("strap_w", 0.030))
+        sx_ = float(spec.get("strap_x", 0.17))
+        thick = float(spec.get("strap_t", 0.010))
+        # each strap is shrink-wrapped onto the trunk: round an axis along x through the upper chest,
+        # from straight back (phi 0) over the shoulder top (90) and down the front (to `strap_end`)
+        body = [(np.array(c, float), np.array(r, float)) for part, c, r in P if part == "body"]
+
+        def outside(pt):
+            return all(float((((pt - c) / r) ** 2).sum()) > 1.0 for c, r in body)
+
+        axis_z, axis_y = float(spec.get("strap_axis_z", 1.36)), 0.0
+        end = np.radians(float(spec.get("strap_end", 160.0)))
+        out_x = float(spec.get("strap_out", 0.12))             # how far a strap drifts outward on the chest
+        for s_ in (-1.0, 1.0):
+            for phi in np.linspace(np.radians(-10.0), end, 90):
+                f = float(np.clip((phi - np.pi / 2) / (end - np.pi / 2), 0, 1))
+                x = s_ * (sx_ + out_x * f * f)
+                d = np.array([0.0, -np.cos(phi), np.sin(phi)])
+                c0 = np.array([x, axis_y, axis_z])
+                rr = 0.0
+                for r_ in np.arange(0.40, 0.0, -0.003):          # march in from outside to the surface
+                    if not outside(c0 + d * r_):
+                        rr = r_
+                        break
+                pt = c0 + d * (rr + thick + 0.004)
+                prims.append(("ell", "shell", tuple(float(v) for v in pt), (sw_, thick + 0.006, thick + 0.006)))
+        geo.update(box=(by, top_z, bw, bh))
+    else:
+        raise SystemExit("%s: back \"kind\" must be cape or pack" % spec["item"])
+    occ = [("ell", "body", c, r) for part, c, r in P if not part.startswith("face")]
+    trunk = [("ell", "trunk", c, r) for part, c, r in P if part == "body"]
+    head = [("ell", "head", c, r) for part, c, r in P if part.startswith("face")]
+    return dict(prims=prims, cut=cut, occluder=occ, trunk=trunk, head=head, geo=geo, frames={"back": "back"},
+                sigma=float(spec.get("sigma", 1.6)))
+
+
 SHELLS = {"torso": torso_shell, "bucket": helm_shell, "brim": brim_shell, "open": open_shell,
-          "hood": hood_shell, "foot": foot_shell}
+          "hood": hood_shell, "foot": foot_shell, "back": back_shell}
 
 
 def base_colour(item, pct=65.0):
@@ -650,7 +832,7 @@ def render_item(item, proxy="orc", tilt=None, spec=None):
     prims, hole, clip_x, geo = sh_["prims"], sh_.get("hole"), sh_.get("clip_x"), sh_.get("geo")
     # centre the zoomed camera on the shell's projected box
     lo, hi = [], []
-    for pr in prims:
+    for pr in prims + (sh_["cut"][0] if sh_.get("cut") else []):
         (cx, cy, cz), (rx, ry, rz) = pr[2], pr[3]
         if pr[0] == "ell":
             e = float(np.sqrt((ry * ct) ** 2 + (rz * st) ** 2))
@@ -684,8 +866,38 @@ def render_item(item, proxy="orc", tilt=None, spec=None):
             prims.append(("ell", "ring", (R * np.cos(a), hole["y"] + R * np.sin(a), hole["z"] + rr * 0.2),
                           (rr, rr, rr)))
     dep, nrm, tag, tags, xs, ys = raycast(prims, cam)
+    if sh_.get("cut"):
+        # a cut-away shell (the cape's mantle): hit as one union, then cut where its surface fails the test
+        cprims, cfn = sh_["cut"]
+        d2, n2 = raycast(cprims, cam)[:2]
+        Xc, Yc = np.meshgrid(xs, ys)
+        win = (d2 > -1e8) & cfn(Xc, Yc * ct + d2 * st, -Yc * st + d2 * ct) & (d2 > dep)
+        dep = np.where(win, d2, dep)
+        nrm = np.where(win[..., None], n2, nrm)
+        tag = np.where(win, tags.index("shell") if "shell" in tags else 0, tag).astype(np.uint8)
     mask = dep > -1e8
     X, Y = np.meshgrid(xs, ys)
+    back = None
+    if spec["shell"] == "back":
+        # the proxy's trunk and arms hide most of a back item: the guide shows only what is in front
+        # of them (the head is left out, so the painter paints the collar behind it; the race's head
+        # is drawn over it anyway). `over` = shown AND lying on the body: the piece drawn above torso
+        # garments. `hidden` = the rest of the shell, filled in at install.
+        db = raycast(sh_["occluder"], cam)[0]
+        dh = raycast(sh_["head"], cam)[0]
+        dt = raycast(sh_["trunk"], cam)[0]
+        full = mask.copy()
+        mask = ndi.gaussian_filter((full & (dep > db)).astype(np.float32), 1.5 * SS) > 0.5     # clean outline
+        lab_, n_ = ndi.label(mask)
+        if n_ > 1:                                             # slivers of the shell between the arms and trunk
+            sz = ndi.sum(mask, lab_, range(1, n_ + 1))
+            mask = np.isin(lab_, 1 + np.nonzero(sz >= 0.01 * sz.max())[0])
+        mask &= full
+        # `hidden` keeps only what the TRUNK hides (filled at install, so a slimmer trunk shows cloth,
+        # not a gap); the parts behind the arms are left out: on a race with thinner arms they would
+        # show as thin slivers of the flare lying along the arm
+        back = dict(full=full, over=mask & (db > -1e8), hidden=full & ~mask & (dt > -1e8), body=db > -1e8,
+                    head=dh > -1e8)
     if clip_x is not None:
         mask &= np.abs(X) <= clip_x
     if hole:
@@ -742,6 +954,23 @@ def render_item(item, proxy="orc", tilt=None, spec=None):
                 proxy_head_scale=cam["params"].get("head_scale", 1.0))
     info.update(shell=spec["shell"], build=spec.get("build", "neutral") if spec["shell"] == "torso" else "proxy",
                 ground_name=gname, ground_why=gwhy, one_sided=bool(sh_.get("one_sided")))
+    if back is not None:
+        def small(m):
+            return np.array(Image.fromarray((m * 255).astype(np.uint8)).resize((W, H), Image.LANCZOS)) >= 128
+        sm = {k: small(v) for k, v in back.items()}
+        info["_masks"] = {k: sm[k] for k in ("over", "hidden", "body", "head")}
+        info["kind"] = spec.get("kind", "cape")
+        info["layer"] = int(spec.get("layer", 1))
+        # how far the shown item rises above the head's top, inside the head's columns (head radii);
+        # the pack's box genuinely rises behind the head, a cape's collar should not
+        hy, hx = np.nonzero(sm["head"])
+        shown = np.array(m) > 0
+        cols = shown[:, hx.min():hx.max() + 1]
+        top = int(np.nonzero(cols.any(1))[0].min()) if cols.any() else H
+        hr = (hy.max() - hy.min()) / 2.0
+        info["rise_over_head_r"] = round(float(hy.min() - top) / hr, 3)
+        info["shown_share"] = round(float(shown.sum()) / max(float(small(back["full"]).sum()), 1.0), 3)
+        info["over_share"] = round(float(sm["over"].sum()) / max(float(shown.sum()), 1.0), 3)
     if spec["slot"] == "torso":
         info["sleeve"] = spec["sleeve"]
         # where the collar hole sits in the torso frame (normalised U, V; V < 0 = toward the back)
@@ -788,6 +1017,8 @@ def save_guide(item, proxy="orc", tilt=None):
     guide, m, info = render_item(item, proxy, tilt, spec)
     guide.save(os.path.join(out, "guide.png"))
     m.save(os.path.join(out, "guide_mask.png"))
+    for k, v in info.pop("_masks", {}).items():                # back items: over / hidden / body / head
+        Image.fromarray((v * 255).astype(np.uint8)).save(os.path.join(out, "guide_%s.png" % k))
     make_swatch(item, out, spec)
     with open(os.path.join(out, "guide.json"), "w") as f:
         json.dump(info, f, indent=1)
@@ -819,8 +1050,9 @@ def gen(item, n, tag, proxy="orc", tilt=None, note=""):
     with open(os.path.join(out, "%s.prompt.txt" % tag), "w", encoding="utf-8") as f:
         f.write(prompt)
     for src, dst in (("guide.png", "in1_guide.png"), ("swatch.png", "in2_swatch.png"),
-                     ("guide_mask.png", "guide_mask.png"), ("guide.json", "guide.json")):
-        shutil.copyfile(os.path.join(out, src), os.path.join(out, "%s.%s" % (tag, dst)))
+                     ("guide_mask.png", "guide_mask.png"), ("guide.json", "guide.json")) + BACK_MASKS:
+        if os.path.exists(os.path.join(out, src)):
+            shutil.copyfile(os.path.join(out, src), os.path.join(out, "%s.%s" % (tag, dst)))
     parts = [{"text": prompt}, _part(os.path.join(out, tag + ".in1_guide.png"), max_side=1376),
              _part(os.path.join(out, tag + ".in2_swatch.png"))]
     # one call log per item, so painters working side by side never write the same file
@@ -999,6 +1231,36 @@ def check(item, tag):
     return rows
 
 
+HIDDEN_SHADE = 0.72     # the filled-in hidden part of a back item: in the body's shadow
+
+
+def back_pieces(out, tag, paint, alpha):
+    """A back item's two pictures from one keyed painting of what the camera sees past the body
+    (render_item, shell "back"). Returns (paint, alpha of the whole item, alpha of the over piece).
+
+    whole  the painting plus the shell's HIDDEN part (behind the proxy's trunk and arms), filled
+           with the painting's own colours pulled in from the visible edge and shaded. It is drawn
+           under the body, so on the proxy it never shows; on a slimmer race it fills what would
+           otherwise be a gap between the cape and the body.
+    over   the painting where it lies ON the proxy's trunk and arms (mantle, collar, clasp, straps),
+           edge feathered by a pixel; drawn again above torso garments. Behind the head counts: the
+           race's head is drawn over it, and a smaller head shows the collar behind the neck."""
+    rd = lambda n: np.array(Image.open(os.path.join(out, "%s.guide_%s.png" % (tag, n)))) > 127
+    hidden, body = rd("hidden"), rd("body")
+    fill = hidden & (alpha < 0.5)
+    p8 = np.clip(np.round(paint), 0, 255).astype(np.uint8)
+    src = (alpha >= 0.9)
+    # pull clean paint into the hidden area: nearest opaque pixel, then smoothed, then shaded
+    _, (iy, ix) = ndi.distance_transform_edt(~src, return_indices=True)
+    near = p8[iy, ix].astype(np.float32)
+    near = np.stack([ndi.gaussian_filter(near[..., c], 6.0) for c in range(3)], -1) * HIDDEN_SHADE
+    paint = np.where(fill[..., None], near, paint)
+    soft_fill = np.clip(ndi.gaussian_filter(fill.astype(np.float32), 1.0) * 2.0, 0, 1) * fill
+    whole = np.maximum(alpha, soft_fill)
+    on_body = np.clip(ndi.gaussian_filter(body.astype(np.float32), 1.0), 0, 1)
+    return paint, whole, alpha * on_body
+
+
 def install(item, painting, new_id=None, ease=1.0):
     """Key the painting, crop it, and ingest it as an item pack with the guide's proxy frames."""
     new_id = new_id or item + "_td"
@@ -1013,6 +1275,9 @@ def install(item, painting, new_id=None, ease=1.0):
     if float(spec.get("tone_match", 0.0)) > 0:
         paint, tm = tone_match(paint, alpha, swatch_pixels(spec), float(spec["tone_match"]))
     m = measure(painting, gmask, info)
+    over_alpha = None
+    if spec["shell"] == "back":
+        paint, alpha, over_alpha = back_pieces(out, tag, paint, alpha)
     ys, xs = np.nonzero(alpha > 0.02)
     pad = 4
     x0, y0 = max(int(xs.min()) - pad, 0), max(int(ys.min()) - pad, 0)
@@ -1038,9 +1303,25 @@ def install(item, painting, new_id=None, ease=1.0):
         meta["tone_match"] = {"strength": float(spec["tone_match"]), "lab_mean_from_to": tm}
     if spec["slot"] == "feet":
         meta["authored_side"] = "l"
+    if "rise_over_head_r" in info:
+        # how far the item genuinely stands above the head on the proxy (a pack's box behind it);
+        # the gate (check_back) warns only beyond this
+        meta["rise"] = info["rise_over_head_r"]
     d = ingest.ingest(new_id, tmp, spec["slot"], frames=frames, sleeve=spec.get("sleeve"),
                       layer=spec.get("layer"), ease=ease, meta=meta)
     os.remove(tmp)
+    if over_alpha is not None:
+        # the back item's `over` piece: the same picture where it lies on the body (same canvas and
+        # frames as art.png), drawn again above garments (core.over_z)
+        oa = np.clip(np.round(over_alpha[y0:y1, x0:x1] * 255), 0, 255).astype(np.uint8)
+        oa[oa < 6] = 0
+        pack_dir = os.path.join(core.RIGS, "items", new_id)
+        Image.fromarray(np.dstack([art[..., :3], oa]), "RGBA").save(os.path.join(pack_dir, "over.png"), optimize=True)
+        d["layer"] = int(spec.get("layer", 1))
+        d["over"] = {"art": "over.png", "mesh": core.mesh_cells(oa)}
+        mesh = d.pop("mesh")
+        d["mesh"] = mesh                                       # mesh last, as ingest writes it
+        core.save_json(os.path.join(pack_dir, "item.json"), d)
     print("wrote Rigs/items/%s  frames: %s  %s" % (new_id, ", ".join(d["frames"]), json.dumps(m)))
     return d
 
@@ -1074,6 +1355,8 @@ def promote(item, new_id=None):
         if k != "item_ids":
             out[k] = new[k]
     shutil.copyfile(os.path.join(src, new["art"]), os.path.join(dst, "art.png"))
+    if new.get("over"):                # a back item's second picture (core.over_z)
+        shutil.copyfile(os.path.join(src, new["over"]["art"]), os.path.join(dst, new["over"]["art"]))
     core.save_json(os.path.join(dst, "item.json"), out)
     shutil.rmtree(src)
     print("promoted %s -> Rigs/items/%s (old art kept as %s)" % (new_id, item, os.path.relpath(kept, core.ROOT)))
@@ -1270,6 +1553,9 @@ def main(argv=None):
             s.add_argument("--ease", type=float, default=1.0)
         if name in ("sheet", "promote"):
             s.add_argument("--id", default=None)
+        if name == "sheet":
+            s.add_argument("--races", default="", help="race/variant,... (default: %s)" % ",".join(
+                "%s/%s" % rv for rv in ITEM_SHEET_RACES))
     sub.add_parser("list")
     c = sub.add_parser("compare")
     c.add_argument("--out", default=OUT)
@@ -1292,7 +1578,8 @@ def main(argv=None):
     elif a.cmd == "promote":
         promote(a.item, a.id)
     elif a.cmd == "sheet":
-        print("wrote", item_sheet(a.item, a.id))
+        races = [tuple(rv.split("/")) for rv in a.races.split(",")] if a.races else ITEM_SHEET_RACES
+        print("wrote", item_sheet(a.item, a.id, races))
     else:
         compare(a.out)
     return 0

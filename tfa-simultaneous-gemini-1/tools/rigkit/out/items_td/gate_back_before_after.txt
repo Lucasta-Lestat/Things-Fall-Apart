@@ -1,0 +1,35 @@
+red_cape             repainted default 2/15/0  legacy-art default 0/25/10  other variants 2/30/3
+red_cape_td          repainted default 17/0/0  legacy-art default 24/8/3  other variants 32/3/0
+adventurer_pack      repainted default 7/10/0  legacy-art default 12/14/9  other variants 11/22/2
+adventurer_pack_td   repainted default 16/1/0  legacy-art default 25/6/4  other variants 31/4/0
+red_cape             repainted default    n=17 median rise 0.18 max 0.94 | low 0.81 | shown 0.33
+red_cape             legacy-art default   n=35 median rise 0.05 max 2.10 | low 0.73 | shown 0.26
+red_cape_td          repainted default    n=17 median rise 0.00 max 0.35 | low 0.06 | shown 0.56
+red_cape_td          legacy-art default   n=35 median rise 0.00 max 1.56 | low 0.04 | shown 0.58
+adventurer_pack      repainted default    n=17 median rise 0.16 max 0.88 | low 0.28 | shown 0.22
+adventurer_pack      legacy-art default   n=35 median rise 0.04 max 2.01 | low 0.00 | shown 0.13
+adventurer_pack_td   repainted default    n=17 median rise 0.26 max 1.05 | low 0.00 | shown 0.47
+adventurer_pack_td   legacy-art default   n=35 median rise 0.11 max 2.21 | low 0.00 | shown 0.44
+
+  red_cape_td dhampir_male legacy-art default WARN stands 0.71 head radii above the head
+  adventurer_pack_td dhampir_male legacy-art default WARN stands 1.32 head radii above the head
+  red_cape_td goluna_male legacy-art default WARN stands 1.00 head radii above the head
+  adventurer_pack_td goluna_male legacy-art default FAIL stands 1.69 head radii above the head
+  adventurer_pack_td half_orc_male repainted default WARN stands 1.05 head radii above the head
+  red_cape_td human legacy-art default WARN stands 0.47 head radii above the head
+  red_cape_td human_undead_male legacy-art default WARN stands 1.01 head radii above the head
+  adventurer_pack_td human_undead_male legacy-art default WARN stands 1.64 head radii above the head
+  red_cape_td naga_male legacy-art default WARN stands 0.50 head radii above the head
+  adventurer_pack_td naga_male legacy-art default WARN stands 1.21 head radii above the head
+  red_cape_td newt_male legacy-art default FAIL stands 1.11 head radii above the head
+  adventurer_pack_td newt_male legacy-art default FAIL stands 1.80 head radii above the head
+  red_cape_td quadrelf_male legacy-art default WARN stands 0.56 head radii above the head
+  adventurer_pack_td quadrelf_male legacy-art default WARN stands 1.21 head radii above the head
+  red_cape_td sahuagin_female legacy-art default WARN stands 0.79 head radii above the head
+  adventurer_pack_td sahuagin_female legacy-art default WARN stands 1.29 head radii above the head
+  red_cape_td sahuagin_male legacy-art default FAIL stands 1.14 head radii above the head
+  adventurer_pack_td sahuagin_male legacy-art default WARN stands 1.62 head radii above the head
+  red_cape_td saurian_male legacy-art default FAIL stands 1.56 head radii above the head
+  adventurer_pack_td saurian_male legacy-art default FAIL stands 2.21 head radii above the head
+  red_cape_td sobruaro_male legacy-art default WARN stands 1.04 head radii above the head
+  adventurer_pack_td sobruaro_male legacy-art default FAIL stands 1.81 head radii above the head

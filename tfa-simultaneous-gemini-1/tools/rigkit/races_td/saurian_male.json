@@ -53,5 +53,9 @@
  "feet_tilt": "At the very bottom the front halves of the two feet stand on the floor far below, toes pointing at the bottom of the picture, each a broad foot front with four long toes that fan out and end in claws.",
  "feet_paint": "each foot front with four long toes ending in short pale horn claws",
  "hands_paint": "each hand with five well-formed fingers that end in short pale horn claws",
- "arms_paint": "the shoulder band and the level arms covered in large squarish crocodile scutes over heavy muscle"
+ "arms_paint": "the shoulder band and the level arms covered in large squarish crocodile scutes over heavy muscle",
+ "build": "heavy",
+ "install": {
+  "painting": "p2a_1.png"
+ }
 }

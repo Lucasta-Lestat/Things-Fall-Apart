@@ -6,6 +6,7 @@ Bind pose only for now (the T-pose the art is painted in), which is the pose a
 fit is judged in.
 """
 import functools
+import math
 import os
 
 import cv2
@@ -71,13 +72,15 @@ def _item_art(path):
 class RaceCanvas:
     """A loaded race pack plus the padded canvas everything is drawn on."""
 
-    def __init__(self, race, variant="default"):
+    def __init__(self, race, variant="default", reach=0.0):
+        """`reach` = pack px a held item may extend past the hand: the canvas is padded so a
+        long weapon is never clipped by it."""
         self.data = core.load_race(race, variant)
         self.body = _image(core.race_file(self.data, "art"))
         self.labels = _image(core.race_file(self.data, "labels"))[:, :, :3]
         self.masks = label_masks(self.labels)
         h, w = self.body.shape[:2]
-        self.pad = int(PAD_FRAC * max(h, w))
+        self.pad = max(int(PAD_FRAC * max(h, w)), int(math.ceil(reach)) + 8)
         self.size = (h + 2 * self.pad, w + 2 * self.pad)
 
     def place(self, rgba_premul):
@@ -198,6 +201,24 @@ def item_layers(canvas, item, skel, poses=None):
                 out.append((zf, warp_mesh(pm, verts, dst + canvas.pad, tris, canvas.size), side))
             continue
         out.append((z, warp_mesh(pm, verts, dst + canvas.pad, tris, canvas.size), side))
+        if item.get("over"):
+            # the part lying ON the wearer (cape mantle, pack straps), drawn again above garments
+            ov = item["over"]
+            opm = _item_art(os.path.join(item["_dir"], ov["art"]))
+            ovv, ovt = core.mesh_from_cells(ov["mesh"])
+            odst, _, _ = core.fit_points(item, skel, race, ovv, side)
+            out.append((core.over_z(item, skel), warp_mesh(opm, ovv, odst + canvas.pad, ovt, canvas.size), side))
+    return out
+
+
+def held_reach(race_data, item_ids):
+    """Pack px the longest held item in `item_ids` can reach from a hand (canvas padding)."""
+    g = [float(f["lx"]) for n, f in race_data["frames"].items() if n.startswith("grip_")]
+    out = 0.0
+    for iid in item_ids:
+        item = core.load_item(iid)
+        if core.is_held(item) and g:
+            out = max(out, float(item.get("total_length", 0.0)) * max(g))
     return out
 
 
@@ -205,7 +226,7 @@ def compose(race, item_ids, variant="default", skel=None, background=None, poses
     """Returns (RGBA uint8 image, {item_id: [(side, alpha mask)]}, canvas).
     `poses` overrides the hand poses the outfit implies, e.g. {"r": "grip"}."""
     skel = skel or core.skeleton()
-    canvas = RaceCanvas(race, variant)
+    canvas = RaceCanvas(race, variant, held_reach(core.load_race(race, variant), item_ids))
     alphas = {}
     skipped = []
     items = []

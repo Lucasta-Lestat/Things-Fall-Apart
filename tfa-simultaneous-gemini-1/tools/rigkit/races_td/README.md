@@ -28,9 +28,12 @@ python -m tools.rigkit.gen_plan gen --race R --n 4 --tag r1 [--note "..."]   # p
 python -m tools.rigkit.gen_plan check --race R --tag r1           # r1_check.json, r1_heads.png, r1_<n>_iou.png
 python -m tools.rigkit.gen_plan sheet --race R --tag r1           # r1_sheet.jpg, the candidates stacked
 python -m tools.rigkit.gen_plan headsize --race R                 # head frame against the legacy pack
+python -m tools.rigkit.gen_plan ears --race R                     # ear reach against the legacy pack + drafted build
 python -m tools.rigkit.install_plan tools/rigkit/out/plan/R/r1_2.png --race R --variant tilt15   # size matched to R/legacy if it exists, else R/default
 python -m tools.rigkit.gen_plan compare --race R                  # compare.jpg: legacy painting vs the repaint
 python -m tools.rigkit.promote_race R                             # once approved: tilt15 -> default, old default -> legacy
+python -m tools.rigkit.install_plan --race R                      # promoted race: rebuild R/default from the spec's "install" block
+python -m tools.rigkit.race_sheets guides [R ...]                 # out/plan/second_pass_guides.jpg: legacy | guide
 python -m tools.rigkit.gen_plan allguides [--fresh]               # out/plan/all_guides_sheet.jpg
 ```
 
@@ -82,6 +85,18 @@ those and says so in `notes`. It is never a licence to change the camera.
 The gates cannot see style. LOOK at `<tag>_heads.png` and the candidates themselves. Usual misses:
 gloss, heavy outline, off-colour noses, an enlarged face, over-muscling. Expect 1 or 2 good in 4.
 
+Since the second pass (2026-11-28) the shared prompt no longer asks for highlights per muscle and on
+the scalp, asks for a thin two-pixel contour instead of a four-pixel one, and adds a strand sentence
+for haired races. `build` and `cap.strands` are the guide-side fixes for over-muscling and helmet hair.
+Each unfinished race has `tools/rigkit/out/plan/<race>/second_pass.md`: what the judge rejected, what
+changed and what to watch.
+
+`install_plan` options that replace the old per-race fix-up scripts: `"hair": "paint"` re-cuts the
+hair label on the painted hair (was `relabel_hair.py`, `fix_hair_labels.py`, `fix_face_label.py`);
+`"contour": "darken"` inks a grey contour charcoal (was `prep_contour.py`); the head ring, the finger
+webs, claws and thin contours on pale skin, horn windows and a shoulder cut under a horn are handled
+for every race (were `fix_head_ring.py`, `install_fix.py`, `install_tilt15.py`, `install_goatmen.py`).
+
 ## Head-size rule
 
 `derive.py` fits helmets to the head frame: the largest circle inside the face + hair labels. On a
@@ -118,6 +133,11 @@ to the tilted guide only and win over the top-level ones.
 | `skin`, `hair`, `ivory`, `colours` | Guide tints, RGB. `colours` is `{name: [r, g, b]}` for feature colours (`horn`, `hat`, `beak`, `wing`, `beard` ...) |
 | `swatch` | `{"src": legacy body.png, "box": [x0, y0, x1, y1]}`: a patch of UPPER ARM only, shown to the model for colour, texture and line. Never the face or the whole body (a body reference drags its own camera along). Furred and scaled races: the box must show the fur or scales. Check `swatch.png` after `guide` |
 | `depth_band` | `[lo, hi]` for this race's core depth / span gate (default 0.22 to 0.30) |
+| `build` | `slim` / `average` / `heavy`: how much deltoid cap and pectoral swell the guide shows, and the default arm and torso words. Unset = the race-batch guide (a heavy build). `gen_plan ears` prints the build drafted from the legacy forearm width; female specs were capped at `average` for the second pass |
+| `cap.strands` | Strand lines on a hair cap and a broken, lock-by-lock rim: `{"part": "crown" / "centre" / "side", "side": 1 or -1, "n": 60, "wave": 0.3, "depth": 0.30, "rim": 4, "rim_cut": 0.22}`. Gives the model the hair's flow instead of a smooth helmet. The crown sits on the cap over the skull (long locks and ponytails do not move it); a centre or side parting runs from the crown down to the front hairline, which this camera puts at the cap's bottom edge |
+| `cap.hat` | `true`: the cap is a hat, not hair (no strand sentence in the prompt) |
+| `hair_paint` | Replaces the shared strand sentence every haired race's prompt gets |
+| `install` | How the promoted pack is installed, so `install_plan --race R` rebuilds it: `{"painting": "r3_3.png", "guide": "r3.guide" (default: the painting's tag), "hair": "guide" / "paint", "contour": "paint" / "darken", "head_snap": true, "snap_symmetric": false, "keep_shoulder_cut": false, "keep_legs": false, "match_by": "span"}` (install_plan.spec_install) |
 | `features` | The proxy forms beyond the plain humanoid, see below |
 | `notes` | Free text for people; the tool ignores it |
 

@@ -43,11 +43,11 @@
   ]
  },
  "look": "an undead man, a walking corpse with muddy olive-khaki grey skin, desaturated and warm, lank thin dark greasy hair lying flat on the scalp, a gaunt face and a lean, sinewy, wasted build with broad bony shoulders",
- "dome": "lank, thin, dark grey-brown greasy hair lying flat on the scalp, parted off-centre, its ragged ends reaching the brow, with one bare patch of scalp on the right of the picture carrying a pale-rimmed sore",
+ "dome": "sparse, thin, near-black greasy strands of hair lying flat on the grey-green scalp, the scalp showing between the strands, their ragged ends reaching the brow, with one bare patch of scalp on the right of the picture carrying a ragged torn wound",
  "dome_cover_tilt": "hair",
  "torso_tilt": "first the top plane of the chest with its two pectoral muscles meeting at the breastbone, then, tucked under the chest, a short glimpse of the flat upper belly.",
  "torso_paint": "the torso as one lean bony chest with two flat thin pectoral muscles and a flat sunken upper belly below them",
- "face_paint": "the head as lank, thin, dark greasy hair lying flat on the scalp seen from above, covering the head as far as on the sculpt, parted off-centre, with the bare scalp patch and its dull pale-rimmed sore on the right of the picture exactly where the sculpt has it, and, in the narrow strip along the head's bottom edge exactly as small as on the sculpt, a gaunt face strongly foreshortened from above: heavy brow shadow, pale eyes just visible under the brow, the nose tip and a bloodied upper lip at the bottom edge",
+ "face_paint": "the head as sparse, thin, near-black greasy strands of hair lying flat on the scalp seen from above, the grey-green scalp showing between the strands, covering the head as far as on the sculpt, with the bare scalp patch and its ragged torn wound of dark red flesh on the right of the picture exactly where the sculpt has it, and, in the narrow strip along the head's bottom edge exactly as small as on the sculpt, a gaunt face strongly foreshortened from above: heavy brow shadow, pale blank eyes just visible under the brow, the nose tip and a torn, bloodied upper lip at the bottom edge",
  "arms_paint": "bony shoulders and collarbones across the shoulder band; level arms that are lean, sinewy and wasted, with thin stringy muscle under slack skin",
  "features": {
   "fringe": {
@@ -527,13 +527,13 @@
    ]
   }
  },
- "head_scale": 1.195,
- "note": "The small dull red marks on the sculpt are sores: paint each one where the sculpt has it and at the size the sculpt has it, as a small dull brownish-red sore with a pale yellowish centre, on the shoulders, the upper back, the upper arms, the forearms and the backs of the hands, the large one on the upper back on the right of the picture with a pale rim.",
+ "head_scale": 1.229,
+ "note": "The small dull red marks on the sculpt are wounds: paint each one where the sculpt has it and at the size the sculpt has it, as a ragged, torn, slightly elongated open wound with jagged edges, dark red flesh inside and a thin sliver of pale pinkish bone, on the shoulders, the upper back, the upper arms, the forearms and the backs of the hands; the large one on the upper back on the right of the picture shows a longer curved sliver of pale bone.",
  "face_tilt": "under the ragged ends of the hair a heavy brow in shadow, the short bridge and tip of the nose, and the upper lip. Brow, nose and upper lip sit close together, squeezed flat by the steep view, and the upper lip is the bottom edge of the head, with the chest starting directly below it.",
  "hair": [
-  74,
-  70,
-  60
+  56,
+  56,
+  46
  ],
  "colours": {
   "wound": [
@@ -550,9 +550,19 @@
  "jaw": 0.7,
  "cap": {
   "thick": 1.1,
-  "label": "hair"
+  "label": "hair",
+  "strands": {
+   "part": "crown",
+   "wave": 0.4,
+   "rim_cut": 1.4
+  }
  },
  "skin_words": "muddy olive-khaki grey skin, desaturated and warm, its lighter highlights",
  "line_words": "crisp, dark olive-grey contour line",
- "symmetry_words": "the body left-right symmetric in shape"
+ "symmetry_words": "the body left-right symmetric in shape",
+ "build": "average",
+ "hair_paint": "The hair is a few dozen separate thin greasy strands that flow outward from the crown, each strand a fine dark line over the scalp, so the hair's outline is broken and wispy all the way round.",
+ "install": {
+  "painting": "p2b_4.png"
+ }
 }

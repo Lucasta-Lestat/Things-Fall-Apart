@@ -35,7 +35,11 @@
  ],
  "cap": {
   "thick": 1.06,
-  "label": "hair"
+  "label": "hair",
+  "strands": {
+   "part": "crown",
+   "wave": 0.2
+  }
  },
  "hair": [
   52,
@@ -51,16 +55,16 @@
    174
   ]
  },
- "look": "a dhampir man with chalk-pale skin, short black hair combed straight back and a lean, slim build",
+ "look": "a dhampir man with warm ivory-cream skin, short black hair combed straight back and a lean, athletic build",
  "dome": "cap of short black hair combed straight back",
  "torso_tilt": "first the top plane of the chest, then, tucked under it, a short glimpse of the upper belly.",
- "torso_paint": "the torso lean and smooth with soft, gentle modelling",
- "face_paint": "the head as a cap of short black hair seen from above, combed straight back in separate soft strands with a dull blue-grey sheen, its hairline coming to a pointed widow's peak at the middle of the forehead, with a small ear lying close against each side of the hair and, squeezed into the thin strip along its bottom edge exactly as small as the sculpt has it, a dhampir face strongly foreshortened from above in the same chalk-pale skin all over: two dark slanted brows right under the hairline, the nose tip, and the front of the chin",
+ "torso_paint": "the torso lean and firm with a defined chest and softly modelled muscles",
+ "face_paint": "the head as a cap of short black hair seen from above, combed straight back in separate soft strands with a dull blue-grey sheen, its hairline coming to a pointed widow's peak at the middle of the forehead, with a small pointed elfin ear lying close against each side of the hair and, squeezed into the thin strip along its bottom edge exactly as small as the sculpt has it, a dhampir face strongly foreshortened from above in the same warm ivory-cream skin all over: two dark slanted brows right under the hairline, the nose tip, and the front of the chin",
  "features": {},
  "notes": [
   "head-size rule: the legacy head frame (0.147 of the half span) is a circle on the hair mass; skull built at 0.139, hair cap x1.06"
  ],
- "head_scale": 1.287,
+ "head_scale": 1.332,
  "ear_len": 0.022,
  "ear_tilt": [
   0.02,
@@ -69,6 +73,11 @@
  ],
  "face_tilt": "the fringe of the hair, right under it the brow shading the eye sockets into two dark slits, then the bridge and tip of the nose, and just behind the nose the lips and the front of the chin. Brow, nose tip and chin sit close together, squeezed by the steep view, and the chin is the bottom edge of the head, with the chest starting directly below it.",
  "line_words": "thin, continuous, near-black charcoal contour line (about RGB 45 40 38) of even width, fully closed around every finger and toe",
- "arms_paint": "smooth lean shoulders across the shoulder band; level slim arms with soft, gentle modelling",
- "finish": "chalky matte skin with soft matte shading and broad dull highlights"
+ "arms_paint": "smooth lean shoulders across the shoulder band; level lean arms with clearly defined, gently modelled muscles",
+ "finish": "warm chalky matte skin with soft matte shading and broad dull highlights",
+ "build": "average",
+ "skin_words": "warm ivory-cream skin with a faint yellow warmth, its lighter highlights",
+ "install": {
+  "painting": "p2a_4.png"
+ }
 }

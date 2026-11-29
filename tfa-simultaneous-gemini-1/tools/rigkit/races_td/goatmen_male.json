@@ -42,61 +42,35 @@
    292
   ]
  },
- "look": "a male goat-folk with shaggy warm brown fur, a serene sleeping goat head with a long muzzle and a pinkish-grey nose, two long tan-brown horns that sweep back and out wide, drooping leaf-shaped ears and a heavy, thick-set, soft-furred build",
+ "look": "a male goat-folk with shaggy warm brown fur, a serene sleeping goat head with a long muzzle and a pinkish-grey nose, two big curled tan-brown ram horns, drooping leaf-shaped ears and a heavy, thick-set, soft-furred build",
  "torso_tilt": "first the top plane of the broad furred chest, then, tucked under the chest, a short glimpse of the upper belly.",
  "torso_paint": "the torso as one broad, softly rounded furred chest with a soft upper belly below it",
  "features": {
   "horns": {
    "style": "ram",
    "root": [
-    0.5,
-    -0.85,
+    0.62,
+    -0.65,
     0.75
    ],
    "dir": [
-    0.1,
-    -0.85,
-    0.5
+    0.192,
+    -0.962,
+    0.192
    ],
    "toward": [
     1,
-    0.25,
-    0.0
+    0,
+    0
    ],
-   "len": 2.75,
-   "curl": 150,
+   "len": 1.25,
+   "curl": 20,
    "r": [
-    0.47,
-    0.25
+    0.5,
+    0.43
    ],
-   "guide": "A thick ridged horn grows from each side of the crown, rises up and back behind the head, arches outward in an open sweep above the shoulder, and ends in a slim tip that flicks out sideways, level, above the upper arm.",
+   "guide": "A thick ridged ram horn grows from each side of the crown, rises straight back over the head, rolls outward in a tall tight loop, comes down beside the loop and ends in a slim tip that sweeps out sideways and a little up, level, above the upper arm.",
    "paint": "the two horns as weathered tan-brown horn, close in hue to the fur, ringed with darker growth ridges"
-  },
-  "horn_tips": {
-   "kind": "horns",
-   "root": [
-    2.488,
-    -1.008,
-    1.124
-   ],
-   "dir": [
-    0.436,
-    0.807,
-    -0.399
-   ],
-   "toward": [
-    1,
-    -0.8,
-    0.3
-   ],
-   "len": 1.4,
-   "curl": 105,
-   "r": [
-    0.25,
-    0.07
-   ],
-   "guide": "",
-   "paint": ""
   },
   "snout": {
    "len": 0.85
@@ -144,6 +118,58 @@
    ],
    "kz": 0.45,
    "mirror": true
+  },
+  "horn_mid": {
+   "kind": "horns",
+   "root": [
+    1.068,
+    -1.788,
+    0.978
+   ],
+   "dir": [
+    0.495,
+    -0.852,
+    0.17
+   ],
+   "toward": [
+    1,
+    0,
+    0
+   ],
+   "len": 1.45,
+   "curl": 175,
+   "r": [
+    0.43,
+    0.32
+   ],
+   "guide": "",
+   "paint": ""
+  },
+  "horn_tips": {
+   "kind": "horns",
+   "root": [
+    1.912,
+    -1.363,
+    0.893
+   ],
+   "dir": [
+    -0.211,
+    0.959,
+    -0.192
+   ],
+   "toward": [
+    1,
+    -0.6,
+    0.3
+   ],
+   "len": 2.0,
+   "curl": 175,
+   "r": [
+    0.32,
+    0.06
+   ],
+   "guide": "",
+   "paint": ""
   }
  },
  "head_scale": 1.485,
@@ -162,5 +188,10 @@
  "brow": 0.55,
  "face_tilt": "a smooth furred forehead with two closed eyes, and in front of it a long goat muzzle that juts forward to a soft nose. Forehead and snout sit close together, squeezed by the steep view, and the tip of the snout is the bottom edge of the head, with the chest starting directly below it. A drooping leaf-shaped goat ear hangs out sideways and a little downward from each side of the head.",
  "face_paint": "the head as a furred top of the skull seen from above with, in the narrow strip along its bottom edge, a gentle goat-folk face strongly foreshortened from above, a smooth relaxed forehead, eyes closed with soft dark eyelid shadows, and a long goat muzzle with a pinkish-grey nose",
- "arms_paint": "the shoulder band and the level arms as soft, thick, shaggy-furred limbs with a gentle rounded outline"
+ "arms_paint": "the shoulder band and the level arms as soft, thick, shaggy-furred limbs with a gentle rounded outline",
+ "build": "average",
+ "install": {
+  "painting": "p2b_3.png",
+  "head_snap": false
+ }
 }

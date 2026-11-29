@@ -90,5 +90,8 @@
   0.33
  ],
  "hands_paint": "each hand as a furred hand with five slim fingers, each finger ending in a short pale claw",
- "feet_paint": "each paw front with four furred toes, each tipped with a short pale claw"
+ "feet_paint": "each paw front with four furred toes, each tipped with a short pale claw",
+ "install": {
+  "painting": "r2_2.png"
+ }
 }

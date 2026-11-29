@@ -36,7 +36,11 @@
  "cap": {
   "thick": 1.21,
   "label": "hair",
-  "fwd": -0.2
+  "fwd": -0.2,
+  "strands": {
+   "part": "centre",
+   "wave": 0.3
+  }
  },
  "hair": [
   112,
@@ -52,13 +56,13 @@
    205
   ]
  },
- "look": "an undead woman, a rotting walking corpse with dull olive-grey decaying skin, thin lank stringy grey-brown hair, a gaunt rotting face and an emaciated, wasted build",
+ "look": "an undead woman, a rotting walking corpse with dull olive-grey decaying skin, thin lank stringy grey-brown hair parted in the middle, a skull-like rotting face and a lean, wasted build",
  "dome": "crown and parting of thin, lank, stringy grey-brown hair, messy, with stray strands",
  "dome_cover_tilt": "hair",
- "torso_tilt": "first the top plane of a thin chest, then, tucked under the chest, a short glimpse of the sunken upper belly.",
- "torso_paint": "the torso as one thin bony chest with sagging skin and a sunken upper belly below it",
- "face_paint": "the head seen from above: the crown and parting of thin, lank, stringy grey-brown hair, messy, with stray strands and uneven ends, fill the head, with the brow, nose tip and jaw compressed into a short band along its lower edge exactly as small as the sculpt has it, a gaunt rotting corpse face: heavy brow shadow, one dull pale eye and one dark sunken eye, sunken grey cheeks, a torn bloody wound on one cheek and a lipless mouth showing a row of teeth",
- "arms_paint": "bony shoulders and sharp collarbones across the shoulder band; emaciated, wasted thin level arms of sagging skin over bone",
+ "torso_tilt": "first the top plane of a thin chest with two small flat sagging breasts, then, tucked under the chest, a short glimpse of the sunken upper belly.",
+ "torso_paint": "the torso as one thin bony female chest with two small flat sagging breasts and a sunken upper belly below it",
+ "face_paint": "the head as a cap of thin, lank, stringy grey-brown hair parted in the centre and seen from above, messy, with stray strands and uneven ends, the hair falling over the forehead down to the brow ridge, and, in the narrow strip along its bottom edge exactly as small as the sculpt has it, a rotting corpse face strongly foreshortened from above: a shadowed brow ridge over one dark sunken eye and one milky-white eye, a dark skull-like nose cavity and a short row of bare teeth with dark blood at one corner of the mouth",
+ "arms_paint": "bony shoulders and sharp collarbones across the shoulder band; thin, lean level arms of loose decaying skin over bone, the arms as slender as the sculpt's",
  "features": {
   "locks": {
    "r": [
@@ -90,17 +94,28 @@
    "depth": 0.7,
    "back": 0.35,
    "paint": "the hair on the shoulders as thin stringy strands with uneven ends seen from above"
+  },
+  "bust": {
+   "size": 0.6
   }
  },
  "notes": [
-  "head-size rule: the legacy head frame (0.182 of the half span) is a circle on the hair mass; skull built at 0.150, hair cap x1.21"
+  "head-size rule: the legacy head frame (0.182 of the half span) is a circle on the hair mass; skull built at 0.150, hair cap x1.21",
+  "p2b_4 installs on the p2bfix label guide (out/plan/human_undead_female/p2bfix_make.py): the painted face is larger than the guide strip and the painted hair stays on the head, and the hair re-cut cannot tell this race's grey-olive hair from its skin; head_snap off (the snap grew the hair label down the chest)"
  ],
- "head_scale": 1.385,
+ "head_scale": 1.418,
  "note": "Many ragged dull-red open wounds, each with a dark rim as in the swatch, lie along both arms, the shoulders and one flank, flat in the skin. The hair is a warm grey-brown, lighter than the contour line, falling over the shoulders in thin strands with uneven ends.",
- "face_tilt": "a heavy brow shadow, a nose tip and a jaw with a row of teeth, compressed into a short band. Brow, nose tip and teeth sit close together, squeezed by the steep view, and the jaw is the bottom edge of the head, with the chest starting directly below it.",
+ "face_tilt": "a heavy brow shadow, the dark hollow of a rotted-away nose and a jaw with a row of teeth, compressed into a short band. Brow, nose hollow and teeth sit close together, squeezed by the steep view, and the jaw is the bottom edge of the head, with the chest starting directly below it.",
  "skin_words": "dull olive-grey decaying skin, its lighter highlights",
  "face_scale": 0.88,
  "hands_paint": "each hand bony with five thin well-formed fingers, knuckles and short fingernails, each finger closed all round by the dark contour line",
  "finish": "chalky matte olive-grey skin",
- "line_words": "crisp, near-black olive contour line"
+ "line_words": "crisp, near-black olive contour line",
+ "build": "slim",
+ "install": {
+  "painting": "p2b_4.png",
+  "guide": "p2bfix",
+  "head_snap": false,
+  "hair": "guide"
+ }
 }

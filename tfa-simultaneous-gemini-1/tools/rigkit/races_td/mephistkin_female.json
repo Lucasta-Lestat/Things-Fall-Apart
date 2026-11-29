@@ -35,7 +35,11 @@
  ],
  "cap": {
   "thick": 1.395,
-  "label": "hair"
+  "label": "hair",
+  "strands": {
+   "part": "crown",
+   "wave": 0.8
+  }
  },
  "hair": [
   25,
@@ -55,7 +59,7 @@
  "dome": "cap of long wild wavy black hair parted down the middle",
  "torso_tilt": "first the top plane of a slim chest, then, tucked under the chest, a short glimpse of the flat upper belly.",
  "torso_paint": "the torso as one slim smooth chest with a flat upper belly below it",
- "face_paint": "the head as a cap of long wild wavy black hair with soft blue-grey sheen seen from above, parted down the middle, with, in the narrow strip along its bottom edge, a natural mephistkin face strongly foreshortened from above, the hair fringe shading the eyes, a nose tip, closed lips and the front of the chin",
+ "face_paint": "the head as a cap of long wild wavy black hair seen from above, matte, shaded in broad soft steps of charcoal and slate blue-grey, parted down the middle with the two halves falling to each side of the face, and, in the narrow strip along its bottom edge between them, a natural mephistkin face strongly foreshortened from above, the brow shading the eyes, a nose tip, closed lips and the front of the chin",
  "arms_paint": "smooth shoulders and collarbones across the shoulder band; slender level arms with soft, lightly defined muscle",
  "features": {
   "hair_long": {
@@ -81,7 +85,7 @@
    "curl": 65,
    "len": 2.5,
    "r": [
-    0.3,
+    0.36,
     0.04
    ],
    "guide": "A dark ridged horn grows from each side of the front of the head, beside the face, and sweeps backward and outward over the hair to a fine tip.",
@@ -165,5 +169,12 @@
  "notes": [
   "head-size rule: the legacy head frame (0.209 of the half span) is a circle on the hair mass; skull built at 0.150, hair cap x1.39"
  ],
- "head_scale": 1.347
+ "head_scale": 1.365,
+ "build": "slim",
+ "face_tilt": "the two halves of the parted hair falling to each side of the face, between them the brow shading the eye sockets into two dark slits, then the bridge and tip of the nose, and just behind the nose the lips and the front of the chin. Brow, nose tip and chin sit close together, squeezed by the steep view, and the chin is the bottom edge of the head, with the chest starting directly below it.",
+ "note": "She has a young woman's face with soft feminine features, a small chin and full lips, and a softly rounded female chest; the hair wings below her arms are many soft wavy locks with curling tips.",
+ "install": {
+  "painting": "p2c_2_clean.png",
+  "guide": "p2c.guide"
+ }
 }
