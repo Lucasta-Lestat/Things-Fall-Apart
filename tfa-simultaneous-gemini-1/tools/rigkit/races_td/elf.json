@@ -15,7 +15,7 @@
  ],
  "tusk": 0.0,
  "tusk_x": 0.05,
- "ear_len": 0.11,
+ "ear_len": 0.0906,
  "upper_arm_r": [
   0.086,
   0.073
@@ -56,7 +56,7 @@
   "deep": 1.0,
   "up": 0.15,
   "tall": 0.6,
-  "wide": 1.05
+  "wide": 1.32
  },
  "hair": [
   215,
@@ -78,16 +78,16 @@
    268
   ]
  },
- "look": "a young elf man with fair skin, a thick tousled mop of light buttery golden blond hair, long pointed ears and a slender, lean build with narrow shoulders and long thin arms",
- "dome": "loose shaggy mop of pale buttery golden blond hair, wider than the skull, its wavy locks all combed forward from the back of the head toward the brow",
+ "look": "a young elf man with fair skin, a loose, shaggy mop of warm buttery golden blond hair, long pointed ears and a slender, lean build with narrow shoulders and long thin arms",
+ "dome": "broad, loose, shaggy, layered mop of many fine wavy strands of warm buttery golden blond hair, wider than the skull and spreading out to the roots of the ears, combed forward from the back of the head toward the brow",
  "dome_cover_tilt": "hair",
  "skin_words": "fair skin, its gentle lighter tints",
  "line_words": "crisp, dark brown contour line",
  "face_tilt": "the long fringe of the hair hanging over the brow and the eyes, and under the fringe only the tip of the nose and the small front of the chin peeking out. The chin is the bottom edge of the head, with the chest starting directly below it. A long pointed ear sticks out sideways from under the hair on each side of the head.",
  "torso_tilt": "first the top plane of a slim narrow chest, then, tucked under the chest, a short glimpse of the flat upper belly.",
- "torso_paint": "the torso as one slim smooth narrow chest with a flat upper belly below it",
- "face_paint": "the head as a loose shaggy tousled mop of pale buttery golden blond hair seen from above, long wavy locks sweeping forward from the back of the head toward the brow, the outer locks curving down along the sides over the roots of the ears, a ragged fringe of uneven pointed lock tips hanging over the brow, and a couple of short flicks curling out at the back corners of the head, with the small nose tip and chin in fair skin just under the fringe",
- "arms_paint": "narrow shoulders with lean, defined deltoids and fine collarbones across the shoulder band; long slim level arms with lean, defined biceps and forearm muscles, wiry and slender from shoulder to wrist",
+ "torso_paint": "the torso as a slender, lean, smooth narrow chest with soft gentle modelling and a flat upper belly below it",
+ "face_paint": "the head as a loose, shaggy, layered mop of many fine wavy strands of warm buttery golden blond hair seen from above, uneven ragged tips, softly tousled, spreading wide over the top of the head to the roots of the ears on both sides, the side strands lying over the roots of the ears, a ragged fringe of fine uneven strand tips swept forward over the brow, with the small nose tip and chin in fair skin just under the fringe",
+ "arms_paint": "narrow shoulders with slender, smooth deltoids and fine collarbones across the shoulder band; long slim level arms with lean, smooth, gently modelled muscles, slender from shoulder to wrist",
  "features": {
   "lock_mid_0": {
    "kind": "rod",
@@ -95,12 +95,12 @@
    "colour": "hair",
    "core": false,
    "a": [
-    0.15,
+    0.189,
     -1.4,
     0.716
    ],
    "b": [
-    -0.05,
+    -0.063,
     -0.6,
     1.253
    ],
@@ -116,12 +116,12 @@
    "colour": "hair",
    "core": false,
    "a": [
-    -0.05,
+    -0.063,
     -0.6,
     1.253
    ],
    "b": [
-    0.2,
+    0.251,
     0.3,
     1.243
    ],
@@ -137,12 +137,12 @@
    "colour": "hair",
    "core": false,
    "a": [
-    0.2,
+    0.251,
     0.3,
     1.243
    ],
    "b": [
-    0.05,
+    0.063,
     1.0,
     0.949
    ],
@@ -158,12 +158,12 @@
    "colour": "hair",
    "core": false,
    "a": [
-    0.05,
+    0.063,
     1.0,
     0.949
    ],
    "b": [
-    0.15,
+    0.189,
     1.55,
     0.15
    ],
@@ -179,12 +179,12 @@
    "colour": "hair",
    "core": false,
    "a": [
-    -0.45,
+    -0.566,
     -1.3,
     0.722
    ],
    "b": [
-    -0.75,
+    -0.943,
     -0.5,
     1.124
    ],
@@ -200,12 +200,12 @@
    "colour": "hair",
    "core": false,
    "a": [
-    -0.75,
+    -0.943,
     -0.5,
     1.124
    ],
    "b": [
-    -0.65,
+    -0.817,
     0.4,
     1.112
    ],
@@ -221,12 +221,12 @@
    "colour": "hair",
    "core": false,
    "a": [
-    -0.65,
+    -0.817,
     0.4,
     1.112
    ],
    "b": [
-    -0.6,
+    -0.754,
     1.05,
     0.775
    ],
@@ -242,12 +242,12 @@
    "colour": "hair",
    "core": false,
    "a": [
-    -0.6,
+    -0.754,
     1.05,
     0.775
    ],
    "b": [
-    -0.35,
+    -0.44,
     1.5,
     0.15
    ],
@@ -263,12 +263,12 @@
    "colour": "hair",
    "core": false,
    "a": [
-    0.6,
+    0.754,
     -1.2,
     0.73
    ],
    "b": [
-    0.85,
+    1.069,
     -0.4,
     1.09
    ],
@@ -284,12 +284,12 @@
    "colour": "hair",
    "core": false,
    "a": [
-    0.85,
+    1.069,
     -0.4,
     1.09
    ],
    "b": [
-    0.75,
+    0.943,
     0.45,
     1.054
    ],
@@ -305,12 +305,12 @@
    "colour": "hair",
    "core": false,
    "a": [
-    0.75,
+    0.943,
     0.45,
     1.054
    ],
    "b": [
-    0.75,
+    0.943,
     1.05,
     0.678
    ],
@@ -326,12 +326,12 @@
    "colour": "hair",
    "core": false,
    "a": [
-    0.75,
+    0.943,
     1.05,
     0.678
    ],
    "b": [
-    0.5,
+    0.628,
     1.45,
     0.15
    ],
@@ -347,12 +347,12 @@
    "colour": "hair",
    "core": false,
    "a": [
-    -0.95,
+    -1.194,
     -1.0,
     0.653
    ],
    "b": [
-    -1.4,
+    -1.76,
     -0.2,
     0.666
    ],
@@ -368,12 +368,12 @@
    "colour": "hair",
    "core": false,
    "a": [
-    -1.4,
+    -1.76,
     -0.2,
     0.666
    ],
    "b": [
-    -1.4,
+    -1.76,
     0.6,
     0.234
    ],
@@ -389,12 +389,12 @@
    "colour": "hair",
    "core": false,
    "a": [
-    -1.4,
+    -1.76,
     0.6,
     0.234
    ],
    "b": [
-    -1.05,
+    -1.32,
     1.3,
     0.15
    ],
@@ -410,12 +410,12 @@
    "colour": "hair",
    "core": false,
    "a": [
-    1.05,
+    1.32,
     -0.9,
     0.628
    ],
    "b": [
-    1.45,
+    1.823,
     -0.1,
     0.587
    ],
@@ -431,12 +431,12 @@
    "colour": "hair",
    "core": false,
    "a": [
-    1.45,
+    1.823,
     -0.1,
     0.587
    ],
    "b": [
-    1.45,
+    1.823,
     0.65,
     0.1
    ],
@@ -452,12 +452,12 @@
    "colour": "hair",
    "core": false,
    "a": [
-    1.45,
+    1.823,
     0.65,
     0.1
    ],
    "b": [
-    1.1,
+    1.383,
     1.25,
     0.15
    ],
@@ -473,12 +473,12 @@
    "colour": "hair",
    "core": false,
    "a": [
-    -0.7,
+    -0.88,
     -1.35,
     0.639
    ],
    "b": [
-    -1.3,
+    -1.635,
     -1.5,
     0.1
    ],
@@ -494,12 +494,12 @@
    "colour": "hair",
    "core": false,
    "a": [
-    -1.3,
+    -1.635,
     -1.5,
     0.1
    ],
    "b": [
-    -1.65,
+    -2.074,
     -1.35,
     0.15
    ],
@@ -515,12 +515,12 @@
    "colour": "hair",
    "core": false,
    "a": [
-    0.75,
+    0.943,
     -1.3,
     0.649
    ],
    "b": [
-    1.35,
+    1.697,
     -1.35,
     0.1
    ],
@@ -536,12 +536,12 @@
    "colour": "hair",
    "core": false,
    "a": [
-    1.35,
+    1.697,
     -1.35,
     0.1
    ],
    "b": [
-    1.7,
+    2.137,
     -1.1,
     0.15
    ],
@@ -557,12 +557,12 @@
    "colour": "hair",
    "core": false,
    "a": [
-    0.2,
+    0.251,
     -1.5,
     0.836
    ],
    "b": [
-    0.4,
+    0.503,
     -2.1,
     0.15
    ],
@@ -578,9 +578,11 @@
   "depth band widened to 0.316: with the legacy head size the humanoid figure is 0.304 deep (the head, not the camera, sets the depth)",
   "second pass 2026-11-28: crown strands n48 painted as a literal mushroom-gill rosette (p2a); side part n18 wave 0.8 depth 0.25 fixed it (p2b). Ears broadened and raised (ear_tilt [0.05,0.15,0.06], ear_len 0.11, reach 16.3 % = legacy), head_scale 1.19 to keep in-game head 1.00; hair tint lightened to legacy's buttery gold. Installed p2c_2 as elf/tilt15.",
   "third pass 2026-11-28: judge rejected p2c_2's hair as a pinwheel/cauliflower rosette. hair_bushy ring + fringe ring replaced by hand-placed asymmetric rod locks (back tufts, side locks, fringe); strands n11 wave 0.35 side -1; prompt rewritten as a shaggy forward-swept mop; arms 'lean, defined'.",
-  "third pass, round 2 (2026-11-29): the p3a guide's rod locks radiated from the centre like a splat. Strands removed (strand_field is always rays from one point: crown or parting, so no setting gives a forward sweep). The hair is now cap + 23 rods laid ON the cap surface (z = cap surface + dz, start sunk -0.35): 5 wavy forward-combed locks back->brow converging on the fringe, 2 side locks hugging the outline over the ear roots, 2 back-corner flicks, 1 back tuft. Generated by a throwaway script from polyline paths; headsize 0.997, ears 16.31 % vs 16.33 %."
+  "third pass, round 2 (2026-11-29): the p3a guide's rod locks radiated from the centre like a splat. Strands removed (strand_field is always rays from one point: crown or parting, so no setting gives a forward sweep). The hair is now cap + 23 rods laid ON the cap surface (z = cap surface + dz, start sunk -0.35): 5 wavy forward-combed locks back->brow converging on the fringe, 2 side locks hugging the outline over the ear roots, 2 back-corner flicks, 1 back tuft. Generated by a throwaway script from polyline paths; headsize 0.997, ears 16.31 % vs 16.33 %.",
+  "third pass painted 2026-11-29 (12 generations): p3b (rod guide, 'long S-curved locks' words) = no rosette but lank curtain hair or literal dreadlock rods; p3c ('layered medium-length C-waves') = one mirrored chevron (p3c_1), rest curtains; p3d (+ swept over toward image left, fills the hair area) = p3d_3 tousled side-swept mop, installed as elf/tilt15 with hair=paint (painted mop is narrower than the guide's side locks). Head frame 10.45 vs legacy 9.98 world px (+4.7 %).",
+  "fourth pass (2026-11-29, corrective, 8 generations): judge rejected p3d_3 as bold S-swirl ringlets, a narrow column (hair 0.237 of span vs legacy 0.262), creamy, beefy torso. Guide: cap.wide 1.05->1.32 with every hair rod's x scaled x1.257 (rods stay on the cap surface) so the guide hair reaches the ear roots; ear_len 0.11->0.0906 keeps ear reach 16.38 % (legacy 16.33); head_scale 1.195->1.11 (guide headsize 0.967; paint comes out ~5 % over the guide). Words: fine shaggy wavy strands in soft loose waves, warm buttery gold, slender smooth torso; no curl/swirl words. p4a (wide 1.25, head_scale 1.175): shaggy strands everywhere, p4a_4 best but head frame +9.9 %. p4b: 1/2/4 curtain mop-tops, p4b_3 shaggy side-swept mop chosen: hair 0.260 x 0.271 of span (legacy 0.262 x 0.270), hair label 47.2k px (legacy 50.8k), head frame 9.62 vs 9.98 (-3.6 %)."
  ],
- "head_scale": 1.195,
+ "head_scale": 1.11,
  "head_pivot_z": 1.8,
  "head_back": -0.03,
  "depth_band": [
@@ -590,10 +592,11 @@
  "face_fwd": 0.055,
  "hands_paint": "each hand slender with five well-formed fingers and short fingernails",
  "finish": "flat matte skin with small soft shading under even diffuse light",
- "note": "The hair is pale buttery golden blond like ripe wheat in sunlight, with soft honey-gold shading inside each lock and thin crisp dark golden-brown lines between the locks. Each long pointed ear is broad at its root and rises outward from under the hair. The whole figure is slim, lean and youthful, with flat matte skin in even diffuse light.",
+ "note": "The hair is warm buttery golden blond like ripe wheat in sunlight, with soft honey-gold shading between the fine strands and thin dark golden-brown lines picking out the layers. Each long pointed ear is broad at its root and rises outward from under the side of the hair. The whole figure is slim, lean and youthful, with a slender, lean, smooth torso with soft gentle modelling and flat matte skin in even diffuse light.",
  "build": "slim",
  "install": {
-  "painting": "p2c_2.png"
+  "painting": "p4b_3.png",
+  "hair": "paint"
  },
- "hair_paint": "The hair is a messy, slightly asymmetric mop of broad overlapping locks, each lock long, wavy and gently S-curved, all lying in one direction, forward toward the face like hair tousled by a wind from behind, each lock shaded on its own in the hair's colour, so the hair's outline is soft and uneven, with pointed lock tips along the fringe and a few stray flicks at the back."
+ "hair_paint": "The hair is a loose, shaggy, layered mop of many fine wavy strands, uneven ragged tips, softly tousled, in soft loose waves like hair that has dried in the wind: thin strands gathered in loose ragged layers, each layer lying over the one before. The whole mop is swept forward and over toward the image left, so the strands on the right side of the head arc over the top toward the left and the strands on the left fall down past the left ear, each lock of strands turned a little differently from its neighbours. The mop fills the whole hair area of the sculpt out to its sides, broad and full from ear root to ear root, with a soft, ragged, uneven outline of fine strand tips, a ragged fringe swept forward over the brow and a few stray wisps at the back."
 }

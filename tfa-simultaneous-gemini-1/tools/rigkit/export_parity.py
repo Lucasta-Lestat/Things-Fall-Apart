@@ -11,6 +11,9 @@ The "body" block covers the body polygon of packs with a head box (enclosing
 headwear) and the layers the engine must build: the quads the body is drawn with,
 the head box, whether the pack has a trunk-over-feet overlay, and which item packs
 enclose the head.
+The "scale" block covers race-scaled held items (docs 3.6, "Weapon scale"): every
+pack's held scale read from data/races.json body_size_mod, and held items fitted at
+that scale and at runtime overrides.
 """
 import os
 import sys
@@ -124,6 +127,40 @@ def variants():
     return {"cases": cases, "packs": packs}
 
 
+SCALE_RACES = [("orc", "default"), ("human", "default"), ("goblin_male", "default"), ("gnome_female", "default"),
+               ("halfling_male", "default"), ("dwarf_male", "default"), ("grimalkin_male", "default"),
+               ("orc", "ashen"), ("goblin_male", "legacy")]
+SCALE_ITEMS = ["longsword", "dagger", "spear"]
+OVERRIDES = [1.3, 1.0]
+
+
+def scale(skel):
+    """Race-scaled held items: every pack's held scale (gameplay's races.json body_size_mod),
+    and the fitted vertices of each held item on a spread of races at that scale and at
+    runtime overrides (RigCharacter.set_held_scale)."""
+    packs = []
+    for r, v in core.list_races():
+        race = core.load_race(r, v)
+        packs.append({"race": r, "variant": v, "race_id": race.get("race", ""),
+                      "body_size_mod": core.body_size_mod(race.get("race", "")), "held_scale": core.held_scale(race)})
+    fits = []
+    for race_id, variant in SCALE_RACES:
+        base = core.load_race(race_id, variant)
+        for item_id in SCALE_ITEMS:
+            item = core.load_item(item_id)
+            verts, _ = core.mesh_from_cells(item["mesh"])
+            for override in [None] + OVERRIDES:
+                race = dict(base)
+                if override is not None:
+                    race["held_scale"] = override
+                for side in ("r", "l"):
+                    step, sample = _sample(core.fit_points(item, skel, race, verts, side)[0])
+                    fits.append({"race": race_id, "variant": variant, "item": item_id, "side": side,
+                                 "override": override, "held_scale": core.held_scale(race),
+                                 "step": step, "sample": sample})
+    return {"packs": packs, "fits": fits}
+
+
 def main():
     skel = core.skeleton()
     cases = []
@@ -142,7 +179,7 @@ def main():
                               "sample_step": step,
                               "sample": [[round(float(x), 3), round(float(y), 3)] for x, y in pts[::step]]})
     h = hands(skel)
-    core.save_json(OUT, {"cases": cases, "hands": h, "body": body(skel), "variants": variants()})
+    core.save_json(OUT, {"cases": cases, "hands": h, "body": body(skel), "variants": variants(), "scale": scale(skel)})
     print("wrote %s (%d cases, %d hand races, %d held items)" % (os.path.relpath(OUT, core.ROOT), len(cases),
                                                                 len(h["races"]), len(h["held"])))
     return 0

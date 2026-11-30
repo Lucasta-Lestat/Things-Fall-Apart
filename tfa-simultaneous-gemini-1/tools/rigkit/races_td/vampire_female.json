@@ -36,11 +36,6 @@
  "cap": {
   "thick": 1.359,
   "label": "hair",
-  "strands": {
-   "part": "crown",
-   "wave": 1.4,
-   "rim_cut": 0.35
-  },
   "fwd": -0.6,
   "wide": 1.12
  },
@@ -52,23 +47,23 @@
  "swatch": {
   "src": "Rigs/races/vampire_female/default/body.png",
   "box": [
-   683,
-   132,
-   773,
-   223
+   585,
+   55,
+   695,
+   195
   ]
  },
- "look": "a slender, delicate young vampire woman with ashen ivory-pale skin, a wild mane of wavy tousled black hair, short pointed ears, narrow gently sloping shoulders, slim smooth arms and a full, softly rounded feminine bust right below the chin",
- "dome": "wild mane of wavy tousled black hair",
+ "look": "a slender, delicate young vampire woman with ashen ivory-pale skin, a wild windblown mane of flat black hair in broad swept sheets with layered waves, short pointed ears, narrow gently sloping shoulders, slim smooth arms and a full, softly rounded feminine bust right below the chin",
+ "dome": "wild windblown mane of flat jet-black hair swept back from a widow's peak in broad layered sheets",
  "torso_tilt": "first a woman's bust, two softly rounded breasts right below the chin, then, tucked under them, a short glimpse of a smooth soft stomach.",
  "torso_paint": "the torso as a woman's soft, smooth chest with two full, softly rounded breasts right below the chin, exactly the sculpt's two round forms, and a smooth soft stomach curving away below them",
- "face_paint": "the head as a wild mane of wavy black hair seen from above, coming to a widow's peak over the forehead, with, in the narrow strip along its bottom edge, a small, delicate, heart-shaped feminine face strongly foreshortened from above, fine thin arched brows, calm half-lidded eyes, a small nose tip the same ivory as the cheeks, small closed lips and a small pointed chin",
+ "face_paint": "the head as a wild windblown mane of flat black hair seen from above, swept back in broad layered sheets from a widow's peak over the forehead, with, in the narrow strip along its bottom edge, a small, delicate, heart-shaped feminine face strongly foreshortened from above, fine thin arched brows, calm half-lidded eyes, a small nose tip the same ivory as the cheeks, small closed lips and a small pointed chin",
  "arms_paint": "narrow, gently sloping, softly rounded feminine shoulders and delicate collarbones across the shoulder band; slim smooth arms with soft, simple tapering forms and slender wrists, the skin smooth and plain like porcelain",
  "features": {
   "hair_bushy": {
-   "size": 0.55,
-   "radius": 1.22,
-   "count": 18,
+   "size": 0.45,
+   "radius": 1.12,
+   "count": 26,
    "arc": [
     50,
     310
@@ -78,28 +73,7 @@
    "width": 2.6,
    "depth": 1.15,
    "back": 0.8,
-   "paint": "the hair on the shoulders as a few loose wavy black locks lying on the shoulder tops"
-  },
-  "ears": {
-   "kind": "ears_up",
-   "root": [
-    0.9,
-    0.6,
-    0.1
-   ],
-   "dir": [
-    0.5,
-    -0.55,
-    0.9
-   ],
-   "len": 1.1,
-   "r": [
-    0.28,
-    0.03
-   ],
-   "flat": 0.4,
-   "guide": "A short pointed ear lies flat against each side of the hair beside the face, its tip pointing up and back.",
-   "paint": "each ear as a short pale pointed ear lying flat against the side of the hair, its tip pointing upward"
+   "paint": "the hair on the shoulders as broad flat wavy sheets of black hair lying on the shoulder tops, ending in thin tapered points"
   },
   "breasts": {
    "kind": "blob",
@@ -118,6 +92,1108 @@
     0.08,
     0.085
    ]
+  },
+  "sheet_0a": {
+   "kind": "rod",
+   "space": "head",
+   "label": "hair",
+   "colour": "hair",
+   "core": false,
+   "a": [
+    0.0,
+    0.85,
+    0.511
+   ],
+   "b": [
+    0.143,
+    0.31,
+    1.251
+   ],
+   "r": [
+    0.04,
+    0.3
+   ],
+   "kz": 0.35,
+   "mirror": false
+  },
+  "sheet_0b": {
+   "kind": "rod",
+   "space": "head",
+   "label": "hair",
+   "colour": "hair",
+   "core": false,
+   "a": [
+    0.143,
+    0.31,
+    1.251
+   ],
+   "b": [
+    0.088,
+    -0.271,
+    1.495
+   ],
+   "r": [
+    0.3,
+    0.44
+   ],
+   "kz": 0.35,
+   "mirror": false
+  },
+  "sheet_0c": {
+   "kind": "rod",
+   "space": "head",
+   "label": "hair",
+   "colour": "hair",
+   "core": false,
+   "a": [
+    0.088,
+    -0.271,
+    1.495
+   ],
+   "b": [
+    -0.088,
+    -0.909,
+    1.529
+   ],
+   "r": [
+    0.44,
+    0.44
+   ],
+   "kz": 0.35,
+   "mirror": false
+  },
+  "sheet_0d": {
+   "kind": "rod",
+   "space": "head",
+   "label": "hair",
+   "colour": "hair",
+   "core": false,
+   "a": [
+    -0.088,
+    -0.909,
+    1.529
+   ],
+   "b": [
+    -0.143,
+    -1.546,
+    1.37
+   ],
+   "r": [
+    0.44,
+    0.34
+   ],
+   "kz": 0.35,
+   "mirror": false
+  },
+  "sheet_0e": {
+   "kind": "rod",
+   "space": "head",
+   "label": "hair",
+   "colour": "hair",
+   "core": false,
+   "a": [
+    -0.143,
+    -1.546,
+    1.37
+   ],
+   "b": [
+    -0.0,
+    -2.183,
+    0.926
+   ],
+   "r": [
+    0.34,
+    0.2
+   ],
+   "kz": 0.35,
+   "mirror": false
+  },
+  "sheet_0f": {
+   "kind": "rod",
+   "space": "head",
+   "label": "hair",
+   "colour": "hair",
+   "core": false,
+   "a": [
+    -0.0,
+    -2.183,
+    0.926
+   ],
+   "b": [
+    0.15,
+    -2.395,
+    0.15
+   ],
+   "r": [
+    0.2,
+    0.08
+   ],
+   "kz": 0.35,
+   "mirror": false
+  },
+  "sheet_0g": {
+   "kind": "rod",
+   "space": "head",
+   "label": "hair",
+   "colour": "hair",
+   "core": false,
+   "a": [
+    0.15,
+    -2.395,
+    0.15
+   ],
+   "b": [
+    0.3,
+    -2.325,
+    0.15
+   ],
+   "r": [
+    0.08,
+    0.012
+   ],
+   "kz": 0.35,
+   "mirror": false
+  },
+  "sheet_1a": {
+   "kind": "rod",
+   "space": "head",
+   "label": "hair",
+   "colour": "hair",
+   "core": false,
+   "a": [
+    0.47,
+    0.493,
+    0.919
+   ],
+   "b": [
+    0.457,
+    0.216,
+    1.244
+   ],
+   "r": [
+    0.04,
+    0.3
+   ],
+   "kz": 0.35,
+   "mirror": true
+  },
+  "sheet_1b": {
+   "kind": "rod",
+   "space": "head",
+   "label": "hair",
+   "colour": "hair",
+   "core": false,
+   "a": [
+    0.457,
+    0.216,
+    1.244
+   ],
+   "b": [
+    0.317,
+    -0.34,
+    1.479
+   ],
+   "r": [
+    0.3,
+    0.44
+   ],
+   "kz": 0.35,
+   "mirror": true
+  },
+  "sheet_1c": {
+   "kind": "rod",
+   "space": "head",
+   "label": "hair",
+   "colour": "hair",
+   "core": false,
+   "a": [
+    0.317,
+    -0.34,
+    1.479
+   ],
+   "b": [
+    0.298,
+    -0.935,
+    1.502
+   ],
+   "r": [
+    0.44,
+    0.44
+   ],
+   "kz": 0.35,
+   "mirror": true
+  },
+  "sheet_1d": {
+   "kind": "rod",
+   "space": "head",
+   "label": "hair",
+   "colour": "hair",
+   "core": false,
+   "a": [
+    0.298,
+    -0.935,
+    1.502
+   ],
+   "b": [
+    0.485,
+    -1.529,
+    1.303
+   ],
+   "r": [
+    0.44,
+    0.34
+   ],
+   "kz": 0.35,
+   "mirror": true
+  },
+  "sheet_1e": {
+   "kind": "rod",
+   "space": "head",
+   "label": "hair",
+   "colour": "hair",
+   "core": false,
+   "a": [
+    0.485,
+    -1.529,
+    1.303
+   ],
+   "b": [
+    0.69,
+    -2.124,
+    0.706
+   ],
+   "r": [
+    0.34,
+    0.2
+   ],
+   "kz": 0.35,
+   "mirror": true
+  },
+  "sheet_1f": {
+   "kind": "rod",
+   "space": "head",
+   "label": "hair",
+   "colour": "hair",
+   "core": false,
+   "a": [
+    0.69,
+    -2.124,
+    0.706
+   ],
+   "b": [
+    0.89,
+    -2.336,
+    0.15
+   ],
+   "r": [
+    0.2,
+    0.08
+   ],
+   "kz": 0.35,
+   "mirror": true
+  },
+  "sheet_1g": {
+   "kind": "rod",
+   "space": "head",
+   "label": "hair",
+   "colour": "hair",
+   "core": false,
+   "a": [
+    0.89,
+    -2.336,
+    0.15
+   ],
+   "b": [
+    1.09,
+    -2.266,
+    0.15
+   ],
+   "r": [
+    0.08,
+    0.012
+   ],
+   "kz": 0.35,
+   "mirror": true
+  },
+  "sheet_2a": {
+   "kind": "rod",
+   "space": "head",
+   "label": "hair",
+   "colour": "hair",
+   "core": false,
+   "a": [
+    0.754,
+    0.361,
+    0.9
+   ],
+   "b": [
+    0.682,
+    0.13,
+    1.198
+   ],
+   "r": [
+    0.04,
+    0.3
+   ],
+   "kz": 0.35,
+   "mirror": true
+  },
+  "sheet_2b": {
+   "kind": "rod",
+   "space": "head",
+   "label": "hair",
+   "colour": "hair",
+   "core": false,
+   "a": [
+    0.682,
+    0.13,
+    1.198
+   ],
+   "b": [
+    0.662,
+    -0.342,
+    1.371
+   ],
+   "r": [
+    0.3,
+    0.44
+   ],
+   "kz": 0.35,
+   "mirror": true
+  },
+  "sheet_2c": {
+   "kind": "rod",
+   "space": "head",
+   "label": "hair",
+   "colour": "hair",
+   "core": false,
+   "a": [
+    0.662,
+    -0.342,
+    1.371
+   ],
+   "b": [
+    0.864,
+    -0.838,
+    1.295
+   ],
+   "r": [
+    0.44,
+    0.44
+   ],
+   "kz": 0.35,
+   "mirror": true
+  },
+  "sheet_2d": {
+   "kind": "rod",
+   "space": "head",
+   "label": "hair",
+   "colour": "hair",
+   "core": false,
+   "a": [
+    0.864,
+    -0.838,
+    1.295
+   ],
+   "b": [
+    1.122,
+    -1.333,
+    0.96
+   ],
+   "r": [
+    0.44,
+    0.34
+   ],
+   "kz": 0.35,
+   "mirror": true
+  },
+  "sheet_2e": {
+   "kind": "rod",
+   "space": "head",
+   "label": "hair",
+   "colour": "hair",
+   "core": false,
+   "a": [
+    1.122,
+    -1.333,
+    0.96
+   ],
+   "b": [
+    1.212,
+    -1.829,
+    0.18
+   ],
+   "r": [
+    0.34,
+    0.2
+   ],
+   "kz": 0.35,
+   "mirror": true
+  },
+  "sheet_2f": {
+   "kind": "rod",
+   "space": "head",
+   "label": "hair",
+   "colour": "hair",
+   "core": false,
+   "a": [
+    1.212,
+    -1.829,
+    0.18
+   ],
+   "b": [
+    1.437,
+    -2.041,
+    0.15
+   ],
+   "r": [
+    0.2,
+    0.08
+   ],
+   "kz": 0.35,
+   "mirror": true
+  },
+  "sheet_2g": {
+   "kind": "rod",
+   "space": "head",
+   "label": "hair",
+   "colour": "hair",
+   "core": false,
+   "a": [
+    1.437,
+    -2.041,
+    0.15
+   ],
+   "b": [
+    1.662,
+    -1.971,
+    0.15
+   ],
+   "r": [
+    0.08,
+    0.012
+   ],
+   "kz": 0.35,
+   "mirror": true
+  },
+  "sheet_3a": {
+   "kind": "rod",
+   "space": "head",
+   "label": "hair",
+   "colour": "hair",
+   "core": false,
+   "a": [
+    1.154,
+    0.178,
+    0.69
+   ],
+   "b": [
+    1.214,
+    0.03,
+    0.764
+   ],
+   "r": [
+    0.04,
+    0.3
+   ],
+   "kz": 0.35,
+   "mirror": true
+  },
+  "sheet_3b": {
+   "kind": "rod",
+   "space": "head",
+   "label": "hair",
+   "colour": "hair",
+   "core": false,
+   "a": [
+    1.214,
+    0.03,
+    0.764
+   ],
+   "b": [
+    1.157,
+    -0.283,
+    0.999
+   ],
+   "r": [
+    0.3,
+    0.44
+   ],
+   "kz": 0.35,
+   "mirror": true
+  },
+  "sheet_3c": {
+   "kind": "rod",
+   "space": "head",
+   "label": "hair",
+   "colour": "hair",
+   "core": false,
+   "a": [
+    1.157,
+    -0.283,
+    0.999
+   ],
+   "b": [
+    1.113,
+    -0.602,
+    1.102
+   ],
+   "r": [
+    0.44,
+    0.44
+   ],
+   "kz": 0.35,
+   "mirror": true
+  },
+  "sheet_3d": {
+   "kind": "rod",
+   "space": "head",
+   "label": "hair",
+   "colour": "hair",
+   "core": false,
+   "a": [
+    1.113,
+    -0.602,
+    1.102
+   ],
+   "b": [
+    1.28,
+    -0.92,
+    0.895
+   ],
+   "r": [
+    0.44,
+    0.34
+   ],
+   "kz": 0.35,
+   "mirror": true
+  },
+  "sheet_3e": {
+   "kind": "rod",
+   "space": "head",
+   "label": "hair",
+   "colour": "hair",
+   "core": false,
+   "a": [
+    1.28,
+    -0.92,
+    0.895
+   ],
+   "b": [
+    1.585,
+    -1.239,
+    0.18
+   ],
+   "r": [
+    0.34,
+    0.2
+   ],
+   "kz": 0.35,
+   "mirror": true
+  },
+  "sheet_3f": {
+   "kind": "rod",
+   "space": "head",
+   "label": "hair",
+   "colour": "hair",
+   "core": false,
+   "a": [
+    1.585,
+    -1.239,
+    0.18
+   ],
+   "b": [
+    1.81,
+    -1.451,
+    0.15
+   ],
+   "r": [
+    0.2,
+    0.08
+   ],
+   "kz": 0.35,
+   "mirror": true
+  },
+  "sheet_3g": {
+   "kind": "rod",
+   "space": "head",
+   "label": "hair",
+   "colour": "hair",
+   "core": false,
+   "a": [
+    1.81,
+    -1.451,
+    0.15
+   ],
+   "b": [
+    2.035,
+    -1.381,
+    0.15
+   ],
+   "r": [
+    0.08,
+    0.012
+   ],
+   "kz": 0.35,
+   "mirror": true
+  },
+  "sheet_4a": {
+   "kind": "rod",
+   "space": "head",
+   "label": "hair",
+   "colour": "hair",
+   "core": false,
+   "a": [
+    1.364,
+    -0.037,
+    0.426
+   ],
+   "b": [
+    1.334,
+    -0.083,
+    0.62
+   ],
+   "r": [
+    0.04,
+    0.3
+   ],
+   "kz": 0.35,
+   "mirror": true
+  },
+  "sheet_4b": {
+   "kind": "rod",
+   "space": "head",
+   "label": "hair",
+   "colour": "hair",
+   "core": false,
+   "a": [
+    1.334,
+    -0.083,
+    0.62
+   ],
+   "b": [
+    1.28,
+    -0.165,
+    0.783
+   ],
+   "r": [
+    0.3,
+    0.44
+   ],
+   "kz": 0.35,
+   "mirror": true
+  },
+  "sheet_4c": {
+   "kind": "rod",
+   "space": "head",
+   "label": "hair",
+   "colour": "hair",
+   "core": false,
+   "a": [
+    1.28,
+    -0.165,
+    0.783
+   ],
+   "b": [
+    1.417,
+    -0.248,
+    0.52
+   ],
+   "r": [
+    0.44,
+    0.44
+   ],
+   "kz": 0.35,
+   "mirror": true
+  },
+  "sheet_4d": {
+   "kind": "rod",
+   "space": "head",
+   "label": "hair",
+   "colour": "hair",
+   "core": false,
+   "a": [
+    1.417,
+    -0.248,
+    0.52
+   ],
+   "b": [
+    1.712,
+    -0.33,
+    0.18
+   ],
+   "r": [
+    0.44,
+    0.34
+   ],
+   "kz": 0.35,
+   "mirror": true
+  },
+  "sheet_4e": {
+   "kind": "rod",
+   "space": "head",
+   "label": "hair",
+   "colour": "hair",
+   "core": false,
+   "a": [
+    1.712,
+    -0.33,
+    0.18
+   ],
+   "b": [
+    1.939,
+    -0.413,
+    0.18
+   ],
+   "r": [
+    0.34,
+    0.2
+   ],
+   "kz": 0.35,
+   "mirror": true
+  },
+  "sheet_4f": {
+   "kind": "rod",
+   "space": "head",
+   "label": "hair",
+   "colour": "hair",
+   "core": false,
+   "a": [
+    1.939,
+    -0.413,
+    0.18
+   ],
+   "b": [
+    2.139,
+    -0.625,
+    0.15
+   ],
+   "r": [
+    0.2,
+    0.08
+   ],
+   "kz": 0.35,
+   "mirror": true
+  },
+  "sheet_4g": {
+   "kind": "rod",
+   "space": "head",
+   "label": "hair",
+   "colour": "hair",
+   "core": false,
+   "a": [
+    2.139,
+    -0.625,
+    0.15
+   ],
+   "b": [
+    2.339,
+    -0.555,
+    0.15
+   ],
+   "r": [
+    0.08,
+    0.012
+   ],
+   "kz": 0.35,
+   "mirror": true
+  },
+  "flick_0a": {
+   "kind": "rod",
+   "space": "head",
+   "label": "hair",
+   "colour": "hair",
+   "core": false,
+   "a": [
+    1.224,
+    0.599,
+    0.15
+   ],
+   "b": [
+    1.813,
+    0.887,
+    0.1
+   ],
+   "r": [
+    0.38,
+    0.171
+   ],
+   "kz": 0.35,
+   "mirror": true
+  },
+  "flick_0b": {
+   "kind": "rod",
+   "space": "head",
+   "label": "hair",
+   "colour": "hair",
+   "core": false,
+   "a": [
+    1.813,
+    0.887,
+    0.1
+   ],
+   "b": [
+    2.139,
+    0.543,
+    0.05
+   ],
+   "r": [
+    0.171,
+    0.015
+   ],
+   "kz": 0.35,
+   "mirror": true
+  },
+  "flick_1a": {
+   "kind": "rod",
+   "space": "head",
+   "label": "hair",
+   "colour": "hair",
+   "core": false,
+   "a": [
+    1.349,
+    -0.049,
+    0.15
+   ],
+   "b": [
+    1.999,
+    -0.073,
+    0.1
+   ],
+   "r": [
+    0.38,
+    0.171
+   ],
+   "kz": 0.35,
+   "mirror": true
+  },
+  "flick_1b": {
+   "kind": "rod",
+   "space": "head",
+   "label": "hair",
+   "colour": "hair",
+   "core": false,
+   "a": [
+    1.999,
+    -0.073,
+    0.1
+   ],
+   "b": [
+    2.133,
+    -0.528,
+    0.05
+   ],
+   "r": [
+    0.171,
+    0.015
+   ],
+   "kz": 0.35,
+   "mirror": true
+  },
+  "flick_2a": {
+   "kind": "rod",
+   "space": "head",
+   "label": "hair",
+   "colour": "hair",
+   "core": false,
+   "a": [
+    1.192,
+    -0.665,
+    0.15
+   ],
+   "b": [
+    1.766,
+    -0.986,
+    0.1
+   ],
+   "r": [
+    0.38,
+    0.171
+   ],
+   "kz": 0.35,
+   "mirror": true
+  },
+  "flick_2b": {
+   "kind": "rod",
+   "space": "head",
+   "label": "hair",
+   "colour": "hair",
+   "core": false,
+   "a": [
+    1.766,
+    -0.986,
+    0.1
+   ],
+   "b": [
+    1.687,
+    -1.454,
+    0.05
+   ],
+   "r": [
+    0.171,
+    0.015
+   ],
+   "kz": 0.35,
+   "mirror": true
+  },
+  "flick_3a": {
+   "kind": "rod",
+   "space": "head",
+   "label": "hair",
+   "colour": "hair",
+   "core": false,
+   "a": [
+    0.831,
+    -1.117,
+    0.15
+   ],
+   "b": [
+    1.231,
+    -1.655,
+    0.1
+   ],
+   "r": [
+    0.38,
+    0.171
+   ],
+   "kz": 0.35,
+   "mirror": true
+  },
+  "flick_3b": {
+   "kind": "rod",
+   "space": "head",
+   "label": "hair",
+   "colour": "hair",
+   "core": false,
+   "a": [
+    1.231,
+    -1.655,
+    0.1
+   ],
+   "b": [
+    0.969,
+    -2.05,
+    0.05
+   ],
+   "r": [
+    0.171,
+    0.015
+   ],
+   "kz": 0.35,
+   "mirror": true
+  },
+  "flick_4a": {
+   "kind": "rod",
+   "space": "head",
+   "label": "hair",
+   "colour": "hair",
+   "core": false,
+   "a": [
+    0.349,
+    -1.369,
+    0.15
+   ],
+   "b": [
+    0.518,
+    -2.028,
+    0.1
+   ],
+   "r": [
+    0.38,
+    0.171
+   ],
+   "kz": 0.35,
+   "mirror": true
+  },
+  "flick_4b": {
+   "kind": "rod",
+   "space": "head",
+   "label": "hair",
+   "colour": "hair",
+   "core": false,
+   "a": [
+    0.518,
+    -2.028,
+    0.1
+   ],
+   "b": [
+    0.122,
+    -2.29,
+    0.05
+   ],
+   "r": [
+    0.171,
+    0.015
+   ],
+   "kz": 0.35,
+   "mirror": true
+  },
+  "flick_5a": {
+   "kind": "rod",
+   "space": "head",
+   "label": "hair",
+   "colour": "hair",
+   "core": false,
+   "a": [
+    0.0,
+    -1.418,
+    0.15
+   ],
+   "b": [
+    0.0,
+    -2.1,
+    0.1
+   ],
+   "r": [
+    0.38,
+    0.171
+   ],
+   "kz": 0.35,
+   "mirror": false
+  },
+  "flick_5b": {
+   "kind": "rod",
+   "space": "head",
+   "label": "hair",
+   "colour": "hair",
+   "core": false,
+   "a": [
+    0.0,
+    -2.1,
+    0.1
+   ],
+   "b": [
+    -0.45,
+    -2.25,
+    0.05
+   ],
+   "r": [
+    0.171,
+    0.015
+   ],
+   "kz": 0.35,
+   "mirror": false
+  },
+  "ears": {
+   "kind": "ears_up",
+   "root": [
+    0.95,
+    0.55,
+    0.5
+   ],
+   "dir": [
+    0.45,
+    -0.5,
+    0.75
+   ],
+   "len": 0.9,
+   "r": [
+    0.24,
+    0.03
+   ],
+   "flat": 0.4,
+   "guide": "A short pointed ear lies flat against each side of the hair beside the face, its tip pointing up and back.",
+   "paint": "each ear as a short pale pointed ear lying flat against the side of the hair, its tip pointing upward"
   }
  },
  "notes": [
@@ -125,9 +1201,12 @@
   "depth band widened to 0.309: with the legacy head size the humanoid figure is 0.297 deep (the head, not the camera, sets the depth)",
   "p2c (2026-11-28): p2c_3 installed as tilt15 with hair=guide (head frame 11.53 vs legacy 11.34 world px). hair=paint gave 9.92 (-12.5 %) because the painted face is taller than the guide's face strip; with hair=guide the top of the painted face (brows/eyes) is labelled hair, so a hood covers the whole face.",
   "p2d (corrective pass): guide reworked: cap.fwd -0.6 so brow and eyes are out from under the hair (face label covers them); bust 1.8; ears as short upward ears_up lying on the hair (ear_len 0); lumpy curl rods round the hair rim; head_scale 1.212 for head frame 1.00 vs legacy.",
-  "p3 (third pass, 2026-11-29): female read rebuilt in the guide: bust preset replaced by two round 'breasts' blobs (body space, x 0.095, y 0.15, z 1.36, r 0.09/0.08/0.085) flanking and below the chin like legacy; shoulder_half 0.3423->0.315, delt_r 0.084->0.06, pec_half 0.1129->0.095; spiky curl rods removed (they read as a sunburst crown), hair_bushy 18 lumps r1.22, cap.wide 1.12, hair_long width 2.6 over the shoulders like legacy; head_scale 1.16 (headsize 1.002), core depth 0.3045. Words: wavy (legacy) not curly, matte wool-like hair with no sheen, soft stomach instead of upper belly. Not painted: Gemini HTTP 402 on the first call of p3a."
+  "p3 (third pass, 2026-11-29): female read rebuilt in the guide: bust preset replaced by two round 'breasts' blobs (body space, x 0.095, y 0.15, z 1.36, r 0.09/0.08/0.085) flanking and below the chin like legacy; shoulder_half 0.3423->0.315, delt_r 0.084->0.06, pec_half 0.1129->0.095; spiky curl rods removed (they read as a sunburst crown), hair_bushy 18 lumps r1.22, cap.wide 1.12, hair_long width 2.6 over the shoulders like legacy; head_scale 1.16 (headsize 1.002), core depth 0.3045. Words: wavy (legacy) not curly, matte wool-like hair with no sheen, soft stomach instead of upper belly. Not painted: Gemini HTTP 402 on the first call of p3a.",
+  "p4 (painter, 2026-11-29): crown-ray strands dropped (cap.strands removed: they read as a sunburst); hair flow is now geometry: 5 combed-back lock chains (lock_*, rods on the cap surface, centre + 4 mirrored, wavy, fanning out at the back, short outward flicks), placed with a throwaway script; head_scale 1.156 (headsize 1.00), core depth 0.3037.",
+  "p4b (2026-11-29, 4 images): lock rods broadened and flattened (4 chains, r 0.2-0.32, kz 0.35) with 'broad flat ribbon' words; the hair came out finer but 3 of 4 got muscular arms and p4b_1 a front camera, so the spec is back on the p4a guide (installed p4a_3, hair=paint, head frame 11.44 vs legacy 11.34 world px).",
+  "p5 (corrective, 2026-11-29): judge rejected p4a_3's hair as Medusa snakes (rod lock chains with round end caps). Lock chains replaced by sheet_* rods on the same paths but radius 0.04 -> 0.46 -> 0.012 (pointed at both ends, kz 0.35, back half pushed out x1.18 so the tips show) plus 6 mirrored hooked flick_* wedges round the rim; hair_bushy 26 lumps r1.12 size 0.45; ears root z 0.5 len 0.9 so they lie on the hair; swatch is now the legacy hair edge + shoulder (box 585,55,695,195, swatch_of 'hair and skin'); words: flat jet-black hair in broad swept layered sheets, pointed flicking ends. head_scale 1.151 (headsize 1.002). p5a (4): 1 and 2 on-silhouette (3, 4 blew the hair out, IoU 0.68); installed p5a_2 (IoU 0.944, smaller foreshortened face), hair=paint, head frame 11.35 vs legacy 11.34. A thin face-label rim on the hair tips was relabelled hair by hand in Rigs/races/vampire_female/tilt15/labels.png (642 px); install_plan --race would bring it back."
  ],
- "head_scale": 1.16,
+ "head_scale": 1.151,
  "head_pivot_z": 1.8,
  "head_back": -0.03,
  "depth_band": [
@@ -136,12 +1215,13 @@
  ],
  "ear_len": 0.0,
  "build": "slim",
- "hair_paint": "The hair is a wild mane of wavy tousled black hair in flat matte charcoal black with dusky violet-grey steps of tone, filling the sculpt's hair shape exactly, its edge the same size and lumpy outline as the sculpt's, each lump a loose wavy lock ending in a flicked tip, the locks flowing outward from the crown, the whole mass as matte as soft wool.",
+ "hair_paint": "The hair is one wild, windblown mane of flat jet-black hair in broad swept sheets: wide, flat, overlapping layers of hair, each the width of the sculpt's broad forms, sweep back from the widow's peak over the top of the head in long layered waves, with fine wavy strand lines inside each sheet, and the sheets fan out at the back and sides into a ragged edge of thin, tapered, pointed ends that hook and flick outward, exactly where the sculpt's pointed tips are. The black is shaded in flat charcoal with dusky violet-grey wave highlights, like the swatch's hair.",
  "note": "The whole figure stays the exact size and outline of the sculpt, hair included. She is unmistakably a woman: soft, slender and smooth, with a graceful feminine figure. The small face is tucked along the head's lower edge, the same narrow strip the sculpt shows, one even ivory-pale colour with cool grey shading. The forms are flat matte gouache with soft even light, like a painted miniature.",
  "install": {
-  "painting": "p2c_3.png",
-  "hair": "guide"
+  "painting": "p5a_2.png",
+  "hair": "paint"
  },
  "face_tilt": "the fringe of the hair coming to a widow's peak, right under it fine brows over two calm half-lidded eyes, then a small nose tip, and just behind the nose small lips and the front of a small pointed chin. Brow, nose tip and chin sit close together, squeezed by the steep view, and the chin is the bottom edge of the head, with the chest starting directly below it.",
- "skin_words": "ashen ivory-pale skin, its soft cool grey shading"
+ "skin_words": "ashen ivory-pale skin, its soft cool grey shading",
+ "swatch_of": "hair and skin"
 }

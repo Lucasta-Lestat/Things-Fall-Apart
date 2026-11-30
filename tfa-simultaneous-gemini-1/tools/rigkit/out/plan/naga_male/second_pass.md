@@ -50,3 +50,36 @@ fingertips "smooth rounded lavender fingertips"; a note keeps the space above th
 - `gen --race naga_male --n 4 --tag p3b` on the unchanged p3a guide: the first call returned HTTP 402 (prepayment
   credits depleted) three times, then "[stop] no image credits". The guide was the same as p3a (same prompt), so the
   p3b snapshot was deleted. Nothing installed; tilt15 is still p2b_1. Paint on this guide once Gemini credits are topped up.
+
+## Fourth pass (2026-11-29, p4a / p4b / p4c, 12 generations): p4b_2 installed as tilt15
+
+- New default-off knob `rib_half` in `gen_plan.primitives` (anat rib cage half width; unset = `shoulder_half + 0.005`).
+  Every other spec renders the identical guide (all 51 rendered with the old and new code, arrays equal). naga_male
+  uses `rib_half` 0.30 and `pec_half` 0.115 -> 0.09: the trunk now tapers under the shoulders (no flat dome).
+- p4a (taper only): coil and lavender fixed in all 4, but every candidate painted a wide ribbed crescent under the snout.
+- p4b: `belly_plates` moved off the chest onto the lower belly between the feet (at [0, 0.172, 1.09]), colour
+  [186,170,224]; look / torso words name a scaled chest up to the snout and the plates "only on the lower belly".
+- p4c: pec_half 0.09 + a note sentence for the scaled chest under the snout. The crescent stayed; p4c_3 grew dark finger
+  claws, p4c_2 / p4c_4 extra tail loops.
+- Chosen p4b_2 (IoU 0.945, depth 0.310 just over the 0.30 band, as most candidates: the foot claws). Lavender throughout,
+  rounded lavender fingertips, image-left coil with hole, tapered trunk. A smaller light-lavender ribbed patch still sits
+  under the snout (lavender, not grey-white). Install: head snap ok (x1.05), 18 frames, world scale 0.05916.
+  Head frame 3.86 vs legacy 3.82 world px (+1 %). Gate: 28 ok, 1 WARN (spear, 66 % of the handle inside the hand), 0 FAIL.
+
+## Fifth pass, corrective (2026-11-29, p5a): guide rebuilt, 0 painted (HTTP 402 again)
+
+The judge rejected p4b_2. The crescent under the snout came back in all 12 p4 candidates, so the cause is in the guide
+(the horizontal pec lobe band and a wide trunk front), not in the wording. Changed in the spec:
+- `pec_half` 0.09 -> 0.05 (only two small swells left under the snout), `rib_half` 0.30 -> 0.23, `belly_half`
+  0.15 -> 0.13: the trunk now narrows clearly under the shoulders and the thighs show beside the belly.
+- `belly_plates` (round blob) replaced by `belly_ladder_0..4`: five flat light-lavender blobs (half width 0.055)
+  stacked down the chest and belly front from under the snout to between the feet, a narrow vertical ladder in the guide.
+- Tail: `tail_s_curve.py` R0 0.08 -> 0.105, R1 0.014 -> 0.018, TAPER 1.6 -> 2.6 (stays thick longer; legacy girth on the
+  image-right run). Coil and route unchanged.
+- Words: look "heavily built", torso "long V-shaped body ... scaled lavender chest continuous with the throat"; ladder
+  paint "a narrow vertical ladder of light lavender belly scutes running down the centre of the chest and belly";
+  foot claws "short pale lavender claws". The prompt no longer says "belly plates". Head size unchanged (1.003),
+  core depth/span 0.294.
+- `gen --tag p5a`: first call HTTP 402 three times, then "[stop] no image credits". The p5a snapshot holds this guide.
+  Next painter: paint p5b on it. If the crescent survives a set, try the judge's inpaint idea (p4b_2 with a mask over
+  the crescent only). tilt15 is still p4b_2.

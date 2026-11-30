@@ -108,7 +108,7 @@ Slots choose how frames combine:
 | feet | rigid, authored once and mirrored | foot | free |
 | hands | the showing hand recoloured, plus rigid cuff and back pieces (section 3.6) | wrist, palm | cuff uniform; back knuckle-to-knuckle |
 | back | rigid, hangs from the trunk's rear edge | back | uniform, from shoulder span |
-| main_hand, off_hand | rigid, under a closed fist (section 3.6) | grip | world: keeps the item's authored world size |
+| main_hand, off_hand | rigid, under a closed fist (section 3.6) | grip | world: the item's authored world size x the race's `body_size_mod` (section 3.6, "Weapon scale") |
 
 ### 3.2 Races and variants are data
 
@@ -211,6 +211,14 @@ Added 2026-11-27 after the user asked for weapons that are "actually held in the
 
 - Gate, held items on all 104 hand-rig packs (`check --items longsword,dagger,spear`): before 312 FAIL (the tail 95-100 % hidden under the body); after 0 FAIL, 120 WARN. The tip shows on every row and the butt or pommel on every spear and on 95 of 104 longswords; the WARNs are the dagger's pommel inside the fist (62), the spear shaft wider than the fist (30), the handle only 58-75 % covered where it crosses the smallest fists (14 spear, 5 longsword) and the longsword pommel inside the 9 biggest fists.
 
+**Weapon scale** (added 2026-11-29; the user: weapon size "should scale to race size"). A held item is drawn at its authored world size times the race's **held scale**, which is gameplay's `body_size_mod` from `data/races.json` (`body.body_size_mod` of the pack's `race`). The rig reads it at load time (`core.held_scale` / `RigFit.held_scale`, `RigLibrary.body_size_mod`); nothing is copied into `race.json`, so races.json stays the one source.
+
+- *Why that number and not the hand.* The game already scales the drawn weapon by exactly `body_size_mod` (`ProceduralCharacter._update_holder_scale` sets both weapon holders' scale to it; `RaceDatabase` calls it after applying the race). Melee reach is `MeleeReach.reach_px = (HAND_REACH_PX 48 + total_length x grip_position) x body_size_mod`, the AI's approach / attack / too-close ranges (`ai.gd _refresh_engagement_ranges`, `max_center_dist`) use the same function, and the weapon's hit areas (`WeaponShape`) hang off the scaled holder. Drawing by the hand instead would make the picture disagree with the hit test. The body art does NOT scale with it: the old rig sizes bodies by `rig_scale` (cosmetic), and the new rig keeps legacy head size and fingertip span.
+- *Where.* `hold_frame` multiplies its `lx`/`ly` by the held scale (a race side without the hand rig gets it in `target_frame`). Hold centre, angle and guard placement are measured on the fist and do not change; the item shrinks or grows about its hold point. `render.held_reach` pads by it.
+- *Runtime.* `RigCharacter.held_scale()`; `set_held_scale(s)` overrides it for one character (pass the live `body_size_mod` when a template or a save differs from the race; `s <= 0` returns to the race value) and rebuilds held items. `held_frame()` now also returns `scale` (phase 3 sets the `WeaponShape` holder's scale to it, as `_update_holder_scale` does) and `hold_offset` (`hold.offset x scale`, game px between the hold point and the gameplay grip point); its `px_per_world` stays pack px per game px, as in `grip()`.
+- *What it changes today.* Every rigged race has `body_size_mod` <= 1.0: 1.0 for most, 0.9 grimalkin, 0.7 dwarf, gnome, goblin, halfling, kobold. So only those 24 packs (of 105) change, and their weapons get 10 or 30 % smaller. Gate over all 105 packs (`check --items longsword,dagger,spear`): before 0 FAIL / 125 WARN, after 0 FAIL / 130 WARN. Spear "shaft wider than the fist" 29 -> 20 WARN, handle under-gripped 18 -> 15, but "pommel all inside the fist" rises (dagger 65 -> 76, longsword 13 -> 19): the 0.7 races' fists are 0.8 to 1.06 x the human's while their weapons are 0.7 x. Sheet: `tools/rigkit/out/hands/weapons_scaled.jpg` (`python -m tools.rigkit.weapons_sheet scaled`).
+- *Where body_size_mod and the painted hand disagree* (fist width relative to the human, divided by `body_size_mod`; 1.0 = the human's fit of hand to weapon): biggest orc 1.54, dwarf_male 1.52, saurian_male 1.49, dwarf_female 1.48, orc_female 1.46, goluna_female 1.44, sobruaro_male 1.41; smallest naga_male 0.50, aedelf_female 0.53, cerebrals_female 0.58, high_elf_female 0.59, goluna_male 0.60. These are gameplay values or legacy art sizes; changing either is the user's call.
+
 **Draw order at a hand:** body 0 < legs 3 < feet 4 < trunk over feet 5 < sleeves 6-9 < arms over garments 10 < held item tail 14 < held item 15 < fist 16 < gloved hand 17 < glove back 18 < glove cuff 19 < head 20 < items held `over` 21.
 
 **Runtime.** `RigCharacter` draws the body as three polygons on one texture (`Body`, `Hand_l`, `Hand_r`). `wear()` of a held item closes the hand: the open-hand polygon is hidden and `Fist_<side>` shown. Gloves are rebuilt in the new pose. New calls: `hand_pose(side)`, `set_hand_pose(side, pose)` (an empty fist; `""` returns to the rule), `cannot_grip(side)`, `grip_target(item, side)`; `grip(side)` also returns `pose`. Colour goes through one small shader, `Characters/rig2/rig_ramp.gdshader`.
@@ -244,11 +252,18 @@ Added 2026-11-27 after the user asked for weapons that are "actually held in the
 - **The fist is softer than the paintings** at 4x zoom (a 135 px greyscale picture, re-inked at the rim). At game size it reads cleanly.
 - **Gauntlet fingers are recoloured fingers**, not articulated plates. The gauntlet's identity is its cuff and knuckle plate.
 - **The glove's wrist and knuckle lines are pinned by eye** for the two existing gloves (`cuts` in `ingest.LEGACY`); the automatic measurement was off on both. That is per item, never per race.
-- **The spear's shaft art is as wide as a small fist** (7.1 world px; 18 packs WARN). An item-art problem the gate now lists.
+- **The spear's shaft** was as wide as a small fist (7.1 world px). Fixed 2026-11-29 (the user: "the shaft just seems too thick"): `Items/spear.png` was repainted in place with Gemini (`gemini-3-pro-image`, 10 generations, the outlined cel register of `longsword.png`; refs: the old spear with its shaft cut down to 42 px as the shape and aspect guide, plus `longsword.png`). Same 1334 x 1333 canvas, same drawn extent (y 13 to 1293) and shaft centre, same head with straight swept-back lugs and a short collar, so the old rig (`WeaponShape` fits the texture's longest side to `total_length`) draws it at the same length and grip, and Items.json is untouched (spear has no `base_width`). The shaft is now 44 art px = 3.3 world px (46 % of before). Re-ingested: `hold.width` 7.06 -> 3.27, `at` 0.7075 -> 0.7079. Gate, spear on all 105 packs: WARN 31 -> 0 (shaft wider than the fist 20 -> 0, handle under-gripped 11 -> 0), gripped min / median 0.58 / 0.97 -> 0.96 / 1.00, tip and butt still show on every pack. Sheet: `tools/rigkit/out/hands/spear_new.jpg`. Note that git tracks the file twice, as `Items/spear.png` and `Items/Spear.png` (one file on Windows; both index entries change together).
 - **Hold point and hitbox.** The hold point is 3 to 4 world px from Items.json `grip_position` (`hold.offset`). Phase 3 must add it back when it places the `WeaponShape` holder, or correct `grip_position`, which would change melee reach and is the user's call.
-- **Big fists swallow short hilts.** Weapons keep their world size and repainted races keep their legacy hand size, so on large hands (orc 13 world px across) the longsword's 9 px behind the guard, and on most races the dagger's 5 px, stay inside the fist: no pommel shows. The gate WARNs ("all inside the fist"). A per-race weapon scale or longer hilt art would fix it; that is the user's call.
+- **Big fists swallow short hilts.** Weapons scale by `body_size_mod` (above, "Weapon scale") while repainted races keep their legacy hand size, so on large hands (orc 13 world px across at 1.0; dwarves 9 px at 0.7) the longsword's 9 px behind the guard (6.6 px at 0.7), and on most races the dagger's 5 px, stay inside the fist: no pommel shows. The gate WARNs ("all inside the fist"). Longer hilt art, a smaller shared fist, or different `body_size_mod` values would fix it; that is the user's call.
 - **The tail draws over the arm** where an angled weapon crosses it (not in bind pose at the default angles). Phase 2 should put the tail just under its own arm when posing brings them together.
 - The automatic gate cannot say whether a hand looks good. Look at the sheet.
+
+**Gameplay decisions left for the user** (weapon scale and spear, 2026-11-29; no gameplay code or value was changed, the melee guard tests pass headless):
+
+1. **Big fists swallow hilts** where the painted fist is large for the race's `body_size_mod` (fit 1.41-1.54: orc, dwarf_male, saurian_male, dwarf_female, orc_female, goluna_female, sobruaro_male). Raise `body_size_mod` (also changes reach, AI ranges, leg animation), paint longer hilts, use a smaller fist on those races, or accept it.
+2. **Small hands at 1.0** hold weapons big for them (fit 0.50-0.69: naga_male, aedelf_female, cerebrals_female, high_elf_female, goluna_male, elf). Legacy art sizes; accept or change.
+3. **The new spear** (3.3 world px shaft, 46 % of before, cooler silver head, longsword-weight contour) has not been seen by the user. Pike, glaive and halberd art was not looked at.
+4. **Phase 3 hitbox placement**: the hold point is 3-4 px from Items.json `grip_position` and the new rig has no counterpart of the old rig's outward push (`_held_item_clearance`). Add the offset back when placing the `WeaponShape` holder, or change `grip_position` (changes reach).
 
 ### 3.7 Enclosing headwear, trunk over feet, clean edges
 
@@ -306,17 +321,16 @@ A brand-new item has no earlier art, so put any picture of its material at `tool
 
 ### 4.2 What fails the spec today
 
-Updated 2026-11-29, after the second race pass (section 4.3, "Second race pass"); the third pass painted nothing (credits), so the counts below still hold.
+Updated 2026-11-29, after the painted third race pass (section 4.3, "Third race pass, painted").
 
 **Races.** Of the 52 default packs:
 
-- **44 are on the standard** (repainted, judged, promoted): 17 from the first pass and 27 from the second. Their old paintings are the `legacy` variants.
-- **6 still show legs**, so are legacy three-quarter views with the face fully visible: goluna_male, half_orc_female, naga (both), orc_female, vampire_female. Each has a held repaint as `tilt15` beside it.
-- **2 are legacy overhead paintings** with hidden legs but their own camera: elf, gnome_male (both have a held `tilt15`).
+- **47 are on the standard** (repainted, judged, promoted): 17 from the first pass, 27 from the second, 3 from the third (elf, gnome_male, naga_female). Their old paintings are the `legacy` variants.
+- **5 still show legs**, so are legacy three-quarter views with the face fully visible: goluna_male, half_orc_female, naga_male, orc_female, vampire_female. Each has a held repaint as `tilt15` beside it.
 
 The label maps give the objective signal: a race whose thighs are visible has a leg label, and thighs are only visible when the camera is well off vertical.
 
-The practical damage from the three-quarter view is that the head sits in front of the chest rather than on top of the shoulders. Collars cannot close around a neck, helmets drawn from above sit on a face, and the two camera angles look wrong side by side in a crowd. Boots are the clearest case today: the repainted boot and sabaton have an ankle cuff that draws as an empty ring over the thighs of the 6 legged default packs (checked by eye after the second pass on `tools/rigkit/out/plan/boot_cuff_after_pass2.jpg`: every other default tucks the cuff under the trunk).
+The practical damage from the three-quarter view is that the head sits in front of the chest rather than on top of the shoulders. Collars cannot close around a neck, helmets drawn from above sit on a face, and the two camera angles look wrong side by side in a crowd. Boots are the clearest case today: the repainted boot and sabaton have an ankle cuff that draws as an empty ring over the thighs of the 5 legged default packs (checked by eye after the third pass on `tools/rigkit/out/plan/boot_cuff_after_pass3b.jpg`, all 52 defaults: every other default, naga_female now included, tucks the cuff under the trunk).
 
 **Items.** All 14 worn items with a rig2 pack are painted for the race camera. Still open:
 
@@ -331,7 +345,7 @@ The Gemini key works again as of this run (it was out of credits on 2026-11-01).
 
 **Batch A: races to the overhead camera.** Regenerate the 34 three-quarter races, image-to-image from their current painting, with the human male as the camera reference. Each needs a new label map (auto-draft plus a pass by eye) and then `build_race`. Order: orc and orc_female first, since they are the named problem and the most common enemy, then half_orc, goblin, human_female and the launch-map races, then the rest.
 
-**Status 2026-11-29.** Batch A: 44 of 52 races promoted to the standard (17 in the first pass, 27 in the second), 8 held with their repaint waiting as `tilt15` (see "Second race pass" below; the third pass re-guided all 8 but got 0 paintings, Gemini HTTP 402). Batch B and C: 13 of 14 worn items promoted; `leather_boot` and `plate_sabaton` were promoted with the races, `breastplate` is being redone. `venonan_vestament`, `steel_greaves` and the two pants have no rig2 pack yet and were not painted.
+**Status 2026-11-29.** Batch A: 47 of 52 races promoted to the standard (17 in the first pass, 27 in the second, 3 in the third), 5 held with their repaint waiting as `tilt15`: goluna_male, half_orc_female, naga_male, orc_female, vampire_female (see "Third race pass, painted" below). Batch B and C: 13 of 14 worn items promoted; `leather_boot` and `plate_sabaton` were promoted with the races, `breastplate` is being redone. `venonan_vestament`, `steel_greaves` and the two pants have no rig2 pack yet and were not painted.
 
 **Batch B: torso garments from above.** Regenerate the nine garments as true overhead views with a visible back panel: peasants_stained_shirt, nobles_blouse, dark_robes, padded_vest, leather_armor, chain_shirt, legionnaires_armor, breastplate, venonan_vestament.
 
@@ -637,7 +651,7 @@ Open after the second pass:
 - `gen_plan compare`'s outfit list has no `red_cape` row, so most judges could not see the cape on their race. The cast sheet shows it on 8 repainted races; on all 8 the collar sits behind the head, not above it.
 - Nothing was looked at in the running game.
 
-**Third race pass (2026-11-29, 0 generations).** The 8 held races got reworked specs and guides (each race's `second_pass.md` lists the changes and the exact `gen_plan gen ... --tag` command to run), but every Gemini call returned HTTP 402 (prepaid credits depleted). No OpenAI fallback, by ruling. Nothing was painted or promoted; all 8 stay `hold` (`race_pass3_status.json`).
+**Third race pass (2026-11-29, 0 generations).** The 8 held races got reworked specs and guides (each race's `second_pass.md` lists the changes and the exact `gen_plan gen ... --tag` command to run), but every Gemini call returned HTTP 402 (prepaid credits depleted). No OpenAI fallback, by ruling. Nothing was painted or promoted then; the painted run that followed is "Third race pass, painted" below.
 
 | Race | Gens | Final | Waiting on |
 |---|---|---|---|
@@ -650,7 +664,34 @@ Open after the second pass:
 | orc_female | 0 | hold | p3c: bust below the chin, wider light mane, ears in front of the mane |
 | vampire_female | 0 | hold | p3a: round bust, sloping shoulders, matte wavy hair |
 
-Integration was run anyway: `build_race` (all packs) changed nothing under `Rigs/`; the fit gate before and after is byte-identical to `gate_after_pass2` (2,829 / 200 / 16 over 105 packs; `gate_before_pass3.txt`, `gate_after_pass3.txt`); parity 2,660 checks, 0 failures; one headless `--import` (526 PNGs under `Rigs/`, all `.import` current by source md5, no orphans, only the two known addon errors). Sheets: `pass3_before_after.jpg` (the 8, legacy against waiting `tilt15`), `cast_after.jpg` regenerated (the same 44 defaults), `boot_cuff_held_pass3.jpg` (the 8 held defaults bare, in `leather_boot`, in `plate_sabaton`): the cuff ring still floats on the same 6 legged defaults; elf and gnome_male tuck it under the trunk.
+Integration was run anyway: `build_race` (all packs) changed nothing under `Rigs/`; the fit gate before and after is byte-identical to `gate_after_pass2` (2,829 / 200 / 16 over 105 packs; `gate_before_pass3.txt`, `gate_after_pass3.txt`); parity 2,660 checks, 0 failures; one headless `--import` (526 PNGs under `Rigs/`, all `.import` current by source md5, no orphans, only the two known addon errors). Sheets: `pass3_before_after.jpg` and `cast_after.jpg` (both since remade by the painted pass), `boot_cuff_held_pass3.jpg` (the 8 held defaults bare, in `leather_boot`, in `plate_sabaton`): the cuff ring still floats on the same 6 legged defaults; elf and gnome_male tuck it under the trunk.
+
+**Third race pass, painted (2026-11-29, 43 generations).** With the credits reloaded, the 8 re-guided races were painted (one painter and one judge each; naga_male got 0 generations because the credits ran out once more before its set). 3 passed and were promoted (`promote_race`; old default kept as `legacy`), 5 stay held with their repaint as `tilt15`. Verdicts: `race_pass3_status.json` (merged into `race_batch_status.json`: 47 pass, 5 hold).
+
+| Race | Gens | Final | Main open problem |
+|---|---|---|---|
+| elf | 8 | promoted | Hair warmer honey blond and straighter (side part, fine strands) than the legacy's pale tousled waves; fringe hides more of the brow; faint pec line and navel. Head -3.7 % |
+| gnome_male | 12 | promoted | Small ears beside the cap labelled trunk; leaner forearms; sparser temple fringe; skin tone from a post edit (`p4c_2e`, source `p4c_2`). Head -0.6 %. The cap tip pokes above `kettle_helm`, `dark_hood` and `golden_helm` |
+| naga_female | 4 | promoted | Scalp of small overlapping scales (legacy: a few large plates), rounder dome and larger eyes; smooth, nearly scaleless hands. Head +0.4 % |
+| goluna_male | 4 | hold | Plump dove-ball torso and slender arms where legacy is a burly bird-man; big round chick-like eyes; bare human-like hands with black nails |
+| half_orc_female | 7 | hold | Huge pendant bust covering the feet, nipples on the lower rim; no belly or thighs; boots squashed to x0.54-0.57; full frontal face |
+| naga_male | 0 | hold | Unpainted (HTTP 402); next: `gen --race naga_male --n 4 --tag p5b`. Installed `tilt15` still has the belly crescent |
+| orc_female | 4 | hold | Bust reads as two low lobes above the feet (shirts end above them); male orc trapezius; cauliflower hair dome; ears point sideways |
+| vampire_female | 4 | hold | Hair a symmetric fan of spiky petals (legacy: tousled wavy mane); near-frontal face. Now reads female; head +0.1 % |
+
+Fingertip span is exact on the 3 promoted races (elf 96.6, gnome_male 85.2, naga_female 155.6 world px).
+
+Integration: `build_race` (all packs) is clean and idempotent; fit gate over 105 packs, 21 items, 3,045 rows (ok / WARN / FAIL), before promotion `gate_before_pass3b.txt`, after `gate_after_pass3b.txt` (`.json` beside them):
+
+| | Before promotion | After |
+|---|---|---|
+| All 52 default packs | 1,441 / 66 / 1 | 1,445 / 62 / 1 |
+| The 3 promoted races | 81 / 6 / 0 | 85 / 2 / 0 |
+| Every pack | 2,850 / 179 / 16 | 2,850 / 179 / 16 |
+
+(Against `gate_after_pass3`, 2,829 / 200 / 16, the drop in WARNs is the new spear and the weapon scale, section 3.6: spear 0 WARN on every pack.) The one default FAIL is still `adventurer_pack` on held goluna_male. The 2 WARNs left on the promoted races are the dagger pommel inside the fist (gnome_male, naga_female). Parity: 3,045 checks, 0 failures. Gameplay guards headless: `melee_geometry_check`, `melee_arc_check`, `melee_bands_check`, `melee_repeat_check` PASS; `melee_reach_check` unchanged (spear ai_range 119.3). One headless `--import`: 527 PNGs (every one under `Rigs/` plus `Items/spear.png`) have a `.import` current by source md5, no orphans, only the known `hex_world_editor` addon errors.
+
+Sheets: `pass3_before_after.jpg` (the 8, legacy against repaint, labelled pass or hold), `cast_after.jpg` regenerated (all 47 repainted defaults dressed, race-scaled weapons with the new spear, nothing clipped), `boot_cuff_after_pass3b.jpg` (every default bare, in `leather_boot`, in `plate_sabaton`, feet region): the cuff ring floats only on the 5 legged held defaults (goluna_male, half_orc_female, naga_male, orc_female, vampire_female).
 
 **Add a new race** (or repaint one):
 

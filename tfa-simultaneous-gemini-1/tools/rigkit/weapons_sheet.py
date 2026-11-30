@@ -6,6 +6,10 @@
     python -m tools.rigkit.weapons_sheet after
         out/hands/weapons_after.jpg: before (the hold along the forearm, tail under the body)
         against after (the default hold angles in skeleton.json), same cases.
+    python -m tools.rigkit.weapons_sheet scaled
+        out/hands/weapons_scaled.jpg: before (every race holds the same world size) against
+        after (held items scaled by the race's races.json body_size_mod, docs 3.6 "Weapon
+        scale"), bare and plate_gauntlet.
 
 Each cell is the right arm at SHEET_PPW sheet px per world px, with the same arm at game size
 (1 px per world px) in a corner the weapon leaves free. "Before" is rebuilt by switching the new hold off
@@ -43,6 +47,22 @@ def old_hold():
         yield
     finally:
         core.hold_frame = keep
+
+
+@contextlib.contextmanager
+def unscaled():
+    """Held items at their authored world size on every race (before 2026-11-29)."""
+    keep = core.held_scale
+    core.held_scale = lambda race: 1.0
+    try:
+        yield
+    finally:
+        core.held_scale = keep
+
+
+SCALED_RACES = [("orc", "default"), ("human", "default"), ("goblin_male", "default"), ("gnome_female", "default"),
+                ("halfling_male", "default"), ("dwarf_male", "default"), ("grimalkin_male", "default")]
+SCALED_GLOVES = [None, "plate_gauntlet"]
 
 
 def _skel(old):
@@ -142,15 +162,39 @@ def after_sheet(races=RACES, path=None):
                   "angles); inset = game size")
 
 
+def scaled_sheet(races=SCALED_RACES, path=None):
+    cols = ["before  %s" % (g or "bare") for g in SCALED_GLOVES] + ["after  %s" % (g or "bare") for g in SCALED_GLOVES]
+    human = core.load_race("human")
+    human_fist = 2.0 * float(human["frames"]["palm_r"]["ly"]) * float(human["world_scale"])
+    rows = []
+    for race, variant in races:
+        data = core.load_race(race, variant)
+        sc = core.held_scale(data)
+        fist = 2.0 * float(data["frames"]["palm_r"]["ly"]) * float(data["world_scale"])
+        for wpn in WEAPONS:
+            with unscaled():
+                imgs = [render_arm(race, variant, wpn, g) for g in SCALED_GLOVES]
+            imgs += [render_arm(race, variant, wpn, g) for g in SCALED_GLOVES]
+            rows.append((["%s/%s" % (race, variant), wpn,
+                          "body_size_mod %.2f" % sc,
+                          "fist %.1f px = %.2f x human" % (fist, fist / human_fist)], imgs))
+    cell = (imgs[0].shape[1], imgs[0].shape[0])
+    return _sheet(rows, cols, cell, path or os.path.join(OUT, "weapons_scaled.jpg"),
+                  "held weapons: before (one world size) vs after (x races.json body_size_mod, as the game's "
+                  "weapon holder and melee reach); inset = game size")
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("cmd", choices=["angles", "after"])
+    ap.add_argument("cmd", choices=["angles", "after", "scaled"])
     ap.add_argument("--angles", default="45,60,75,90")
     ap.add_argument("--races", default="")
     a = ap.parse_args(argv)
     races = [tuple(r.split("/")) if "/" in r else (r, "default") for r in a.races.split(",")] if a.races else RACES
     if a.cmd == "angles":
         angles_sheet([float(x) for x in a.angles.split(",")], races)
+    elif a.cmd == "scaled":
+        scaled_sheet(races if a.races else SCALED_RACES)
     else:
         after_sheet(races)
     return 0

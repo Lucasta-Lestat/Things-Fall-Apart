@@ -96,8 +96,12 @@
   "legacy painting: blunt four-toed feet and clawless fingers, a bust, no tail; the base's long clawed toes are overridden here",
   "p2c (2026-11-28): judge rejected p2b as turtle-like (hexagon scalp, plastron, stubby feet); dome/face/torso/feet wording to snake scales + slim female torso; snout widened at the root and lengthened so the head tapers; belly_half 0.1854 -> 0.155; brow 0.6",
   "p2d attempt (belly_depth_s 0.15, slimmer leg_r, scaled-chest note) never painted: HTTP 402, credits ran out after p2c; reverted so the spec matches the p2c guide",
-  "p3 (2026-11-29): judge held p2c: one wide pale crescent under the snout (plastron), net-textured feet. bust is now two round body blobs at x +-0.125 (the bust preset's two wide flat lobes merged into one shelf; its only knob is size); belly_half 0.155 -> 0.10, belly_depth_s 0.1706 -> 0.15; torso/feet words ask for the arms' scales everywhere"
+  "p3 (2026-11-29): judge held p2c: one wide pale crescent under the snout (plastron), net-textured feet. bust is now two round body blobs at x +-0.125 (the bust preset's two wide flat lobes merged into one shelf; its only knob is size); belly_half 0.155 -> 0.10, belly_depth_s 0.1706 -> 0.15; torso/feet words ask for the arms' scales everywhere",
+  "p3a (2026-11-29): painted on the p3 guide unchanged, 4 of 4 pass; every candidate shows two round scaled bust forms either side of the snout and scaled four-toed feet. Installed p3a_1 as tilt15"
  ],
+ "install": {
+  "painting": "p3a_1.png"
+ },
  "build": "slim",
  "face_tilt": "two large round pale silver eyes with thin dark vertical slit pupils, one on each side of the head, and between them the long smooth snake snout that tapers smoothly out of the skull down to a rounded tip with two small nostrils. The head is one long, narrow, tapering snake head seen from above, and the tip of the snout is the bottom edge of the head, with the chest starting directly below it.",
  "face_paint": "the head as one long, narrow, tapering snake head seen from above, small overlapping lavender scales flowing back from the snout over the skull, with two large round pale silver eyes with slit pupils on either side and a calm, gentle, curious expression, and the snout tapering smoothly out of the skull to a rounded tip",

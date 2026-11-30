@@ -28,3 +28,25 @@ arms, wavy matte black hair "as matte as soft wool". NOT painted: Gemini HTTP 40
 `p3a` (0 images). Next: `gen --race vampire_female --n 4 --tag p3a` when credits return.
 
 Retry 2026-11-29 01:27: still HTTP 402 on the first call of `p3a` (0 images). Spec and guide unchanged; same next step.
+
+**Painter pass 4 (2026-11-29, 8 images, Gemini).** Crown-ray `cap.strands` dropped; the hair flow is now
+5 combed-back lock chains (`lock_*` rods on the cap: from the widow's peak back over the head, wavy,
+short outward flicks), head_scale 1.156 (headsize 1.00). `p4a` (4): all four read clearly female (bust,
+soft face, slim shoulders); p4a_3 has the softest arms and cleanest outline. `p4b` (4, broader flatter
+lock rods): finer hair but muscular arms, p4b_1 a front-view camera; not used, spec restored to the p4a guide.
+Installed `p4a_3` as `tilt15` with `hair=paint` (clean hair/face cut; head frame 11.44 vs legacy 11.34 world
+px, +0.9 %). Gate: 28 ok, 1 WARN (spear: handle 7.1 wide vs fist 6.5, the shared spear-shaft issue).
+Gate IoU in `check` is 0.87 only because the pale feet blend into the grey ground; install IoU 0.992.
+Watch: hair locks are rope-like and more orderly than the legacy's wild waves.
+
+**Corrective pass p5 (2026-11-29, 4 images, Gemini).** The judge rejected p4a_3 because its hair looked like Medusa
+snakes: round rod locks with bulging tips. In the guide, those lock chains are now broad sheets that taper to
+a point at both ends. They follow the same combed-back paths and overlap into one mass. Six hooked, pointed flicks
+are mirrored round the rim. The ears now lie on the hair. The swatch is now the legacy hair edge and shoulder
+(hooked flicks and wavy sheets). Prompt words: flat jet-black hair in broad swept layered sheets, thin tapered
+pointed ends. `p5a`: candidates 1 and 2 match the guide; 3 and 4 swept the hair far out of the silhouette.
+**Installed p5a_2** as `tilt15` (hair=paint, IoU 0.944, install IoU 0.993, head frame 11.35 against legacy 11.34
+world px). The gate gives 29 ok, 0 WARN. A thin face-label rim along the hair tips (642 px) was relabelled as
+hair by hand in `labels.png`. If the pack is rebuilt with `install_plan --race`, the rim comes back and has to be
+relabelled again. Watch: the mane is a straighter, more orderly fan of swept sheets than the legacy's curly waves.
+It has no snake heads. The bust and slim shoulders are unchanged from p4a.

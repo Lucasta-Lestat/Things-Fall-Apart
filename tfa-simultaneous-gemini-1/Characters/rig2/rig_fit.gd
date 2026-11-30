@@ -178,6 +178,9 @@ static func target_frame(item: Dictionary, skel: Dictionary, race: Dictionary, f
 	var fr: Dictionary = src.duplicate()
 	var ease: float = ease_for(item, skel)
 	var mode: String = scale_mode(item, skel)
+	if mode == "world" and is_held(item) and not (frame_name == "grip" and side != "" and hand_rig_ok(race, side)):
+		# held gear: authored world size x the race's held scale (hold_frame has it in already)
+		fr["lx"] = float(fr["lx"]) * held_scale(race)
 	if mode == "uniform" or mode == "world":
 		var k: float = float(fr["lx"]) / float(fi["lx"])
 		fr["ly"] = float(fi["ly"]) * k
@@ -521,7 +524,9 @@ static func hold_centre(skel: Dictionary, race: Dictionary, side: String, guard:
 
 ## The race-side frame a held item's grip frame lands on (hand rig only): the handle
 ## crosses the fist at the hold centre, `angle` degrees from the forearm toward the
-## front; a guard rests where that line leaves the fist ellipse. Mirrors core.hold_frame.
+## front; a guard rests where that line leaves the fist ellipse. lx = ly = pack px per
+## world px times held_scale (the item is drawn at its authored size x body_size_mod).
+## Mirrors core.hold_frame.
 static func hold_frame(item: Dictionary, skel: Dictionary, race: Dictionary, side: String) -> Dictionary:
 	return hold_frame_at(item, skel, race, side, hold_angle(item, skel))
 
@@ -545,7 +550,18 @@ static func hold_frame_at(item: Dictionary, skel: Dictionary, race: Dictionary, 
 	if guard:
 		e = ly / sqrt(pow(cos(a) / back, 2.0) + pow(sin(a) / across, 2.0))
 	var o: Vector2 = c + d * e
-	return {"o": [o.x, o.y], "ax": [d.x, d.y], "lx": float(g["lx"]), "ly": float(g["ly"])}
+	var s: float = held_scale(race)
+	return {"o": [o.x, o.y], "ax": [d.x, d.y], "lx": float(g["lx"]) * s, "ly": float(g["ly"]) * s}
+
+
+## The factor held items are drawn at on top of their authored world size: the race
+## data's "held_scale" when set (RigCharacter.set_held_scale), else gameplay's
+## body_size_mod for the pack's race (data/races.json, RigLibrary.body_size_mod), the
+## factor the game scales the weapon holder and melee reach by. Mirrors core.held_scale.
+static func held_scale(race: Dictionary) -> float:
+	if race.has("held_scale"):
+		return float(race["held_scale"])
+	return RigLibrary.body_size_mod(str(race.get("race", race.get("id", ""))))
 
 
 ## Per mesh cell: 1 when the cell lies well behind the item's hold point (its grip

@@ -326,7 +326,8 @@ def primitives(p, anat=False):
         # ---- trunk front: ONE chest mass; the pecs are low swells on it that overlap at the sternum,
         # the belly a slightly shallower mass below, the hips under that
         ph = p["pec_half"]
-        ell("body", (0, cs - 0.175, 1.33), (sh + 0.005, 0.165, 0.26))         # rib cage, front at cs - 0.01
+        # rib cage, front at cs - 0.01; `rib_half` (unset = shoulder width) lets a trunk taper under the shoulders
+        ell("body", (0, cs - 0.175, 1.33), (p.get("rib_half", sh + 0.005), 0.165, 0.26))
         pk = bk["pec"] if bk else 1.0           # the build's pectoral swell (1 = the batch's guide)
         for s in (-1, 1):
             ell("body", (s * ph * 0.93, cs - 0.105 * pk, 1.385), (ph * 1.22, 0.105 * pk, 0.115 * pk))   # pec

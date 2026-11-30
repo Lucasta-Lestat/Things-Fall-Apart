@@ -261,7 +261,11 @@ def target_frame(item, skel, race, name, side=None):
         fr["ly_neg"] = float(fi.get("ly_neg", fi["ly"])) * k
         return fr, ease, ease
     if mode == "world":
-        # held gear keeps its authored world size: lx is "rig px per world px"
+        # held gear keeps its authored world size times the race's held scale (gameplay's
+        # body_size_mod, see held_scale): lx is "rig px per world px". hold_frame has the
+        # scale in already; a race side without the hand rig gets it here.
+        if is_held(item) and not (name == "grip" and side and hand_rig_ok(race, side)):
+            fr["lx"] = float(fr["lx"]) * held_scale(race)
         k = float(fr["lx"]) / float(fi["lx"])
         fr["ly"] = float(fi["ly"]) * k
         fr["ly_neg"] = float(fi.get("ly_neg", fi["ly"])) * k
@@ -516,6 +520,30 @@ def rest_quads(size, parts, overlap=PART_OVERLAP):
 
 
 HELD_SLOTS = ("main_hand", "off_hand")
+RACES_JSON = os.path.join(ROOT, "data", "races.json")
+_BODY_SIZE = {}
+
+
+def body_size_mod(race_id):
+    """Gameplay's body_size_mod for a races.json id (1.0 when the race or key is absent).
+    The single source of truth is data/races.json body.body_size_mod: the game scales the
+    weapon holder by exactly this (ProceduralCharacter._update_holder_scale) and melee
+    reach by the same factor (MeleeReach.reach_px), so the rig reads it, never copies it.
+    Mirrored by RigLibrary.body_size_mod."""
+    if not _BODY_SIZE:
+        for r in load_json(RACES_JSON).get("races", []):
+            _BODY_SIZE[str(r.get("id", ""))] = float(r.get("body", {}).get("body_size_mod", 1.0))
+    return _BODY_SIZE.get(str(race_id), 1.0)
+
+
+def held_scale(race):
+    """The factor held items are drawn at, on top of their authored world size: race
+    data's "held_scale" when set (a runtime override, RigCharacter.set_held_scale, e.g.
+    a character whose body_size_mod differs from its race's), else the races.json
+    body_size_mod of the pack's "race". Mirrored by RigFit.held_scale."""
+    if "held_scale" in race:
+        return float(race["held_scale"])
+    return body_size_mod(race.get("race", race.get("id", "")))
 
 
 def is_held(item):
@@ -560,7 +588,8 @@ def hold_frame(item, skel, race, side, angle=None):
     forearm, `across` sideways. An item with a guard has its hold point at the back of
     the guard, so that lands where the handle line leaves the ellipse (the guard rests
     against the side of the fist); an item without one is held at the centre. The axis
-    is the tip direction; lx = ly = the grip frame's pack px per world px."""
+    is the tip direction; lx = ly = the grip frame's pack px per world px times the race's
+    held scale (held_scale): the item is drawn at its authored size x body_size_mod."""
     spec = skel.get("hands", {}).get("hold", {})
     back = float(spec.get("back", 0.27))
     across = float(spec.get("across", 0.92))
@@ -577,8 +606,9 @@ def hold_frame(item, skel, race, side, angle=None):
     if guard:
         e = ly / math.sqrt((math.cos(a) / back) ** 2 + (math.sin(a) / across) ** 2)
     o = c + e * d
+    s = held_scale(race)
     return {"o": [float(o[0]), float(o[1])], "ax": [float(d[0]), float(d[1])],
-            "lx": float(g["lx"]), "ly": float(g["ly"])}
+            "lx": float(g["lx"]) * s, "ly": float(g["ly"]) * s}
 
 
 def hold_centre(skel, race, side, guard=True):

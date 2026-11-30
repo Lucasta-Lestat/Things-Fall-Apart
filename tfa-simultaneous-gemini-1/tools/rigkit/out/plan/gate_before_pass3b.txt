@@ -1,0 +1,218 @@
+item                          ok  WARN  FAIL   n/a   worst
+adventurer_pack               92     9     4     0   goluna_male: stands 1.69 head radii above the head
+breastplate                  101     3     1     0   human_undead_male: art distorted x3.08
+chain_shirt                   99     5     1     0   human_undead_male: covers 77%; art distorted x3.08
+dagger                        29    76     0     0   cerebrals_male/r: 5.0 world px behind the hold point, all inside the f
+dark_hood                    105     0     0     0   
+dark_robes                    90    14     1     0   human_undead_male: covers 83%; art distorted x3.08
+golden_helm                  105     0     0     0   
+great_helm                   105     0     0     0   
+kettle_helm                  105     0     0     0   
+leather_armor                 99     4     2     0   human: covers only 66%
+leather_boot                 206     4     0     0   elf/l: art stretched x0.59
+leather_glove                420     0     0     0   
+legionnaires_armor            85    19     1     0   human_undead_male: art distorted x3.08
+longsword                     83    22     0     0   aedelf_female/r: 74% of the handle is inside the hand
+nobles_blouse                101     3     1     0   human_undead_male: covers 82%; art distorted x3.08
+padded_vest                  101     3     1     0   human_undead_male: covers 82%; art distorted x3.08
+peasants_stained_shirt       101     3     1     0   human_undead_male: covers 84%; art distorted x3.08
+plate_gauntlet               420     0     0     0   
+plate_sabaton                206     4     0     0   elf/l: art stretched x0.59
+red_cape                      92    10     3     0   newt_male: stands 1.11 head radii above the head
+spear                        105     0     0     0   
+TOTAL  FAIL=16  WARN=179  ok=2850
+  WARN aedelf_female        longsword                r 74% of the handle is inside the hand
+  WARN cerebrals_female     legionnaires_armor        10% off the body
+  WARN cerebrals_male       dagger                   r 5.0 world px behind the hold point, all inside the fist
+  WARN cerebrals_male       dagger                   r 5.0 world px behind the hold point, all inside the fist
+  WARN cerebrals_male       dark_robes                10% off the body
+  WARN cerebrals_male       legionnaires_armor        12% off the body
+  WARN dhampir_male         dagger                   r 5.0 world px behind the hold point, all inside the fist
+  WARN dhampir_male         adventurer_pack           stands 1.32 head radii above the head
+  WARN dhampir_male         dagger                   r 5.0 world px behind the hold point, all inside the fist
+  WARN dhampir_male         red_cape                  stands 0.71 head radii above the head
+  WARN draconian_female     dagger                   r 5.0 world px behind the hold point, all inside the fist
+  WARN draconian_female     dagger                   r 5.0 world px behind the hold point, all inside the fist
+  WARN draconian_male       dagger                   r 5.0 world px behind the hold point, all inside the fist
+  WARN draconian_male       dagger                   r 5.0 world px behind the hold point, all inside the fist
+  WARN dwarf_female         dagger                   r 3.5 world px behind the hold point, all inside the fist
+  WARN dwarf_female         dark_robes                covers 85%
+  WARN dwarf_female         longsword                r 6.6 world px behind the hold point, all inside the fist
+  WARN dwarf_female         dagger                   r 3.5 world px behind the hold point, all inside the fist
+  WARN dwarf_female         longsword                r 6.6 world px behind the hold point, all inside the fist
+  WARN dwarf_male           dagger                   r 3.5 world px behind the hold point, all inside the fist
+  WARN dwarf_male           longsword                r 6.6 world px behind the hold point, all inside the fist
+  WARN dwarf_male           dagger                   r 3.5 world px behind the hold point, all inside the fist
+  WARN dwarf_male           longsword                r 6.6 world px behind the hold point, all inside the fist
+  WARN elf                  leather_boot             l art stretched x0.59
+  WARN elf                  leather_boot             r art stretched x0.59
+  WARN elf                  plate_sabaton            l art stretched x0.59
+  WARN elf                  plate_sabaton            r art stretched x0.59
+  WARN gnome_female         dagger                   r 3.5 world px behind the hold point, all inside the fist
+  WARN gnome_female         legionnaires_armor        10% off the body
+  WARN gnome_female         dagger                   r 3.5 world px behind the hold point, all inside the fist
+  WARN gnome_male           dagger                   r 3.5 world px behind the hold point, all inside the fist
+  WARN gnome_male           dagger                   r 3.5 world px behind the hold point, all inside the fist
+  WARN goatmen_male         dagger                   r 5.0 world px behind the hold point, all inside the fist
+  WARN goatmen_male         dagger                   r 5.0 world px behind the hold point, all inside the fist
+  WARN goatmen_male         dark_robes                11% off the body
+  WARN goatmen_male         legionnaires_armor        12% off the body
+  WARN goblin_female        breastplate               11% off the body
+  WARN goblin_female        dark_robes                13% off the body
+  WARN goblin_female        legionnaires_armor        15% off the body
+  WARN goblin_female        dagger                   r 3.5 world px behind the hold point, all inside the fist
+  WARN goblin_female        legionnaires_armor        12% off the body
+  WARN goblin_male          legionnaires_armor        11% off the body
+  WARN goblin_male          dagger                   r 3.5 world px behind the hold point, all inside the fist
+  WARN goblin_male          legionnaires_armor        10% off the body
+  WARN goluna_female        dagger                   r 5.0 world px behind the hold point, all inside the fist
+  WARN goluna_female        longsword                r 9.4 world px behind the hold point, all inside the fist
+  WARN goluna_female        dagger                   r 5.0 world px behind the hold point, all inside the fist
+  FAIL goluna_male          adventurer_pack           stands 1.69 head radii above the head
+  WARN goluna_male          chain_shirt               covers 85%
+  WARN goluna_male          leather_armor             covers 85%
+  WARN goluna_male          red_cape                  stands 1.00 head radii above the head
+  WARN goluna_male          adventurer_pack           stands 1.04 head radii above the head
+  WARN goluna_male          longsword                r 70% of the handle is inside the hand
+  WARN grimalkin_female     dagger                   r 4.5 world px behind the hold point, all inside the fist
+  WARN grimalkin_female     dagger                   r 4.5 world px behind the hold point, all inside the fist
+  WARN grimalkin_female     legionnaires_armor        10% off the body
+  WARN grimalkin_male       dagger                   r 4.5 world px behind the hold point, all inside the fist
+  WARN grimalkin_male       dagger                   r 4.5 world px behind the hold point, all inside the fist
+  WARN half_elf_female      dagger                   r 5.0 world px behind the hold point, all inside the fist
+  WARN half_elf_female      dark_robes                10% off the body
+  WARN half_elf_female      legionnaires_armor        12% off the body
+  WARN half_elf_male        dagger                   r 5.0 world px behind the hold point, all inside the fist
+  WARN half_elf_male        dagger                   r 5.0 world px behind the hold point, all inside the fist
+  WARN half_orc_female      dagger                   r 5.0 world px behind the hold point, all inside the fist
+  WARN half_orc_female      dagger                   r 5.0 world px behind the hold point, all inside the fist
+  WARN half_orc_female      leather_boot             l art stretched x0.57
+  WARN half_orc_female      leather_boot             r art stretched x0.54
+  WARN half_orc_female      plate_sabaton            l art stretched x0.57
+  WARN half_orc_female      plate_sabaton            r art stretched x0.54
+  WARN half_orc_male        adventurer_pack           stands 1.05 head radii above the head
+  WARN half_orc_male        dagger                   r 5.0 world px behind the hold point, all inside the fist
+  WARN half_orc_male        adventurer_pack           stands 1.32 head radii above the head
+  WARN half_orc_male        dagger                   r 5.0 world px behind the hold point, all inside the fist
+  WARN half_orc_male        red_cape                  stands 0.73 head radii above the head
+  WARN halfling_female      dagger                   r 3.5 world px behind the hold point, all inside the fist
+  WARN halfling_female      dagger                   r 3.5 world px behind the hold point, all inside the fist
+  WARN halfling_female      longsword                r 6.6 world px behind the hold point, all inside the fist
+  WARN halfling_male        dagger                   r 3.5 world px behind the hold point, all inside the fist
+  WARN halfling_male        dagger                   r 3.5 world px behind the hold point, all inside the fist
+  WARN high_elf_female      legionnaires_armor        10% off the body
+  WARN human                dagger                   r 5.0 world px behind the hold point, all inside the fist
+  WARN human                breastplate               covers 74%
+  WARN human                chain_shirt               covers 72%
+  WARN human                dagger                   r 5.0 world px behind the hold point, all inside the fist
+  WARN human                dark_robes                covers 83%
+  FAIL human                leather_armor             covers only 66%
+  WARN human                nobles_blouse             covers 75%
+  WARN human                padded_vest               covers 78%
+  WARN human                peasants_stained_shirt    covers 78%
+  WARN human                red_cape                  stands 0.47 head radii above the head
+  WARN human_female         legionnaires_armor        11% off the body
+  WARN human_undead_female  dagger                   r 5.0 world px behind the hold point, all inside the fist
+  WARN human_undead_male    adventurer_pack           stands 1.64 head radii above the head
+  FAIL human_undead_male    breastplate               art distorted x3.08
+  FAIL human_undead_male    chain_shirt               covers 77%; art distorted x3.08
+  WARN human_undead_male    dagger                   r 5.0 world px behind the hold point, all inside the fist
+  FAIL human_undead_male    dark_robes                covers 83%; art distorted x3.08
+  FAIL human_undead_male    leather_armor             covers 76%; art distorted x3.08
+  FAIL human_undead_male    legionnaires_armor        art distorted x3.08
+  FAIL human_undead_male    nobles_blouse             covers 82%; art distorted x3.08
+  FAIL human_undead_male    padded_vest               covers 82%; art distorted x3.08
+  FAIL human_undead_male    peasants_stained_shirt    covers 84%; art distorted x3.08
+  WARN human_undead_male    red_cape                  stands 1.01 head radii above the head
+  WARN kobold_female        dagger                   r 3.5 world px behind the hold point, all inside the fist
+  WARN kobold_female        dagger                   r 3.5 world px behind the hold point, all inside the fist
+  WARN kobold_female        dark_robes                10% off the body
+  WARN kobold_female        legionnaires_armor        11% off the body
+  WARN kobold_female        longsword                r 6.6 world px behind the hold point, all inside the fist
+  WARN kobold_male          dagger                   r 3.5 world px behind the hold point, all inside the fist
+  WARN kobold_male          dagger                   r 3.5 world px behind the hold point, all inside the fist
+  WARN kobold_male          dark_robes                10% off the body
+  WARN kobold_male          legionnaires_armor        10% off the body
+  WARN mephistkin_female    dagger                   r 5.0 world px behind the hold point, all inside the fist
+  WARN mephistkin_female    dagger                   r 5.0 world px behind the hold point, all inside the fist
+  WARN mephistkin_female    dark_robes                covers 80%
+  WARN mephistkin_male      dagger                   r 5.0 world px behind the hold point, all inside the fist
+  WARN mephistkin_male      dagger                   r 5.0 world px behind the hold point, all inside the fist
+  WARN naga_female          dagger                   r 5.0 world px behind the hold point, all inside the fist
+  WARN naga_female          dagger                   r 5.0 world px behind the hold point, all inside the fist
+  WARN naga_male            adventurer_pack           stands 1.21 head radii above the head
+  WARN naga_male            dark_robes                11% off the body
+  WARN naga_male            longsword                r 72% of the handle is inside the hand
+  WARN naga_male            red_cape                  stands 0.50 head radii above the head
+  WARN newt_male            dagger                   r 5.0 world px behind the hold point, all inside the fist
+  FAIL newt_male            adventurer_pack           stands 1.80 head radii above the head
+  WARN newt_male            dagger                   r 5.0 world px behind the hold point, all inside the fist
+  WARN newt_male            dark_robes                12% off the body
+  WARN newt_male            legionnaires_armor        13% off the body
+  FAIL newt_male            red_cape                  stands 1.11 head radii above the head
+  WARN orc                  dagger                   r 5.0 world px behind the hold point, all inside the fist
+  WARN orc                  longsword                r 9.4 world px behind the hold point, all inside the fist
+  WARN orc                  dagger                   r 5.0 world px behind the hold point, all inside the fist
+  WARN orc                  longsword                r 9.4 world px behind the hold point, all inside the fist
+  WARN orc                  dagger                   r 5.0 world px behind the hold point, all inside the fist
+  WARN orc                  dark_robes                11% off the body
+  WARN orc                  legionnaires_armor        10% off the body
+  WARN orc                  longsword                r 9.4 world px behind the hold point, all inside the fist
+  WARN orc_female           dagger                   r 5.0 world px behind the hold point, all inside the fist
+  WARN orc_female           longsword                r 9.4 world px behind the hold point, all inside the fist
+  WARN orc_female           dagger                   r 5.0 world px behind the hold point, all inside the fist
+  WARN orc_female           longsword                r 9.4 world px behind the hold point, all inside the fist
+  WARN quadrelf_female      dagger                   r 5.0 world px behind the hold point, all inside the fist
+  WARN quadrelf_female      dagger                   r 5.0 world px behind the hold point, all inside the fist
+  WARN quadrelf_female      legionnaires_armor        11% off the body
+  WARN quadrelf_male        dagger                   r 5.0 world px behind the hold point, all inside the fist
+  WARN quadrelf_male        adventurer_pack           stands 1.21 head radii above the head
+  WARN quadrelf_male        dagger                   r 5.0 world px behind the hold point, all inside the fist
+  WARN quadrelf_male        red_cape                  stands 0.56 head radii above the head
+  WARN sahuagin_female      dagger                   r 5.0 world px behind the hold point, all inside the fist
+  WARN sahuagin_female      adventurer_pack           stands 1.29 head radii above the head
+  WARN sahuagin_female      chain_shirt               covers 81%
+  WARN sahuagin_female      dagger                   r 5.0 world px behind the hold point, all inside the fist
+  WARN sahuagin_female      dark_robes                covers 85%
+  WARN sahuagin_female      leather_armor             covers 82%
+  WARN sahuagin_female      nobles_blouse             covers 83%
+  WARN sahuagin_female      padded_vest               covers 85%
+  WARN sahuagin_female      peasants_stained_shirt    covers 85%
+  WARN sahuagin_female      red_cape                  stands 0.79 head radii above the head
+  WARN sahuagin_male        dagger                   r 5.0 world px behind the hold point, all inside the fist
+  WARN sahuagin_male        adventurer_pack           stands 1.62 head radii above the head
+  WARN sahuagin_male        breastplate               covers 85%
+  WARN sahuagin_male        chain_shirt               covers 73%
+  WARN sahuagin_male        dagger                   r 5.0 world px behind the hold point, all inside the fist
+  WARN sahuagin_male        dark_robes                covers 78%
+  WARN sahuagin_male        leather_armor             covers 72%
+  WARN sahuagin_male        legionnaires_armor        covers 84%
+  WARN sahuagin_male        nobles_blouse             covers 77%
+  WARN sahuagin_male        padded_vest               covers 78%
+  WARN sahuagin_male        peasants_stained_shirt    covers 79%
+  FAIL sahuagin_male        red_cape                  stands 1.14 head radii above the head
+  WARN saurian_female       dagger                   r 5.0 world px behind the hold point, all inside the fist
+  WARN saurian_female       dagger                   r 5.0 world px behind the hold point, all inside the fist
+  WARN saurian_female       longsword                r 9.4 world px behind the hold point, all inside the fist
+  WARN saurian_male         dagger                   r 5.0 world px behind the hold point, all inside the fist
+  WARN saurian_male         longsword                r 9.4 world px behind the hold point, all inside the fist
+  WARN saurian_male         red_cape                  stands 0.44 head radii above the head
+  FAIL saurian_male         adventurer_pack           stands 2.21 head radii above the head
+  WARN saurian_male         chain_shirt               covers 84%
+  WARN saurian_male         dagger                   r 5.0 world px behind the hold point, all inside the fist
+  WARN saurian_male         leather_armor             covers 84%
+  WARN saurian_male         legionnaires_armor        covers 85%
+  WARN saurian_male         longsword                r 9.4 world px behind the hold point, all inside the fist
+  FAIL saurian_male         red_cape                  stands 1.56 head radii above the head
+  WARN sobruaro_female      dagger                   r 5.0 world px behind the hold point, all inside the fist
+  WARN sobruaro_female      longsword                r 9.4 world px behind the hold point, all inside the fist
+  WARN sobruaro_female      dagger                   r 5.0 world px behind the hold point, all inside the fist
+  WARN sobruaro_female      longsword                r 9.4 world px behind the hold point, all inside the fist
+  WARN sobruaro_male        dagger                   r 5.0 world px behind the hold point, all inside the fist
+  WARN sobruaro_male        longsword                r 9.4 world px behind the hold point, all inside the fist
+  FAIL sobruaro_male        adventurer_pack           stands 1.81 head radii above the head
+  WARN sobruaro_male        dagger                   r 5.0 world px behind the hold point, all inside the fist
+  WARN sobruaro_male        longsword                r 9.4 world px behind the hold point, all inside the fist
+  WARN sobruaro_male        red_cape                  stands 1.04 head radii above the head
+  WARN vampire_male         dagger                   r 5.0 world px behind the hold point, all inside the fist
+  WARN vampire_male         dagger                   r 5.0 world px behind the hold point, all inside the fist

@@ -212,13 +212,14 @@ def item_layers(canvas, item, skel, poses=None):
 
 
 def held_reach(race_data, item_ids):
-    """Pack px the longest held item in `item_ids` can reach from a hand (canvas padding)."""
+    """Pack px the longest held item in `item_ids` can reach from a hand (canvas padding),
+    at the race's held scale (core.held_scale)."""
     g = [float(f["lx"]) for n, f in race_data["frames"].items() if n.startswith("grip_")]
     out = 0.0
     for iid in item_ids:
         item = core.load_item(iid)
         if core.is_held(item) and g:
-            out = max(out, float(item.get("total_length", 0.0)) * max(g))
+            out = max(out, float(item.get("total_length", 0.0)) * max(g) * core.held_scale(race_data))
     return out
 
 

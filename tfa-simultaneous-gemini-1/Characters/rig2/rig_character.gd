@@ -186,6 +186,34 @@ func world_scale() -> float:
 	return float(_race.get("world_scale", 1.0))
 
 
+## The factor held items are drawn at on top of their authored world size. By default
+## gameplay's body_size_mod for this race (data/races.json), the same factor the game
+## scales the weapon holder and melee reach by, so the drawn weapon matches the reach.
+func held_scale() -> float:
+	if _race.is_empty():
+		return 1.0
+	return RigFit.held_scale(_race)
+
+
+## Draw held items at `s` times their authored world size instead of the race's
+## body_size_mod (pass the live character's body_size_mod when it differs from the
+## race's, e.g. a template or save override; s <= 0 returns to the race value). Held
+## items already worn are rebuilt.
+func set_held_scale(s: float) -> void:
+	if _race.is_empty():
+		return
+	_race = _race.duplicate()          # never write into RigLibrary's cached pack
+	if s > 0.0:
+		_race["held_scale"] = s
+	else:
+		_race.erase("held_scale")
+	for item_id: String in _worn.keys():
+		var item: Dictionary = RigLibrary.item(item_id)
+		if _is_held(item):
+			_free_nodes(item_id)
+			_worn[item_id] = _build_item(item_id)
+
+
 ## Why an item cannot be worn by this race ("" = it can).
 func cannot_wear(item_id: String) -> String:
 	var item: Dictionary = RigLibrary.item(item_id)
@@ -513,25 +541,37 @@ func grip(side: String) -> Dictionary:
 
 
 ## Where a held item actually lies in this hand, in this node's space: {position,
-## rotation, px_per_world, angle}. `position` is the item's hold point (the back of its
+## rotation, px_per_world, angle, scale, hold_offset}. `position` is the item's hold point (the back of its
 ## guard, or the middle of a shaft), `rotation` the tip direction: the item crosses the
 ## closed fist at its hold angle (item.json hold.angle or the style default in
 ## skeleton.json hands.hold, degrees from the forearm toward the front). Phase 2 may
 ## rotate it. Without the hand rig this is grip(side) with angle 0.
+##
+## `px_per_world` is pack px per game world px (as grip()). `scale` is the factor the
+## item is drawn at on top of its authored world size (held_scale(): gameplay's
+## body_size_mod): phase 3 sets the WeaponShape holder's scale to it, exactly as
+## ProceduralCharacter._update_holder_scale does, so the drawn item, its hit area and
+## MeleeReach agree. `hold_offset` is item.json hold.offset (authored world px between
+## the hold point and Items.json grip_position) times `scale`, in game world px.
 func held_frame(item_id: String, side: String) -> Dictionary:
 	var item: Dictionary = RigLibrary.item(item_id)
 	if item.is_empty() or not RigFit.is_held(item):
 		return {}
+	var s: float = held_scale()
+	var hold: Dictionary = item.get("hold", {})
+	var offset: float = float(hold.get("offset", 0.0)) * s
 	if not RigFit.hand_rig_ok(_race, side):
 		var g: Dictionary = grip(side)
 		if not g.is_empty():
 			g["angle"] = 0.0
+			g["scale"] = s
+			g["hold_offset"] = offset
 		return g
 	var skel: Dictionary = RigLibrary.skeleton()
 	var f: Dictionary = RigFit.hold_frame(item, skel, _race, side)
 	var ax: Vector2 = RigFit._v(f["ax"])
-	return {"position": RigFit._v(f["o"]) - _origin, "rotation": ax.angle(), "px_per_world": float(f["lx"]),
-		"angle": RigFit.hold_angle(item, skel)}
+	return {"position": RigFit._v(f["o"]) - _origin, "rotation": ax.angle(), "px_per_world": float(f["lx"]) / maxf(s, 0.0001),
+		"angle": RigFit.hold_angle(item, skel), "scale": s, "hold_offset": offset}
 
 
 ## Where the SECOND hand closes on a two-handed item held in `side`'s hand, in this

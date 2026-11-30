@@ -16,6 +16,10 @@ extends Node2D
 #             enclosing helm hides the head and swaps the head box for the bare
 #             patch, an open helm does not, the trunk is drawn again above boots
 #             and below shirts.
+#  7. SCALE   race-scaled held items (docs 3.6, "Weapon scale"): every pack's held
+#             scale is gameplay's races.json body_size_mod, held items fit like
+#             core.py at that scale and at overrides, and on a built character
+#             held_frame reports the scale and set_held_scale rebuilds the item.
 #  6. VARIANTS variant inheritance (core.merge_variant): a re-skin takes its
 #             parent's frames, a new build with its own labels never does (no
 #             leaked leg frames), and every pack resolves to the frame names
@@ -45,6 +49,7 @@ func _ready() -> void:
 	_hands()
 	_body_rules()
 	_variants()
+	_scale()
 	# a GDScript runtime error aborts only the function it happens in, so a
 	# crashed section would otherwise pass silently: assert the check count
 	_check("check count", checks >= MIN_CHECKS, "only %d checks ran" % checks)
@@ -433,3 +438,87 @@ func _variants() -> void:
 	for id: String in _race_ids():
 		for v: String in RigLibrary.variants(id):
 			_check("pack in the fixture %s/%s" % [id, v], seen.has("%s/%s" % [id, v]), "re-run export_parity")
+
+
+func _scale() -> void:
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(FIXTURE))
+	var root: Dictionary = parsed
+	var block: Dictionary = root.get("scale", {})
+	var packs: Array = block.get("packs", [])
+	_check("scale fixture", packs.size() >= 50, "%d packs" % packs.size())
+	var small: int = 0
+	for p: Dictionary in packs:
+		var tag: String = "%s/%s" % [p["race"], p["variant"]]
+		var race: Dictionary = RigLibrary.race(str(p["race"]), str(p["variant"]))
+		var bsm: float = RigLibrary.body_size_mod(str(p["race_id"]))
+		_check("body_size_mod " + tag, absf(bsm - float(p["body_size_mod"])) < 0.0001, "%.3f vs %.3f" % [bsm, float(p["body_size_mod"])])
+		_check("held scale " + tag, absf(RigFit.held_scale(race) - float(p["held_scale"])) < 0.0001)
+		if float(p["held_scale"]) < 0.99:
+			small += 1
+	_check("some packs draw held items smaller", small >= 10, "%d" % small)
+	var skel: Dictionary = RigLibrary.skeleton()
+	var fits: Array = block.get("fits", [])
+	var worst: float = 0.0
+	for f: Dictionary in fits:
+		var race: Dictionary = RigLibrary.race(str(f["race"]), str(f["variant"])).duplicate()
+		if f["override"] != null:
+			race["held_scale"] = float(f["override"])
+		var item: Dictionary = RigLibrary.item(str(f["item"]))
+		var mesh: Dictionary = RigFit.mesh_from_cells(item["mesh"])
+		var verts: PackedVector2Array = mesh["verts"]
+		var fitted: PackedVector2Array = RigFit.fit_points(item, skel, race, verts, str(f["side"]))
+		var sample: Array = f["sample"]
+		var step: int = int(f["step"])
+		var err: float = 0.0
+		for k: int in sample.size():
+			var want: Array = sample[k]
+			err = maxf(err, fitted[k * step].distance_to(Vector2(float(want[0]), float(want[1]))))
+		worst = maxf(worst, err)
+		_check("scaled fit %s/%s %s %s x%s" % [f["race"], f["variant"], f["item"], f["side"], f["override"]],
+			err <= TOLERANCE and absf(RigFit.held_scale(race) - float(f["held_scale"])) < 0.0001, "off by %.3f px" % err)
+	_check("scaled fits ran", fits.size() >= 100, "%d" % fits.size())
+	print("scale: %d fits, worst error %.4f px" % [fits.size(), worst])
+	# on a built character: the drawn sword follows the scale; set_held_scale rebuilds it
+	for pack: Array in [["goblin_male", "default"], ["orc", "default"]]:
+		var tag: String = "%s/%s" % [pack[0], pack[1]]
+		var rc: RigCharacter = RigCharacter.new()
+		add_child(rc)
+		rc.setup(str(pack[0]), str(pack[1]))
+		var race_d: Dictionary = RigLibrary.race(str(pack[0]), str(pack[1]))
+		var bsm: float = RigLibrary.body_size_mod(str(race_d.get("race", "")))
+		_check("held scale is body_size_mod " + tag, absf(rc.held_scale() - bsm) < 0.0001, "%.3f vs %.3f" % [rc.held_scale(), bsm])
+		rc.wear("longsword")
+		var hf: Dictionary = rc.held_frame("longsword", "r")
+		var g: Dictionary = rc.grip("r")
+		var item: Dictionary = RigLibrary.item("longsword")
+		var hold: Dictionary = item["hold"]
+		_check("held frame scale " + tag, absf(float(hf.get("scale", 0.0)) - bsm) < 0.0001
+			and absf(float(hf.get("px_per_world", 0.0)) - float(g.get("px_per_world", -1.0))) < 0.001
+			and absf(float(hf.get("hold_offset", 0.0)) - float(hold["offset"]) * bsm) < 0.0001, str(hf))
+		var before: float = _extent(rc.item_nodes("longsword"))
+		rc.set_held_scale(1.0)
+		var after: float = _extent(rc.item_nodes("longsword"))
+		_check("set_held_scale rebuilds " + tag, rc.item_nodes("longsword").size() == 2 and absf(rc.held_scale() - 1.0) < 0.0001
+			and absf(after * bsm / maxf(before, 0.001) - 1.0) < 0.02, "extent %.2f -> %.2f" % [before, after])
+		_check("override leaves the library alone " + tag, not RigLibrary.race(str(pack[0]), str(pack[1])).has("held_scale"))
+		rc.set_held_scale(0.0)
+		_check("override released " + tag, absf(rc.held_scale() - bsm) < 0.0001
+			and absf(_extent(rc.item_nodes("longsword")) - before) < 0.01)
+		rc.queue_free()
+
+
+## Length of the longest side of the bounding box of every polygon in `nodes` (pack px).
+func _extent(nodes: Array) -> float:
+	var r: Rect2 = Rect2()
+	var first: bool = true
+	for n: Node in nodes:
+		var poly: Polygon2D = n as Polygon2D
+		if poly == null or not is_instance_valid(poly):
+			continue
+		for v: Vector2 in poly.polygon:
+			if first:
+				r = Rect2(v, Vector2.ZERO)
+				first = false
+			else:
+				r = r.expand(v)
+	return maxf(r.size.x, r.size.y)

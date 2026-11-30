@@ -10,6 +10,11 @@ static var _races: Dictionary = {}
 static var _items: Dictionary = {}
 static var _item_ids: Dictionary = {}
 static var _hand_sets: Dictionary = {}
+static var _body_size: Dictionary = {}
+
+## Gameplay's race data. body.body_size_mod there is the one source of truth for how
+## big a race's held weapons are drawn (see body_size_mod).
+const RACES_JSON: String = "res://data/races.json"
 
 
 static func _read(path: String) -> Dictionary:
@@ -139,7 +144,25 @@ static func item_for_game_id(game_id: String) -> String:
 	return str(_item_ids.get(game_id, ""))
 
 
+## Gameplay's body_size_mod for a races.json id (1.0 when the race or key is absent).
+## The game scales the weapon holder by exactly this (ProceduralCharacter
+## ._update_holder_scale) and melee reach by the same factor (MeleeReach.reach_px), so
+## the rig reads it from data/races.json instead of keeping a copy. Mirrors
+## core.body_size_mod.
+static func body_size_mod(race_id: String) -> float:
+	if _body_size.is_empty():
+		var data: Dictionary = _read(RACES_JSON)
+		var races: Array = data.get("races", [])
+		for r: Variant in races:
+			if r is Dictionary:
+				var rd: Dictionary = r
+				var body: Dictionary = rd.get("body", {})
+				_body_size[str(rd.get("id", ""))] = float(body.get("body_size_mod", 1.0))
+	return float(_body_size.get(race_id, 1.0))
+
+
 static func clear_cache() -> void:
+	_body_size = {}
 	_skeleton = {}
 	_races = {}
 	_items = {}

@@ -18,6 +18,9 @@ grip): cover is measured against the hand that is showing. A held item also gets
   visible  share of the whole item that still shows
   tip/butt share of the item ahead of / behind the fist that shows (both ends visible)
   under    share of its tail hidden under the body
+  scale    the race's held scale (gameplay's races.json body_size_mod): the item is
+           drawn at its authored world size times this, like the game's weapon
+           holder; lengths in the WARN text are game world px at that scale
 
 Exit code 1 if anything FAILs. WARN is for a human to look at on the contact
 sheet. The thresholds live in THRESHOLDS so tightening the gate is one edit.
@@ -170,7 +173,9 @@ def check_held(canvas, item, skel, row, side, layers):
         row["why"].append("hold centre is outside the fist")
     hf = core.hold_frame(item, skel, race, side)
     d = np.asarray(hf["ax"], float)
-    k = float(hf["lx"])                                  # pack px per world px
+    k = float(hf["lx"])                                  # pack px per authored world px (held scale in)
+    sc = core.held_scale(race)
+    row["scale"] = round(sc, 3)
     body = canvas.place(canvas.body.astype(np.float32))[:, :, 3] > 127
     front = np.zeros(canvas.size, bool)
     tail = np.zeros(canvas.size, bool)
@@ -185,8 +190,8 @@ def check_held(canvas, item, skel, row, side, layers):
     under = tail & body if (zt is not None and zt < skel["body_layers"]["body"]) else np.zeros(canvas.size, bool)
     hidden = (whole & fist) | under
     yy, xx = np.nonzero(whole)
-    u = ((xx - c[0]) * d[0] + (yy - c[1]) * d[1]) / k        # world px along the item from the hold centre
-    half_w = float(race["frames"]["palm_" + side]["ly"]) / k  # the fist's half-width in world px
+    u = ((xx - c[0]) * d[0] + (yy - c[1]) * d[1]) / k        # authored world px along the item from the hold centre
+    half_w = float(race["frames"]["palm_" + side]["ly"]) / k  # the fist's half-width in authored world px
     band = np.abs(u) <= 0.35 * half_w                      # the handle where it crosses the fist
     if band.any():
         row["gripped"] = round(float(hidden[yy[band], xx[band]].mean()), 3)
@@ -219,11 +224,11 @@ def check_held(canvas, item, skel, row, side, layers):
     behind_len = float(item.get("total_length", 0.0)) * (1.0 - float(hold.get("at", 1.0)))
     if row["butt"] is None and behind_len > 2.5 and row["status"] == "ok":
         row["status"] = "WARN"
-        row["why"].append("%.1f world px behind the hold point, all inside the fist" % behind_len)
+        row["why"].append("%.1f world px behind the hold point, all inside the fist" % (behind_len * sc))
     fist_w = 2.0 * half_w
     if hold.get("width") and hold["width"] > HANDLE_VS_FIST * fist_w and row["status"] == "ok":
         row["status"] = "WARN"
-        row["why"].append("handle %.1f wide, fist %.1f" % (hold["width"], fist_w))
+        row["why"].append("handle %.1f wide, fist %.1f" % (hold["width"] * sc, fist_w * sc))
 
 
 def check_back(canvas, item, skel, row, layers):

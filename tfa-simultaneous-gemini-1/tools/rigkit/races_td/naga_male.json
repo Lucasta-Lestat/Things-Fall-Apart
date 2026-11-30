@@ -6,8 +6,9 @@
  "trunk_depth_n": 0.1711,
  "chest_depth_s": 0.2192,
  "belly_depth_s": 0.1961,
- "belly_half": 0.15,
- "pec_half": 0.1307,
+ "belly_half": 0.13,
+ "pec_half": 0.05,
+ "rib_half": 0.23,
  "upper_arm_r": [
   0.0919,
   0.0752
@@ -42,11 +43,11 @@
    196
   ]
  },
- "look": "a male naga, a serpent-folk covered all over in lavender scales, a smooth snake head with yellow slit-pupil eyes, a narrow column of light lavender ribbed belly plates down the middle of the torso, a muscular build and a long lavender serpent tail coiled on the floor around him",
- "torso_tilt": "first the top plane of the chest, broad at the shoulders and tapering toward the waist, with its two pectoral muscles meeting at the breastbone, then, tucked under the chest, a short glimpse of a narrow rounded upper belly; a narrow lighter lavender column runs down the middle of it.",
- "torso_paint": "the torso as a V-shaped chest of lavender scaled muscle, broad at the shoulders and tapering to the waist, with two full pectoral muscles, and, down the centre of the torso under the snout, a narrow column of light lavender ribbed belly plates exactly as wide as the sculpt's lighter column, the same lavender hue as the skin a shade lighter, with lavender scaled muscle on both sides of it",
+ "look": "a male naga, a heavily built serpent-folk covered all over in lavender scales, a smooth snake head with yellow slit-pupil eyes, a muscular scaled chest, and a long thick lavender serpent tail coiled on the floor around him",
+ "torso_tilt": "first the top plane of the chest, broad at the shoulders and tapering toward the waist, scaled right up to the throat under the snout, then the long narrowing belly running down between the feet.",
+ "torso_paint": "the torso as a long V-shaped body of lavender scaled muscle, broad at the shoulders and narrowing toward the waist, the scaled lavender chest continuous with the throat, the same small overlapping lavender scales as the arms right up to the snout",
  "features": {
-  "belly_plates": {
+  "belly_ladder_0": {
    "kind": "blob",
    "space": "body",
    "label": "body",
@@ -54,13 +55,83 @@
    "core": true,
    "at": [
     0,
-    0.125,
-    1.22
+    0.195,
+    1.37
    ],
    "r": [
-    0.06,
-    0.105,
-    0.24
+    0.055,
+    0.035,
+    0.075
+   ],
+   "guide": "Down the centre of the chest and belly runs a narrow lighter strip, from under the snout down to between the feet.",
+   "paint": "a narrow vertical ladder of light lavender belly scutes running down the centre of the chest and belly, exactly as wide as the sculpt's lighter strip"
+  },
+  "belly_ladder_1": {
+   "kind": "blob",
+   "space": "body",
+   "label": "body",
+   "colour": "belly",
+   "core": true,
+   "at": [
+    0,
+    0.195,
+    1.27
+   ],
+   "r": [
+    0.055,
+    0.035,
+    0.075
+   ]
+  },
+  "belly_ladder_2": {
+   "kind": "blob",
+   "space": "body",
+   "label": "body",
+   "colour": "belly",
+   "core": true,
+   "at": [
+    0,
+    0.185,
+    1.17
+   ],
+   "r": [
+    0.055,
+    0.035,
+    0.075
+   ]
+  },
+  "belly_ladder_3": {
+   "kind": "blob",
+   "space": "body",
+   "label": "body",
+   "colour": "belly",
+   "core": true,
+   "at": [
+    0,
+    0.175,
+    1.07
+   ],
+   "r": [
+    0.055,
+    0.035,
+    0.075
+   ]
+  },
+  "belly_ladder_4": {
+   "kind": "blob",
+   "space": "body",
+   "label": "body",
+   "colour": "belly",
+   "core": true,
+   "at": [
+    0,
+    0.155,
+    0.98
+   ],
+   "r": [
+    0.055,
+    0.035,
+    0.075
    ]
   },
   "tail_00": {
@@ -72,16 +143,16 @@
    "a": [
     -0.04,
     -0.06,
-    0.772
+    0.7945
    ],
    "b": [
     -0.1046,
     -0.0543,
-    0.7719
+    0.7945
    ],
    "r": [
-    0.08,
-    0.0798
+    0.105,
+    0.105
    ],
    "kz": 1.0,
    "guide": "A thick serpent tail lies on the floor around the body: it comes out from under the belly on the left of the picture, curls in a round coil on the floor beside the belly under the left arm, passes behind the body, comes out under the right arm and sweeps down toward the bottom right of the picture in a long tapering S-curve that ends below the feet.",
@@ -96,16 +167,16 @@
    "a": [
     -0.1046,
     -0.0543,
-    0.7719
+    0.7945
    ],
    "b": [
     -0.1933,
     -0.0428,
-    0.7716
+    0.7945
    ],
    "r": [
-    0.0798,
-    0.0795
+    0.105,
+    0.105
    ],
    "kz": 1.0
   },
@@ -118,16 +189,16 @@
    "a": [
     -0.1933,
     -0.0428,
-    0.7716
+    0.7945
    ],
    "b": [
     -0.2678,
     -0.0152,
-    0.7712
+    0.7944
    ],
    "r": [
-    0.0795,
-    0.0791
+    0.105,
+    0.1049
    ],
    "kz": 1.0
   },
@@ -140,16 +211,16 @@
    "a": [
     -0.2678,
     -0.0152,
-    0.7712
+    0.7944
    ],
    "b": [
     -0.3302,
     0.037,
-    0.7707
+    0.7943
    ],
    "r": [
-    0.0791,
-    0.0786
+    0.1049,
+    0.1048
    ],
    "kz": 1.0
   },
@@ -162,16 +233,16 @@
    "a": [
     -0.3302,
     0.037,
-    0.7707
+    0.7943
    ],
    "b": [
     -0.3895,
     0.0774,
-    0.7702
+    0.7942
    ],
    "r": [
-    0.0786,
-    0.078
+    0.1048,
+    0.1047
    ],
    "kz": 1.0
   },
@@ -184,16 +255,16 @@
    "a": [
     -0.3895,
     0.0774,
-    0.7702
+    0.7942
    ],
    "b": [
     -0.4533,
     0.0756,
-    0.7695
+    0.7941
    ],
    "r": [
-    0.078,
-    0.0773
+    0.1047,
+    0.1045
    ],
    "kz": 1.0
   },
@@ -206,16 +277,16 @@
    "a": [
     -0.4533,
     0.0756,
-    0.7695
+    0.7941
    ],
    "b": [
     -0.5163,
     0.0474,
-    0.7689
+    0.7938
    ],
    "r": [
-    0.0773,
-    0.0765
+    0.1045,
+    0.1043
    ],
    "kz": 1.0
   },
@@ -228,16 +299,16 @@
    "a": [
     -0.5163,
     0.0474,
-    0.7689
+    0.7938
    ],
    "b": [
     -0.5566,
     0.0112,
-    0.7681
+    0.7936
    ],
    "r": [
-    0.0765,
-    0.0757
+    0.1043,
+    0.104
    ],
    "kz": 1.0
   },
@@ -250,16 +321,16 @@
    "a": [
     -0.5566,
     0.0112,
-    0.7681
+    0.7936
    ],
    "b": [
     -0.571,
     -0.0351,
-    0.7673
+    0.7932
    ],
    "r": [
-    0.0757,
-    0.0748
+    0.104,
+    0.1036
    ],
    "kz": 1.0
   },
@@ -272,16 +343,16 @@
    "a": [
     -0.571,
     -0.0351,
-    0.7673
+    0.7932
    ],
    "b": [
     -0.5659,
     -0.0847,
-    0.7665
+    0.7928
    ],
    "r": [
-    0.0748,
-    0.0738
+    0.1036,
+    0.1032
    ],
    "kz": 1.0
   },
@@ -294,16 +365,16 @@
    "a": [
     -0.5659,
     -0.0847,
-    0.7665
+    0.7928
    ],
    "b": [
     -0.5423,
     -0.1263,
-    0.7655
+    0.7924
    ],
    "r": [
-    0.0738,
-    0.0728
+    0.1032,
+    0.1026
    ],
    "kz": 1.0
   },
@@ -316,16 +387,16 @@
    "a": [
     -0.5423,
     -0.1263,
-    0.7655
+    0.7924
    ],
    "b": [
     -0.4995,
     -0.1637,
-    0.7646
+    0.7918
    ],
    "r": [
-    0.0728,
-    0.0717
+    0.1026,
+    0.102
    ],
    "kz": 1.0
   },
@@ -338,16 +409,16 @@
    "a": [
     -0.4995,
     -0.1637,
-    0.7646
+    0.7918
    ],
    "b": [
     -0.4468,
     -0.1912,
-    0.7636
+    0.7912
    ],
    "r": [
-    0.0717,
-    0.0706
+    0.102,
+    0.1013
    ],
    "kz": 1.0
   },
@@ -360,16 +431,16 @@
    "a": [
     -0.4468,
     -0.1912,
-    0.7636
+    0.7912
    ],
    "b": [
     -0.3852,
     -0.2037,
-    0.7625
+    0.7905
    ],
    "r": [
-    0.0706,
-    0.0694
+    0.1013,
+    0.1006
    ],
    "kz": 1.0
   },
@@ -382,16 +453,16 @@
    "a": [
     -0.3852,
     -0.2037,
-    0.7625
+    0.7905
    ],
    "b": [
     -0.3164,
     -0.2077,
-    0.7614
+    0.7897
    ],
    "r": [
-    0.0694,
-    0.0682
+    0.1006,
+    0.0997
    ],
    "kz": 1.0
   },
@@ -404,16 +475,16 @@
    "a": [
     -0.3164,
     -0.2077,
-    0.7614
+    0.7897
    ],
    "b": [
     -0.2484,
     -0.2127,
-    0.7602
+    0.7889
    ],
    "r": [
-    0.0682,
-    0.0669
+    0.0997,
+    0.0987
    ],
    "kz": 1.0
   },
@@ -426,16 +497,16 @@
    "a": [
     -0.2484,
     -0.2127,
-    0.7602
+    0.7889
    ],
    "b": [
     -0.181,
     -0.2176,
-    0.759
+    0.7879
    ],
    "r": [
-    0.0669,
-    0.0656
+    0.0987,
+    0.0977
    ],
    "kz": 1.0
   },
@@ -448,16 +519,16 @@
    "a": [
     -0.181,
     -0.2176,
-    0.759
+    0.7879
    ],
    "b": [
     -0.109,
     -0.22,
-    0.7578
+    0.7868
    ],
    "r": [
-    0.0656,
-    0.0642
+    0.0977,
+    0.0965
    ],
    "kz": 1.0
   },
@@ -470,16 +541,16 @@
    "a": [
     -0.109,
     -0.22,
-    0.7578
+    0.7868
    ],
    "b": [
     -0.0264,
     -0.2204,
-    0.7565
+    0.7857
    ],
    "r": [
-    0.0642,
-    0.0628
+    0.0965,
+    0.0952
    ],
    "kz": 1.0
   },
@@ -492,16 +563,16 @@
    "a": [
     -0.0264,
     -0.2204,
-    0.7565
+    0.7857
    ],
    "b": [
     0.0618,
     -0.2176,
-    0.7552
+    0.7844
    ],
    "r": [
-    0.0628,
-    0.0613
+    0.0952,
+    0.0938
    ],
    "kz": 1.0
   },
@@ -514,16 +585,16 @@
    "a": [
     0.0618,
     -0.2176,
-    0.7552
+    0.7844
    ],
    "b": [
     0.1427,
     -0.2051,
-    0.7538
+    0.7831
    ],
    "r": [
-    0.0613,
-    0.0598
+    0.0938,
+    0.0923
    ],
    "kz": 1.0
   },
@@ -536,16 +607,16 @@
    "a": [
     0.1427,
     -0.2051,
-    0.7538
+    0.7831
    ],
    "b": [
     0.2175,
     -0.1831,
-    0.7524
+    0.7816
    ],
    "r": [
-    0.0598,
-    0.0582
+    0.0923,
+    0.0907
    ],
    "kz": 1.0
   },
@@ -558,16 +629,16 @@
    "a": [
     0.2175,
     -0.1831,
-    0.7524
+    0.7816
    ],
    "b": [
     0.2833,
     -0.1514,
-    0.751
+    0.78
    ],
    "r": [
-    0.0582,
-    0.0566
+    0.0907,
+    0.0889
    ],
    "kz": 1.0
   },
@@ -580,16 +651,16 @@
    "a": [
     0.2833,
     -0.1514,
-    0.751
+    0.78
    ],
    "b": [
     0.3352,
     -0.1079,
-    0.7495
+    0.7783
    ],
    "r": [
-    0.0566,
-    0.055
+    0.0889,
+    0.087
    ],
    "kz": 1.0
   },
@@ -602,16 +673,16 @@
    "a": [
     0.3352,
     -0.1079,
-    0.7495
+    0.7783
    ],
    "b": [
     0.3749,
     -0.0534,
-    0.748
+    0.7765
    ],
    "r": [
-    0.055,
-    0.0533
+    0.087,
+    0.085
    ],
    "kz": 1.0
   },
@@ -624,16 +695,16 @@
    "a": [
     0.3749,
     -0.0534,
-    0.748
+    0.7765
    ],
    "b": [
     0.4026,
     0.0074,
-    0.7464
+    0.7746
    ],
    "r": [
-    0.0533,
-    0.0516
+    0.085,
+    0.0828
    ],
    "kz": 1.0
   },
@@ -646,16 +717,16 @@
    "a": [
     0.4026,
     0.0074,
-    0.7464
+    0.7746
    ],
    "b": [
     0.4163,
     0.0755,
-    0.7448
+    0.7725
    ],
    "r": [
-    0.0516,
-    0.0498
+    0.0828,
+    0.0806
    ],
    "kz": 1.0
   },
@@ -668,16 +739,16 @@
    "a": [
     0.4163,
     0.0755,
-    0.7448
+    0.7725
    ],
    "b": [
     0.4199,
     0.1473,
-    0.7432
+    0.7703
    ],
    "r": [
-    0.0498,
-    0.048
+    0.0806,
+    0.0781
    ],
    "kz": 1.0
   },
@@ -690,16 +761,16 @@
    "a": [
     0.4199,
     0.1473,
-    0.7432
+    0.7703
    ],
    "b": [
     0.4188,
     0.2164,
-    0.7415
+    0.768
    ],
    "r": [
-    0.048,
-    0.0461
+    0.0781,
+    0.0756
    ],
    "kz": 1.0
   },
@@ -712,16 +783,16 @@
    "a": [
     0.4188,
     0.2164,
-    0.7415
+    0.768
    ],
    "b": [
     0.4116,
     0.2852,
-    0.7398
+    0.7656
    ],
    "r": [
-    0.0461,
-    0.0442
+    0.0756,
+    0.0729
    ],
    "kz": 1.0
   },
@@ -734,16 +805,16 @@
    "a": [
     0.4116,
     0.2852,
-    0.7398
+    0.7656
    ],
    "b": [
     0.4007,
     0.3468,
-    0.7381
+    0.763
    ],
    "r": [
-    0.0442,
-    0.0423
+    0.0729,
+    0.07
    ],
    "kz": 1.0
   },
@@ -756,16 +827,16 @@
    "a": [
     0.4007,
     0.3468,
-    0.7381
+    0.763
    ],
    "b": [
     0.3882,
     0.3957,
-    0.7363
+    0.7603
    ],
    "r": [
-    0.0423,
-    0.0403
+    0.07,
+    0.067
    ],
    "kz": 1.0
   },
@@ -778,16 +849,16 @@
    "a": [
     0.3882,
     0.3957,
-    0.7363
+    0.7603
    ],
    "b": [
     0.3726,
     0.436,
-    0.7345
+    0.7574
    ],
    "r": [
-    0.0403,
-    0.0383
+    0.067,
+    0.0638
    ],
    "kz": 1.0
   },
@@ -800,16 +871,16 @@
    "a": [
     0.3726,
     0.436,
-    0.7345
+    0.7574
    ],
    "b": [
     0.3517,
     0.4724,
-    0.7327
+    0.7544
    ],
    "r": [
-    0.0383,
-    0.0363
+    0.0638,
+    0.0605
    ],
    "kz": 1.0
   },
@@ -822,16 +893,16 @@
    "a": [
     0.3517,
     0.4724,
-    0.7327
+    0.7544
    ],
    "b": [
     0.3232,
     0.5036,
-    0.7308
+    0.7513
    ],
    "r": [
-    0.0363,
-    0.0342
+    0.0605,
+    0.057
    ],
    "kz": 1.0
   },
@@ -844,16 +915,16 @@
    "a": [
     0.3232,
     0.5036,
-    0.7308
+    0.7513
    ],
    "b": [
     0.2953,
     0.5328,
-    0.7289
+    0.748
    ],
    "r": [
-    0.0342,
-    0.0321
+    0.057,
+    0.0534
    ],
    "kz": 1.0
   },
@@ -866,16 +937,16 @@
    "a": [
     0.2953,
     0.5328,
-    0.7289
+    0.748
    ],
    "b": [
     0.2741,
     0.5639,
-    0.727
+    0.7446
    ],
    "r": [
-    0.0321,
-    0.03
+    0.0534,
+    0.0496
    ],
    "kz": 1.0
   },
@@ -888,16 +959,16 @@
    "a": [
     0.2741,
     0.5639,
-    0.727
+    0.7446
    ],
    "b": [
     0.2573,
     0.5953,
-    0.725
+    0.741
    ],
    "r": [
-    0.03,
-    0.0278
+    0.0496,
+    0.0456
    ],
    "kz": 1.0
   },
@@ -910,16 +981,16 @@
    "a": [
     0.2573,
     0.5953,
-    0.725
+    0.741
    ],
    "b": [
     0.2495,
     0.6251,
-    0.723
+    0.7373
    ],
    "r": [
-    0.0278,
-    0.0256
+    0.0456,
+    0.0414
    ],
    "kz": 1.0
   },
@@ -932,16 +1003,16 @@
    "a": [
     0.2495,
     0.6251,
-    0.723
+    0.7373
    ],
    "b": [
     0.2533,
     0.6542,
-    0.721
+    0.7334
    ],
    "r": [
-    0.0256,
-    0.0233
+    0.0414,
+    0.0371
    ],
    "kz": 1.0
   },
@@ -954,16 +1025,16 @@
    "a": [
     0.2533,
     0.6542,
-    0.721
+    0.7334
    ],
    "b": [
     0.2645,
     0.6807,
-    0.7189
+    0.7293
    ],
    "r": [
-    0.0233,
-    0.0211
+    0.0371,
+    0.0326
    ],
    "kz": 1.0
   },
@@ -976,16 +1047,16 @@
    "a": [
     0.2645,
     0.6807,
-    0.7189
+    0.7293
    ],
    "b": [
     0.2803,
     0.7019,
-    0.7169
+    0.7251
    ],
    "r": [
-    0.0211,
-    0.0187
+    0.0326,
+    0.0279
    ],
    "kz": 1.0
   },
@@ -998,16 +1069,16 @@
    "a": [
     0.2803,
     0.7019,
-    0.7169
+    0.7251
    ],
    "b": [
     0.3029,
     0.7188,
-    0.7147
+    0.7207
    ],
    "r": [
-    0.0187,
-    0.0164
+    0.0279,
+    0.023
    ],
    "kz": 1.0
   },
@@ -1020,16 +1091,16 @@
    "a": [
     0.3029,
     0.7188,
-    0.7147
+    0.7207
    ],
    "b": [
     0.32,
     0.73,
-    0.7126
+    0.7162
    ],
    "r": [
-    0.0164,
-    0.014
+    0.023,
+    0.018
    ],
    "kz": 1.0
   }
@@ -1038,19 +1109,22 @@
  "head_scale": 1.195,
  "notes": [
   "hands drawn 16 % wider than the draft: the legacy pack's world scale (0.0594, span 59 world px; naga_female is 156) makes a normal palm smaller than derive.PALM_MIN_WORLD, which would drop the grip pose",
-  "p3 (2026-11-29): tail coil on the image left as legacy (tail_s_curve.py), belly_plates blob = a narrow light-lavender column (colours.belly from the legacy belly), positive lavender words for belly/tail/claws"
+  "p3 (2026-11-29): tail coil on the image left as legacy (tail_s_curve.py), belly_plates blob = a narrow light-lavender column (colours.belly from the legacy belly), positive lavender words for belly/tail/claws",
+  "p4 (2026-11-29): rib_half 0.30 + pec_half 0.115 taper the trunk under the shoulders (new default-off gen_plan knob); p4b moves the belly plates from under the snout to the lower belly between the feet, chest named as scaled pectorals",
+  "p4c: pec_half 0.09 (smaller pec lobes under the snout) and a note sentence naming the scaled chest under the snout",
+  "p5 (corrective): pec_half 0.05 + rib_half 0.23 + belly_half 0.13 (no pec lobe band under the snout, longer taper), belly_plates blob replaced by belly_ladder, a narrow vertical chain of 5 flat blobs down the chest front to between the feet; tail R0 0.105 / taper 2.6 (legacy girth); pale lavender foot claws"
  ],
  "dome": "smooth top of the skull, covered in broad flat lavender plate scales",
  "face_paint": "the head as a smooth top of the skull in broad flat plate scales seen from above with, in the narrow strip along its bottom edge, a natural naga face strongly foreshortened from above, a smooth scaled brow over two yellow slit-pupil eyes and a broad flat snake snout with two small nostrils",
  "hands_paint": "each hand with five well-formed lavender fingers, each finger scaled to its rounded lavender tip",
- "feet_paint": "each foot front with three long lavender toes ending in short dark violet claws",
+ "feet_paint": "each foot front with three long lavender toes ending in short pale lavender claws",
  "build": "average",
  "note": "The space above the head and the shoulders is plain grey background; the whole tail lies on the floor below the shoulder line, coiled around the body. Every scale of the body, belly and tail is a shade of lavender.",
  "colours": {
   "belly": [
-   178,
-   161,
-   214
+   186,
+   170,
+   224
   ]
  }
 }

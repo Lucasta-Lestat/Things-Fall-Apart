@@ -430,7 +430,10 @@ LEGACY = {
                             item_ids=["adventurer's_pack"]),
     "longsword": dict(art="res://Items/longsword.png", slot="main_hand", game_item="longsword"),
     "dagger": dict(art="res://Items/dagger.png", slot="main_hand", game_item="dagger"),
-    "spear": dict(art="res://Items/spear.png", slot="main_hand", game_item="spear"),
+    # Items/spear.png repainted 2026-11-29 with a slim shaft (3.3 world px, was 7.1); same
+    # canvas, length and head as before. hold.style survives re-ingests through `hold`.
+    "spear": dict(art="res://Items/spear.png", slot="main_hand", game_item="spear",
+                  hold=dict(style="spear")),
 }
 
 

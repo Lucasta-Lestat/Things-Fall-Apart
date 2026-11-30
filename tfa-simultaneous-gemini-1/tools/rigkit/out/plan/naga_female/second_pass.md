@@ -60,3 +60,15 @@ The guide was re-rendered with these changes (`guide_t15_tint.png`; head size ch
 - p3a: the first call again returned HTTP 402 (prepaid credits depleted) after three retries. Nothing painted,
   nothing installed; tilt15 is still p2c_4. No OpenAI fallback used. Next painter: top up Gemini credits, then
   `gen --race naga_female --n 4 --tag p3a`.
+
+## Third pass painted (2026-11-29, credits back)
+
+- p3a (4, guide unchanged from the p3 fix): all pass (IoU 0.979 / 0.965 / 0.976 / 0.955, depth/span 0.278-0.281).
+  Every candidate now shows two separate round bust forms either side of the snout tip, covered in the same scales
+  as the arms; no pale crescent or plastron rim. Feet carry the arms' scales with four short blunt toes.
+- Chosen **p3a_1** (IoU 0.979, depth/span 0.280): crispest scale rows, calm big-eyed face. Installed as
+  `naga_female/tilt15` (match naga_female/default, guide IoU 0.991, 18 frames, head snap x1.04). Head frame radius
+  11.27 vs legacy 11.23 world px. Spec `install` block now names p3a_1.png.
+- Fit gate (naga_female default + tilt15): 56 ok / 2 WARN / 0 FAIL; the WARNs are the dagger inside the fist, one per pack, same as before.
+- Open: the scalp reads as rounded overlapping scales where the legacy has a few large plates; the head dome is a
+  little rounder; hands are smoother (fewer visible scales) than the legacy's.
