@@ -50,3 +50,19 @@ world px). The gate gives 29 ok, 0 WARN. A thin face-label rim along the hair ti
 hair by hand in `labels.png`. If the pack is rebuilt with `install_plan --race`, the rim comes back and has to be
 relabelled again. Watch: the mane is a straighter, more orderly fan of swept sheets than the legacy's curly waves.
 It has no snake heads. The bust and slim shoulders are unchanged from p4a.
+
+**Painter pass 6 (2026-12-05, 12 images, Gemini).** Held reason: hair a symmetric spiky fan, face near frontal.
+Cause: the p5 guide itself was a mirrored fan of pointed `sheet_*` / `flick_*` rods with `cap.fwd -0.6` baring the
+whole face. All of those rods are gone. The hair is now the promoted human_female recipe (smooth wide cap, soft
+`hair_bushy` lumps, `hair_long` on the shoulders) plus a second ring of lumps (`mane_lumps`) for a scalloped mane
+outline, and the cap overhangs the brow so the face is a short strip. Words: long loose tousled wavy black hair.
+- `p6a` (smooth cap, head_scale 1.34): hair right in 4 of 4 but painted 10-16 % past the guide; install refused.
+- `p6b` (mane_lumps, head_scale 1.185): 4 of 4 usable; p6b_4 installs at head +5.1 %.
+- `p6c` (head_scale 1.135 to absorb the painted flicks, body-only symmetry): **p6c_1 installed** as `tilt15`
+  (`--hair paint --contour darken`; install IoU 0.937; head frame 11.27 vs legacy 11.34 world px, -0.6 %; span matched).
+  p6c_2 traced the guide exactly (IoU 0.99) but reads as a tidy cloud; p6c_3, p6c_4 blew the hair out / frontal face.
+- `--contour darken` is required: without it the ashen feet and lower belly are keyed out as ground.
+- Hair flick tips outside the guide's hair were relabelled hair with `relabel_hair_flicks.py` (this folder), 1537 px;
+  re-run it and `build_race vampire_female/tilt15` after any re-install.
+Gate: 29 ok, 0 WARN, 0 FAIL. Watch: a straight-cut fringe with a small centre point where legacy has a long
+V-shaped fringe; pale eyes under dark lids (legacy: dark slits); hair wisps show beside `dark_hood` (as on legacy).

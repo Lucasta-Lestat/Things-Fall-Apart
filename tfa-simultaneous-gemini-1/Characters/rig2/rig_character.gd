@@ -24,7 +24,9 @@ extends Node2D
 ## is worn: the "Head" overlay is hidden and the head's box of the body ("HeadBox")
 ## is swapped for "Bare", the same box with the head painted out. "TrunkOverFeet"
 ## is the trunk round the feet drawn again above feet items, so a boot never covers
-## the belly.
+## the belly. The same flag on a feet item (boots, sabatons) hides the bare feet:
+## they are cut-outs of the body like the open hands ("Foot_l" / "Foot_r"), hidden
+## while enclosing footwear is worn, so no toe or claw shows past a boot.
 ##
 ## Node space is race-pack pixels with the torso origin at (0, 0); scale the
 ## node by `world_scale()` to get game units.
@@ -48,6 +50,8 @@ var _head: Sprite2D = null                                 # the head overlay (a
 var _head_box: Polygon2D = null                            # the head's box of the body painting
 var _bare: Sprite2D = null                                 # the same box with the head painted out
 var _enclosed: bool = false
+var _feet: Dictionary = {}                                 # "foot_l"/"foot_r" -> Polygon2D (cut-out of the body)
+var _feet_enclosed: bool = false
 
 
 ## Build the bare body. Returns false (and builds nothing) if the pack is missing.
@@ -82,7 +86,9 @@ func setup(p_race: String, p_variant: String = "default") -> bool:
 ## The body. With the hand rig it is three polygons sharing body.png: "Body" (all
 ## but the hands) and "Hand_l" / "Hand_r" (the open hands, hidden while that hand
 ## grips). With a `bare` overlay the head's box is cut out of "Body" too and drawn
-## as "HeadBox" (or "Bare" under enclosing headwear). With neither, one sprite.
+## as "HeadBox" (or "Bare" under enclosing headwear). With foot cut-outs the bare
+## feet leave "Body" and "HeadBox" too and are drawn as "Foot_l" / "Foot_r" (hidden
+## under enclosing footwear; `bare` is painted without them). With none, one sprite.
 func _build_body(z: int) -> Node2D:
 	var path: String = RigLibrary.race_file(_race, str(_race["art"]))
 	if path == "":
@@ -106,11 +112,15 @@ func _build_body(z: int) -> Node2D:
 	if box.has_area():
 		var overlays: Dictionary = _race["overlays"]
 		var bare: Dictionary = overlays["bare"]
-		var box_quads: Array[Rect2] = [box.grow(RigFit.PART_OVERLAP)]
+		var box_quads: Array[Rect2] = RigFit.head_box_quads(_race)
 		_head_box = _quad_polygon("HeadBox", tex, box_quads, z)
 		_bare = _sprite("Bare", str(bare["file"]), box.position, z)
 		if _bare != null:
 			_bare.visible = false
+	for foot: String in RigFit.foot_parts(_race):
+		var foot_parts: Dictionary = _race["parts"]
+		var foot_part: Dictionary = foot_parts[foot]
+		_feet[foot] = _quad_polygon("Foot_" + foot.trim_prefix("foot_"), tex, RigFit.part_quads(foot_part), z)
 	if not hands_split:
 		return body
 	for side: String in SIDES:
@@ -180,6 +190,8 @@ func clear() -> void:
 	_head_box = null
 	_bare = null
 	_enclosed = false
+	_feet = {}
+	_feet_enclosed = false
 
 
 func world_scale() -> float:
@@ -266,13 +278,24 @@ func head_enclosed() -> bool:
 	return _enclosed
 
 
+## True while enclosing footwear is worn (a feet item with "encloses"): the bare feet
+## are then not drawn, so no toe or claw shows past a boot.
+func feet_enclosed() -> bool:
+	return _feet_enclosed
+
+
 func _refresh_enclosed() -> void:
-	var enc: bool = false
+	var items: Array[Dictionary] = []
 	for item_id: String in _worn.keys():
 		var item: Dictionary = RigLibrary.item(item_id)
-		if bool(item.get("encloses", false)):
-			enc = true
+		items.append(item)
+	var enc: bool = RigFit.encloses(items, "head")
 	_enclosed = enc
+	_feet_enclosed = RigFit.encloses(items, "feet")
+	# a pack without foot cut-outs keeps its feet: the boot still covers most of them
+	for foot: String in _feet.keys():
+		var piece: Polygon2D = _feet[foot]
+		piece.visible = not _feet_enclosed
 	if _head != null:
 		_head.visible = not enc
 	# without a `bare` overlay the body keeps its head pixels: the helm still covers the skull
@@ -553,6 +576,10 @@ func grip(side: String) -> Dictionary:
 ## ProceduralCharacter._update_holder_scale does, so the drawn item, its hit area and
 ## MeleeReach agree. `hold_offset` is item.json hold.offset (authored world px between
 ## the hold point and Items.json grip_position) times `scale`, in game world px.
+# RIG2-PHASE3 FLAG: the hold point returned here is 3-4 px from Items.json grip_position
+# (`hold_offset`) and nothing here repeats ProceduralCharacter._held_item_clearance's outward
+# push for short weapons. The hit area must follow the drawn weapon; how is the user's call:
+# docs/rigging_rewrite.md, "FLAGGED FOR PHASE 3: weapon hitbox placement".
 func held_frame(item_id: String, side: String) -> Dictionary:
 	var item: Dictionary = RigLibrary.item(item_id)
 	if item.is_empty() or not RigFit.is_held(item):

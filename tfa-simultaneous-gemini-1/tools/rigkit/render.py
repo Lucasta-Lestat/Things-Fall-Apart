@@ -243,6 +243,7 @@ def compose(race, item_ids, variant="default", skel=None, background=None, poses
         if core.hand_rig_ok(canvas.data, side):
             hp[side] = pose
     body = canvas.place(_premul(canvas.body))
+    painting = body
     head = overlay_layer(canvas, "head")             # the file the engine draws (feathered edge)
     if head is None:
         head = body * canvas.mask("face", "hair")[:, :, None]
@@ -250,6 +251,15 @@ def compose(race, item_ids, variant="default", skel=None, background=None, poses
     if enclosed:
         # enclosing headwear: the head is not drawn; its box of the body shows the trunk under it
         body = bare_body(canvas, body)
+    shod = core.encloses(items, "feet")
+    feet = np.zeros(canvas.size, bool)
+    for name, _ in core.foot_parts(canvas.data):
+        feet |= part_mask(canvas, name)
+    if feet.any():
+        # the feet are their own pieces (the `bare` patch has none): hidden under enclosing
+        # footwear, so no toe shows past a boot, else drawn from the painting
+        body = np.where(feet[:, :, None], 0.0 if shod else painting, body).astype(np.float32)
+    shod = shod and bool(feet.any())
     over = canvas.mask("over_garment")
     over_layer = overlay_layer(canvas, "over")
     if over_layer is None and over.any():
@@ -285,4 +295,5 @@ def compose(race, item_ids, variant="default", skel=None, background=None, poses
     canvas.skipped = skipped
     canvas.poses = hp
     canvas.enclosed = enclosed
+    canvas.shod = shod
     return img, alphas, canvas

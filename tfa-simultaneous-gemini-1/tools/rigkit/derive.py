@@ -131,8 +131,9 @@ def hand_frames(m, s, wrist, forearm_ax, world_scale, grip_u, wrist_u=1.0):
     return out, note
 
 
-def hand_parts(labels_rgb):
-    """The open hands as cut-outs of body.png: {"hand_l": {"step", "runs"}, ...}.
+def hand_parts(labels_rgb, prefix="hand_"):
+    """The open hands as cut-outs of body.png: {"hand_l": {"step", "runs"}, ...}. With
+    prefix="foot_", the bare feet the same way (hidden under enclosing footwear, core.py).
 
     A run is [row, first column, last column + 1] on a PART_STEP grid from (0, 0). A cell
     belongs to a hand when it holds any pixel that is nearer the hand label than any other
@@ -143,13 +144,13 @@ def hand_parts(labels_rgb):
     k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * PART_REACH + 1, 2 * PART_REACH + 1))
     other = np.zeros((h, w), bool)
     for name, mask in m.items():
-        if not name.startswith("hand_"):
+        if not name.startswith(prefix):
             other |= mask
     out = {}
     for s in ("l", "r"):
-        if "hand_" + s not in m:
+        if prefix + s not in m:
             continue
-        reg = (cv2.dilate(m["hand_" + s].astype(np.uint8), k) > 0) & ~other
+        reg = (cv2.dilate(m[prefix + s].astype(np.uint8), k) > 0) & ~other
         ny, nx = -(-h // PART_STEP), -(-w // PART_STEP)
         pad = np.zeros((ny * PART_STEP, nx * PART_STEP), bool)
         pad[:h, :w] = reg
@@ -160,7 +161,7 @@ def hand_parts(labels_rgb):
             d = np.diff(row)
             for a, b in zip(np.nonzero(d == 1)[0], np.nonzero(d == -1)[0]):
                 runs.append([int(j), int(a), int(b)])
-        out["hand_" + s] = {"step": PART_STEP, "runs": runs}
+        out[prefix + s] = {"step": PART_STEP, "runs": runs}
     return out
 
 
@@ -310,3 +311,48 @@ def derive_frames(labels_rgb, world_scale, grip_u=None, wrist_u=1.0):
         frames.pop("leg_r", None)
         notes.append("legs not visible from above: leg items are hidden on this race")
     return frames, notes
+
+
+# ---------------------------------------------------------------- eye line
+
+EYE_MIN_CONF = 2.0     # below this the row of the eyes is a guess: the pack gets no eye line
+
+
+def eye_line(body_rgba, masks, head):
+    """Where the painting's eyes are: (v, confidence), v in head radii in front of the head
+    frame's centre (the head frame's axis points image-right, so "in front" is down the picture).
+
+    Eyes are the topmost strong pair of dark marks that mirror each other across the head's centre
+    line, between 0.2 and 0.7 radii out, inside the face label: brows sit right on them, and
+    nostrils, mouths, tusks and beards are all further forward. Returns (None, 0) with no face
+    label. Open-faced headwear slides to this line (core.face_slide)."""
+    from scipy import ndimage as ndi
+    face = masks.get("face")
+    if face is None or head is None:
+        return None, 0.0
+    R = float(head["ly"])
+    ox, oy = float(head["o"][0]), float(head["o"][1])
+    g = body_rgba[:, :, :3].astype(np.float32) @ np.array([0.299, 0.587, 0.114], np.float32)
+    m = ndi.binary_erosion(face & (body_rgba[:, :, 3] > 128), iterations=max(2, int(0.06 * R)))
+    w = m.astype(np.float32)
+    sig = 0.14 * R
+    local = ndi.gaussian_filter(g * w, sig) / np.maximum(ndi.gaussian_filter(w, sig), 1e-3)
+    dark = ndi.gaussian_filter(np.clip(local - g, 0, None) * w, 0.035 * R)
+    h, wd = dark.shape
+    x0 = int(round(ox))
+    n = min(int(0.70 * R), x0, wd - 1 - x0)
+    d0 = int(0.20 * R)
+    if n <= d0:
+        return None, 0.0
+    pair = np.minimum(dark[:, x0 - n:x0 - d0][:, ::-1], dark[:, x0 + d0:x0 + n]).sum(1)
+    pair = ndi.gaussian_filter1d(pair, 0.05 * R)
+    y0, y1 = int(max(0, oy - 0.6 * R)), int(min(h, oy + 1.75 * R))
+    seg = pair[y0:y1]
+    if len(seg) < 3 or float(seg.max()) <= 0:
+        return None, 0.0
+    mx = float(seg.max())
+    peaks = [i for i in range(1, len(seg) - 1)
+             if seg[i] >= seg[i - 1] and seg[i] > seg[i + 1] and seg[i] >= 0.55 * mx]
+    i = peaks[0] if peaks else int(seg.argmax())
+    conf = float(seg[i] / (float(np.median(seg)) + 1e-6 + 0.05 * mx))
+    return round((y0 + i - oy) / R, 3), round(conf, 2)

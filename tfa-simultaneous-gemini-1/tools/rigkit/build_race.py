@@ -1,6 +1,8 @@
 """Re-derive a race pack's frames from its own label map.
 
     python -m tools.rigkit.build_race [race[/variant] ...]      (default: all)
+    python -m tools.rigkit.build_race --face [race[/variant] ...]            only re-measure the eye line
+    python -m tools.rigkit.build_race --eye <race>[/<variant>]=<v|auto>      pin it by hand, then build
 
 Run after editing labels.png, or after dropping a new variant folder in
 Rigs/races/<race>/. A variant folder needs only:
@@ -18,7 +20,7 @@ import numpy as np
 from PIL import Image
 
 from . import core
-from .derive import LabelError, derive_frames, hand_parts, label_masks, skin_ramp
+from .derive import EYE_MIN_CONF, LabelError, derive_frames, eye_line, hand_parts, label_masks, skin_ramp
 
 
 OVERLAY_FEATHER = 0.9    # px (sigma) the head / over-garment overlays' label edge is feathered by
@@ -103,12 +105,23 @@ def trunk_patch(body_rgba, masks, frames):
     return cut, (x0, y0)
 
 
-def write_overlays(folder, body_rgba, lab, frames=None):
+def parts_mask(parts, shape):
+    """The cells of stored cut-outs (race.json "parts") as one mask of `shape` (h, w)."""
+    m = np.zeros(shape, np.uint8)
+    for part in parts:
+        for x0, y0, x1, y1 in core.part_quads(part, 0.0):
+            cv2.rectangle(m, (int(x0), int(y0)), (min(int(x1), shape[1]) - 1, min(int(y1), shape[0]) - 1), 1, -1)
+    return m > 0
+
+
+def write_overlays(folder, body_rgba, lab, frames=None, feet=()):
     """Body pixels that must be drawn again ABOVE worn items: the head (over
     collars and capes) and any over-garment anatomy (crests, fins, tail coils).
     Cropped PNGs + their offset, so the engine needs no label map at runtime.
     With `frames`, also `bare` (the head's box with the head removed, shown under
-    enclosing headwear) and `trunk` (the trunk round the feet, drawn over boots)."""
+    enclosing headwear) and `trunk` (the trunk round the feet, drawn over boots). `feet` = the
+    pack's foot cut-outs: `bare` is written without them, because the feet are drawn as their own
+    pieces (core.py, enclosing footwear)."""
     masks = label_masks(lab)
     out = {}
     groups = {"head": ("face", "hair"), "over": ("over_garment",)}
@@ -140,6 +153,10 @@ def write_overlays(folder, body_rgba, lab, frames=None):
                 if os.path.exists(path):
                     os.remove(path)
                 continue
+            if name == "bare" and feet:
+                x0, y0 = patch[1]
+                gone = parts_mask(feet, body_rgba.shape[:2])[y0:y0 + patch[0].shape[0], x0:x0 + patch[0].shape[1]]
+                patch[0][gone] = 0
             Image.fromarray(patch[0], "RGBA").save(path, optimize=True)
             out[name] = {"file": name + ".png", "offset": [int(patch[1][0]), int(patch[1][1])],
                          "size": [int(patch[0].shape[1]), int(patch[0].shape[0])]}
@@ -162,6 +179,51 @@ def hand_rig(own, merged, body_rgba, lab, relabelled):
     return float(hs["poses"]["grip"]["grip_u"]), float(hs["poses"]["grip"].get("wrist_u", 1.0))
 
 
+def face_block(old, body_rgba, lab, frames):
+    """The pack's `face` block: where the painting's eyes are, for open-faced headwear
+    (core.face_slide). Measured by derive.eye_line; `{"by": "pinned"}` (set with `--eye`) is a
+    value read off the painting by a person and is kept. A doubtful measurement is recorded
+    without an `eye`, so nothing slides."""
+    if old and old.get("by") == "pinned" and old.get("eye") is not None:
+        return {"eye": float(old["eye"]), "by": "pinned"}
+    if "head" not in frames:
+        return None
+    v, conf = eye_line(body_rgba, label_masks(lab), frames["head"])
+    if v is None:
+        return None
+    if conf < EYE_MIN_CONF:
+        return {"by": "unsure", "guess": v, "conf": conf}
+    return {"eye": v, "by": "auto", "conf": conf}
+
+
+def pin_eye(race, variant, v):
+    """Hand-set a pack's eye line (head radii in front of the head frame's centre); "auto" unpins."""
+    path = os.path.join(core.race_dir(race, variant), "race.json")
+    own = core.load_json(path)
+    if v == "auto":
+        own.pop("face", None)
+    else:
+        own["face"] = {"eye": round(float(v), 3), "by": "pinned"}
+    core.save_json(path, own)
+
+
+def build_face(race, variant):
+    """Re-measure only the `face` block of a pack that has its own labels (`--face`)."""
+    path = os.path.join(core.race_dir(race, variant), "race.json")
+    own = core.load_json(path)
+    if "labels" not in own:
+        return core.load_race(race, variant), "re-skin: the parent's face"
+    merged = core.load_race(race, variant)
+    lab = np.array(Image.open(core.race_file(merged, "labels")).convert("RGB"))
+    rgba = np.array(Image.open(core.race_file(merged, "art")).convert("RGBA"))
+    face = face_block(own.get("face"), rgba, lab, own.get("frames", {}))
+    own.pop("face", None)
+    if face:
+        own["face"] = face
+    core.save_json(path, own)
+    return core.load_race(race, variant), "face: %s" % (face,)
+
+
 def build(race, variant):
     d = core.race_dir(race, variant)
     path = os.path.join(d, "race.json")
@@ -175,7 +237,8 @@ def build(race, variant):
                              "or give the variant its own labels.png" % (body.size, merged["size"]))
         lab = np.array(Image.open(core.race_file(merged, "labels")).convert("RGB"))
         rgba = np.array(body.convert("RGBA"))
-        own["overlays"] = write_overlays(d, rgba, lab, merged.get("frames"))
+        own["overlays"] = write_overlays(d, rgba, lab, merged.get("frames"),
+                                         [part for _, part in core.foot_parts(merged)])
         hand_rig(own, merged, rgba, lab, False)
         core.save_json(path, own)
         return core.load_race(race, variant), "re-skin of %s" % own["inherits"]
@@ -185,26 +248,44 @@ def build(race, variant):
         raise LabelError("body.png %s and labels.png %s differ in size" % (body.size, lab.shape[1::-1]))
     rgba = np.array(body.convert("RGBA"))
     grip_u, wrist_u = hand_rig(own, merged, rgba, lab, True)
+    # the bare feet as cut-outs (core.py, enclosing footwear), beside the open hands
+    parts = {k: v for k, v in own.get("parts", {}).items() if not k.startswith("foot_")}
+    parts.update(hand_parts(lab, "foot_"))
+    if parts:
+        own["parts"] = parts
     frames, notes = derive_frames(lab, float(merged["world_scale"]), grip_u, wrist_u)
     for name in own.get("pinned", []):
         frames[name] = own["frames"][name]
-    own["overlays"] = write_overlays(d, rgba, lab, frames)
+    own["overlays"] = write_overlays(d, rgba, lab, frames,
+                                     [part for _, part in core.foot_parts(own)])
     own["size"] = [int(lab.shape[1]), int(lab.shape[0])]
     own["notes"] = notes
     own["frames"] = frames
+    face = face_block(own.get("face"), rgba, lab, frames)
+    own.pop("face", None)
+    if face:
+        own["face"] = face
     core.save_json(path, own)
     return core.load_race(race, variant), "derived %d frames" % len(frames)
 
 
 def main(argv=None):
-    args = (argv if argv is not None else sys.argv[1:])
+    args = list(argv if argv is not None else sys.argv[1:])
+    while "--eye" in args:                          # --eye <race>[/<variant>]=<v|auto>
+        i = args.index("--eye")
+        target, v = args[i + 1].split("=")
+        r, _, var = target.partition("/")
+        pin_eye(r, var or "default", v)
+        args[i:i + 2] = [target]
+    face_only = "--face" in args
+    args = [a for a in args if a != "--face"]
     targets = [tuple(a.split("/")) if "/" in a else (a, None) for a in args]
     todo = [(r, v) for r, v in core.list_races()
             if not targets or (r, v) in targets or (r, None) in targets]
     failed = 0
     for r, v in todo:
         try:
-            _, msg = build(r, v)
+            _, msg = (build_face if face_only else build)(r, v)
             print("[ok ] %-28s %s" % (r + "/" + v, msg))
         except (LabelError, FileNotFoundError, KeyError) as e:
             failed += 1

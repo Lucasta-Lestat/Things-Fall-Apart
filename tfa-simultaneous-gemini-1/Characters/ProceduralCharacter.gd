@@ -274,6 +274,9 @@ var _rig_finger_reach: float = 0.0
 ## longer than that (longswords, axes, greatswords, polearms) gets exactly 0 and
 ## keeps its current, correct grip. Capped at HAND_CLEARANCE_MAX of the reach so
 ## the grip stays under the fingers -- the weapon reads as HELD, just further out.
+# RIG2-PHASE3 FLAG: this push moves the weapon AND its hit area, and the new rig
+# (RigCharacter.held_frame) has no counterpart. The user must decide before the
+# gameplay switch: docs/rigging_rewrite.md, "FLAGGED FOR PHASE 3: weapon hitbox placement".
 func _held_item_clearance(item: Node2D, holder: Node2D) -> float:
 	# is_instance_valid, not '== null': a freed Object does NOT compare equal to
 	# null in Godot 4, and this runs deferred, a frame after a disarm/queue_free.

@@ -1112,7 +1112,8 @@
   "p3 (2026-11-29): tail coil on the image left as legacy (tail_s_curve.py), belly_plates blob = a narrow light-lavender column (colours.belly from the legacy belly), positive lavender words for belly/tail/claws",
   "p4 (2026-11-29): rib_half 0.30 + pec_half 0.115 taper the trunk under the shoulders (new default-off gen_plan knob); p4b moves the belly plates from under the snout to the lower belly between the feet, chest named as scaled pectorals",
   "p4c: pec_half 0.09 (smaller pec lobes under the snout) and a note sentence naming the scaled chest under the snout",
-  "p5 (corrective): pec_half 0.05 + rib_half 0.23 + belly_half 0.13 (no pec lobe band under the snout, longer taper), belly_plates blob replaced by belly_ladder, a narrow vertical chain of 5 flat blobs down the chest front to between the feet; tail R0 0.105 / taper 2.6 (legacy girth); pale lavender foot claws"
+  "p5 (corrective): pec_half 0.05 + rib_half 0.23 + belly_half 0.13 (no pec lobe band under the snout, longer taper), belly_plates blob replaced by belly_ladder, a narrow vertical chain of 5 flat blobs down the chest front to between the feet; tail R0 0.105 / taper 2.6 (legacy girth); pale lavender foot claws",
+  "p5b/p5c (2026-12-05, 8 generations): p5b painted on the p5 guide still drew a wide ribbed crescent beside the snout in 4 of 4 (lavender now, not grey), so the crescent is the model's snake-belly prior, not a guide or wording fault. p5c = out/plan/naga_male/chest_edit.py: one Gemini edit of p5b_1 that repaints the chest band as scaled pectorals, composited back ONLY on the guide's trunk label inside the chest box (head, arms, legs, tail, outline keep p5b_1's pixels). 4 of 4 removed the crescent; p5c_3 installed as tilt15. For a future repaint use the same two steps (gen, then chest_edit.py <candidate> <new tag> 4)"
  ],
  "dome": "smooth top of the skull, covered in broad flat lavender plate scales",
  "face_paint": "the head as a smooth top of the skull in broad flat plate scales seen from above with, in the narrow strip along its bottom edge, a natural naga face strongly foreshortened from above, a smooth scaled brow over two yellow slit-pupil eyes and a broad flat snake snout with two small nostrils",
@@ -1126,5 +1127,8 @@
    170,
    224
   ]
+ },
+ "install": {
+  "painting": "p5c_3.png"
  }
 }

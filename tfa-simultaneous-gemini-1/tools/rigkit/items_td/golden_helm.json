@@ -4,7 +4,6 @@
  "spike_len": 0.022,
  "spike_rise": 4.5,
  "spike_gap_deg": 60,
- "cheek": 2.6,
  "ridge": 0.01,
  "pad": 0.012,
  "ground": "auto",
@@ -17,14 +16,16 @@
   ]
  },
  "what": "a single helmet, a golden crown helm with cheek plates",
- "reads": "The large round dome that fills most of the block-out is the top of the helmet seen from above, with a raised ridge running over it from the back to the brow at the front. The nine pointed spikes around its back and sides are the tall points of the crown, standing upright on the rim and seen from above, so each one is a short tapering blade whose tip points toward the top of the picture. The solid rounded apron under the dome, at the bottom of the picture, is the front of the helm seen from steeply above and squeezed short by the view: two cheek plates of solid gold that sweep in from the sides and meet along the centre line, and lying over their meeting line a short nasal bar that comes forward from the brow. ",
- "look": "a regal helm made entirely of polished yellow gold, seen from above: a big smooth dome with a raised central ridge, a standing crown of nine pointed blades on its rim, a spiked golden brow band across the front of the dome, and under the brow a solid golden apron of two cheek plates curving inward to meet under a short nasal bar",
- "paint": "Turn the simple forms into believable polished yellow gold plate: a smooth mirror-bright domed skull with broad pale highlights and warm amber-brown shading, the raised ridge running from the back to the brow, each crown point a flat tapering golden blade standing upright with a bright edge and a dark outline, and across the front of the dome, at the bottom of the dome in the picture, a raised golden brow band carrying a row of small sharp triangular points that lie back onto the dome, with one larger faceted diamond-shaped point at the centre where the ridge meets the band, a short golden nasal bar coming forward from that diamond, and the two cheek plates as broad solid curved plates of smooth gold with a raised rolled border along their outer edge, meeting in a fine dark seam under the nasal, with a narrow dark shadow under the brow band where each cheek plate tucks beneath it",
+ "reads": "The large round dome that fills most of the block-out is the top of the helmet seen from above, with a raised ridge running over it from the back to the front. The nine pointed spikes around its back and sides are the tall points of the crown, standing upright on the rim and seen from above, so each one is a short tapering blade whose tip points toward the top of the picture. The curved raised band across the lower part of the dome is the brow band. Everything under the brow band, at the bottom of the picture, is the face of the helm seen from steeply above and squeezed very short by the view: a short nasal bar coming forward from the middle of the brow band, a narrow curved cheek plate each side that follows the bottom edge of the outline in to the nasal bar, and between the brow band and each cheek plate one narrow dark eye slot, the black shadow inside the helm. ",
+ "look": "a regal helm made entirely of polished yellow gold, seen from above: a big smooth dome with a raised central ridge, a standing crown of nine pointed blades on its rim, a spiked golden brow band across the front of the dome, and under the brow band a short golden face guard of two curved cheek plates and a nasal bar, framing two narrow eye slots filled with black shadow",
+ "paint": "Turn the simple forms into believable polished yellow gold plate: a smooth mirror-bright domed skull with broad pale highlights and warm amber-brown shading, the raised ridge running from the back to the brow, each crown point a flat tapering golden blade standing upright with a bright edge and a dark outline, the brow band a raised golden band carrying a row of small sharp triangular points that lie back onto the dome, with one larger faceted diamond-shaped point at its centre where the ridge meets the band, the short golden nasal bar coming forward from that diamond, and the two cheek plates as narrow curved plates of smooth gold with a raised rolled border, each exactly as thin as the block-out has it. Paint the two eye slots, exactly where and as large as the dark shapes of the block-out, as flat deep black-brown shadow, the dark inside of the helm, each with a crisp golden rim",
  "material": "polished yellow gold with its bright pale highlights, its warm amber-brown shadows, and the row of sharp triangular points with a central diamond on its brow band",
  "hole_words": "",
  "spike_base": 1.02,
- "cheek_in": 1.0,
- "cheek_gap": 0.1,
- "nasal": 1.3,
- "note": "The dome keeps the full size it has in the block-out and the cheek plates stay the same solid rounded apron beneath it, every edge of the painting lying on the block-out's own outline, polished gold from edge to edge."
+ "visor": {},
+ "slide": [
+  -0.45,
+  0.15
+ ],
+ "note": "The dome keeps the full size it has in the block-out and the brow band, eye slots, nasal bar and cheek plates stay the same short strip beneath it, every edge of the painting lying on the block-out's own outline, the bottom edge of the helm exactly on the block-out's bottom edge."
 }

@@ -43,7 +43,7 @@ static func has_race(race: String, variant: String = "default") -> bool:
 
 
 ## Keys a pack measures from its OWN label map (mirror of core.DERIVED_KEYS).
-const DERIVED_KEYS: Array[String] = ["frames", "parts", "overlays", "notes", "size", "pinned", "auto_pinned"]
+const DERIVED_KEYS: Array[String] = ["frames", "parts", "overlays", "notes", "size", "pinned", "auto_pinned", "face"]
 
 
 ## A variant's data over its parent's (mirror of core.merge_variant). A re-skin (no

@@ -1,11 +1,11 @@
 {
  "pack": "orc_female/default",
  "shoulder_half": 0.3513,
- "delt_r": 0.1153,
- "trunk_depth_n": 0.1816,
+ "delt_r": 0.1,
+ "trunk_depth_n": 0.165,
  "chest_depth_s": 0.2314,
- "belly_depth_s": 0.2066,
- "belly_half": 0.2122,
+ "belly_depth_s": 0.245,
+ "belly_half": 0.2,
  "pec_half": 0.1354,
  "skull_r": 0.108,
  "skull_y": 0.004,
@@ -53,7 +53,14 @@
   "thick": 1.317,
   "label": "hair",
   "wide": 1.3,
-  "deep": 0.85
+  "deep": 0.85,
+  "strands": {
+   "part": "side",
+   "side": 1,
+   "n": 40,
+   "wave": 0.5,
+   "rim": 6
+  }
  },
  "hair": [
   150,
@@ -70,16 +77,16 @@
    276
   ]
  },
- "look": "a stout, full-figured orc woman with olive-green skin, a full rounded bust right below her chin, a soft rounded belly and broad soft hips, soft tousled warm medium tan-chestnut brown hair swept to one side, broad pointed ears, two ivory lower tusks and strong, rounded arms",
- "dome": "soft tousled mop of warm medium tan-chestnut brown hair, swept to one side",
+ "look": "a stout orc woman with olive-green skin, a big swept mane of shaggy warm medium tan-chestnut brown hair, long pointed ears angled up and outward, two ivory lower tusks, a soft full bust high on her chest, a soft rounded belly and strong smooth arms",
+ "dome": "big shaggy mane of warm medium tan-chestnut brown hair, swept across from a side parting",
  "dome_cover_tilt": "hair",
  "skin_words": "fresh saturated olive-green skin, its lighter highlights",
  "line_words": "crisp, near-black green contour line",
- "face_tilt": "a heavy brow ridge whose overhang shades the eye sockets into two dark slits, right under it the broad olive-green tip of the nose, and just behind the nose the front of the jaw with one small ivory tusk rising from each corner of the lower lip. Brow, nose tip and tusks sit close together, squeezed by the steep view, and the tusks and lower lip are the bottom edge of the head, with the chest starting directly below them. A broad pointed ear juts out sideways at each side of the face, just below the lower corners of the hair.",
- "torso_tilt": "first, directly below the chin, a woman's full rounded bust, two large soft round breasts side by side, then, tucked under the bust, a short glimpse of the soft rounded belly.",
- "torso_paint": "the torso of a woman: a full rounded bust of two large soft round breasts directly below the chin, each breast shaded as one soft round form with a gentle shadow beneath it, a soft rounded belly and broad soft hips below it",
- "face_paint": "the head as a soft tousled mop of warm medium tan-chestnut brown hair seen from above, matte, with soft painted shading, its curly locks combed across the head from a side parting and swept down over one side of the brow, filling the sculpt's hair shape exactly, their soft curled tips hanging low over the forehead and over the roots of the ears, with, in the narrow strip along its bottom edge, a natural orc face strongly foreshortened from above, a scowling brow over shadowed eye slits, a broad nose of the same soft olive-green as the cheeks, and the front of a heavy jaw with its two ivory tusks, and a broad pointed olive-green ear jutting out sideways at each side of the face, below the corners of the hair",
- "arms_paint": "smooth sloping shoulders across the shoulder band; strong, rounded level arms of a sturdy woman, smooth and full, with gently shaped muscle",
+ "face_tilt": "a heavy brow ridge whose overhang shades the eye sockets into two dark slits, right under it the broad olive-green tip of the nose, and just behind the nose the front of the jaw with one small ivory tusk rising from each corner of the lower lip. Brow, nose tip and tusks sit close together, squeezed by the steep view, and the tusks and lower lip are the bottom edge of the head, with the chest starting directly below them. A long pointed ear rises from each side of the face, angled up and outward in front of the lower corners of the hair.",
+ "torso_tilt": "first, high on the chest at either side of the jaw, a woman's soft bust, one rounded breast at each side, then, below them, the soft rounded belly, the lowest and widest form of the torso.",
+ "torso_paint": "the torso of a woman: high on the chest a soft rounded breast at each side of the jaw, each one smooth plain olive-green form with soft shading, and below them a soft rounded belly",
+ "face_paint": "the head as a big shaggy mane of warm medium tan-chestnut brown hair seen from above, matte, with soft painted shading, its long loose locks flowing from a side parting across the head and outward to feathered pointed tips, filling the sculpt's hair shape exactly, with, in the narrow strip along its bottom edge, the natural face of an orc woman strongly foreshortened from above, a scowling brow over shadowed eye slits, a broad nose of the same soft olive-green as the cheeks, and the front of a heavy jaw with its two ivory tusks, and a long pointed olive-green ear rising at each side of the face, angled up and outward exactly as on the sculpt",
+ "arms_paint": "smooth, gently sloping feminine shoulders and a smooth upper back across the shoulder band; strong, rounded level arms of a sturdy woman, smooth and full, with gently shaped muscle",
  "features": {
   "bust": {
    "kind": "blob",
@@ -88,14 +95,14 @@
    "colour": "skin",
    "core": true,
    "at": [
-    0.12,
-    0.235,
-    1.335
+    0.15,
+    0.19,
+    1.36
    ],
    "r": [
-    0.115,
-    0.08,
-    0.1
+    0.1,
+    0.075,
+    0.085
    ],
    "mirror": true
   },
@@ -107,737 +114,29 @@
    "mirror": true,
    "a": [
     0.8,
-    0.85,
-    -0.6
+    0.9,
+    -0.25
    ],
    "b": [
-    1.55,
-    0.8,
-    0.1
+    1.6,
+    0.5,
+    0.7
    ],
    "r": [
-    0.3,
+    0.28,
     0.04
    ],
    "kz": 1.0
   },
   "hair_bushy": {
-   "count": 11,
-   "size": 0.42
-  },
-  "sw_0_0": {
-   "kind": "rod",
-   "label": "hair",
-   "colour": "hair",
+   "size": 0.5,
+   "radius": 1.5,
+   "count": 13,
    "core": false,
-   "a": [
-    0.45,
-    -1.25,
-    0.656
-   ],
-   "b": [
-    -0.35,
-    -0.95,
-    1.246
-   ],
-   "r": [
-    0.3,
-    0.258
-   ],
-   "kz": 0.5
-  },
-  "sw_0_1": {
-   "kind": "rod",
-   "label": "hair",
-   "colour": "hair",
-   "core": false,
-   "a": [
-    -0.35,
-    -0.95,
-    1.246
-   ],
-   "b": [
-    -1.05,
-    -0.55,
-    1.146
-   ],
-   "r": [
-    0.258,
-    0.215
-   ],
-   "kz": 0.5
-  },
-  "sw_0_2": {
-   "kind": "rod",
-   "label": "hair",
-   "colour": "hair",
-   "core": false,
-   "a": [
-    -1.05,
-    -0.55,
-    1.146
-   ],
-   "b": [
-    -1.35,
-    -0.05,
-    0.873
-   ],
-   "r": [
-    0.215,
-    0.172
-   ],
-   "kz": 0.5
-  },
-  "sw_0_3": {
-   "kind": "rod",
-   "label": "hair",
-   "colour": "hair",
-   "core": false,
-   "a": [
-    -1.35,
-    -0.05,
-    0.873
-   ],
-   "b": [
-    -1.2,
-    0.3,
-    0.762
-   ],
-   "r": [
-    0.172,
-    0.13
-   ],
-   "kz": 0.5
-  },
-  "sw_1_0": {
-   "kind": "rod",
-   "label": "hair",
-   "colour": "hair",
-   "core": false,
-   "a": [
-    0.45,
-    -0.75,
-    1.025
-   ],
-   "b": [
-    -0.3,
-    -0.45,
-    1.421
-   ],
-   "r": [
-    0.3,
-    0.258
-   ],
-   "kz": 0.5
-  },
-  "sw_1_1": {
-   "kind": "rod",
-   "label": "hair",
-   "colour": "hair",
-   "core": false,
-   "a": [
-    -0.3,
-    -0.45,
-    1.421
-   ],
-   "b": [
-    -0.95,
-    -0.05,
-    1.177
-   ],
-   "r": [
-    0.258,
-    0.215
-   ],
-   "kz": 0.5
-  },
-  "sw_1_2": {
-   "kind": "rod",
-   "label": "hair",
-   "colour": "hair",
-   "core": false,
-   "a": [
-    -0.95,
-    -0.05,
-    1.177
-   ],
-   "b": [
-    -1.15,
-    0.45,
-    0.6
-   ],
-   "r": [
-    0.215,
-    0.172
-   ],
-   "kz": 0.5
-  },
-  "sw_1_3": {
-   "kind": "rod",
-   "label": "hair",
-   "colour": "hair",
-   "core": false,
-   "a": [
-    -1.15,
-    0.45,
-    0.6
-   ],
-   "b": [
-    -0.9,
-    0.7,
-    0.158
-   ],
-   "r": [
-    0.172,
-    0.13
-   ],
-   "kz": 0.5
-  },
-  "sw_2_0": {
-   "kind": "rod",
-   "label": "hair",
-   "colour": "hair",
-   "core": false,
-   "a": [
-    0.45,
-    -0.3,
-    1.098
-   ],
-   "b": [
-    -0.15,
-    0.05,
-    1.369
-   ],
-   "r": [
-    0.3,
-    0.258
-   ],
-   "kz": 0.5
-  },
-  "sw_2_1": {
-   "kind": "rod",
-   "label": "hair",
-   "colour": "hair",
-   "core": false,
-   "a": [
-    -0.15,
-    0.05,
-    1.369
-   ],
-   "b": [
-    -0.6,
-    0.45,
-    1.018
-   ],
-   "r": [
-    0.258,
-    0.215
-   ],
-   "kz": 0.5
-  },
-  "sw_2_2": {
-   "kind": "rod",
-   "label": "hair",
-   "colour": "hair",
-   "core": false,
-   "a": [
-    -0.6,
-    0.45,
-    1.018
-   ],
-   "b": [
-    -0.65,
-    0.85,
-    0.158
-   ],
-   "r": [
-    0.215,
-    0.172
-   ],
-   "kz": 0.5
-  },
-  "sw_2_3": {
-   "kind": "rod",
-   "label": "hair",
-   "colour": "hair",
-   "core": false,
-   "a": [
-    -0.65,
-    0.85,
-    0.158
-   ],
-   "b": [
-    -0.35,
-    0.95,
-    0.158
-   ],
-   "r": [
-    0.172,
-    0.13
-   ],
-   "kz": 0.5
-  },
-  "sw_3_0": {
-   "kind": "rod",
-   "label": "hair",
-   "colour": "hair",
-   "core": false,
-   "a": [
-    0.5,
-    0.1,
-    0.993
-   ],
-   "b": [
-    0.15,
-    0.45,
-    1.124
-   ],
-   "r": [
-    0.3,
-    0.243
-   ],
-   "kz": 0.5
-  },
-  "sw_3_1": {
-   "kind": "rod",
-   "label": "hair",
-   "colour": "hair",
-   "core": false,
-   "a": [
-    0.15,
-    0.45,
-    1.124
-   ],
-   "b": [
-    -0.05,
-    0.85,
-    0.428
-   ],
-   "r": [
-    0.243,
-    0.187
-   ],
-   "kz": 0.5
-  },
-  "sw_3_2": {
-   "kind": "rod",
-   "label": "hair",
-   "colour": "hair",
-   "core": false,
-   "a": [
-    -0.05,
-    0.85,
-    0.428
-   ],
-   "b": [
-    0.2,
-    1.0,
-    0.158
-   ],
-   "r": [
-    0.187,
-    0.13
-   ],
-   "kz": 0.5
-  },
-  "sr_0_0": {
-   "kind": "rod",
-   "label": "hair",
-   "colour": "hair",
-   "core": false,
-   "a": [
-    0.55,
-    -1.0,
-    0.863
-   ],
-   "b": [
-    1.05,
-    -0.65,
-    1.118
-   ],
-   "r": [
-    0.3,
-    0.243
-   ],
-   "kz": 0.5
-  },
-  "sr_0_1": {
-   "kind": "rod",
-   "label": "hair",
-   "colour": "hair",
-   "core": false,
-   "a": [
-    1.05,
-    -0.65,
-    1.118
-   ],
-   "b": [
-    1.35,
-    -0.1,
-    0.894
-   ],
-   "r": [
-    0.243,
-    0.187
-   ],
-   "kz": 0.5
-  },
-  "sr_0_2": {
-   "kind": "rod",
-   "label": "hair",
-   "colour": "hair",
-   "core": false,
-   "a": [
-    1.35,
-    -0.1,
-    0.894
-   ],
-   "b": [
-    1.25,
-    0.3,
-    0.702
-   ],
-   "r": [
-    0.187,
-    0.13
-   ],
-   "kz": 0.5
-  },
-  "sr_1_0": {
-   "kind": "rod",
-   "label": "hair",
-   "colour": "hair",
-   "core": false,
-   "a": [
-    0.6,
-    -0.35,
-    1.062
-   ],
-   "b": [
-    0.95,
-    0.1,
-    1.113
-   ],
-   "r": [
-    0.3,
-    0.243
-   ],
-   "kz": 0.5
-  },
-  "sr_1_1": {
-   "kind": "rod",
-   "label": "hair",
-   "colour": "hair",
-   "core": false,
-   "a": [
-    0.95,
-    0.1,
-    1.113
-   ],
-   "b": [
-    1.0,
-    0.55,
-    0.596
-   ],
-   "r": [
-    0.243,
-    0.187
-   ],
-   "kz": 0.5
-  },
-  "sr_1_2": {
-   "kind": "rod",
-   "label": "hair",
-   "colour": "hair",
-   "core": false,
-   "a": [
-    1.0,
-    0.55,
-    0.596
-   ],
-   "b": [
-    0.75,
-    0.75,
-    0.273
-   ],
-   "r": [
-    0.187,
-    0.13
-   ],
-   "kz": 0.5
-  },
-  "bk_0_0": {
-   "kind": "rod",
-   "label": "hair",
-   "colour": "hair",
-   "core": false,
-   "a": [
-    0.35,
-    -1.3,
-    0.62
-   ],
-   "b": [
-    -0.3,
-    -1.45,
-    0.671
-   ],
-   "r": [
-    0.3,
-    0.243
-   ],
-   "kz": 0.5
-  },
-  "bk_0_1": {
-   "kind": "rod",
-   "label": "hair",
-   "colour": "hair",
-   "core": false,
-   "a": [
-    -0.3,
-    -1.45,
-    0.671
-   ],
-   "b": [
-    -0.85,
-    -1.3,
-    0.65
-   ],
-   "r": [
-    0.243,
-    0.187
-   ],
-   "kz": 0.5
-  },
-  "bk_0_2": {
-   "kind": "rod",
-   "label": "hair",
-   "colour": "hair",
-   "core": false,
-   "a": [
-    -0.85,
-    -1.3,
-    0.65
-   ],
-   "b": [
-    -1.2,
-    -1.0,
-    0.759
-   ],
-   "r": [
-    0.187,
-    0.13
-   ],
-   "kz": 0.5
-  },
-  "bk_1_0": {
-   "kind": "rod",
-   "label": "hair",
-   "colour": "hair",
-   "core": false,
-   "a": [
-    0.5,
-    -1.3,
-    0.571
-   ],
-   "b": [
-    1.0,
-    -1.35,
-    0.158
-   ],
-   "r": [
-    0.3,
-    0.215
-   ],
-   "kz": 0.5
-  },
-  "bk_1_1": {
-   "kind": "rod",
-   "label": "hair",
-   "colour": "hair",
-   "core": false,
-   "a": [
-    1.0,
-    -1.35,
-    0.158
-   ],
-   "b": [
-    1.3,
-    -1.05,
-    0.543
-   ],
-   "r": [
-    0.215,
-    0.13
-   ],
-   "kz": 0.5
-  },
-  "rc_0": {
-   "kind": "rod",
-   "label": "hair",
-   "colour": "hair",
-   "core": false,
-   "a": [
-    -1.538,
-    -0.052,
-    0.508
-   ],
-   "b": [
-    -1.699,
-    -0.499,
-    0.209
-   ],
-   "r": [
-    0.24,
-    0.14
-   ],
-   "kz": 0.5
-  },
-  "rc_1": {
-   "kind": "rod",
-   "label": "hair",
-   "colour": "hair",
-   "core": false,
-   "a": [
-    -1.538,
-    -0.645,
-    0.508
-   ],
-   "b": [
-    -1.408,
-    -1.112,
-    0.209
-   ],
-   "r": [
-    0.24,
-    0.14
-   ],
-   "kz": 0.5
-  },
-  "rc_2": {
-   "kind": "rod",
-   "label": "hair",
-   "colour": "hair",
-   "core": false,
-   "a": [
-    -1.126,
-    -1.158,
-    0.508
-   ],
-   "b": [
-    -0.696,
-    -1.528,
-    0.209
-   ],
-   "r": [
-    0.24,
-    0.14
-   ],
-   "kz": 0.5
-  },
-  "rc_3": {
-   "kind": "rod",
-   "label": "hair",
-   "colour": "hair",
-   "core": false,
-   "a": [
-    -0.412,
-    -1.455,
-    0.508
-   ],
-   "b": [
-    0.213,
-    -1.595,
-    0.209
-   ],
-   "r": [
-    0.24,
-    0.14
-   ],
-   "kz": 0.5
-  },
-  "rc_4": {
-   "kind": "rod",
-   "label": "hair",
-   "colour": "hair",
-   "core": false,
-   "a": [
-    0.412,
-    -1.455,
-    0.508
-   ],
-   "b": [
-    1.072,
-    -1.371,
-    0.209
-   ],
-   "r": [
-    0.24,
-    0.14
-   ],
-   "kz": 0.5
-  },
-  "rc_5": {
-   "kind": "rod",
-   "label": "hair",
-   "colour": "hair",
-   "core": false,
-   "a": [
-    1.126,
-    -1.158,
-    0.508
-   ],
-   "b": [
-    1.623,
-    -0.844,
-    0.209
-   ],
-   "r": [
-    0.24,
-    0.14
-   ],
-   "kz": 0.5
-  },
-  "rc_6": {
-   "kind": "rod",
-   "label": "hair",
-   "colour": "hair",
-   "core": false,
-   "a": [
-    1.538,
-    -0.645,
-    0.508
-   ],
-   "b": [
-    1.699,
-    -0.199,
-    0.209
-   ],
-   "r": [
-    0.24,
-    0.14
-   ],
-   "kz": 0.5
-  },
-  "rc_7": {
-   "kind": "rod",
-   "label": "hair",
-   "colour": "hair",
-   "core": false,
-   "a": [
-    1.538,
-    -0.052,
-    0.508
-   ],
-   "b": [
-    1.34,
-    0.378,
-    0.209
-   ],
-   "r": [
-    0.24,
-    0.14
-   ],
-   "kz": 0.5
+   "arc": [
+    78,
+    282
+   ]
   }
  },
  "notes": [
@@ -845,9 +144,11 @@
   "depth band widened to 0.333: with the legacy head size the humanoid figure is 0.321 deep (the head, not the camera, sets the depth)",
   "third pass (2026-11-29): bust blob moved forward and down (at [0.12, 0.235, 1.31]) so two breasts show below the chin and the feet still show; ears are a rod feature in front of the mane corners (ear_len 0), reach 14.6 % vs legacy 14.9 %",
   "fourth pass (2026-11-29): crown strands and hair_bushy ring kept the rosette, so cap.strands removed and the hair is cap + 21 rod segments laid on the cap ellipsoid (centre (0, -0.349, 0.158), radii (1.844, 1.231, 1.317) head units, dz -0.03, roots sunk -0.3): 3 tousled locks combed from the back of the head forward to a fringe of tips over the brow, 2 side locks, 2 back flicks, 1 back tuft (placed by a throwaway script; move them if cap knobs change). build slim (no pec shelf), hair_paint sentence for forward-combed locks. Painted hair fills out ~9 % past the guide's head frame (p4a_4 installed at 1.09), so head_scale is 1.33 (guide headsize 0.92) and the painted install lands at 0.99. Bust z 1.335 and toe_y_tilt 0.225 so the feet show (p4a's short feet squashed leather_boot / plate_sabaton x0.48). Installed p4c_1.",
-  "fifth pass (2026-11-29): hair re-laid as swept rod locks from a side parting (sw_*/sr_*/bk_* combed across and down over one brow, curled tips at the ear roots) plus 8 short rim curls (rc_*), all inside 1.1x the cap ellipse; old upright lock_/flick_/tuft_ rods removed; cap.wide 1.3 (was 1.4). Hair tint 150/117/78 and words 'warm medium tan-chestnut brown ... matte, soft painted shading'; nose 'of the same soft olive-green as the cheeks'; 'smooth sloping shoulders'. Guide headsize 0.946 at head_scale 1.33. p5a (3 images, 1 call returned no image): p5a_4 best nose but hair too dark (106/78/54); p5b stopped after 1 image (HTTP 402). Installed p5b_1 (hair median 134/100/66 vs legacy 133/104/70)."
+  "fifth pass (2026-11-29): hair re-laid as swept rod locks from a side parting (sw_*/sr_*/bk_* combed across and down over one brow, curled tips at the ear roots) plus 8 short rim curls (rc_*), all inside 1.1x the cap ellipse; old upright lock_/flick_/tuft_ rods removed; cap.wide 1.3 (was 1.4). Hair tint 150/117/78 and words 'warm medium tan-chestnut brown ... matte, soft painted shading'; nose 'of the same soft olive-green as the cheeks'; 'smooth sloping shoulders'. Guide headsize 0.946 at head_scale 1.33. p5a (3 images, 1 call returned no image): p5a_4 best nose but hair too dark (106/78/54); p5b stopped after 1 image (HTTP 402). Installed p5b_1 (hair median 134/100/66 vs legacy 133/104/70).",
+  "sixth pass (2026-12-05): held for low bust lobes, male trapezius, cauliflower hair, sideways ears. Rod locks (sw_/sr_/bk_/rc_) removed; hair = cap with side-part strands (wave 0.5) + hair_bushy ring on the back arc 70-290 (human_female recipe). Bust blobs moved up and apart to sit at either side of the jaw ([0.15, 0.19, 1.36]) with belly_depth_s 0.245 so the belly is the lowest torso form. Ears rod now rises up and outward from the face (a [0.8,0.9,-0.25] -> b [1.6,0.5,0.7]). delt_r 0.10, trunk_depth_n 0.165. Words: shaggy swept mane, long loose locks with feathered tips; 'curly', 'mop', 'tousled' gone. p6a (ring radius 1.25, head_scale 1.33): 3 of 4 painted a wider mane than the guide, so p6b widened the ring (radius 1.5, size 0.5, arc 78-282) with head_scale 1.24 (guide headsize 1.00). Installed p6b_1 (IoU 0.979, head frame 16.10 vs legacy 15.80 world px).",
+  "sixth pass, corrective round 1 (2026-12-05, 0 generations): p6c_1.png is p6b_1.png with three local retouches and nothing else changed: the yellow nose tip recoloured to the cheeks' olive green (Lab a/b only, luminance kept), the pale toenails recoloured to plain toe-skin green, and the ground-blend pixels in the notches between lock tips on the mane's rim set to exact ground grey so the key cuts them (no grey fringe on the sprite). Installed with guide p6b.guide (install.guide), hair paint, head snap."
  ],
- "head_scale": 1.33,
+ "head_scale": 1.24,
  "head_pivot_z": 1.8,
  "head_back": -0.03,
  "depth_band": [
@@ -861,9 +162,10 @@
  ],
  "build": "slim",
  "install": {
-  "painting": "p5b_1.png",
+  "painting": "p6c_1.png",
+  "guide": "p6b.guide",
   "hair": "paint"
  },
  "jaw": 1.5,
- "hair_paint": "The hair is a soft tousled mop of curly locks lying low on the head, each lock following one ridge of the sculpt, combed across from a parting on one side and swept forward and down, each lock shaded on its own in the same warm medium tan-chestnut brown with soft matte painted shading, so the hair's outline is a soft uneven edge of tousled curly tufts, with soft curled lock tips hanging over the brow and the ear roots and a few soft curls at the back."
+ "hair_paint": "The hair is long loose shaggy locks that flow from the side parting across the head and outward, each lock one long smooth gently waved stroke shaded on its own in the same warm medium tan-chestnut brown with soft matte painted shading and ending in a feathered pointed tip, so the hair's outline is a shaggy edge of swept lock tips."
 }

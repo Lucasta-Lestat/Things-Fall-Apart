@@ -166,6 +166,30 @@ static func skin_weights(item: Dictionary, skel: Dictionary, pts: PackedVector2A
 	return out
 
 
+## Default limits of face_slide, head radii [back, forward] (mirror of core.FACE_SLIDE).
+const FACE_SLIDE: Array[float] = [-0.3, 0.3]
+
+
+## How far an open-faced head item slides along the head's front-back line so that its
+## eye line meets the wearer's, in head radii (+ = toward the face). 0.0 when the item
+## pack has no `face.eye` or the race pack has none. Mirror of core.face_slide.
+static func face_slide(item: Dictionary, race: Dictionary) -> float:
+	if not (item.get("face") is Dictionary) or not (race.get("face") is Dictionary):
+		return 0.0
+	var fi: Dictionary = item["face"]
+	var fr: Dictionary = race["face"]
+	if fi.get("eye") == null or fr.get("eye") == null:
+		return 0.0
+	var lo: float = FACE_SLIDE[0]
+	var hi: float = FACE_SLIDE[1]
+	if fi.get("slide") is Array:
+		var lim: Array = fi["slide"]
+		if lim.size() >= 2:
+			lo = float(lim[0])
+			hi = float(lim[1])
+	return clampf(float(fr["eye"]) - float(fi["eye"]), lo, hi)
+
+
 ## The race frame an item frame lands on, with the item's scale mode applied.
 ## Returns {frame, ease_x, ease_y}.
 static func target_frame(item: Dictionary, skel: Dictionary, race: Dictionary, frame_name: String, side: String) -> Dictionary:
@@ -176,6 +200,11 @@ static func target_frame(item: Dictionary, skel: Dictionary, race: Dictionary, f
 	if frame_name == "grip" and side != "" and is_held(item) and hand_rig_ok(race, side):
 		src = hold_frame(item, skel, race, side)   # the fist closes across the item (docs 3.6)
 	var fr: Dictionary = src.duplicate()
+	if item.get("face") is Dictionary and frame_name == root_frame_name(item, skel):
+		var sl: float = face_slide(item, race)     # eye slots onto the wearer's eye line
+		if sl != 0.0:
+			var o: Vector2 = _v(fr["o"]) + _perp(fr) * (sl * float(fr["lx"]))
+			fr["o"] = [o.x, o.y]
 	var ease: float = ease_for(item, skel)
 	var mode: String = scale_mode(item, skel)
 	if mode == "world" and is_held(item) and not (frame_name == "grip" and side != "" and hand_rig_ok(race, side)):
@@ -431,6 +460,97 @@ static func head_box(race: Dictionary) -> Rect2:
 	return Rect2(_v(b["offset"]), _v(b["size"]))
 
 
+const FOOT_PARTS: Array[String] = ["foot_l", "foot_r"]
+
+
+## The names of the pack's foot cut-outs (race.json "parts"), empty when it has none
+## (core.foot_parts). See core.py, "enclosing footwear".
+static func foot_parts(race: Dictionary) -> Array[String]:
+	var out: Array[String] = []
+	var parts: Dictionary = race.get("parts", {})
+	for n: String in FOOT_PARTS:
+		if parts.has(n):
+			var part: Dictionary = parts[n]
+			var runs: Array = part["runs"]
+			if not runs.is_empty():
+				out.append(n)
+	return out
+
+
+## Quads with a stored cut-out's cells removed (same construction and order as
+## core.cut_part): a quad that overlaps the cut-out's box is split into above, below,
+## left, right of the box, then, row by row, the gaps between the cut-out's runs.
+static func cut_part(quads: Array[Rect2], part: Dictionary, overlap: float = PART_OVERLAP) -> Array[Rect2]:
+	var box: Rect2 = _part_bbox(part)
+	var s: float = float(part["step"])
+	var rows: Dictionary = {}
+	var runs: Array = part["runs"]
+	for run: Array in runs:
+		var key: int = int(run[0])
+		if not rows.has(key):
+			rows[key] = []
+		var row: Array = rows[key]
+		row.append(Vector2(float(run[1]) * s, float(run[2]) * s))
+	var out: Array[Rect2] = []
+	for q: Rect2 in quads:
+		if q.end.x <= box.position.x or q.position.x >= box.end.x or q.end.y <= box.position.y or q.position.y >= box.end.y:
+			out.append(q)
+			continue
+		if q.position.y < box.position.y:
+			out.append(Rect2(q.position.x, q.position.y, q.size.x, box.position.y - q.position.y))
+		if q.end.y > box.end.y:
+			out.append(Rect2(q.position.x, box.end.y, q.size.x, q.end.y - box.end.y))
+		var ya: float = maxf(q.position.y, box.position.y)
+		var yb: float = minf(q.end.y, box.end.y)
+		if q.position.x < box.position.x:
+			out.append(Rect2(q.position.x, ya, box.position.x - q.position.x, yb - ya))
+		if q.end.x > box.end.x:
+			out.append(Rect2(box.end.x, ya, q.end.x - box.end.x, yb - ya))
+		var xa: float = maxf(q.position.x, box.position.x)
+		var xb: float = minf(q.end.x, box.end.x)
+		var j: int = floori(ya / s)
+		while float(j) * s < yb:
+			var ra: float = maxf(float(j) * s, ya)
+			var rb: float = minf((float(j) + 1.0) * s, yb)
+			var cur: float = xa
+			var spans: Array = rows.get(j, [])
+			spans.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.x < b.x)
+			for span: Vector2 in spans:
+				if span.y <= cur or span.x >= xb:
+					continue
+				if span.x > cur:
+					out.append(_quad(cur, ra, span.x, rb, overlap))
+				cur = span.y
+			if cur < xb:
+				out.append(_quad(cur, ra, xb, rb, overlap))
+			j += 1
+	return out
+
+
+## The quads the head's box is drawn with (core.head_box_quads): the box grown by
+## `overlap`, minus the foot cut-outs. Empty = the pack has no head box.
+static func head_box_quads(race: Dictionary, overlap: float = PART_OVERLAP) -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	var box: Rect2 = head_box(race)
+	if not box.has_area():
+		return out
+	out.append(box.grow(overlap))
+	var parts: Dictionary = race.get("parts", {})
+	for n: String in foot_parts(race):
+		var part: Dictionary = parts[n]
+		out = cut_part(out, part, overlap)
+	return out
+
+
+## True when a worn item pack of `slot` has "encloses": true (core.encloses): "head" =
+## the head is not drawn, "feet" = the bare feet are not drawn.
+static func encloses(items: Array[Dictionary], slot: String = "head") -> bool:
+	for item: Dictionary in items:
+		if bool(item.get("encloses", false)) and str(item.get("slot", "")) == slot:
+			return true
+	return false
+
+
 ## Quads with the rectangle `box` removed (same construction and order as
 ## core.cut_rect): a quad that overlaps it is split into above, below, left, right.
 static func cut_rect(quads: Array[Rect2], box: Rect2) -> Array[Rect2]:
@@ -453,8 +573,9 @@ static func cut_rect(quads: Array[Rect2], box: Rect2) -> Array[Rect2]:
 
 
 ## The quads the body polygon is drawn with (core.body_quads): the painting minus the
-## open hands (`hand_parts`: both hands, or empty when the hand rig is off) and minus
-## the head box. Empty = nothing to cut, the body is one sprite.
+## open hands (`hand_parts`: both hands, or empty when the hand rig is off), minus the
+## head box and minus the foot cut-outs, cut in that order. Empty = nothing to cut, the
+## body is one sprite.
 static func body_quads(race: Dictionary, hand_parts: Array[Dictionary]) -> Array[Rect2]:
 	var size_arr: Array = race["size"]
 	var size: Vector2 = Vector2(float(size_arr[0]), float(size_arr[1]))
@@ -462,12 +583,17 @@ static func body_quads(race: Dictionary, hand_parts: Array[Dictionary]) -> Array
 	if hand_parts.size() == 2:
 		rest = rest_quads(size, hand_parts)
 	var box: Rect2 = head_box(race)
-	if rest.is_empty() and not box.has_area():
+	var feet: Array[String] = foot_parts(race)
+	if rest.is_empty() and not box.has_area() and feet.is_empty():
 		return rest
 	if rest.is_empty():
 		rest.append(Rect2(Vector2.ZERO, size))
 	if box.has_area():
 		rest = cut_rect(rest, box)
+	var parts: Dictionary = race.get("parts", {})
+	for n: String in feet:
+		var part: Dictionary = parts[n]
+		rest = cut_part(rest, part)
 	return rest
 
 

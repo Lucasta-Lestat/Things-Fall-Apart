@@ -2,7 +2,7 @@
 
 Started 2026-11-26 on branch `claude/rigging-workflow-rewrite-bca442`. Nothing here is merged to main. A phone-readable version of this doc: https://claude.ai/artifact/E77oPLp4MwtCFhpDqehJvY
 
-**Status in one paragraph.** The new system ("rig2") exists beside the old one and is proven end to end in bind pose: 52 race packs, 21 item packs of every kind, an offline previewer, an automated fit gate, and a Godot runtime that builds a dressed character from data with no per-race baking. The game still runs on the old rig; nothing in gameplay code was touched. Animation on the new rig is the next phase and is not built.
+**Status in one paragraph.** The new system ("rig2") exists beside the old one and is proven end to end in bind pose: 52 race packs, 21 item packs of every kind, an offline previewer, an automated fit gate, and a Godot runtime that builds a dressed character from data with no per-race baking. The game still runs on the old rig; nothing in gameplay code was touched. All 52 races are repainted to the approved 15 degree standard and promoted (fourth race pass, 2026-12-05); each old painting is kept as the race's `legacy` variant. Animation on the new rig is the next phase and is not built. How to look at it in the engine today: `docs/rig2_in_game_testing.md`.
 
 ## 1. Goals
 
@@ -104,8 +104,8 @@ Slots choose how frames combine:
 |---|---|---|---|
 | torso | skinned: torso blends into upper arm and forearm across each joint | torso + arm chain | free (width and depth independently), 6 % ease across |
 | legs | skinned along the legs | torso + legs | free |
-| head | rigid | head | uniform, from skull radius, 12 % ease |
-| feet | rigid, authored once and mirrored | foot | free |
+| head | rigid; an open-faced item slides front-to-back to the wearer's eye line (section 3.7) | head | uniform, from skull radius, 12 % ease |
+| feet | rigid, authored once and mirrored; `"encloses": true` hides the bare feet (section 3.7) | foot | free |
 | hands | the showing hand recoloured, plus rigid cuff and back pieces (section 3.6) | wrist, palm | cuff uniform; back knuckle-to-knuckle |
 | back | rigid, hangs from the trunk's rear edge | back | uniform, from shoulder span |
 | main_hand, off_hand | rigid, under a closed fist (section 3.6) | grip | world: the item's authored world size x the race's `body_size_mod` (section 3.6, "Weapon scale") |
@@ -116,10 +116,10 @@ Slots choose how frames combine:
 Rigs/races/<race>/<variant>/
   body.png      the painting, keyed, at most 1024 px on the long side
   labels.png    the colour label map (same palette as before)
-  race.json     frames + world_scale; DERIVED from labels.png, never hand-written
+  race.json     frames + world_scale + cut-outs (open hands, bare feet) + `face.eye` (the eye line, section 3.7); DERIVED from labels.png and body.png, never hand-written (one exception: a pinned eye line, `build_race --eye`)
   head.png      derived: head pixels redrawn above collars and capes (edge feathered)
   over.png      derived: crests, fins, tail coils redrawn above garments
-  bare.png      derived: the head's box of the painting with the head painted out (section 3.7)
+  bare.png      derived: the head's box of the painting with the head painted out and the feet left out (section 3.7)
   trunk.png     derived, legless packs only: the trunk round the feet, redrawn above boots (section 3.7)
 ```
 
@@ -258,6 +258,16 @@ Added 2026-11-27 after the user asked for weapons that are "actually held in the
 - **The tail draws over the arm** where an angled weapon crosses it (not in bind pose at the default angles). Phase 2 should put the tail just under its own arm when posing brings them together.
 - The automatic gate cannot say whether a hand looks good. Look at the sheet.
 
+> **FLAGGED FOR PHASE 3: weapon hitbox placement.** Nothing here is decided, and nothing in gameplay was changed. The user must decide before the gameplay switch (phase 3).
+>
+> - **The hold point is not the grip point.** The new rig holds an item at its hold point (a sword: the back of the guard), which is 3 to 4 world px from Items.json `grip_position` (`item.json` `hold.offset`; `RigCharacter.held_frame()` returns it as `hold_offset`).
+> - **The old rig's outward push has no counterpart.** `ProceduralCharacter._held_item_clearance` pushes a short weapon (dagger, short sword) out along the hand until its tip clears the fingers, up to 0.65 of the finger reach. `_rig_sync_holders` applies that push to the weapon HOLDER, and the weapon's hit areas (`WeaponShape`) hang off the holder, so today the push moves the hit area too. The new rig draws the item under the fist with no push.
+> - **The rule.** The hit area must follow the drawn weapon. If phase 3 places the `WeaponShape` holder at the new hold point without correcting for either difference, the picture and the hit test disagree by a few px, most on short weapons.
+> - **Option A: add the offset back in rig2.** Phase 3 places the holder at `held_frame()`'s point shifted by `hold_offset` (and decides separately whether to keep, drop or port the clearance push). Reach numbers, AI ranges and Items.json stay as they are.
+> - **Option B: change `grip_position`** in Items.json to the hold point. One source of truth, but `MeleeReach.reach_px = (48 + total_length x grip_position) x body_size_mod` changes with it, and so do the AI's approach / attack / too-close ranges (`ai.gd _refresh_engagement_ranges`). That is a balance change on every guarded weapon.
+> - **Guard tests** (all headless, must stay green whichever way it goes): `tests/melee_geometry_check.tscn`, `tests/melee_arc_check.tscn`, `tests/melee_bands_check.tscn`, `tests/melee_repeat_check.tscn`, `tests/melee_reach_check.tscn`.
+> - Code markers: `# RIG2-PHASE3 FLAG` at `ProceduralCharacter._held_item_clearance` and at `RigCharacter.held_frame`.
+
 **Gameplay decisions left for the user** (weapon scale and spear, 2026-11-29; no gameplay code or value was changed, the melee guard tests pass headless):
 
 1. **Big fists swallow hilts** where the painted fist is large for the race's `body_size_mod` (fit 1.41-1.54: orc, dwarf_male, saurian_male, dwarf_female, orc_female, goluna_female, sobruaro_male). Raise `body_size_mod` (also changes reach, AI ranges, leg animation), paint longer hilts, use a smaller fist on those races, or accept it.
@@ -265,15 +275,36 @@ Added 2026-11-27 after the user asked for weapons that are "actually held in the
 3. **The new spear** (3.3 world px shaft, 46 % of before, cooler silver head, longsword-weight contour) has not been seen by the user. Pike, glaive and halberd art was not looked at.
 4. **Phase 3 hitbox placement**: the hold point is 3-4 px from Items.json `grip_position` and the new rig has no counterpart of the old rig's outward push (`_held_item_clearance`). Add the offset back when placing the `WeaponShape` holder, or change `grip_position` (changes reach).
 
-### 3.7 Enclosing headwear, trunk over feet, clean edges
+### 3.7 Enclosing headwear, enclosing footwear, eye line, trunk over feet, clean edges
 
-Added 2026-11-27 with the item repaint tooling. All three are data plus a few lines in `core.py` / `render.py` and their mirrors in `Characters/rig2`; the parity test covers them (section "BODY").
+Added 2026-11-27 with the item repaint tooling (enclosing footwear and the eye line: 2026-12-05). All five are data plus a few lines in `core.py` / `render.py` and their mirrors in `Characters/rig2`; the parity test covers them (section "BODY").
 
 **Enclosing headwear.** An item pack may say `"encloses": true` (`great_helm` does; `dark_hood` was painted with its face opening keyed out instead, so it leaves the flag off). While such an item is worn the wearer's head is not drawn at all, so ears, jaw, tusks and long noses cannot stick out of it. Open helms and hats leave the flag off and the ears stay visible.
 
 - `build_race` writes `bare.png`: the head label's bounding box of the body painting with the head removed. Where the trunk is under the head (the torso frame's own footprint) the head is replaced by plain skin, blurred from the trunk around it, with a contour where it now borders nothing; elsewhere it becomes transparent.
 - The body polygon is drawn with that box cut out (`core.cut_rect` / `RigFit.cut_rect`). The box is a node of its own: `HeadBox` (the painting) normally, `Bare` (the patch) while enclosed. The `Head` overlay is hidden while enclosed. `RigCharacter.head_enclosed()` reports the state.
 - Limits: the patch is flat skin, so on a legacy three-quarter pack, where the face hangs over the chest, a paler patch can show below a hood. The rule is all or nothing per item: a hood that should show the nose but hide the ears is not expressible.
+
+**Enclosing footwear (toes never show past a boot).** A boot is fitted to the foot label's bounding box, but its toe is rounded or pointed and a bare foot is not: splayed toes, claws and webbing filled the box's corners and showed beside and in front of the boot. Before the rule, 5 to 11 % of the bare foot was still visible on every repainted default pack (`check`'s `toe_peek`; worst: dwarf_female, halfling_male, dwarf_male, the gnomes, the goblins). Making the boot bigger would have ballooned it on every race to cover the widest one, so the boot is left alone and the bare foot is not drawn:
+
+- A FEET item pack with `"encloses": true` (`leather_boot`, `plate_sabaton`; set in `tools/rigkit/items_td/<id>.json`, so a re-install keeps it) hides the wearer's bare feet while it is worn. `encloses` is read per slot (`core.encloses(items, slot)` / `RigFit.encloses`): a helm never hides feet and a boot never hides a head. Footwear that should show toes (a sandal) leaves the flag off.
+- The feet are cut-outs of the painting, exactly like the open hands: `build_race` stores `parts.foot_l` / `parts.foot_r` in `race.json` (the foot label's cells on the 2 px grid, with the painted outline up to 6 px outside the label). Only foot pixels go. The trunk, a tail, a beard or a muzzle that lies beside or over the feet is untouched, which a box swap like the head's could not do: on 49 packs the head's box overlaps the feet.
+- The body polygon and the head's box are drawn with those cells cut out (`core.cut_part` / `RigFit.cut_part`, `core.head_box_quads`), and the cells are their own nodes, `Foot_l` and `Foot_r`, on the body layer: visible barefoot, hidden while enclosing footwear is worn. `bare.png` is written without the feet, so the rule is the same under a great helm. `RigCharacter.feet_enclosed()` reports the state.
+- A race with no foot label (nothing to wear a boot on) and a pack built before the rule have no foot cut-outs and are drawn as before.
+- Gate: `check` adds `toe_peek` to every feet row, the share of the bare foot still drawn outside the boot. WARN above 2 %, FAIL above 5 %. Sheet: `python -m tools.rigkit.boots_sheet` writes `tools/rigkit/out/items_td/boots_toes_before_after.jpg` (the 12 worst races, both boots, rule off and on, and the whole character at game size).
+- Limit: the boot itself is unchanged, so on a race with very wide feet (newt, saurian, draconian) the booted foot is narrower than the bare one. That is how a boot reads; nothing of the race shows through.
+
+**Eye line of open-faced headwear (the golden helm).** The user, 2026-12-05: "The Golden Helmet sometimes looks a bit goofy. On the Dwarf the eyeholes seem to be over its beard. In several other races the eyeholes are a bit off in placement as well. Possibly a perspective issue with the art." It was the art's perspective, plus one thing no art can fix:
+
+- *Cause 1, the art.* The helm's guide had a 3D face wall, and the painter drew that wall face-on: the dome squashed into the top half of the picture and a see-through face opening from 0.6 to 1.45 head radii in front of the head's centre, cheek plates down to 1.88. A camera 15 degrees off vertical sees a face guard as a strip about 0.5 radii deep. On every race the opening lay over the mouth, beard, neck or chest and the helm was half again as long as the head.
+- *Cause 2, the faces.* The paintings do not agree on where the eyes are: measured on the 52 default packs, the eye line is 0.58 (dwarf_male, whose face is painted wide open) to 1.50 (saurian_female, a long head) radii in front of the head frame's centre, median 1.0. A rigid helm centred on the skull cannot meet all of them.
+- *Fix 1, the art* (`gen_item`, `open` shell, new `visor` knob; `tools/rigkit/items_td/README.md`). The face guard is authored on the picture, not in 3D: brow band at 0.80 radii, front edge at 1.38, two cheek plates, a nasal bar, and between them two **eye slots that are opaque deep shadow, not holes**. A slot that shows whatever skin, hair or beard happens to be under it is what made the old helm look wrong; a dark slot reads as "eyes behind it" on any face, including the humans and elves whose eyes are hidden under a fringe. Repainted with Gemini (`gemini-3-pro-image`, 4 generations, picked `e1_4`, guide IoU 0.993; the same design: gold dome with ridge, nine crown spikes, spiked brow band with a centre diamond, nasal, cheek plates). The helm is now 2.73 radii long instead of 3.24 and ends 1.37 in front of the centre instead of 1.88. The old art and item.json are filed in `tools/rigkit/out/items_td/golden_helm/before_eyes/`.
+- *Fix 2, the fit.* A race pack has `"face": {"eye": v}`: the eye line in head radii in front of the head frame's centre. `build_race` measures it from the painting (`derive.eye_line`: the topmost strong pair of dark marks mirrored across the head's centre line inside the face label; brows sit on the eyes, nostrils, mouths and tusks are further forward). A doubtful reading is stored as `{"by": "unsure"}` with no `eye`, and then nothing slides. A head item pack may have `"face": {"eye": v, "slide": [back, forward]}`: where its eye slots are on its own head frame and how far it may move. `core.face_slide` / `RigFit.face_slide` moves the item's target frame along the head's front-back line by `race eye - item eye`, clamped to `slide` (golden_helm: 0.92, `[-0.45, 0.15]`; forward is kept small because a helm pushed forward bares the back of the head). An item or a race without the block is fitted exactly as before.
+- *Pins.* Every default pack's reading was looked at on a ruled sheet. The automatic one stands on 38 of the 52. On 13 it took the moustache, a horn base or a nose shadow for the eyes, was unsure, or the eyes are under hair, and those are pinned by eye (`python -m tools.rigkit.build_race --face --eye dwarf_male=0.58`; stored as `"by": "pinned"`, kept by `build_race`, dropped when a race is repainted, because the new painting has new eyes): dwarf_male 0.58, dwarf_female 0.85, draconian_female 0.70, draconian_male 0.70, goatmen_male 0.72, grimalkin_male 0.90, kobold_female 0.85, kobold_male 1.03, sahuagin_male 0.88, sobruaro_female 1.00, sobruaro_male 1.10, and the two whose eyes are under hair, human 1.15 and elf 1.20. `gnome_female` (mushroom cap over the whole face) has no eye line. The `legacy` packs carry the automatic value only (39 read, 8 unsure); four were checked by eye, the ones the gate flags. The five races promoted in the fourth race pass (goluna_male 0.87, half_orc_female 0.85, naga_male 0.85, orc_female 0.90, vampire_female 0.96) carry the automatic reading; each was checked on a `helm_sheet` of the five and the ticks sit on the eyes, `eye_off` +0.00.
+- *Gate.* `check` adds `eye_off` to every head row whose item has `face.eye`: how far the slots end up from the eyes after the slide, in head radii (+ = toward the chin). WARN above 0.30, FAIL above 0.45. Full gate after the change (`tools/rigkit/out/check_after_helm.json`, against `check_after_boots.json`): only golden_helm rows changed status, 105 ok -> 100 ok / 3 WARN / 2 FAIL; every one of the 47 repainted default packs is ok except saurian_female (WARN, -0.43). The two FAILs and two of the WARNs are `legacy` packs (aedelf_female/legacy -0.55, dwarf_male/legacy +0.68, elf/legacy -0.44, human_female/legacy -0.31): on those three-quarter paintings the face hangs up to 1.6 radii in front of, or sits behind, the circle the helm is fitted to, and the readings are correct. No default pack uses them. Totals: FAIL 24 -> 26, WARN 177 -> 180.
+- *Other headwear, checked and left alone.* `great_helm` encloses the head and its slit is painted, so nothing of the face can disagree with it. `kettle_helm` has no face opening. `dark_hood` has a see-through face notch from 0.99 radii forward; on the sheet it reads as a hood pulled low on every race looked at, and sliding cloth back to uncover the eyes would bare the nape, so it has no `face` block.
+- *Sheet.* `python -m tools.rigkit.helm_sheet` writes `tools/rigkit/out/items_td/golden_helm_eyes_before_after.jpg`: dwarf_male, dwarf_female, human and the nine worst others, head enlarged and whole character at game size, before and after; yellow ticks mark the race's eye line.
+- *Limits.* The helm keeps the legacy head size, so on small-bodied races it is still a large object. On saurian_female the eyes are 1.5 radii forward and show just in front of the helm (WARN). The eye line is one number: a head painted turned or tilted would need more. Slots are 0.2 radii tall, about 3 px at game size.
 
 **Trunk over feet.** Feet items used to draw over the lower edge of the belly. On a pack whose legs are hidden (`race.json` has no leg frames) `build_race` writes `trunk.png`, the trunk's own pixels around the feet, and the engine draws it again as `TrunkOverFeet` at `body_layers.trunk_over_feet` (z 5), above feet items and below everything else worn. The legs and feet slots moved down one step to make room: legs 3, feet 4. Packs with visible legs get no overlay: there a boot sits at the end of a leg and nothing of the trunk is in front of it.
 
@@ -325,25 +356,27 @@ Updated 2026-11-29, after the painted third race pass (section 4.3, "Third race 
 
 **Races.** Of the 52 default packs:
 
-- **47 are on the standard** (repainted, judged, promoted): 17 from the first pass, 27 from the second, 3 from the third (elf, gnome_male, naga_female). Their old paintings are the `legacy` variants.
-- **5 still show legs**, so are legacy three-quarter views with the face fully visible: goluna_male, half_orc_female, naga_male, orc_female, vampire_female. Each has a held repaint as `tilt15` beside it.
+- **All 52 are on the standard** (repainted, judged, promoted): 17 from the first pass, 27 from the second, 3 from the third (elf, gnome_male, naga_female), 5 from the fourth (goluna_male, half_orc_female, naga_male, orc_female, vampire_female; 2026-12-05). Their old paintings are the `legacy` variants. No `tilt15` variant is left.
+- **No default pack shows legs any more.** The 52 `legacy` packs are the old three-quarter views, kept for comparison only.
 
 The label maps give the objective signal: a race whose thighs are visible has a leg label, and thighs are only visible when the camera is well off vertical.
 
-The practical damage from the three-quarter view is that the head sits in front of the chest rather than on top of the shoulders. Collars cannot close around a neck, helmets drawn from above sit on a face, and the two camera angles look wrong side by side in a crowd. Boots are the clearest case today: the repainted boot and sabaton have an ankle cuff that draws as an empty ring over the thighs of the 5 legged default packs (checked by eye after the third pass on `tools/rigkit/out/plan/boot_cuff_after_pass3b.jpg`, all 52 defaults: every other default, naga_female now included, tucks the cuff under the trunk).
+The practical damage from the three-quarter view is that the head sits in front of the chest rather than on top of the shoulders. Collars cannot close around a neck, helmets drawn from above sit on a face, and the two camera angles look wrong side by side in a crowd. Boots were the clearest case: the repainted boot and sabaton have an ankle cuff that drew as an empty ring over the thighs of a legged pack. With the fourth pass no default has legs, so the ring is only left on `legacy` packs (the five new defaults were looked at in boots on their `compare.jpg` and on `cast_after.jpg`: the cuff tucks under the trunk).
 
 **Items.** All 14 worn items with a rig2 pack are painted for the race camera. Still open:
 
 - `breastplate` is being redone separately.
 - `venonan_vestament`, `steel_greaves`, `leather_pants` and `armored_leggings` have no rig2 pack.
 - Body armour sits a little off the body on some repainted races (10 to 15 % "off the body" WARN rows for `legionnaires_armor` on 6 defaults, `breastplate` and `dark_robes` on goblin_female), most on big-headed races where the head covers the chest.
-- Back items still stand above small heads on 4 defaults (FAIL: `adventurer_pack` on goluna_male; WARN: `adventurer_pack` on half_orc_male and naga_male, `red_cape` on goluna_male, naga_male, saurian_male).
+- Back items still stand a little above small heads on 3 defaults, all WARN (`adventurer_pack` on half_orc_male and naga_male, `red_cape` on saurian_male). The `adventurer_pack` FAIL on goluna_male went with its repaint; no default pack has a FAIL row.
 
 ### 4.3 Art redo proposal (needs your approval; nothing has been regenerated)
 
 The Gemini key works again as of this run (it was out of credits on 2026-11-01).
 
 **Batch A: races to the overhead camera.** Regenerate the 34 three-quarter races, image-to-image from their current painting, with the human male as the camera reference. Each needs a new label map (auto-draft plus a pass by eye) and then `build_race`. Order: orc and orc_female first, since they are the named problem and the most common enemy, then half_orc, goblin, human_female and the launch-map races, then the rest.
+
+**Status 2026-12-05.** Batch A is done: 52 of 52 races promoted to the standard (17 + 27 + 3 + 5 over four passes; see "Fourth race pass" below). The paragraph that follows is the state before the fourth pass.
 
 **Status 2026-11-29.** Batch A: 47 of 52 races promoted to the standard (17 in the first pass, 27 in the second, 3 in the third), 5 held with their repaint waiting as `tilt15`: goluna_male, half_orc_female, naga_male, orc_female, vampire_female (see "Third race pass, painted" below). Batch B and C: 13 of 14 worn items promoted; `leather_boot` and `plate_sabaton` were promoted with the races, `breastplate` is being redone. `venonan_vestament`, `steel_greaves` and the two pants have no rig2 pack yet and were not painted.
 
@@ -693,6 +726,54 @@ Integration: `build_race` (all packs) is clean and idempotent; fit gate over 105
 
 Sheets: `pass3_before_after.jpg` (the 8, legacy against repaint, labelled pass or hold), `cast_after.jpg` regenerated (all 47 repainted defaults dressed, race-scaled weapons with the new spear, nothing clipped), `boot_cuff_after_pass3b.jpg` (every default bare, in `leather_boot`, in `plate_sabaton`, feet region): the cuff ring floats only on the 5 legged held defaults (goluna_male, half_orc_female, naga_male, orc_female, vampire_female).
 
+**Fourth race pass (2026-12-05, 49 generations).** With fresh Gemini credits (`gemini-3-pro-image`; no OpenAI call), the 5 held races were painted again, one painter and one judge each. All 5 are promoted (`promote_race`; old default kept as `legacy`), so every race is now on the standard. Verdicts: `race_pass4_status.json` (merged into `race_batch_status.json`: 52 pass). The verdicts for goluna_male, half_orc_female and naga_male are the judges'. **The judge rows for orc_female and vampire_female did not reach the integration step** (its input was cut short), so those two were promoted on the integrator's own look at `compare.jpg`, the before/after sheet and the painter notes (for orc_female the notes record that the judge kept the painting and asked for three local retouches, which were made). If either should have stayed held, the old painting is `<race>/legacy`.
+
+| Race | Gens | Final | Picked | Head vs legacy | What fixed the hold | Still open |
+|---|---|---|---|---|---|---|
+| goluna_male | 8 | promoted | `r5_1` | +3.9 % | Guide lost the `chest_mass` blob (two pecs, narrower belly), thicker arm segments, heavy brow over small eyes, feathers to the knuckles | Eyes larger and angrier than legacy (solid black under a scowl); wings darker slate-teal; fingers a cooler pale blue-grey; round head with a small crest tuft; a keyed notch about 20 x 6 source px on the image-left forearm (about 1.4 px in game) |
+| half_orc_female | 12 + 1 | promoted | `p6d_2` | +1.3 % | Moderate high bust instead of the pendant rod, belly band, `toe_y_tilt` 0.245 so the feet show, wider belly; boots no longer squashed | Ear rims pale cream and labelled hair (a hair tint would tint them); tighter curlier mop than the legacy mane; a wedge of foot label on each lower belly side; a sliver of flank beside `dark_robes` |
+| naga_male | 4 + 4 | promoted | `p5c_3` | -2.0 % | The ribbed chest crescent survived six guide rounds, so the chest band alone was repainted by Gemini image edit (`out/plan/naga_male/chest_edit.py`) and pasted back inside the guide's trunk label | About 34 un-keyed grey px in the tail-coil hole; near-white foot claws; turtle-shell scalp plates; a future repaint needs the same two steps |
+| orc_female | 8 | promoted | `p6c_1` (= `p6b_1` retouched) | +0.7 % | Wide shaggy mane, ears up and out, soft chest and belly, plain skin; retouch (`p6c_retouch.py`, 0 generations): nose tip to cheek green, pale toenails to skin, hair-tip flecks keyed | Full chest rather than a clear bust; large deltoids; mane smoother and duller than legacy with a hard centre parting |
+| vampire_female | 12 | promoted | `p6c_1` | -0.6 % | The mirrored fan of pointed hair rods is gone: smooth cap with two rings of soft lumps, brow overhang so the face is a short strip | Straight-cut fringe with a small centre point (legacy: long V fringe); pale eyes under dark lids; hair wisps beside `dark_hood`; needs `--contour darken` and `relabel_hair_flicks.py` after any re-install |
+
+Generations: 48 paintings plus 1 billed diagnostic (half_orc_female). Four more half_orc_female calls were refused by Gemini (`PROHIBITED_CONTENT`): the guide had nipple blobs. **A guide must not carry nipple blobs**; without them every call passed. The golden helm's 4 generations are counted in section 3.7.
+
+Fingertip span is exact on all 5 (goluna_male 67.7, half_orc_female 122.8, naga_male 59.3, orc_female 150.0, vampire_female 111.2 world px).
+
+Integration:
+
+- An orphan `shod.png` (+ `.import`) left in four `tilt15` folders by an earlier build of the boots work was removed before promotion; no code or `race.json` names it.
+- `build_race` (all 105 packs) is clean and the second run changes nothing under `Rigs/`.
+- Fit gate over 105 packs, 21 items, 3,045 rows (ok / WARN / FAIL), before promotion `gate_before_pass4.txt`, after `gate_after_pass4.txt` (`.json` beside them). Row for row the two runs differ only by the rename (`tilt15` -> `default`, `default` -> `legacy`).
+
+| | Before promotion | After |
+|---|---|---|
+| All 52 default packs | 1,444 / 63 / 1 | 1,450 / 58 / 0 |
+| The 5 promoted races (default pack) | 134 / 10 / 1 | 140 / 5 / 0 |
+| Every pack | 2,849 / 178 / 18 | 2,849 / 178 / 18 |
+
+- **No default pack has a FAIL row.** All 18 FAILs are on `legacy` packs. The 5 WARNs left on the promoted races: dagger pommel inside the fist (half_orc_female, orc_female), longsword hilt inside the fist (orc_female; the big-fist case the user accepted), `adventurer_pack` 1.06 head radii above the head and 74 % of the longsword handle inside the small hand (naga_male).
+- Boots (section 3.7): `toe_peek` is 0.00 on every default pack for both `leather_boot` and `plate_sabaton`, the 5 new ones included.
+- Golden helm (section 3.7): `eye_off` is ok on every default pack except saurian_female (WARN, -0.43).
+- Parity: `export_parity` refreshed the fixture; `rig2_parity_test` 3,182 checks, 0 failures, worst vertex error 0.0008 px. Showcase smoke (`tests/rig2_showcase.tscn -- --smoke`): 52 races, 3 variant names, 2,088 characters built, 0 failed, 0 item refusals.
+- Gameplay guards headless: `melee_geometry_check`, `melee_arc_check`, `melee_bands_check`, `melee_repeat_check` PASS; `melee_reach_check` unchanged (spear ai_range 119.3).
+- One headless `--import`: 527 PNGs (every one under `Rigs/` plus `Items/spear.png`) have a `.import` whose path matches and whose source md5 is current, no orphan `.import`, no new PNG in the project root, only the known `hex_world_editor` addon errors.
+
+Sheets: `pass4_before_after.jpg` (the 5, legacy against repaint at one world scale), `cast_after.jpg` regenerated (all 52 defaults dressed; boots on most, `golden_helm` on dwarf_male, grimalkin_female, human_female, newt_male, sobruaro_male; nothing clipped). Both were looked at: the five read as the same characters, the dwarf's eye slots sit above the beard, and no toes show past a boot.
+
+Open after the fourth pass:
+
+- **In-game look.** Nothing has been seen in a window. The game still draws the old rig; the standalone showcase (`docs/rig2_in_game_testing.md`) is the first thing to open.
+- **Weapon hit area against the drawn weapon** (the hitbox flag): see `docs/rig2_in_game_testing.md` section 4. No gameplay value was changed.
+- **Head size over 5 % from legacy on 7 earlier races** (unchanged, re-measured 2026-12-05): grimalkin_female +7.6 %, draconian_female +6.6 %, high_elf_female +6.4 %, grimalkin_male +5.7 %, aedelf_female +5.4 %, human_female +5.4 %, gnome_female +5.2 %. The other 45 are within 5 %; fingertip span is exact on all 52.
+- orc_female and vampire_female were promoted without their judge rows (above).
+- Per-race art notes in the table above; none blocks play.
+- saurian_female's eyes show just in front of the golden helm (WARN). The helm is still a large object on small-bodied races.
+- Back items stand a little above the head on half_orc_male, naga_male (`adventurer_pack`) and saurian_male (`red_cape`), all WARN.
+- Per-race steps outside `install_plan`: naga_male (`chest_edit.py`), orc_female (`p6c_retouch.py`), vampire_female (`relabel_hair_flicks.py`), besides the four listed under the second pass.
+- `breastplate` is still being redone; `venonan_vestament`, `steel_greaves` and the two pants have no rig2 pack.
+- The per-pack contact sheets `out/outfits_*.jpg` and `frames_*.jpg` are from 2026-11-29 and still list the five as `tilt15`; they were not re-rendered (about 20 minutes).
+
 **Add a new race** (or repaint one):
 
 ```bash
@@ -739,6 +820,14 @@ The game keeps running at every step. The old rig stays the default until phase 
 | 3 | Switch: a `rig2` project setting; `ProceduralCharacter` routes `_setup_character_rig` and `_rig_show_wearable` to `RigCharacter` when it is on; port `spawn_clothing_check`, `wearable_strip_check`, `orc_rig_check`, `RigProbe` | Not started |
 | 4 | Port the remaining items (19 part pieces, Skaarsgaardian gear), flip the default, soak | Not started |
 | 5 | Delete `RigCharacters/` (374 MB), `skeletal_body_rig.gd`, `body_part_sprites.gd` for rigged races, `scripts/extract_body_parts.py`, the alias tables, and collapse the slot tables into `skeleton.json` | Not started |
+
+**Phase 3 checklist.**
+
+- [ ] **FLAGGED FOR PHASE 3: weapon hitbox placement** (full statement in section 3.6). The new rig's hold point sits 3-4 px from Items.json `grip_position`, and the old rig's `_held_item_clearance` outward push for short weapons, which moves the hit area too, has no counterpart. The hit area must follow the drawn weapon. Either add the offset back in rig2 when placing the `WeaponShape` holder, or change `grip_position` (which changes `MeleeReach` and the AI ranges). **The user decides before the switch.** Guard tests: `melee_geometry_check`, `melee_arc_check`, `melee_bands_check`, `melee_repeat_check`, `melee_reach_check`.
+- [ ] `rig2` project setting; route `_setup_character_rig` and `_rig_show_wearable` to `RigCharacter`.
+- [ ] Set the `WeaponShape` holder's scale from `held_frame().scale` (as `_update_holder_scale` does).
+- [ ] Port `spawn_clothing_check`, `wearable_strip_check`, `orc_rig_check`, `RigProbe`.
+- [ ] Look at `Foot_l` / `Foot_r` and the golden helm in a window (headless has no renderer).
 
 Phase 2 is the largest remaining piece. Its main risk is the Godot mixer bug with nested `Bone2D` tracks that the old rig works around in `_fix_bone_tracks`. The plan is to drive bones from code (sampling clip data directly) rather than through `AnimationPlayer` tracks, which removes that bug class instead of repairing it each frame.
 
@@ -800,6 +889,7 @@ Contact sheets for every pack are in `tools/rigkit/out/outfits_01..09.jpg` and `
 ```bash
 python -m tools.rigkit.import_legacy            # one-time: old generator -> race packs
 python -m tools.rigkit.build_race [race/variant] # re-derive frames after editing labels
+python -m tools.rigkit.build_race --face [--eye <race>[/<variant>]=<v|auto>] [race/variant]   # only the eye line; --eye pins it (section 3.7)
 python -m tools.rigkit.ingest <id> <art.png> --slot <slot>
 python -m tools.rigkit.ingest --legacy          # the starter catalogue
 python -m tools.rigkit.check [--races a,b] [--items x,y] [--list]
@@ -813,6 +903,8 @@ python -m tools.rigkit.install_plan <painting.png> --race <race> --variant tilt1
 python -m tools.rigkit.promote_race <race>      # tilt15 -> default, old default -> legacy
 python -m tools.rigkit.reskin <race> <variant>  # procedural re-skin variant (orc/ashen)
 python -m tools.rigkit.race_sheets before_after|crowd   # review sheets of the race batch (before_after [races] --prefix NAME; crowd --out PATH)
+python -m tools.rigkit.boots_sheet              # toes past boots, before/after enclosing footwear (section 3.7)
+python -m tools.rigkit.helm_sheet [--item golden_helm]   # eye slots vs eye line, before/after (section 3.7)
 python -m tools.rigkit.export_parity            # refresh the Godot test fixture
 godot --headless --path . res://tests/rig2_parity_test.tscn
 ```

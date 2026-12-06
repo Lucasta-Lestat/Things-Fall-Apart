@@ -1,0 +1,46 @@
+[
+ {
+  "name": "e1_1.png",
+  "iou": 0.9407,
+  "bbox_dx_dy_dw_dh": [
+   -11,
+   -1,
+   22,
+   2
+  ],
+  "symmetry": 0.9978
+ },
+ {
+  "name": "e1_2.png",
+  "iou": 0.925,
+  "bbox_dx_dy_dw_dh": [
+   32,
+   -1,
+   -63,
+   2
+  ],
+  "symmetry": 0.998
+ },
+ {
+  "name": "e1_3.png",
+  "iou": 0.9239,
+  "bbox_dx_dy_dw_dh": [
+   -15,
+   -2,
+   30,
+   4
+  ],
+  "symmetry": 0.9974
+ },
+ {
+  "name": "e1_4.png",
+  "iou": 0.9932,
+  "bbox_dx_dy_dw_dh": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "symmetry": 0.9945
+ }
+]

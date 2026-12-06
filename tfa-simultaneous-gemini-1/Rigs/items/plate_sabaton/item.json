@@ -9,6 +9,7 @@
  "frames_from": "given",
  "ease": 1.0,
  "camera": "tilt15",
+ "encloses": true,
  "source": "gen_item paint-over: plate_sabaton/r1_3.png (proxy orc, guide IoU 0.970); frames are the proxy's, not measured",
  "tone_match": {
   "strength": 0.5,

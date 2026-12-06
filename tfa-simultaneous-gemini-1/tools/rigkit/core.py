@@ -50,7 +50,7 @@ def race_dir(race, variant="default"):
 
 # Keys a pack measures from its OWN label map. A variant with its own labels (a new build) never
 # takes these from its parent: a child whose camera hides the legs must not inherit leg frames.
-DERIVED_KEYS = ("frames", "parts", "overlays", "notes", "size", "pinned", "auto_pinned")
+DERIVED_KEYS = ("frames", "parts", "overlays", "notes", "size", "pinned", "auto_pinned", "face")
 
 
 def merge_variant(base, own):
@@ -173,6 +173,9 @@ def frame_world(f, U, V, ease_x=1.0, ease_y=1.0):
     return np.asarray(f["o"], float) + np.outer(u, np.asarray(f["ax"], float)) + np.outer(v, _perp(f))
 
 
+FACE_SLIDE = (-0.3, 0.3)    # default limits of core.face_slide, head radii [back, forward]
+
+
 def smoothstep(e0, e1, x):
     t = np.clip((x - e0) / (e1 - e0), 0.0, 1.0)
     return t * t * (3.0 - 2.0 * t)
@@ -239,6 +242,20 @@ def scale_mode(item, skel):
     return item.get("scale", skel["slots"][item["slot"]].get("scale", "free"))
 
 
+def face_slide(item, race):
+    """How far an open-faced head item slides along the head's front-back line so that its eye
+    line meets the wearer's, in head radii (+ = toward the face). The item pack's `face` block
+    says where its eye slots are (`eye`, in its own head frame's radii in front of the centre)
+    and how far it may move (`slide` [back, forward]); the race pack's `face.eye` is where this
+    painting's eyes are (build_race measures it). Either missing = 0: the item sits on the skull
+    as before. Mirrored by RigFit.face_slide."""
+    fi, fr = item.get("face"), race.get("face")
+    if not fi or not fr or fi.get("eye") is None or fr.get("eye") is None:
+        return 0.0
+    lim = fi.get("slide", FACE_SLIDE)
+    return float(min(max(float(fr["eye"]) - float(fi["eye"]), float(lim[0])), float(lim[1])))
+
+
 def target_frame(item, skel, race, name, side=None):
     """The race frame an item frame lands on, with the item's scale mode applied.
 
@@ -250,6 +267,11 @@ def target_frame(item, skel, race, name, side=None):
     if tname not in race["frames"]:
         raise KeyError("race %s has no frame %r" % (race.get("id"), tname))
     fr = dict(race["frames"][tname])
+    if item.get("face") and name == root_frame_name(item, skel):
+        sl = face_slide(item, race)                   # eye slots onto the wearer's eye line
+        if sl:
+            o = np.asarray(fr["o"], float) + _perp(fr) * (sl * float(fr["lx"]))
+            fr["o"] = [float(o[0]), float(o[1])]
     if name == "grip" and side and is_held(item) and hand_rig_ok(race, side):
         fr = hold_frame(item, skel, race, side)       # the fist closes across the item (docs 3.6)
     ease = ease_for(item, skel)
@@ -703,10 +725,21 @@ def glove_ok(item, race, side):
 # boot is larger than the foot it covers. build_race writes the overlay `trunk`: the trunk's own
 # pixels around the feet, drawn again above feet items (body_layers.trunk_over_feet) and below
 # everything else that is worn, so the trunk hides the part of a boot that is under it.
+#
+# ENCLOSING FOOTWEAR. The same flag on a FEET item (boots, sabatons): while it is worn the wearer's
+# bare feet are not drawn, so splayed toes, claws and webbing cannot stick out past a boot whose
+# toe is narrower than the foot. The feet are cut-outs of the painting like the open hands:
+# build_race stores `parts.foot_l` / `parts.foot_r` (the foot label's cells, its painted outline
+# included). The body and the head's box are drawn with those cells cut out (`cut_part`), and the
+# cells are drawn as their own pieces, hidden while enclosing footwear is worn. Only foot pixels
+# go: the trunk, a tail or a muzzle beside the feet stay. `bare` is written without the feet, so
+# the rule is the same under an enclosing helm. Footwear without the flag (a sandal) and a pack
+# without foot cut-outs keep the feet.
 
-def encloses(items):
-    """True when any of the loaded item dicts encloses the head."""
-    return any(bool(i.get("encloses")) for i in items)
+def encloses(items, slot="head"):
+    """True when any of the loaded item dicts of `slot` encloses its anatomy: "head" = the head is
+    not drawn, "feet" = the bare feet are not drawn."""
+    return any(bool(i.get("encloses")) and i.get("slot") == slot for i in items)
 
 
 def head_box(race):
@@ -716,6 +749,67 @@ def head_box(race):
         return None
     return (float(b["offset"][0]), float(b["offset"][1]),
             float(b["offset"][0] + b["size"][0]), float(b["offset"][1] + b["size"][1]))
+
+
+FOOT_PARTS = ("foot_l", "foot_r")
+
+
+def foot_parts(race):
+    """[(name, part)] of the pack's foot cut-outs (race.json "parts"), empty when it has none."""
+    parts = race.get("parts", {})
+    return [(n, parts[n]) for n in FOOT_PARTS if n in parts and parts[n]["runs"]]
+
+
+def cut_part(quads, part, overlap=PART_OVERLAP):
+    """Quads with a stored cut-out's cells removed. A quad that overlaps the cut-out's box is
+    split into: above, below, left, right of the box (as cut_rect), then, row by row of the
+    cut-out's grid, the gaps between its runs (each grown by `overlap`, so rows leave no crack)."""
+    bx0, by0, bx1, by1 = part_bbox(part)
+    s = float(part["step"])
+    rows = {}
+    for j, i0, i1 in part["runs"]:
+        rows.setdefault(int(j), []).append((float(i0) * s, float(i1) * s))
+    out = []
+    for x0, y0, x1, y1 in quads:
+        if x1 <= bx0 or x0 >= bx1 or y1 <= by0 or y0 >= by1:
+            out.append((x0, y0, x1, y1))
+            continue
+        if y0 < by0:
+            out.append((x0, y0, x1, by0))
+        if y1 > by1:
+            out.append((x0, by1, x1, y1))
+        ya, yb = max(y0, by0), min(y1, by1)
+        if x0 < bx0:
+            out.append((x0, ya, bx0, yb))
+        if x1 > bx1:
+            out.append((bx1, ya, x1, yb))
+        xa, xb = max(x0, bx0), min(x1, bx1)
+        j = int(math.floor(ya / s))
+        while j * s < yb:
+            ra, rb = max(j * s, ya), min((j + 1) * s, yb)
+            cur = xa
+            for a, b in sorted(rows.get(j, [])):
+                if b <= cur or a >= xb:
+                    continue
+                if a > cur:
+                    out.append((cur - overlap, ra - overlap, a + overlap, rb + overlap))
+                cur = b
+            if cur < xb:
+                out.append((cur - overlap, ra - overlap, xb + overlap, rb + overlap))
+            j += 1
+    return out
+
+
+def head_box_quads(race, overlap=PART_OVERLAP):
+    """The quads the head's box is drawn with: the box grown by `overlap`, minus the foot
+    cut-outs (feet that lie inside the head's box are drawn by their own pieces). [] = no box."""
+    box = head_box(race)
+    if box is None:
+        return []
+    quads = [(box[0] - overlap, box[1] - overlap, box[2] + overlap, box[3] + overlap)]
+    for _, part in foot_parts(race):
+        quads = cut_part(quads, part, overlap)
+    return quads
 
 
 def cut_rect(quads, box):
@@ -740,17 +834,21 @@ def cut_rect(quads, box):
 
 
 def body_quads(race, skel):
-    """The quads the body polygon is drawn with: the painting minus the open hands (hand rig) and
-    minus the head box (enclosing headwear). None = nothing to cut, the body is one sprite."""
+    """The quads the body polygon is drawn with: the painting minus the open hands (hand rig),
+    minus the head box (enclosing headwear) and minus the foot cut-outs (enclosing footwear), cut
+    in that order. None = nothing to cut, the body is one sprite."""
     w, h = float(race["size"][0]), float(race["size"][1])
     rest = None
     if race_hand_set(race, skel) is not None and all(hand_rig_ok(race, s) for s in "lr"):
         rest = rest_quads(race["size"], [race["parts"]["hand_l"], race["parts"]["hand_r"]])
     box = head_box(race)
-    if rest is None and box is None:
+    feet = foot_parts(race)
+    if rest is None and box is None and not feet:
         return None
     if rest is None:
         rest = [(0.0, 0.0, w, h)]
     if box is not None:
         rest = cut_rect(rest, box)
+    for _, part in feet:
+        rest = cut_part(rest, part)
     return rest

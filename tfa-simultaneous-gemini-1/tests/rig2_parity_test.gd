@@ -15,7 +15,8 @@ extends Node2D
 #             polygon's quads against core.py, and on a built character: an
 #             enclosing helm hides the head and swaps the head box for the bare
 #             patch, an open helm does not, the trunk is drawn again above boots
-#             and below shirts.
+#             and below shirts, and enclosing footwear hides the bare feet (the
+#             foot cut-outs) while a helm or no boots leaves them.
 #  7. SCALE   race-scaled held items (docs 3.6, "Weapon scale"): every pack's held
 #             scale is gameplay's races.json body_size_mod, held items fit like
 #             core.py at that scale and at overrides, and on a built character
@@ -336,9 +337,16 @@ func _body_rules() -> void:
 	for item_id: Variant in enclosing:
 		var pack: Dictionary = RigLibrary.item(str(item_id))
 		_check("encloses flag " + str(item_id), bool(pack.get("encloses", false)))
+	var shoes: Array = body["encloses_feet"]
+	_check("enclosing footwear exists", shoes.has("leather_boot") and shoes.has("plate_sabaton"), str(shoes))
+	var worn_head: Array[Dictionary] = [RigLibrary.item("great_helm")]
+	var worn_feet: Array[Dictionary] = [RigLibrary.item("leather_boot")]
+	_check("encloses is per slot", RigFit.encloses(worn_head, "head") and not RigFit.encloses(worn_head, "feet")
+		and RigFit.encloses(worn_feet, "feet") and not RigFit.encloses(worn_feet, "head"))
 	var races: Array = body["races"]
 	_check("body fixture", races.size() >= 6, "%d races" % races.size())
 	var with_trunk: int = 0
+	var with_feet: int = 0
 	for row: Dictionary in races:
 		var tag: String = "%s/%s" % [row["race"], row["variant"]]
 		var race: Dictionary = RigLibrary.race(str(row["race"]), str(row["variant"]))
@@ -363,9 +371,41 @@ func _body_rules() -> void:
 			var wb: Array = want_box
 			_check("head box " + tag, box.position.distance_to(Vector2(float(wb[0]), float(wb[1]))) < 0.01
 				and box.end.distance_to(Vector2(float(wb[2]), float(wb[3]))) < 0.01, str(box))
+		var hq: Array[Rect2] = RigFit.head_box_quads(race)
+		var want_hq: Variant = row["head_box_quads"]
+		if want_hq == null:
+			_check("head box quads " + tag, hq.is_empty())
+		else:
+			var whq: Dictionary = want_hq
+			_check("head box quads " + tag, hq.size() == int(whq["n"]) and absf(_quad_sum(hq) - float(whq["sum"])) < 0.5,
+				"%d quads, sum %.2f vs %s" % [hq.size(), _quad_sum(hq), whq])
+		var want_feet: Dictionary = row["feet"]
+		var feet_names: Array[String] = RigFit.foot_parts(race)
+		_check("foot cut-outs " + tag, feet_names.size() == want_feet.size(), str(feet_names))
+		for foot: String in feet_names:
+			var all_parts: Dictionary = race["parts"]
+			var fq: Array[Rect2] = RigFit.part_quads(all_parts[foot])
+			var wf: Dictionary = want_feet.get(foot, {"n": -1, "sum": 0.0})
+			_check("foot quads %s %s" % [foot, tag], fq.size() == int(wf["n"]) and absf(_quad_sum(fq) - float(wf["sum"])) < 0.5,
+				"%d quads, sum %.2f vs %s" % [fq.size(), _quad_sum(fq), wf])
 		var rc: RigCharacter = RigCharacter.new()
 		add_child(rc)
 		_check("body setup " + tag, rc.setup(str(row["race"]), str(row["variant"])))
+		var foot_l: Polygon2D = rc.get_node_or_null("Foot_l")
+		var foot_r: Polygon2D = rc.get_node_or_null("Foot_r")
+		_check("foot nodes " + tag, (foot_l != null) == want_feet.has("foot_l") and (foot_r != null) == want_feet.has("foot_r"))
+		if foot_l != null and foot_r != null:
+			with_feet += 1
+			_check("starts barefoot " + tag, foot_l.visible and foot_r.visible and not rc.feet_enclosed())
+			_check("helm keeps the feet " + tag, rc.wear("great_helm") and foot_l.visible and foot_r.visible and not rc.feet_enclosed())
+			_check("boot worn " + tag, rc.wear("leather_boot"))
+			_check("boot hides the bare feet " + tag, rc.feet_enclosed() and not foot_l.visible and not foot_r.visible)
+			_check("sabaton worn " + tag, rc.wear("plate_sabaton"))
+			rc.remove("leather_boot")
+			_check("still shod " + tag, rc.feet_enclosed() and not foot_l.visible and not foot_r.visible)
+			rc.remove("plate_sabaton")
+			rc.remove("great_helm")
+			_check("boots off shows the feet " + tag, not rc.feet_enclosed() and foot_l.visible and foot_r.visible and not rc.head_enclosed())
 		var head: Sprite2D = rc.get_node_or_null("Head")
 		var head_box: Polygon2D = rc.get_node_or_null("HeadBox")
 		var bare: Sprite2D = rc.get_node_or_null("Bare")
@@ -382,6 +422,7 @@ func _body_rules() -> void:
 		_check("open helm keeps the head " + tag, head.visible and head_box.visible and not bare.visible)
 		_check("enclosing helm worn " + tag, rc.wear("great_helm"))
 		_check("enclosing helm hides the head " + tag, rc.head_enclosed() and not head.visible and not head_box.visible and bare.visible)
+		_check("boots keep the head " + tag, not RigFit.encloses(worn_feet, "head"))
 		rc.remove("kettle_helm")
 		_check("still enclosed " + tag, rc.head_enclosed() and not head.visible and bare.visible)
 		rc.remove("great_helm")
@@ -400,6 +441,7 @@ func _body_rules() -> void:
 				_check("boots and shirt built " + tag, false, "%d boot nodes" % boots.size())
 		rc.queue_free()
 	_check("a pack with a trunk overlay was tested", with_trunk >= 2, "%d" % with_trunk)
+	_check("packs with foot cut-outs were tested", with_feet >= 4, "%d" % with_feet)
 
 
 func _canon(v: Variant) -> String:

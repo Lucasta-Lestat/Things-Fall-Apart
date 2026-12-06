@@ -6,7 +6,8 @@
     python -m tools.rigkit.gen_item check   <item> [r1]
     python -m tools.rigkit.gen_item install <item> <painting.png> [--id <item>_td]
     python -m tools.rigkit.gen_item sheet   <item>     (original vs _td on five race packs -> <item>/compare.jpg)
-    python -m tools.rigkit.gen_item promote <item>     (the _td pack becomes Rigs/items/<item>; old art -> <item>/original.png)
+    python -m tools.rigkit.gen_item promote <item>     (the _td pack becomes Rigs/items/<item>; old art -> <item>/original.png;
+                                                        --again replaces an earlier repaint)
     python -m tools.rigkit.gen_item compare [--out tools/rigkit/out/items_td]   (pilot metrics + pilot sheet)
 
 EVERY ITEM IS A SPEC FILE: tools/rigkit/items_td/<item>.json (shell type and knobs, swatch crop of
@@ -189,7 +190,7 @@ def camera(proxy, tilt, zoom=1.0, centre=None):
     ext = np.sqrt((rad[:, 1] * ct) ** 2 + (rad[:, 2] * st) ** 2)
     yc0 = (float((syc - ext).min()) + float((syc + ext).max())) / 2
     scale0 = W * SS * (0.5 - MARGIN)
-    cam = dict(scale0=scale0, yc0=yc0, ct=ct, st=st, zoom=zoom, scale=scale0 * zoom,
+    cam = dict(proxy=proxy, tilt=tilt, scale0=scale0, yc0=yc0, ct=ct, st=st, zoom=zoom, scale=scale0 * zoom,
                xc=0.0 if centre is None else centre[0], yc=yc0 if centre is None else centre[1],
                prims=prims, params=p)
     return cam
@@ -511,7 +512,65 @@ def open_shell(spec, cam):
             prims.append(("ell", "shell", (0.0, c[1] + (yf - c[1]) * (0.80 + 0.22 * u), g["sz"] - srz * (0.15 + 0.80 * u)),
                           (rr, rr, srz * 0.16)))
     geo = dict(kind="open", c=c, rx=drx, ry=dry, ridge=float(spec.get("ridge", 0.0)))
+    vz = spec.get("visor")
+    if vz is not None:
+        geo["visor"] = _visor(vz, cam, prims, c, (drx, dry, drz))
     return dict(prims=prims, geo=geo, frames={"head": "head"}, sigma=1.2)
+
+
+VISOR = dict(brow=0.80, brow_u=1.10, band=0.065, front=1.38, front_u=1.08, plate=0.11, nasal=0.10, nasal_to=1.24,
+             gap=0.13, diamond=0.12, slot_u=0.82)
+
+
+def _visor(vz, cam, prims, c, dr):
+    """The face of an open helm AS THE RACE CAMERA SEES IT, authored on the picture instead of in
+    3D: a painter given a 3D face wall keeps drawing it face-on, three times too tall for a camera
+    15 degrees off vertical. All numbers are head radii on the proxy's head frame (u across, v toward
+    the front; the eye line of a repainted race is about 0.9):
+
+      brow / brow_u    the brow band: the arc v = brow * sqrt(1 - (u / brow_u)^2), `band` thick
+      front / front_u  the helm's front edge, the same kind of arc; the two cheek plates (`plate`
+                       thick) run along its inside and stop `gap` short of the centre line
+      nasal / nasal_to a nasal bar from the brow band down to v = nasal_to; `diamond` = the boss
+      between band and plates lie the two EYE SLOTS: opaque deep shadow, never see-through, so the
+      helm reads the same on every face. Their line is written to guide.json (`face.eye`).
+
+    Appends the prims (placed on their picture position, just in front of the dome) and returns the
+    numbers render_item and _markings need."""
+    v = dict(VISOR, **(vz if isinstance(vz, dict) else {}))
+    ct, st = cam["ct"], cam["st"]
+    hf = proxy_frames(cam["proxy"], cam["tilt"])[0]["head"]
+    k = SS / cam["scale0"]
+    hx, hy, R = (hf["o"][0] - W / 2.0) * k, (hf["o"][1] - H / 2.0) * k + cam["yc0"], hf["lx"] * k
+    lam_c = c[1] * st + c[2] * ct
+
+    def dome_lam(sx, sy):                                   # the dome's surface under a picture point
+        ox, oy, oz = (sx - c[0]) / dr[0], (sy * ct - c[1]) / dr[1], (-sy * st - c[2]) / dr[2]
+        dy, dz = st / dr[1], ct / dr[2]
+        a, b = dy * dy + dz * dz, oy * dy + oz * dz
+        disc = b * b - a * (ox * ox + oy * oy + oz * oz - 1)
+        return (-b + np.sqrt(disc)) / a if disc > 0 else lam_c - 0.35 * dr[2]
+
+    def put(u, vv, r, lift=0.4, ry=None):
+        sx, sy = hx + u * R, hy + vv * R
+        lam = max(dome_lam(sx, sy), lam_c - 0.35 * dr[2]) + lift * r * R
+        prims.append(("ell", "shell", (sx, sy * ct + lam * st, -sy * st + lam * ct), (r * R, (ry or r) * R, r * R)))
+
+    brow = lambda u: v["brow"] * np.sqrt(np.clip(1 - (u / v["brow_u"]) ** 2, 0, 1))
+    front = lambda u: v["front"] * np.sqrt(np.clip(1 - (u / v["front_u"]) ** 2, 0, 1))
+    for u in np.linspace(-1.0, 1.0, 81):
+        put(u, brow(u), v["band"])
+    for s_ in (-1, 1):
+        for u in np.linspace(v["gap"], 1.0, 50):
+            r = v["plate"] * (1.0 + 0.35 * u)
+            put(s_ * u, front(u) - r, r, lift=0.2)
+    for vv in np.linspace(v["brow"], v["nasal_to"], 16):
+        t = (vv - v["brow"]) / max(v["nasal_to"] - v["brow"], 1e-6)
+        put(0.0, vv, v["nasal"] * (1.0 - 0.3 * t), lift=0.9)
+    if v["diamond"]:
+        for t in np.linspace(-1, 1, 9):
+            put(0.0, v["brow"] + 0.02 + t * v["diamond"], v["diamond"] * 0.75 * (1 - abs(t)) + 0.02, lift=1.2)
+    return dict(v, hx=hx, hy=hy, R=R, lam=lam_c - 0.5 * dr[2])
 
 
 def hood_shell(spec, cam):
@@ -758,6 +817,26 @@ def base_colour(item, pct=65.0):
     return np.median(px, 0)
 
 
+def visor_slots(v, X, Y):
+    """The eye slots of a visor (open_shell `visor`) on the picture: between the brow band and the
+    cheek plates, either side of the nasal bar."""
+    u, vv = (X - v["hx"]) / v["R"], (Y - v["hy"]) / v["R"]
+    au = np.abs(u)
+    brow = v["brow"] * np.sqrt(np.clip(1 - (au / v["brow_u"]) ** 2, 0, 1))
+    front = v["front"] * np.sqrt(np.clip(1 - (au / v["front_u"]) ** 2, 0, 1))
+    plate = v["plate"] * (1.0 + 0.35 * au)
+    return ((au > v["nasal"] * 0.9) & (au < v["slot_u"]) & (vv > brow + v["band"] * 0.8) & (vv < front - 1.9 * plate))
+
+
+def visor_eye(v):
+    """The eye line of a visor, head radii in front of the head frame's centre: the middle of the
+    slots at their widest part (u = 0.4)."""
+    u = 0.4
+    top = v["brow"] * np.sqrt(1 - (u / v["brow_u"]) ** 2) + v["band"]
+    bot = v["front"] * np.sqrt(1 - (u / v["front_u"]) ** 2) - 2 * v["plate"] * (1.0 + 0.35 * u)
+    return round(float(top + bot) / 2.0, 3)
+
+
 def _markings(clay, geo, mask, nrm, dep, X, Y, st, ct, k):
     """Shell markings drawn into the clay: slits, bars, ridges, openings."""
     kind = geo.get("kind")
@@ -795,6 +874,10 @@ def _markings(clay, geo, mask, nrm, dep, X, Y, st, ct, k):
         top_rim = mask & (nrm[..., 2] >= 0.5) & (ndi.distance_transform_edt(nrm[..., 2] >= 0.5) < 2.2 * SS)
         clay = np.where(top_rim, clay * 0.6, clay)
     elif kind in ("brim", "open"):
+        if geo.get("visor"):
+            slot = visor_slots(geo["visor"], X, Y)
+            edge_d = ndi.distance_transform_edt(slot)
+            clay = np.where(slot, 20 + 8 * np.clip(edge_d / (6.0 * SS), 0, 1), clay)
         if geo.get("ridge"):
             # a raised ridge from front to back over the crown
             Yw = Y * ct + dep * st
@@ -877,6 +960,12 @@ def render_item(item, proxy="orc", tilt=None, spec=None):
         tag = np.where(win, tags.index("shell") if "shell" in tags else 0, tag).astype(np.uint8)
     mask = dep > -1e8
     X, Y = np.meshgrid(xs, ys)
+    if geo and geo.get("visor"):
+        # the eye slots are part of the helm (opaque shadow), also where no form lies behind them
+        slot = visor_slots(geo["visor"], X, Y)
+        dep = np.where(slot, np.float32(geo["visor"]["lam"]), dep)
+        nrm = np.where(slot[..., None], np.array([0, 0, 1.0], np.float32), nrm)
+        mask |= slot
     back = None
     if spec["shell"] == "back":
         # the proxy's trunk and arms hide most of a back item: the guide shows only what is in front
@@ -954,6 +1043,10 @@ def render_item(item, proxy="orc", tilt=None, spec=None):
                 proxy_head_scale=cam["params"].get("head_scale", 1.0))
     info.update(shell=spec["shell"], build=spec.get("build", "neutral") if spec["shell"] == "torso" else "proxy",
                 ground_name=gname, ground_why=gwhy, one_sided=bool(sh_.get("one_sided")))
+    if geo and geo.get("visor"):
+        info["face"] = {"eye": visor_eye(geo["visor"])}
+        if spec.get("slide"):
+            info["face"]["slide"] = [float(spec["slide"][0]), float(spec["slide"][1])]
     if back is not None:
         def small(m):
             return np.array(Image.fromarray((m * 255).astype(np.uint8)).resize((W, H), Image.LANCZOS)) >= 128
@@ -1299,6 +1392,10 @@ def install(item, painting, new_id=None, ease=1.0):
         meta["collar"] = {k: info["collar"][k] for k in ("U", "V", "r_over_half_shoulder")}
     if spec.get("encloses"):
         meta["encloses"] = True
+    if spec.get("face") or info.get("face"):
+        # where the item's eye slots (or face opening) are and how far it may slide to the
+        # wearer's eye line (core.face_slide); the spec's own `face` wins over the guide's
+        meta["face"] = dict(info.get("face") or {}, **(spec.get("face") or {}))
     if tm:
         meta["tone_match"] = {"strength": float(spec["tone_match"]), "lab_mean_from_to": tm}
     if spec["slot"] == "feet":
@@ -1326,7 +1423,7 @@ def install(item, painting, new_id=None, ease=1.0):
     return d
 
 
-def promote(item, new_id=None):
+def promote(item, new_id=None, again=False):
     """Make the repaint the pack for the ORIGINAL id: Rigs/items/<item>/ gets the _td art, frames
     and mesh and keeps its own id, layer and `item_ids` game mapping. The old art is filed as
     out/items_td/<item>/original.png (the swatch source); the _td pack is deleted. Run a Godot
@@ -1337,8 +1434,9 @@ def promote(item, new_id=None):
     if not os.path.exists(os.path.join(src, "item.json")):
         raise SystemExit("no pack Rigs/items/%s to promote" % new_id)
     old, new = core.load_json(os.path.join(dst, "item.json")), core.load_json(os.path.join(src, "item.json"))
-    if old.get("camera") == new.get("camera"):
-        raise SystemExit("%s is already a %s pack" % (item, new.get("camera")))
+    if old.get("camera") == new.get("camera") and not again:
+        raise SystemExit("%s is already a %s pack (--again replaces a repaint with a newer one)"
+                         % (item, new.get("camera")))
     if old["slot"] != new["slot"] or set(old["frames"]) != set(new["frames"]):
         raise SystemExit("%s and %s differ in slot or frames; promote by hand" % (item, new_id))
     kept = os.path.join(item_out(item), "original.png")
@@ -1348,6 +1446,8 @@ def promote(item, new_id=None):
     for k in ("layer", "item_ids"):
         if k in old:
             new[k] = old[k]
+    if "face" not in new:
+        old.pop("face", None)          # the old art's eye line does not describe the new art
     out = {}
     for k in new:                      # item_ids next to the other identity keys, mesh last
         if k == "frames" and "item_ids" in new:
@@ -1553,6 +1653,8 @@ def main(argv=None):
             s.add_argument("--ease", type=float, default=1.0)
         if name in ("sheet", "promote"):
             s.add_argument("--id", default=None)
+        if name == "promote":
+            s.add_argument("--again", action="store_true", help="replace an earlier repaint of the same camera")
         if name == "sheet":
             s.add_argument("--races", default="", help="race/variant,... (default: %s)" % ",".join(
                 "%s/%s" % rv for rv in ITEM_SHEET_RACES))
@@ -1576,7 +1678,7 @@ def main(argv=None):
     elif a.cmd == "install":
         install(a.item, a.painting, a.id, a.ease)
     elif a.cmd == "promote":
-        promote(a.item, a.id)
+        promote(a.item, a.id, a.again)
     elif a.cmd == "sheet":
         races = [tuple(rv.split("/")) for rv in a.races.split(",")] if a.races else ITEM_SHEET_RACES
         print("wrote", item_sheet(a.item, a.id, races))

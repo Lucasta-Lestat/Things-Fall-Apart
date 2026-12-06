@@ -35,6 +35,7 @@ there, never what is absent.
 | `ground` | `auto` (default), `blue`, `green` or `magenta`: the key colour. `auto` = the key hue farthest from the swatch's hues; a colourless swatch (steel, black cloth) gets green |
 | `tint_pct` | Luminance percentile of the original art the guide's flat tint is read above (default 65). Lower = a darker guide |
 | `tone_match` | 0..1 (default 0). At install, pull the painting's mean colour and contrast (Lab) toward the swatch. Use it when a repaint drifts lighter, darker or tinted |
+| `face`, `slide` | Head items with eye slots or a face opening. `slide`: `[back, forward]`, how far the item may move along the head's front-back line to bring its eye line onto the wearer's (`core.face_slide`), in head radii. The eye line itself comes from the guide (`visor`, below) and lands in `item.json` as `"face": {"eye": v, "slide": [...]}`; a spec `"face": {"eye": v}` overrides it for a shell without a visor |
 | `encloses` | `true` = while worn, the wearer's whole head is hidden (ears, jaw, tusks, nose). For helms and hoods that cover the face. Default false |
 | `what`, `reads`, `look`, `paint`, `material` | The prompt's words: what the block-out is; how to read its forms; the finished item; how to paint it; the swatch's material. A string or a list of strings (joined). `{ground}` becomes the key colour's name |
 | `hole_words` | Appended where the prompt names what the ground fills, e.g. `" and the round neck opening"` |
@@ -64,8 +65,26 @@ there, never what is absent.
 |---|---|
 | `bucket` | `pad` |
 | `brim` | `pad`, `brim` (brim radius over the crown's), `brim_drop`, `brim_slope`, `brim_thick`, `crown`, `forward`, `ridge` (0 = none) |
-| `open` | `pad`, `spikes` (count), `spike_len`, `spike_rise`, `spike_gap_deg` (front arc left free), `spike_base` (where a spike is rooted, as a share of the dome's radius: default 0.92 = inside the dome, 1.02 = on its surface, needed for steep upright spikes with `spike_rise` 4+), `cheek` (0 = none; size of the cheek guards), `cheek_in` (above 0: the guards become plates that curve in round the face toward the centre line, stopping `cheek_gap` x the head's half width short of it; `cheek` 1.8 = bands with eye gaps, 2.6 = a solid apron), `nasal` (0 = none; thickness of a nasal bar from the brow), `ridge` |
+| `open` | `pad`, `spikes` (count), `spike_len`, `spike_rise`, `spike_gap_deg` (front arc left free), `spike_base` (where a spike is rooted, as a share of the dome's radius: default 0.92 = inside the dome, 1.02 = on its surface, needed for steep upright spikes with `spike_rise` 4+), `cheek` (0 = none; size of the cheek guards), `cheek_in` (above 0: the guards become plates that curve in round the face toward the centre line, stopping `cheek_gap` x the head's half width short of it; `cheek` 1.8 = bands with eye gaps, 2.6 = a solid apron), `nasal` (0 = none; thickness of a nasal bar from the brow), `ridge`, `visor` (see below; use it instead of `cheek` / `nasal`) |
 | `hood` | `pad`, `wide`, `drape` (cloth on the nape, 0 = none), `peak` (0 = round), `opening` (width of the dark face opening) |
+
+### `visor` (open shell): the face guard as the camera sees it
+
+`"visor": {}` (defaults) or a dict of overrides. A 3D face wall in the guide gets painted face-on, three
+times too tall for the 15 degree camera (the first golden helm: eye holes over the beard). The visor is
+authored on the picture instead, in head radii on the proxy's head frame (`u` across, `v` toward the front):
+
+| Knob | Default | Meaning |
+|---|---|---|
+| `brow`, `brow_u`, `band` | 0.80, 1.10, 0.065 | The brow band: the arc `v = brow * sqrt(1 - (u / brow_u)^2)`, `band` thick |
+| `front`, `front_u`, `plate`, `gap` | 1.38, 1.08, 0.11, 0.13 | The helm's front edge (same kind of arc); the cheek plates run along its inside, `plate` thick, and stop `gap` short of the centre line |
+| `nasal`, `nasal_to`, `diamond` | 0.10, 1.24, 0.12 | Nasal bar from the brow band forward to `v = nasal_to`; the boss on the band |
+| `slot_u` | 0.82 | How far out the eye slots reach |
+
+The eye slots (between band and plates) are drawn dark in the guide and are part of the mask: they are
+painted as opaque shadow, never keyed out, so the helm looks the same on every face. Their line is
+written to `guide.json` as `face.eye` and copied to `item.json` by `install`. To replace an earlier
+repaint of the same camera: `install ... --id <item>_td`, then `promote <item> --again`.
 
 ### `foot` knobs
 

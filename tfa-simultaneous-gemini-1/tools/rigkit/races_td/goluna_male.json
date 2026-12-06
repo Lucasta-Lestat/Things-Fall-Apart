@@ -2,21 +2,21 @@
  "base": "goluna_base",
  "pack": "goluna_male/default",
  "shoulder_half": 0.36,
- "delt_r": 0.097,
+ "delt_r": 0.122,
  "trunk_depth_n": 0.1816,
  "chest_depth_s": 0.2314,
- "belly_depth_s": 0.2066,
- "belly_half": 0.2122,
- "pec_half": 0.1354,
+ "belly_depth_s": 0.175,
+ "belly_half": 0.175,
+ "pec_half": 0.15,
  "upper_arm_r": [
-  0.086,
-  0.072
+  0.112,
+  0.09
  ],
  "elbow_x": 0.5636,
  "wrist_x": 0.76,
  "palm_rx": 0.072,
  "palm_ry": 0.056,
- "finger_r": 0.0185,
+ "finger_r": 0.0215,
  "foot_x_tilt": 0.1417,
  "foot_w": 0.0649,
  "toe_y_tilt": 0.2035,
@@ -38,9 +38,9 @@
    274
   ]
  },
- "look": "a male goluna, a broad, heavy, muscular owl-like bird-folk wearing one continuous coat of short pale grey-white feathers, with a round feathered head topped by a small pointed feather crest at the crown, a short hooked beak tip, strong feathered arms tapering to slim wrists, slender grey-feathered hands and two small folded grey-teal wings on its back",
- "torso_tilt": "first the top plane of the broad rounded chest, one soft mass, then, tucked under the chest, a short glimpse of the upper belly.",
- "torso_paint": "the torso as one broad heavy muscular chest under short overlapping pale feathers in even rows",
+ "look": "a male goluna, a burly, powerfully muscled bird-man warrior wearing one continuous coat of short pale grey-white feathers, with bulging feathered shoulders, two heavy feathered chest muscles, thick feathered upper arms, a round feathered head topped by a small pointed feather crest at the crown, a stern heavy brow, a short hooked beak tip, large feathered hands with pale blue-grey fingers and two small folded grey-teal wings on its back",
+ "torso_tilt": "first the top planes of two heavy chest muscles side by side with a cleft between them, then, tucked under the chest, a short glimpse of the narrower upper belly.",
+ "torso_paint": "the torso as a broad, deep, muscular chest, two heavy pectoral muscles divided by a shaded cleft down the middle, each pectoral its own rounded form under short overlapping pale feathers, over a narrower firm belly",
  "features": {
   "ruff": null,
   "beak": {
@@ -50,21 +50,6 @@
     0.06
    ],
    "droop": 0.75
-  },
-  "chest_mass": {
-   "kind": "blob",
-   "space": "body",
-   "label": "body",
-   "at": [
-    0,
-    0.1094,
-    1.385
-   ],
-   "r": [
-    0.31,
-    0.125,
-    0.135
-   ]
   },
   "mantle": {
    "kind": "blob",
@@ -76,9 +61,9 @@
     1.5
    ],
    "r": [
-    0.38,
-    0.125,
-    0.12
+    0.33,
+    0.11,
+    0.11
    ]
   },
   "thumb_l": {
@@ -325,7 +310,10 @@
   "p3 (2026-11-29): arm tuft blobs (beaded puffs) replaced by pointed feather rods on the arm edges; arms tapered (upper 0.086-0.072, forearm 0.068-0.044 to match the legacy wrist); wings rebuilt as one narrow covert lobe + three parallel flight feathers lying close (folded, not fanned); tail crest shortened to the wing tops as in legacy; install with the painted contour (no darken)",
   "p3b (2026-11-29): arm feather rods made shorter, flatter (sloping toward the shoulder) and round-tipped (r 0.032-0.012, about 0.09 long at 45 degrees) so the guide edge reads as soft feather tips, not a saw of spikes; crown crest shortened to y -1.0",
   "p3c: p3b painted dark grey scaly talon hands (legacy: pale smooth slender fingers) that key out on the grey ground, and tall tail spikes; hands/feet/tail words now pale, smooth, short rounded",
-  "p3d (2026-11-29, corrective): p3c_1 rejected (two-toed broken left foot, saw-tooth arm feathers copied from the guide rods, pale human hands with white nails, chrome claws, scowl). Arm feather rods removed from the guide (any evenly spaced protrusion is painted as teeth); arm plumage carried by the words; hands grey-feathered with dark matte fingertips; matte charcoal talons; calm neutral gaze; wings described as rounded pale covert pads"
+  "p3d (2026-11-29, corrective): p3c_1 rejected (two-toed broken left foot, saw-tooth arm feathers copied from the guide rods, pale human hands with white nails, chrome claws, scowl). Arm feather rods removed from the guide (any evenly spaced protrusion is painted as teeth); arm plumage carried by the words; hands grey-feathered with dark matte fingertips; matte charcoal talons; calm neutral gaze; wings described as rounded pale covert pads",
+  "r4 (2026-12-05): held for a plump dove-ball torso, slender arms, big round catch-light eyes, bare human hands with black nails. Guide: chest_mass blob removed (it fused the pecs into one ball), mantle narrowed, pec_half 0.15, belly narrowed to 0.175 (V torso), delt_r 0.122, upper_arm_r 0.112-0.09, forearm_r 0.082-0.052, brow 1.35. Words: burly bird-man warrior, two pectorals with a cleft, separate shoulder/upper arm/forearm muscles, heavy brow hiding the upper half of small narrow matte black eyes, slate-grey feathered hands with grey fingertips (the words 'slender', 'soft', 'calm', 'round eyes', 'dark fingertips', 'one soft mass' are gone)",
+  "r5: r4 gave the burly build and stern half-hidden eyes (r4_1 good) but 3 of 4 painted bare dark slate glove hands that key out on the grey ground (IoU 0.69); 'slate-grey, a shade darker' replaced by feathers to the knuckles and pale blue-grey fingers; finger_r 0.0215",
+  "r5 installed (2026-12-05): r5_1 as tilt15 (IoU 0.947, 18 frames, head 4.79 vs legacy 4.61 world px, fit gate 29 ok). r5_2 has the closer wings and rounder eyes but its mid-grey tail crest keys out on the grey ground. Watch: eyes are larger and angrier than legacy, wings darker teal, fingers light blue-grey"
  ],
  "foot": {
   "kind": "claw",
@@ -334,12 +322,12 @@
   "spread": 0.3,
   "claw": 0.5
  },
- "hands_paint": "each hand as a slender grey-feathered hand, the same pale grey-blue as the arm plumage, a narrow palm with four slender fingers and a thumb covered in fine short feathers, with short dark grey matte fingertips",
- "arms_paint": "the shoulder band and the level arms as strong feathered arms that taper to slim wrists, covered in smooth layered downy plumage that follows the arm contour, short overlapping pale grey-white feathers lying flat in soft rows, giving each arm a soft rounded silhouette",
- "note": "One continuous coat of short, overlapping pale grey-white feathers covers the head, shoulders, arms and chest, each feather a small soft painted mark, with gouache-like matte shading like the swatch and a thin crisp dark charcoal-slate outline around the whole figure, the hands and feet included.",
+ "hands_paint": "each hand as a large strong feathered hand: the short pale feathers of the forearm run on over the wrist and across the whole back of the hand to the knuckles, and from them reach four long sturdy fingers and a thumb in pale blue-grey, the light tone of the plumage's own shadows, each ending in a rounded fingertip of the same pale blue-grey",
+ "arms_paint": "the shoulder band and the level arms as a warrior's heavy arms: a big round bulging shoulder muscle at each end of the shoulder band, a thick upper arm and a strong forearm, each muscle a separate rounded form with a shaded crease between them, all covered in short overlapping pale grey-white feathers lying flat, with a few longer feather tips along the back edge of the forearm",
+ "note": "One continuous coat of short, overlapping pale grey-white feathers covers the head, the bulging shoulders, the thick arms, the wrists and the two chest muscles, each feather a small soft painted mark, with gouache-like matte shading like the swatch that models every muscle, and a thin crisp dark charcoal-slate outline around the whole figure, the hands and feet included.",
  "forearm_r": [
-  0.068,
-  0.044
+  0.082,
+  0.052
  ],
  "normal_blur": 5.0,
  "colours": {
@@ -354,13 +342,14 @@
    172
   ]
  },
- "face_tilt": "a soft feathered brow over two small dark eyes and between them a short hooked beak tip that points down. Brow, eyes and beak sit close together, squeezed by the steep view, and the tip of the beak is the bottom edge of the head, with the chest starting directly below it.",
- "face_paint": "the head as a round feathered top of the head seen from above, a small pointed feather crest at the crown, with, in the narrow strip along its bottom edge, a goluna face strongly foreshortened from above with a calm, neutral gaze and a relaxed brow, a smooth rounded feathered brow over two small round dark eyes and a short hooked grey beak tip",
+ "face_tilt": "a heavy feathered brow ridge that overhangs and shades two small narrow dark eyes, and between them a short hooked beak tip that points down. Brow, eyes and beak sit close together, squeezed by the steep view, and the tip of the beak is the bottom edge of the head, with the chest starting directly below it.",
+ "face_paint": "the head as a round feathered top of the head seen from above, a small pointed feather crest at the crown, with, in the narrow strip along its bottom edge, a stern goluna warrior's face strongly foreshortened from above: a heavy feathered brow whose overhang hides the upper half of two small narrow matte black eyes, each eye a short dark slit in the brow's shadow, and a short hooked grey beak tip pointing straight down",
  "feet_tilt": "At the very bottom the front ends of the two feet stand on the floor far below, each a short foot front with three short thick toes side by side that end in small claw tips, the two feet alike.",
  "feet_paint": "each foot front as three short thick toes ending in matte charcoal-grey talons, the same flat finish as the plumage, the two feet mirror images",
  "finish": "matte painterly plumage with soft gouache shading",
  "build": "heavy",
  "install": {
-  "painting": "p3d_3.png"
- }
+  "painting": "r5_1.png"
+ },
+ "brow": 1.35
 }

@@ -83,3 +83,21 @@ The judge rejected p4b_2. The crescent under the snout came back in all 12 p4 ca
 - `gen --tag p5a`: first call HTTP 402 three times, then "[stop] no image credits". The p5a snapshot holds this guide.
   Next painter: paint p5b on it. If the crescent survives a set, try the judge's inpaint idea (p4b_2 with a mask over
   the crescent only). tilt15 is still p4b_2.
+
+## Fifth pass, painted (2026-12-05, p5b + p5c, 8 generations): p5c_3 installed as tilt15
+
+- p5b (4 painted on the p5a guide, IoU 0.96-0.97, core depth 0.300-0.303, a hair over the band: the foot claws): tapered
+  trunk, image-left coil with its hole, lavender throughout, rounded lavender fingertips (p5b_3 has pointed ones), plated
+  scalp on p5b_1 / p5b_3. But all 4 still paint a wide ribbed light-lavender crescent on the chest either side of the
+  snout. Six guide/prompt rounds have now produced it, so it is the model's snake-belly prior; no knob removes it.
+- p5c = `chest_edit.py p5b_1 p5c 4` (this folder): one Gemini edit call per candidate with p5b_1 as the only image and a
+  positive prompt (the two chest regions beside the snout as scaled pectorals like the shoulders, the scute column under
+  the snout tip kept). The result is composited back onto p5b_1 only where the p5b guide labels say trunk, inside the box
+  x 536-846, y 190-303, 5 px clear of the head label, feathered 2.5 px. Every other pixel is p5b_1, so outline, IoU,
+  head and hands are unchanged by construction. `p5c_<n>.raw.png` is what the model returned. 4 of 4 lost the crescent.
+- Chosen p5c_3 (the chest tone closest to the shoulders). Install: guide IoU 0.980, head snap ok (x0.98), 18 frames,
+  world scale 0.05916 (span matched to naga_male/default). Head frame 3.75 vs legacy 3.82 world px (-1.8 %).
+  Gate (naga_male/tilt15): 27 ok, 2 WARN (adventurer_pack stands 1.06 head radii above the head; longsword 74 % of the
+  handle inside the hand), 0 FAIL.
+- Still different from legacy: foot claws are near-white (legacy: pale lavender); the scalp plates are larger and more
+  regular; the scute column is short (only the strip under the snout shows at this camera).

@@ -7,6 +7,7 @@
  "toe_point": 0.5,
  "toe_reach": 0.0,
  "ground": "auto",
+ "encloses": true,
  "swatch": {
   "box": [
    20,

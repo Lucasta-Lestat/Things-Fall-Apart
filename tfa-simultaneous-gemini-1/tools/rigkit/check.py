@@ -11,6 +11,10 @@ with the race's labels:
            to (high = floating / too big)
   stretch  along:across distortion the fit applied to the art
   clipped  the item ran off the canvas
+  toe_peek feet items: share of the bare foot that is still drawn outside the boot
+           (toes, claws, webbing showing past it). Enclosing footwear (item.json
+           "encloses", docs 3.7) hides the foot cut-outs, so only a pack without
+           them, or footwear without the flag, can score above zero
 
 Hands (docs/rigging_rewrite.md 3.6). A glove gets one row per side per POSE (open,
 grip): cover is measured against the hand that is showing. A held item also gets
@@ -33,7 +37,7 @@ import cv2
 import numpy as np
 
 from . import core
-from .render import RaceCanvas, hand_layer, held_reach, item_layers
+from .render import RaceCanvas, hand_layer, held_reach, item_layers, part_mask
 
 # slot -> (cover fail, cover warn, spill warn, spill fail)
 THRESHOLDS = {
@@ -56,6 +60,8 @@ VISIBLE_WARN = 0.35                 # share of a held item still visible
 HANDLE_VS_FIST = 0.90               # handle wider than this share of the fist: WARN
 UNDER_FAIL = 0.25                   # share of a held item's tail hidden under the body: FAIL
 BACK_RISE, BACK_RISE_FAIL = 0.35, 1.0   # back items: head radii above the head beyond the item's own `rise`
+TOE_PEEK = (0.05, 0.02)             # feet items: share of the bare foot showing past the boot: fail above, warn above
+EYE_OFF = (0.45, 0.30)       # |eye_off| of open-faced headwear, head radii: FAIL above, WARN above
 BACK_LOW = 0.30                     # back items: share shown beside the trunk below the shoulder line: WARN
 
 
@@ -284,6 +290,33 @@ def check_back(canvas, item, skel, row, layers):
             row["why"].append("%d%% shows beside the trunk below the shoulders" % (100 * row["low"]))
 
 
+def toe_peek(canvas, item, side, mask, enclosing=None):
+    """Share of one bare foot (label `foot_<side>`, painted pixels only) that is still drawn and
+    not under the fitted boot `mask`. With enclosing footwear the pack's foot cut-out is not
+    drawn at all, so only foot pixels outside the cut-out count. `enclosing` overrides the
+    item's own flag (False = measure as if the bare foot stayed)."""
+    body = canvas.place(canvas.body[:, :, 3:4].astype(np.float32))[:, :, 0] > 24
+    foot = canvas.mask("foot_" + side) & body
+    total = int(foot.sum())
+    if total == 0:
+        return None
+    if enclosing is None:
+        enclosing = core.encloses([item], "feet")
+    if enclosing and "foot_" + side in dict(core.foot_parts(canvas.data)):
+        foot = foot & ~part_mask(canvas, "foot_" + side)
+    return float((foot & ~mask).sum()) / float(total)
+
+
+def eye_off(item, race):
+    """How far an open-faced head item's eye slots end up from the wearer's eye line, in head
+    radii (+ = the slots sit too far forward, toward the chin), after core.face_slide. None when
+    the item pack has no `face.eye` or the race pack has no eye line."""
+    fi, fr = item.get("face") or {}, race.get("face") or {}
+    if fi.get("eye") is None or fr.get("eye") is None:
+        return None
+    return float(fi["eye"]) + core.face_slide(item, race) - float(fr["eye"])
+
+
 def check_pair(canvas, item, skel):
     """Returns a list of result rows for one race x item."""
     race = canvas.data
@@ -358,6 +391,28 @@ def check_pair(canvas, item, skel):
                 row["why"].append("no hand rig: item lies on the open hand")
                 if row["status"] == "ok":
                     row["status"] = "WARN"
+        if slot == "feet":
+            peek = toe_peek(canvas, item, side, mask)
+            if peek is not None:
+                row["toe_peek"] = round(peek, 3)
+                if peek > TOE_PEEK[0]:
+                    row["status"] = "FAIL"
+                    row["why"].append("%d%% of the bare foot shows past it" % round(100 * peek))
+                elif peek > TOE_PEEK[1]:
+                    if row["status"] == "ok":
+                        row["status"] = "WARN"
+                    row["why"].append("%d%% of the bare foot shows past it" % round(100 * peek))
+        if slot == "head":
+            off = eye_off(item, race)
+            if off is not None:
+                row["eye_off"] = round(off, 3)
+                if abs(off) > EYE_OFF[0]:
+                    row["status"] = "FAIL"
+                    row["why"].append("eye slots %.2f head radii off the eyes" % off)
+                elif abs(off) > EYE_OFF[1]:
+                    if row["status"] == "ok":
+                        row["status"] = "WARN"
+                    row["why"].append("eye slots %.2f head radii off the eyes" % off)
         if slot == "back":
             check_back(canvas, item, skel, row, [l for l in layers if l[2] == side])
         if mask[0].any() or mask[-1].any() or mask[:, 0].any() or mask[:, -1].any():

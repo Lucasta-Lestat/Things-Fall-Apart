@@ -9,8 +9,8 @@ each side, glove pieces in both poses, which cells of a held item are tail, each
 item's hold style and angle, and its hold frame on both sides at several angles.
 The "body" block covers the body polygon of packs with a head box (enclosing
 headwear) and the layers the engine must build: the quads the body is drawn with,
-the head box, whether the pack has a trunk-over-feet overlay, and which item packs
-enclose the head.
+the head box and its quads, the foot cut-outs (enclosing footwear), whether the pack
+has a trunk-over-feet overlay, and which item packs enclose the head or the feet.
 The "scale" block covers race-scaled held items (docs 3.6, "Weapon scale"): every
 pack's held scale read from data/races.json body_size_mod, and held items fitted at
 that scale and at runtime overrides.
@@ -92,14 +92,19 @@ BODY_RACES = HAND_RACES + [("goblin_male", "legacy"), ("halfling_male", "default
 
 
 def body(skel):
-    out = {"races": [], "encloses": sorted(i for i in core.list_items() if core.load_item(i).get("encloses"))}
+    out = {"races": [], "encloses_feet": sorted(i for i in core.list_items() if core.encloses([core.load_item(i)], "feet")),
+           "encloses": sorted(i for i in core.list_items() if core.load_item(i).get("encloses"))}
     for race_id, variant in BODY_RACES:
         race = core.load_race(race_id, variant)
         quads = core.body_quads(race, skel)
         box = core.head_box(race)
+        feet = core.foot_parts(race)
+        box_quads = core.head_box_quads(race)
         out["races"].append({"race": race_id, "variant": variant,
                              "quads": _quads(quads) if quads is not None else None,
                              "head_box": [round(v, 2) for v in box] if box else None,
+                             "head_box_quads": _quads(box_quads) if box_quads else None,
+                             "feet": {n: _quads(core.part_quads(part)) for n, part in feet},
                              "trunk": "trunk" in race.get("overlays", {})})
     return out
 
