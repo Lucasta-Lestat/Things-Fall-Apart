@@ -1,0 +1,15 @@
+{
+  "name": "shield_guard",
+  "length": 1,
+  "loop": false,
+  "hold_last": true,
+  "rot": {
+    "upperarm_l": [[0, 0], [0.25, -58], [1, -58]],
+    "forearm_l": [[0, 0], [0.25, -56], [1, -56]],
+    "hand_l": [[0, 0], [0.25, 0], [1, 0]]
+  },
+  "elev": {},
+  "pos": {},
+  "scale": {},
+  "draft": true
+}

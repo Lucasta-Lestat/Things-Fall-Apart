@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "pos_unit": "torso.lx",
+  "import_span_px": 233.5,
+  "rest": {
+    "rot": {"upperarm": 60, "forearm": 35, "hand": 10},
+    "elev": {"upperarm": 63, "forearm": 40, "hand": 0}
+  },
+  "policy": {
+    "swing_right": "ends",
+    "swing_left": "ends",
+    "thrust": "ends",
+    "bow_draw": "start",
+    "idle": "absolute",
+    "walk": "absolute",
+    "drink": "ends",
+    "shield_guard": "start",
+    "laugh": "relative",
+    "cheer": "relative",
+    "hit_react": "relative"
+  }
+}

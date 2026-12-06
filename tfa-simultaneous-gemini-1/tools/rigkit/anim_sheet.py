@@ -1,0 +1,727 @@
+"""Offline motion review for the animated rig (docs/design/rig2_animation.md 2, 7, 11).
+
+    python -m tools.rigkit.anim_sheet --race orc --clip walk [--variant V] [--outfit a,b]
+                                      [--frames N] [--gif]
+        an N-frame strip PNG (contact frame = marks.hit outlined) and, with --gif, a looping GIF
+        at game scale x3 (race.json world_scale), into tools/rigkit/out/anim/
+    python -m tools.rigkit.anim_sheet --overview CLIP T      every race at one pose, one sheet
+    python -m tools.rigkit.anim_sheet --first-look           the first review batch (sheet + GIFs)
+    python -m tools.rigkit.anim_sheet --selftest             all-zero sample == render.compose (orc)
+
+No Godot, no windows. The pose arithmetic is tools/rigkit/pose.py (never re-derived here); the
+pieces are cut and layered the way RigCharacter's animated mode is specified to:
+
+    z 0    Body (painting minus arm, hand and foot cut-outs and the head box), Bare, Foot_s
+    z 5    TrunkOverFeet
+    z 6-9  a skinned garment's torso piece
+    z 10   OverGarment, Joint_shoulder_s, Joint_elbow_s, Arm_upper_s, Arm_fore_s,
+           garment arm pieces by slot layer (upper before fore), open Hand_s   (tree order)
+    z 14+  held tail, held item, fist, glove, head, head items: as static mode
+
+A skinned garment is fitted once in bind pose, then split into rigid pieces: a mesh cell goes
+to the frame with the largest mean weight over its four corners and also to the second frame
+when that one's mean weight is above 0.25 (design 2.4). Every piece is drawn through the posed
+affine of the frame it is bound to.
+
+Offline only: a held item that has a rig pack is drawn bound to the hand (in M1 the game draws
+its own WeaponShape instead), so the sheets can show whether the weapon stays in the fist.
+"""
+import argparse
+import math
+import os
+import sys
+
+import cv2
+import numpy as np
+from PIL import Image, ImageDraw, ImageFont
+
+from . import anim_parts, core, pose
+from .render import (RaceCanvas, _image, _item_art, _premul, compose, hand_layer, held_reach,
+                     item_layers, overlay_layer, part_mask, warp_mesh)
+
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "out", "anim")
+BG = (86, 92, 84)
+SIDES = ("l", "r")
+ARM_PART_NAMES = ("upperarm_l", "upperarm_r", "forearm_l", "forearm_r")
+JOINT_PART_NAMES = ("shoulder_l", "shoulder_r", "elbow_l", "elbow_r")
+REQUIRED_PARTS = ARM_PART_NAMES + JOINT_PART_NAMES + ("hand_l", "hand_r")
+SECOND_WEIGHT = 0.25      # design 2.4: a garment cell also goes to its second frame above this
+GIF_SCALE = 3.0           # GIFs are written at game size times this
+ARM_Z = 10                # the arm group's z (design 7)
+# tree order inside the arm group
+ORD_OVER, ORD_SHOULDER, ORD_ELBOW, ORD_UPPER, ORD_FORE, ORD_GARMENT, ORD_HAND = 0, 1, 2, 3, 4, 10, 90
+
+
+class PoseRenderError(Exception):
+    pass
+
+
+class Piece:
+    """One drawable: a premultiplied crop of the bind picture, bound to a posed frame."""
+    __slots__ = ("z", "order", "frame", "name", "tag", "crop", "x0", "y0")
+
+    def __init__(self, z, order, frame, name, tag, crop, x0, y0):
+        self.z, self.order, self.frame, self.name, self.tag = z, order, frame, name, tag
+        self.crop, self.x0, self.y0 = crop, x0, y0
+
+
+def missing_parts(race_data):
+    parts = race_data.get("parts", {})
+    return [n for n in REQUIRED_PARTS if n not in parts or not parts[n].get("runs")]
+
+
+def split_cells(names, weights, tris, skel):
+    """{posed frame: bool per mesh cell} for a fitted skinned garment (design 2.4).
+    `weights` are per vertex over `names` (core.skin_weights); cell i is tris 2i and 2i+1."""
+    n_cells = len(tris) // 2
+    corners = np.concatenate([tris[0::2], tris[1::2]], axis=1)          # 6 indices, 4 distinct
+    mean = np.zeros((n_cells, len(names)))
+    for i in range(n_cells):
+        mean[i] = weights[np.unique(corners[i])].mean(axis=0)
+    order = np.argsort(-mean, axis=1)
+    out = {}
+    for j, name in enumerate(names):
+        keep = order[:, 0] == j
+        if len(names) > 1:
+            keep = keep | ((order[:, 1] == j) & (mean[np.arange(n_cells), order[:, 1]] > SECOND_WEIGHT))
+        if keep.any():
+            frame = pose.resolve_frame(skel, name)
+            out[frame] = out.get(frame, np.zeros(n_cells, bool)) | keep
+    return out
+
+
+class PosedRig:
+    """A race pack wearing an outfit, cut into the animated-mode pieces. render(sample) draws it
+    at any pose; with pose.zero_sample() the picture is the bind picture."""
+
+    def __init__(self, race, variant="default", item_ids=(), skel=None, cap=None, poses=None,
+                 patch_source="painting", patch_z="group"):
+        """`cap` = {"shoulder": k, "elbow": k} re-cuts the joint patches (pose_check's what-if);
+        None uses the stored cut-outs. `patch_source` "painting" is the design (a disc of
+        body.png); "bare" takes the patch from the painting with the head's box swapped for the
+        `bare` overlay, so no head pixel (an ear, a beard) is copied into a shoulder patch.
+        `patch_z` "group" is the design (patches lead the arm group at z 10, so they draw OVER
+        torso garments); "body" is a what-if: patches at z 0 straight after Body and Bare, under
+        every garment."""
+        self.patch_z = patch_z
+        self.skel = skel or core.skeleton()
+        self.race, self.variant = race, variant
+        data = core.load_race(race, variant)
+        miss = missing_parts(data)
+        if miss:
+            raise PoseRenderError("%s/%s has no cut-out for %s (run anim_parts)" % (race, variant, ", ".join(miss)))
+        self.frames = data["frames"]
+        chain = max(pose.chain_length(self.frames, s) for s in SIDES if pose.has_arm(self.frames, s))
+        hand = max(float(self.frames["hand_" + s]["lx"]) for s in SIDES)
+        self.canvas = RaceCanvas(race, variant, held_reach(data, item_ids) + chain + hand)
+        c = self.canvas
+        self.pad = c.pad
+        self.data = c.data
+        self.world_scale = float(c.data.get("world_scale", 1.0))
+        self.skipped = []
+        self.notes = []
+        items = []
+        for iid in item_ids:
+            item = core.load_item(iid)
+            miss = core.missing_frames(item, self.skel, c.data)
+            if miss:
+                self.skipped.append((iid, miss))
+                continue
+            items.append(item)
+        self.items = items
+        hp = core.hand_poses(items, self.skel, c.data)
+        for side, p in (poses or {}).items():
+            if core.hand_rig_ok(c.data, side):
+                hp[side] = p
+        self.hand_poses = hp
+        self.pieces = []
+        parts = dict(c.data["parts"])
+        if cap is not None:
+            full = dict(anim_parts.DEFAULT_CAP, **cap)
+            parts.update({n: p for n, p in anim_parts.arm_parts(c.labels, self.frames, full).items()
+                          if n in JOINT_PART_NAMES})
+        self.parts = parts
+        self._build_body(patch_source)
+        self._build_items()
+        self.pieces.sort(key=lambda p: (p.z, p.order))
+
+    # ------------------------------------------------------------------ pieces
+
+    def _mask(self, name):
+        saved = self.canvas.data["parts"]
+        self.canvas.data["parts"] = self.parts
+        try:
+            return part_mask(self.canvas, name)
+        finally:
+            self.canvas.data["parts"] = saved
+
+    def _add(self, z, order, frame, name, tag, layer):
+        a = layer[:, :, 3] > 0.5
+        if not a.any():
+            return
+        ys, xs = np.nonzero(a)
+        x0, x1, y0, y1 = int(xs.min()), int(xs.max()) + 1, int(ys.min()), int(ys.max()) + 1
+        self.pieces.append(Piece(z, order, frame, name, tag, np.ascontiguousarray(layer[y0:y1, x0:x1]), x0, y0))
+
+    def _build_body(self, patch_source):
+        c = self.canvas
+        race = c.data
+        bl = self.skel["body_layers"]
+        painting = c.place(_premul(c.body))
+        self.painting = painting
+        cut = np.zeros(c.size, bool)
+        feet = [n for n, _ in core.foot_parts(race)]
+        for n in ARM_PART_NAMES + ("hand_l", "hand_r") + tuple(feet):
+            cut |= self._mask(n)
+        self.cut = cut
+        body = painting.copy()
+        box = core.head_box(race)
+        bare = overlay_layer(c, "bare")
+        skinned = painting          # the painting with the head's box swapped for `bare`
+        if box is not None and bare is not None:
+            x0, y0, x1, y1 = [int(v) + c.pad for v in box]
+            body[y0:y1, x0:x1] = 0
+            bare_l = np.zeros_like(painting)
+            bare_l[y0:y1, x0:x1] = bare[y0:y1, x0:x1]
+            skinned = body + bare_l
+            # the arm, hand and foot cut-outs leave Bare as they leave Body
+            self._add(bl["body"], 1, "torso", "Bare", "bare", bare_l * (~cut)[:, :, None])
+        else:
+            self.notes.append("no bare overlay: the head box stays in Body")
+        self._add(bl["body"], 0, "torso", "Body", "body", body * (~cut)[:, :, None])
+        self.enclosed = core.encloses(self.items)
+        self.shod = core.encloses(self.items, "feet")
+        if not self.shod:
+            for n in feet:
+                self._add(bl["body"], 2, n, "Foot_" + n[-1], "foot", painting * self._mask(n)[:, :, None])
+        trunk = overlay_layer(c, "trunk")
+        if trunk is not None:
+            self._add(bl["trunk_over_feet"], 0, "torso", "TrunkOverFeet", "body", trunk)
+        over = overlay_layer(c, "over")
+        if over is None and c.mask("over_garment").any():
+            over = painting * (c.mask("over_garment") & ~cut)[:, :, None]
+        if over is not None:
+            self._add(ARM_Z, ORD_OVER, "torso", "OverGarment", "body", over)
+        src = skinned if patch_source == "bare" else painting
+        for s in SIDES:
+            pz, po = (ARM_Z, 0) if self.patch_z == "group" else (bl["body"], 8)
+            self._add(pz, po + ORD_SHOULDER, "shoulder_" + s, "Joint_shoulder_" + s, "patch",
+                      src * self._mask("shoulder_" + s)[:, :, None])
+            self._add(pz, po + ORD_ELBOW, "elbow_" + s, "Joint_elbow_" + s, "patch",
+                      src * self._mask("elbow_" + s)[:, :, None])
+            self._add(ARM_Z, ORD_UPPER, "upperarm_" + s, "Arm_upper_" + s, "arm_" + s,
+                      painting * self._mask("upperarm_" + s)[:, :, None])
+            self._add(ARM_Z, ORD_FORE, "forearm_" + s, "Arm_fore_" + s, "arm_" + s,
+                      painting * self._mask("forearm_" + s)[:, :, None])
+            if self.hand_poses.get(s, "open") == "open":
+                self._add(ARM_Z, ORD_HAND, "hand_" + s, "Hand_" + s, "arm_" + s,
+                          painting * self._mask("hand_" + s)[:, :, None])
+            else:
+                self._add(self.skel["hands"]["z_fist"], 0, "hand_" + s, "Fist_" + s, "arm_" + s,
+                          hand_layer(c, self.skel, s, self.hand_poses[s]))
+        if not self.enclosed:
+            head = overlay_layer(c, "head")
+            if head is None:
+                head = painting * c.mask("face", "hair")[:, :, None]
+            self._add(bl["head"], 0, "head", "Head", "head", head)
+
+    def _build_items(self):
+        c = self.canvas
+        skel = self.skel
+        hz = skel["hands"]
+        for item in self.items:
+            slot = item["slot"]
+            if core.is_skinned(item, skel):
+                pm = _item_art(os.path.join(item["_dir"], item["art"]))
+                verts, tris = core.mesh_from_cells(item["mesh"])
+                dst, names, weights = core.fit_points(item, skel, c.data, verts, None)
+                z = core.item_z(item, skel)
+                layer_no = int(item.get("layer", 1))
+                for frame, keep in split_cells(names, weights, tris, skel).items():
+                    lay = warp_mesh(pm, verts, dst + c.pad, tris[np.repeat(keep, 2)], c.size)
+                    name = "%s__%s" % (item["id"], frame)
+                    if frame == "torso":
+                        self._add(z, 0, frame, name, "garment", lay)
+                    else:
+                        fore = 1 if frame.startswith("forearm") else 0
+                        self._add(ARM_Z, ORD_GARMENT + layer_no * 2 + fore, frame, name, "sleeve_" + frame[-1], lay)
+                continue
+            for z, lay, side in item_layers(c, item, skel, self.hand_poses):
+                if slot == "hands":
+                    # the cuff rides the forearm (wrist frame); the glove hand and back the hand
+                    frame = ("forearm_" if z == hz["z_cuff"] and core.glove_ok(item, c.data, side) else "hand_") + side
+                elif slot in core.HELD_SLOTS:
+                    frame = "hand_" + skel["slots"][slot]["side"]
+                elif slot == "feet":
+                    frame = "foot_" + side
+                elif slot == "head":
+                    frame = "head"
+                else:
+                    frame = pose.resolve_frame(skel, core.root_frame_name(item, skel))
+                tag = "held" if slot in core.HELD_SLOTS else ("headgear" if slot == "head" else "item")
+                self._add(z, 0, frame, "%s@%s" % (item["id"], frame), tag, lay)
+
+    # ------------------------------------------------------------------ drawing
+
+    def _warp(self, piece, aff):
+        """(premultiplied patch, x0, y0) of a piece drawn through a posed affine (pack space)."""
+        if aff is None or max(abs(aff[0] - 1.0), abs(aff[1]), abs(aff[2]), abs(aff[3] - 1.0),
+                              abs(aff[4]), abs(aff[5])) < 1e-9:
+            return piece.crop, piece.x0, piece.y0
+        H, W = self.canvas.size
+        pad = float(self.pad)
+        ch, cw = piece.crop.shape[:2]
+        # canvas point c -> L * (c - pad) + o + pad
+        ox = aff[4] + pad - (aff[0] * pad + aff[2] * pad)
+        oy = aff[5] + pad - (aff[1] * pad + aff[3] * pad)
+        cx = np.array([piece.x0, piece.x0 + cw, piece.x0 + cw, piece.x0], float)
+        cy = np.array([piece.y0, piece.y0, piece.y0 + ch, piece.y0 + ch], float)
+        dx = aff[0] * cx + aff[2] * cy + ox
+        dy = aff[1] * cx + aff[3] * cy + oy
+        x0, y0 = max(int(math.floor(dx.min())) - 1, 0), max(int(math.floor(dy.min())) - 1, 0)
+        x1, y1 = min(int(math.ceil(dx.max())) + 2, W), min(int(math.ceil(dy.max())) + 2, H)
+        if x1 <= x0 or y1 <= y0:
+            return None, 0, 0
+        m = np.float32([[aff[0], aff[2], aff[0] * piece.x0 + aff[2] * piece.y0 + ox - x0],
+                        [aff[1], aff[3], aff[1] * piece.x0 + aff[3] * piece.y0 + oy - y0]])
+        patch = cv2.warpAffine(piece.crop, m, (x1 - x0, y1 - y0), flags=cv2.INTER_LINEAR,
+                               borderMode=cv2.BORDER_CONSTANT, borderValue=0)
+        return patch, x0, y0
+
+    def render(self, sample, want_tags=False, only=None):
+        """RGBA uint8 on the padded canvas. `want_tags` also returns {tag: uint8 alpha} (what
+        each group of pieces drew, before anything covered it). `only` = tags to draw."""
+        aff = pose.fk(self.frames, sample)
+        H, W = self.canvas.size
+        out = np.zeros((H, W, 4), np.float32)
+        tags = {}
+        for p in self.pieces:
+            if only is not None and p.tag not in only:
+                continue
+            patch, x0, y0 = self._warp(p, aff.get(p.frame))
+            if patch is None:
+                continue
+            h, w = patch.shape[:2]
+            region = out[y0:y0 + h, x0:x0 + w]
+            region *= 1.0 - patch[:, :, 3:4] / 255.0
+            region += patch
+            if want_tags:
+                t = tags.setdefault(p.tag, np.zeros((H, W), np.uint8))
+                tr = t[y0:y0 + h, x0:x0 + w]
+                np.maximum(tr, np.clip(patch[:, :, 3], 0, 255).astype(np.uint8), out=tr)
+        a = np.maximum(out[:, :, 3:4], 1e-3)
+        rgb = np.clip(out[:, :, :3] * 255.0 / a, 0, 255)
+        img = np.dstack([rgb, np.clip(out[:, :, 3], 0, 255)]).astype(np.uint8)
+        if want_tags:
+            return img, tags, aff
+        return img
+
+    def to_canvas(self, pt):
+        return (pt[0] + self.pad, pt[1] + self.pad)
+
+
+# ---------------------------------------------------------------------- helpers
+
+def flatten(rgba, bg=BG):
+    a = rgba[:, :, 3:4].astype(np.float32) / 255.0
+    return (rgba[:, :, :3].astype(np.float32) * a + np.array(bg, np.float32) * (1.0 - a) + 0.5).astype(np.uint8)
+
+
+def alpha_bbox(rgbas, margin=6):
+    """Union box (x0, y0, x1, y1) of everything drawn in a list of RGBA frames."""
+    box = None
+    for im in rgbas:
+        ys, xs = np.nonzero(im[:, :, 3] > 8)
+        if not len(xs):
+            continue
+        b = (int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1)
+        box = b if box is None else (min(box[0], b[0]), min(box[1], b[1]), max(box[2], b[2]), max(box[3], b[3]))
+    if box is None:
+        return (0, 0, 8, 8)
+    h, w = rgbas[0].shape[:2]
+    return (max(box[0] - margin, 0), max(box[1] - margin, 0), min(box[2] + margin, w), min(box[3] + margin, h))
+
+
+def scaled(img, k):
+    h, w = img.shape[:2]
+    size = (max(1, int(round(w * k))), max(1, int(round(h * k))))
+    return cv2.resize(img, size, interpolation=cv2.INTER_AREA if k < 1.0 else cv2.INTER_LINEAR)
+
+
+def _font(px):
+    for name in ("arial.ttf", "segoeui.ttf", "DejaVuSans.ttf"):
+        try:
+            return ImageFont.truetype(name, px)
+        except OSError:
+            continue
+    return ImageFont.load_default()
+
+
+def frame_times(clip, n):
+    """([t], index of the contact frame or -1). Loops: n even steps of one cycle; one-shots:
+    n steps from 0 to the length. The frame nearest marks.hit is moved exactly onto it."""
+    length = float(clip["length"])
+    if clip.get("loop", False):
+        ts = [length * i / n for i in range(n)]
+    else:
+        ts = [length * i / max(n - 1, 1) for i in range(n)]
+    hit = clip.get("marks", {}).get("hit")
+    idx = -1
+    if hit is not None:
+        idx = min(range(len(ts)), key=lambda i: abs(ts[i] - float(hit)))
+        ts[idx] = float(hit)
+    return ts, idx
+
+
+def outfit_name(item_ids):
+    return "+".join(item_ids) if item_ids else "bare"
+
+
+def file_stem(race, variant, clip, item_ids, dressed_tag=True):
+    stem = race if variant == "default" else "%s-%s" % (race, variant)
+    stem += "_" + clip
+    if dressed_tag:
+        stem += "_" + outfit_name(item_ids)     # "<race>_<clip>.gif" is the first-look batch's dressed GIF
+    return stem
+
+
+# ---------------------------------------------------------------------- strip + gif
+
+def write_strip(rig, clips, clip_name, n, path, scale=None):
+    """An n-frame strip of one clip. Returns the path."""
+    clip = clips["clips"][clip_name]
+    ts, hit = frame_times(clip, n)
+    frames = [rig.render(pose.sample(clips, clip_name, t)) for t in ts]
+    box = alpha_bbox(frames)
+    k = scale if scale is not None else rig.world_scale * GIF_SCALE
+    tiles = [scaled(flatten(f[box[1]:box[3], box[0]:box[2]]), k) for f in frames]
+    th, tw = tiles[0].shape[:2]
+    head = 18
+    sheet = Image.new("RGB", (tw * n, th + head * 2), (30, 32, 30))
+    dr = ImageDraw.Draw(sheet)
+    f = _font(12)
+    dr.text((4, 2), "%s/%s  %s  %s   x%.1f game size" % (rig.race, rig.variant, clip_name,
+                                                         outfit_name([i["id"] for i in rig.items]),
+                                                         k / rig.world_scale), fill=(230, 230, 220), font=f)
+    for i, t in enumerate(tiles):
+        sheet.paste(Image.fromarray(t), (i * tw, head * 2))
+        label = "%.2fs" % ts[i] + ("  HIT" if i == hit else "")
+        dr.text((i * tw + 4, head + 2), label, fill=(255, 210, 90) if i == hit else (200, 200, 190), font=f)
+        if i == hit:
+            dr.rectangle((i * tw + 1, head * 2 + 1, (i + 1) * tw - 2, head * 2 + th - 2), outline=(255, 200, 60), width=3)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    sheet.save(path)
+    return path
+
+
+def write_gif(rig, clips, clip_name, path, fps=None, scale=None, hold=0.45):
+    """A looping GIF at game scale x GIF_SCALE. One-shot clips hold their last frame `hold` s."""
+    clip = clips["clips"][clip_name]
+    length = float(clip["length"])
+    loop = bool(clip.get("loop", False))
+    if fps is None:
+        fps = 12.5 if length > 1.5 else 20.0
+    n = max(2, int(round(length * fps)))
+    ts = [length * i / n for i in range(n)] if loop else [length * i / (n - 1) for i in range(n)]
+    frames = [rig.render(pose.sample(clips, clip_name, t)) for t in ts]
+    box = alpha_bbox(frames)
+    k = scale if scale is not None else rig.world_scale * GIF_SCALE
+    ims = [Image.fromarray(scaled(flatten(f[box[1]:box[3], box[0]:box[2]]), k)) for f in frames]
+    dur = [int(round(1000.0 / fps))] * len(ims)
+    if not loop:
+        dur[-1] = int(hold * 1000)
+        dur[0] = int(hold * 1000 * 0.6)
+    pal = ims[len(ims) // 2].quantize(colors=255, method=Image.Quantize.MEDIANCUT)
+    q = [im.quantize(palette=pal, dither=Image.Dither.NONE) for im in ims]
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    q[0].save(path, save_all=True, append_images=q[1:], duration=dur, loop=0, optimize=False, disposal=1)
+    return path
+
+
+# ---------------------------------------------------------------------- overview
+
+def write_overview(clips, clip_name, t, path, races=None, tile=(250, 190), cols=8, item_ids=()):
+    """Every race (default variant) at one pose, each fitted into a tile."""
+    races = races or [r for r, v in core.list_races() if v == "default"]
+    skel = core.skeleton()
+    s = pose.sample(clips, clip_name, t) if clip_name in clips["clips"] else pose.rest_sample(clips)
+    rows = -(-len(races) // cols)
+    head = 20
+    sheet = Image.new("RGB", (tile[0] * cols, head + tile[1] * rows), (30, 32, 30))
+    dr = ImageDraw.Draw(sheet)
+    f = _font(12)
+    dr.text((4, 3), "%s @ %.2fs, %s, every race (each fitted to its tile)" % (clip_name, t, outfit_name(list(item_ids))),
+            fill=(230, 230, 220), font=f)
+    problems = []
+    for i, race in enumerate(races):
+        x, y = (i % cols) * tile[0], head + (i // cols) * tile[1]
+        try:
+            rig = PosedRig(race, "default", item_ids, skel)
+        except (PoseRenderError, KeyError, FileNotFoundError) as e:
+            problems.append("%s: %s" % (race, e))
+            dr.text((x + 4, y + 4), race + ": " + str(e)[:30], fill=(255, 120, 120), font=f)
+            continue
+        im = rig.render(s)
+        box = alpha_bbox([im], 4)
+        crop = flatten(im[box[1]:box[3], box[0]:box[2]])
+        k = min((tile[0] - 4) / crop.shape[1], (tile[1] - 18) / crop.shape[0])
+        small = scaled(crop, k)
+        cell = np.zeros((tile[1], tile[0], 3), np.uint8)
+        cell[:] = BG
+        oy, ox = 16 + (tile[1] - 16 - small.shape[0]) // 2, (tile[0] - small.shape[1]) // 2
+        cell[oy:oy + small.shape[0], ox:ox + small.shape[1]] = small
+        sheet.paste(Image.fromarray(cell), (x, y))
+        dr.text((x + 4, y + 2), race, fill=(235, 235, 225), font=f)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    sheet.save(path, quality=90)
+    return path, problems
+
+
+# ---------------------------------------------------------------------- first look
+
+FIRST_RACES = ("human", "orc", "dwarf_male", "elf", "naga_male")
+FIRST_DRESSED = {"human": ["peasants_stained_shirt", "longsword"],
+                 "orc": ["chain_shirt", "longsword"],
+                 "dwarf_male": ["legionnaires_armor", "longsword"],
+                 "elf": ["nobles_blouse", "longsword"],
+                 "naga_male": ["padded_vest", "longsword"]}
+FIRST_CLIPS = ("idle", "walk", "swing_right", "thrust")
+
+
+def first_look_columns(clips):
+    """[(label, clip, t, is_hit)]: rest, 4 walk frames, 5 swing frames, 4 thrust frames."""
+    cols = [("rest (idle 0.0)", "idle", 0.0, False)]
+    wl = float(clips["clips"]["walk"]["length"])
+    for i in range(4):
+        cols.append(("walk %.2f" % (wl * i / 4), "walk", wl * i / 4, False))
+    sw = clips["clips"]["swing_right"]
+    m = sw["marks"]
+    for lab, t in (("swing 0.07", m["windup_end"] * 0.5), ("swing windup_end", m["windup_end"]),
+                   ("swing mid-strike", (m["windup_end"] + m["hit"]) * 0.5), ("swing HIT", m["hit"]),
+                   ("swing strike_end", m["strike_end"])):
+        cols.append((lab, "swing_right", float(t), lab.endswith("HIT")))
+    th = clips["clips"]["thrust"]
+    m = th["marks"]
+    for lab, t in (("thrust windup_end", m["windup_end"]), ("thrust mid-strike", (m["windup_end"] + m["hit"]) * 0.5),
+                   ("thrust HIT", m["hit"]), ("thrust recover", (m["strike_end"] + float(th["length"])) * 0.5)):
+        cols.append((lab, "thrust", float(t), lab.endswith("HIT")))
+    return cols
+
+
+FIRST_GROUPS = (("move", 0, 5), ("swing", 5, 10), ("thrust", 10, 14))
+# page rows: [(group, outfit index)] laid side by side; outfit 0 = bare, 1 = dressed
+FIRST_ROWS = ((("move", 0), ("move", 1)), (("swing", 0),), (("swing", 1),), (("thrust", 0), ("thrust", 1)))
+
+
+def pack_bbox(rig, rgbas, margin=8):
+    """alpha_bbox in PACK px (two rigs of one race pad their canvases differently)."""
+    b = alpha_bbox(rgbas, margin)
+    return (b[0] - rig.pad, b[1] - rig.pad, b[2] - rig.pad, b[3] - rig.pad)
+
+
+def pack_crop(rig, rgba, box):
+    """`box` (pack px) cut out of a frame, flattened; outside the canvas is background."""
+    h, w = rgba.shape[:2]
+    out = np.zeros((box[3] - box[1], box[2] - box[0], 3), np.uint8)
+    out[:] = BG
+    x0, y0, x1, y1 = [v + rig.pad for v in box]
+    cx0, cy0, cx1, cy1 = max(x0, 0), max(y0, 0), min(x1, w), min(y1, h)
+    if cx1 > cx0 and cy1 > cy0:
+        out[cy0 - y0:cy1 - y0, cx0 - x0:cx1 - x0] = flatten(rgba[cy0:cy1, cx0:cx1])
+    return out
+
+
+def write_first_look(clips, path, races=FIRST_RACES, dressed=None, zoom=3.5, per_race=True):
+    """The first-look sheet. Per race: rest + 4 walk frames, 5 swing_right frames and 4 thrust
+    frames, bare and dressed, at `zoom` x game size, each tile with a 1x game-size inset. The
+    contact frames (marks.hit) are outlined. Also one page per race when `per_race`."""
+    dressed = dressed or FIRST_DRESSED
+    cols = first_look_columns(clips)
+    skel = core.skeleton()
+    f = _font(13)
+    head = 20
+    pages = []
+    for race in races:
+        rigs = [PosedRig(race, "default", [], skel), PosedRig(race, "default", dressed[race], skel)]
+        ims = [[rig.render(pose.sample(clips, c, t)) for _, c, t, _ in cols] for rig in rigs]
+        k = rigs[0].world_scale * zoom
+        k1 = rigs[0].world_scale
+        boxes = {}
+        for g, a, b in FIRST_GROUPS:
+            bs = [pack_bbox(rigs[o], ims[o][a:b]) for o in (0, 1)]
+            boxes[g] = (min(bs[0][0], bs[1][0]), min(bs[0][1], bs[1][1]), max(bs[0][2], bs[1][2]), max(bs[0][3], bs[1][3]))
+        rows = []
+        for row in FIRST_ROWS:
+            tiles = []
+            for g, o in row:
+                a, b = [(x, y) for n, x, y in FIRST_GROUPS if n == g][0]
+                for i in range(a, b):
+                    crop = pack_crop(rigs[o], ims[o][i], boxes[g])
+                    big = scaled(crop, k)
+                    small = scaled(crop, k1)
+                    sh, sw_ = small.shape[:2]
+                    # the game-size inset sits in its own band under the tile, never on the figure
+                    band = np.zeros((sh + 6, big.shape[1], 3), np.uint8)
+                    band[:] = (58, 62, 57)
+                    band[3:3 + sh, 3:3 + sw_] = small
+                    big = np.vstack([big, band])
+                    lab, _, _, hit = cols[i]
+                    tiles.append((big, ("%s | " % ("bare" if o == 0 else "dressed") if i == a else "") + lab, hit))
+            rows.append(tiles)
+        W = max(sum(t[0].shape[1] for t in r) for r in rows)
+        H = head + sum(r[0][0].shape[0] + head for r in rows)
+        page = Image.new("RGB", (W, H), (30, 32, 30))
+        dr = ImageDraw.Draw(page)
+        dr.text((6, 3), "%s   x%.1f game size (band under each tile: game size)   yellow outline = contact frame (marks.hit)   "
+                        "dressed = %s" % (race, zoom, outfit_name(dressed[race])),
+                fill=(240, 240, 230), font=f)
+        y = head
+        for r in rows:
+            x = 0
+            th = r[0][0].shape[0]
+            for big, lab, hit in r:
+                tw = big.shape[1]
+                page.paste(Image.fromarray(big), (x, y + head))
+                dr.text((x + 4, y + 3), lab, fill=(255, 210, 90) if hit else (205, 205, 195), font=f)
+                if hit:
+                    dr.rectangle((x + 1, y + head + 1, x + tw - 2, y + head + th - 2), outline=(255, 200, 60), width=3)
+                x += tw
+            y += th + head
+        pages.append(page)
+        if per_race:
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            page.save(os.path.join(os.path.dirname(path), "first_look_%s.jpg" % race), quality=90)
+    W = max(p.size[0] for p in pages)
+    H = sum(p.size[1] for p in pages)
+    sheet = Image.new("RGB", (W, H), (30, 32, 30))
+    y = 0
+    for p in pages:
+        sheet.paste(p, (0, y))
+        y += p.size[1]
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    sheet.save(path, quality=88)
+    return path
+
+
+def write_first_gifs(clips, races=FIRST_RACES, dressed=None, clip_names=FIRST_CLIPS):
+    dressed = dressed or FIRST_DRESSED
+    skel = core.skeleton()
+    out = []
+    for race in races:
+        rig = PosedRig(race, "default", dressed[race], skel)
+        for c in clip_names:
+            out.append(write_gif(rig, clips, c, os.path.join(OUT, "%s_%s.gif" % (race, c))))
+    return out
+
+
+# ---------------------------------------------------------------------- selftest
+
+SELFTEST_OUTFITS = ([], ["peasants_stained_shirt", "leather_boot", "dagger"],
+                    ["breastplate", "great_helm", "plate_sabaton", "plate_gauntlet", "longsword"],
+                    ["chain_shirt", "red_cape", "adventurer_pack", "kettle_helm", "leather_glove", "spear"])
+SELFTEST_DIFF = 24        # a channel difference above this counts as a differing pixel
+SELFTEST_MAX_SHARE = 0.01     # of the drawn pixels, outside the arm group (the feathered Head edge over Bare)
+
+
+def selftest(race="orc", verbose=True):
+    """The all-zero sample must reproduce render.compose's bind picture. Animated mode moves the
+    arms to z 10 (over torso garments), so pixels where an arm piece or a joint patch draws are
+    left out of the comparison when an outfit is worn; bare, nothing is left out."""
+    skel = core.skeleton()
+    bad = 0
+    for outfit in SELFTEST_OUTFITS:
+        ref, _, canvas = compose(race, outfit, "default", skel)
+        rig = PosedRig(race, "default", outfit, skel)
+        img, tags, _ = rig.render(pose.zero_sample(), want_tags=True)
+        # compose pads for the held item only; this renderer pads for a swung arm as well
+        d = rig.pad - canvas.pad
+        h, w = ref.shape[:2]
+        mine = img[d:d + h, d:d + w].astype(np.int32)
+        outside = img[:, :, 3].astype(np.int64).sum() - mine[:, :, 3].sum()
+        refp = ref.astype(np.int32)
+        # compare what is seen: colour weighted by alpha
+        ma = mine[:, :, :3] * mine[:, :, 3:4] // 255
+        ra = refp[:, :, :3] * refp[:, :, 3:4] // 255
+        diff = (np.abs(ma - ra).max(axis=2) > SELFTEST_DIFF) | (np.abs(mine[:, :, 3] - refp[:, :, 3]) > SELFTEST_DIFF)
+        drawn = (refp[:, :, 3] > 8) | (mine[:, :, 3] > 8)
+        skip = np.zeros(diff.shape, bool)
+        if outfit:
+            for t in ("arm_l", "arm_r", "patch", "sleeve_l", "sleeve_r"):
+                if t in tags:
+                    skip |= tags[t][d:d + h, d:d + w] > 0
+        n = int((diff & ~skip).sum())
+        share = n / max(int(drawn.sum()), 1)
+        in_arm = int((diff & skip).sum())
+        ok = share <= SELFTEST_MAX_SHARE and outside == 0
+        bad += 0 if ok else 1
+        if verbose:
+            print("%s selftest %s %-70s differing px outside the arm group: %d of %d drawn (%.4f %%), "
+                  "inside the arm group: %d, drawn outside compose's canvas: %d"
+                  % ("ok  " if ok else "FAIL", race, outfit_name(outfit)[:70], n, int(drawn.sum()),
+                     100.0 * share, in_arm, int(outside)))
+    print("%s anim_sheet selftest: %d outfits, %d failed (tolerance: channel diff > %d on at most %.2f %% of drawn px)"
+          % ("PASS" if not bad else "FAIL", len(SELFTEST_OUTFITS), bad, SELFTEST_DIFF, 100.0 * SELFTEST_MAX_SHARE))
+    return 1 if bad else 0
+
+
+# ---------------------------------------------------------------------- cli
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description="posed strips, GIFs and overviews of the animated rig")
+    ap.add_argument("--race")
+    ap.add_argument("--clip")
+    ap.add_argument("--variant", default="default")
+    ap.add_argument("--outfit", default="", help="comma separated item ids")
+    ap.add_argument("--frames", type=int, default=10)
+    ap.add_argument("--gif", action="store_true")
+    ap.add_argument("--overview", nargs=2, metavar=("CLIP", "T"))
+    ap.add_argument("--first-look", action="store_true")
+    ap.add_argument("--selftest", action="store_true")
+    ap.add_argument("--out", default=OUT)
+    a = ap.parse_args(argv)
+    if a.selftest:
+        return selftest()
+    clips = pose.load_clips()
+    os.makedirs(a.out, exist_ok=True)
+    outfit = [s for s in a.outfit.split(",") if s]
+    if a.overview:
+        name, t = a.overview[0], float(a.overview[1])
+        if name not in clips["clips"]:
+            print("no clip %r (have: %s)" % (name, ", ".join(clips["clips"])))
+            return 2
+        path, problems = write_overview(clips, name, t, os.path.join(a.out, "overview_%s_%s%s.jpg" % (
+            name, ("%.2f" % t).replace(".", "p"), "_" + outfit_name(outfit) if outfit else "")), item_ids=outfit)
+        for p in problems:
+            print("[skip] " + p)
+        print("wrote %s (%d bytes)" % (path, os.path.getsize(path)))
+        return 0
+    if a.first_look:
+        p = write_first_look(clips, os.path.join(a.out, "first_look.jpg"))
+        print("wrote %s (%d bytes)" % (p, os.path.getsize(p)))
+        for g in write_first_gifs(clips):
+            print("wrote %s (%d bytes)" % (g, os.path.getsize(g)))
+        return 0
+    if not a.race or not a.clip:
+        ap.print_help()
+        return 2
+    if a.clip not in clips["clips"]:
+        print("no clip %r (have: %s)" % (a.clip, ", ".join(clips["clips"])))
+        return 2
+    try:
+        rig = PosedRig(a.race, a.variant, outfit)
+    except PoseRenderError as e:
+        print("FAIL " + str(e))
+        return 1
+    for iid, miss in rig.skipped:
+        print("[skip] %s not worn (race has no %s)" % (iid, ", ".join(miss)))
+    stem = os.path.join(a.out, file_stem(a.race, a.variant, a.clip, outfit))
+    p = write_strip(rig, clips, a.clip, a.frames, stem + "_strip.png")
+    print("wrote %s (%d bytes)" % (p, os.path.getsize(p)))
+    if a.gif:
+        g = write_gif(rig, clips, a.clip, stem + ".gif")
+        print("wrote %s (%d bytes)" % (g, os.path.getsize(g)))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

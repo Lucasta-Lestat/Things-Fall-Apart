@@ -50,7 +50,7 @@ def race_dir(race, variant="default"):
 
 # Keys a pack measures from its OWN label map. A variant with its own labels (a new build) never
 # takes these from its parent: a child whose camera hides the legs must not inherit leg frames.
-DERIVED_KEYS = ("frames", "parts", "overlays", "notes", "size", "pinned", "auto_pinned", "face")
+DERIVED_KEYS = ("frames", "parts", "overlays", "notes", "size", "pinned", "auto_pinned", "face", "anim")
 
 
 def merge_variant(base, own):

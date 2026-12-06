@@ -43,7 +43,9 @@ static func has_race(race: String, variant: String = "default") -> bool:
 
 
 ## Keys a pack measures from its OWN label map (mirror of core.DERIVED_KEYS).
-const DERIVED_KEYS: Array[String] = ["frames", "parts", "overlays", "notes", "size", "pinned", "auto_pinned", "face"]
+## "anim" (joint-cap sizes and the labels hash the arm cut-outs in "parts" were made
+## from, docs/design/rig2_animation.md 2.3) travels with "parts".
+const DERIVED_KEYS: Array[String] = ["frames", "parts", "overlays", "notes", "size", "pinned", "auto_pinned", "face", "anim"]
 
 
 ## A variant's data over its parent's (mirror of core.merge_variant). A re-skin (no

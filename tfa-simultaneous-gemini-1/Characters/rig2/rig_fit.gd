@@ -166,6 +166,53 @@ static func skin_weights(item: Dictionary, skel: Dictionary, pts: PackedVector2A
 	return out
 
 
+## A cell of a skinned garment also joins its second frame's piece above this mean weight.
+const SKIN_SECOND: float = 0.25
+
+
+## Animated mode (docs/design/rig2_animation.md 2.4): which rigid piece(s) each mesh
+## cell of a fitted skinned garment belongs to. `weights` is skin_weights() (one array
+## per weight_names() frame), `tris` is mesh_from_cells()["tris"] (six indices per cell:
+## a,b,c, a,c,d). A cell goes to the frame with the largest mean weight over its four
+## corners, and ALSO to the frame with the second-largest when that mean is above
+## `second` (overlap, so seams do not open). Returns one PackedByteArray per frame,
+## 1 = the cell is in that frame's piece; every cell is in at least one.
+static func skin_cells(weights: Array[PackedFloat32Array], tris: PackedInt32Array,
+		second: float = SKIN_SECOND) -> Array[PackedByteArray]:
+	@warning_ignore("integer_division")
+	var cells: int = tris.size() / 6
+	var out: Array[PackedByteArray] = []
+	for _j: int in weights.size():
+		var mask: PackedByteArray = PackedByteArray()
+		mask.resize(cells)
+		mask.fill(0)
+		out.append(mask)
+	for k: int in cells:
+		var a: int = tris[k * 6]
+		var b: int = tris[k * 6 + 1]
+		var c: int = tris[k * 6 + 2]
+		var d: int = tris[k * 6 + 5]
+		var best: int = 0
+		var best_w: float = -1.0
+		var next: int = -1
+		var next_w: float = -1.0
+		for j: int in weights.size():
+			var w: PackedFloat32Array = weights[j]
+			var mean: float = (w[a] + w[b] + w[c] + w[d]) * 0.25
+			if mean > best_w:
+				next = best
+				next_w = best_w
+				best = j
+				best_w = mean
+			elif mean > next_w:
+				next = j
+				next_w = mean
+		out[best][k] = 1
+		if next >= 0 and next_w > second:
+			out[next][k] = 1
+	return out
+
+
 ## Default limits of face_slide, head radii [back, forward] (mirror of core.FACE_SLIDE).
 const FACE_SLIDE: Array[float] = [-0.3, 0.3]
 
@@ -461,6 +508,28 @@ static func head_box(race: Dictionary) -> Rect2:
 
 
 const FOOT_PARTS: Array[String] = ["foot_l", "foot_r"]
+## The arm cut-outs and joint patches of animated mode (race.json "parts", written by
+## tools/rigkit/anim_parts.py; docs/design/rig2_animation.md 2.3), per side.
+const ARM_PARTS: Array[String] = ["upperarm", "forearm", "shoulder", "elbow"]
+
+
+## True when the pack can split its arms off the body on both sides: the four arm
+## parts with at least one run each, and the three arm frames.
+static func arm_parts_ok(race: Dictionary) -> bool:
+	var parts: Dictionary = race.get("parts", {})
+	var frames: Dictionary = race.get("frames", {})
+	for side: String in ["l", "r"]:
+		for n: String in ARM_PARTS:
+			if not parts.has(n + "_" + side):
+				return false
+			var part: Dictionary = parts[n + "_" + side]
+			var runs: Array = part.get("runs", [])
+			if runs.is_empty():
+				return false
+		for f: String in ["upperarm_", "forearm_", "hand_"]:
+			if not frames.has(f + side):
+				return false
+	return true
 
 
 ## The names of the pack's foot cut-outs (race.json "parts"), empty when it has none

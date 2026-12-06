@@ -19,7 +19,7 @@ import cv2
 import numpy as np
 from PIL import Image
 
-from . import core
+from . import anim_parts, core
 from .derive import EYE_MIN_CONF, LabelError, derive_frames, eye_line, hand_parts, label_masks, skin_ramp
 
 
@@ -265,6 +265,8 @@ def build(race, variant):
     own.pop("face", None)
     if face:
         own["face"] = face
+    # the animated rig's arm cut-outs and joint patches (hand_rig above rewrote "parts")
+    anim_parts.apply(own, lab, core.race_file(merged, "labels"))
     core.save_json(path, own)
     return core.load_race(race, variant), "derived %d frames" % len(frames)
 

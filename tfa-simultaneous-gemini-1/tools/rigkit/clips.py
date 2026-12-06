@@ -1,0 +1,850 @@
+"""Rig2 animation clips: import (once, from the old generator), build, check.
+
+    python -m tools.rigkit.clips import [--gen PATH] [--force]
+    python -m tools.rigkit.clips build
+    python -m tools.rigkit.clips check
+
+Contract: docs/design/rig2_animation.md section 4.
+
+  Rigs/clips/src/_rig.json     rest pose, policies, units          (hand-edited)
+  Rigs/clips/src/<name>.json   one clip as authored, bind-relative (hand-edited)
+  Rigs/clips/clips.json        BUILT: every clip resolved to absolute values
+
+`import` is the only command that touches the external generator, and it only
+reads it. `build` and `check` read nothing but Rigs/clips.
+
+Conventions (all from the generator, unchanged):
+  * rotations are degrees, signed per channel: the right arm's positive angle
+    brings the hand to the front (+Y, the art faces south); the left arm's
+    values are negative for the same picture. Arm rotations are local, measured
+    from the T-pose bind. `torso` is the yaw, `head` is relative to the torso.
+  * elevations are unsigned out-of-plane angles (0 = full length in the plane).
+  * positions are in units of the race's torso.lx (half the shoulder span);
+    +Y is the facing.
+"""
+import argparse
+import json
+import math
+import os
+import subprocess
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+PROJECT = os.path.normpath(os.path.join(HERE, "..", ".."))
+CLIPS_DIR = os.path.join(PROJECT, "Rigs", "clips")
+SRC_DIR = os.path.join(CLIPS_DIR, "src")
+RIG_PATH = os.path.join(SRC_DIR, "_rig.json")
+BUILT_PATH = os.path.join(CLIPS_DIR, "clips.json")
+
+DEFAULT_GEN = r"C:\dev\Procedural Character from Scratch"
+
+VERSION = 1
+SIDES = ("l", "r")
+BONES = ("upperarm", "forearm", "hand")
+ARM_CH = tuple(b + "_" + s for s in SIDES for b in BONES)
+# hands are never foreshortened (design section 3, step 4): no elevation keys.
+ELEV_CH = tuple(b + "_" + s for s in SIDES for b in ("upperarm", "forearm"))
+ROT_CH = ARM_CH + ("head", "torso")
+POS_CH = ("root", "head", "foot_l", "foot_r")
+SCALE_CH = ("torso",)
+TRACK_KEYS = ("rot", "elev", "pos", "scale")
+POLICIES = ("ends", "start", "relative", "absolute", "none")
+MARKS = ("windup_end", "hit", "strike_end")
+# clips the game plays as attacks: each one that is built must carry marks.
+ATTACK_CLIPS = ("swing_right", "swing_left", "thrust", "thrust_left",
+                "bow_draw", "cast")
+# clips M1 must ship.
+REQUIRED_CLIPS = ("idle", "walk", "swing_right", "swing_left", "thrust")
+ND = 4                    # decimals kept in every written number
+EPS = 1e-6
+
+# old generator position channel -> ours
+POS_RENAME = {"__root__": "root", "head": "head", "foot_l": "foot_l",
+              "foot_r": "foot_r", "leg_l": "foot_l", "leg_r": "foot_r"}
+
+
+class ClipError(Exception):
+    pass
+
+
+def _num(v):
+    """A number as it is written to JSON: rounded, ints stay ints, no -0."""
+    v = round(float(v), ND)
+    if v == 0:
+        return 0
+    return int(v) if v == int(v) else v
+
+
+# --------------------------------------------------------------------------
+# JSON in / out
+# --------------------------------------------------------------------------
+
+def _load(path):
+    with open(path, encoding="utf-8") as f:
+        return json.load(f)
+
+
+def _dump_inline(v):
+    return json.dumps(v, separators=(", ", ": "))
+
+
+def _dump_tracks(d, pad):
+    """{channel: keys} with one channel per line."""
+    if not d:
+        return "{}"
+    rows = [pad + "  " + json.dumps(k) + ": " + _dump_inline(d[k]) for k in d]
+    return "{\n" + ",\n".join(rows) + "\n" + pad + "}"
+
+
+def _dump_clip(c, pad):
+    rows = []
+    for k, v in c.items():
+        body = _dump_tracks(v, pad + "  ") if k in TRACK_KEYS else _dump_inline(v)
+        rows.append(pad + "  " + json.dumps(k) + ": " + body)
+    return "{\n" + ",\n".join(rows) + "\n" + pad + "}"
+
+
+def dump_src_clip(c):
+    return _dump_clip(c, "") + "\n"
+
+
+def dump_rig(rig):
+    rows = []
+    for k, v in rig.items():
+        body = _dump_tracks(v, "  ") if k in ("rest", "policy") else _dump_inline(v)
+        rows.append("  " + json.dumps(k) + ": " + body)
+    return "{\n" + ",\n".join(rows) + "\n}\n"
+
+
+def dump_built(built):
+    out = ["{", '  "version": %d,' % built["version"],
+           '  "rest": ' + _dump_tracks(built["rest"], "  ") + ",",
+           '  "clips": {']
+    names = list(built["clips"])
+    for i, n in enumerate(names):
+        tail = "," if i < len(names) - 1 else ""
+        out.append("    " + json.dumps(n) + ": "
+                   + _dump_clip(built["clips"][n], "    ") + tail)
+    out += ["  }", "}"]
+    return "\n".join(out) + "\n"
+
+
+def _write(path, text):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        f.write(text)
+
+
+# --------------------------------------------------------------------------
+# keys
+# --------------------------------------------------------------------------
+
+def _key(t, vals, ease=None):
+    k = [_num(t)] + [_num(v) for v in vals]
+    if ease:
+        k.append(ease)
+    return k
+
+
+def _split(key, n):
+    """[t, v.., ease?] -> (t, [v..], ease or None). n = number of values."""
+    if not isinstance(key, list) or len(key) not in (n + 1, n + 2):
+        raise ClipError("bad key %r (want t + %d value(s) + optional ease)" % (key, n))
+    ease = None
+    if len(key) == n + 2:
+        ease = key[-1]
+        if ease != "smooth":
+            raise ClipError("bad ease %r in key %r" % (ease, key))
+    for v in key[:n + 1]:
+        if isinstance(v, bool) or not isinstance(v, (int, float)):
+            raise ClipError("non-numeric value in key %r" % (key,))
+    return float(key[0]), [float(v) for v in key[1:n + 1]], ease
+
+
+def sample_keys(keys, t, n):
+    """Value(s) of a key list at time t: linear, or smoothstep INTO a key that
+    carries "smooth". Clamped outside the key range."""
+    ks = [_split(k, n) for k in keys]
+    if t <= ks[0][0]:
+        return list(ks[0][1])
+    for (t0, v0, _e0), (t1, v1, e1) in zip(ks, ks[1:]):
+        if t <= t1:
+            u = 0.0 if t1 <= t0 else (t - t0) / (t1 - t0)
+            if e1 == "smooth":
+                u = u * u * (3.0 - 2.0 * u)
+            return [a + (b - a) * u for a, b in zip(v0, v1)]
+    return list(ks[-1][1])
+
+
+# --------------------------------------------------------------------------
+# rest pose, mirror, policy
+# --------------------------------------------------------------------------
+
+def rest_block(rig):
+    """The six-channel rest block: the right arm as written, the left arm with
+    its rotations negated (elevations are unsigned and do not mirror)."""
+    rot, elev = {}, {}
+    for b in BONES:
+        for s, sgn in (("r", 1.0), ("l", -1.0)):
+            rot[b + "_" + s] = _num(sgn * rig["rest"]["rot"][b])
+            elev[b + "_" + s] = _num(rig["rest"]["elev"][b])
+    return {"rot": rot, "elev": elev}
+
+
+def _swap(ch):
+    if ch.endswith("_l"):
+        return ch[:-2] + "_r"
+    if ch.endswith("_r"):
+        return ch[:-2] + "_l"
+    return ch
+
+
+def mirror_clip(c):
+    """Swap _l/_r, negate every rotation, negate position x. Elevation, scale,
+    timing and marks are unchanged."""
+    out = {k: v for k, v in c.items() if k not in TRACK_KEYS}
+    out["rot"] = {_swap(ch): [_key(k[0], [-k[1]], *k[2:]) for k in ks]
+                  for ch, ks in c.get("rot", {}).items()}
+    out["elev"] = {_swap(ch): [list(k) for k in ks]
+                   for ch, ks in c.get("elev", {}).items()}
+    out["pos"] = {_swap(ch): [_key(k[0], [-k[1], k[2]], *k[3:]) for k in ks]
+                  for ch, ks in c.get("pos", {}).items()}
+    out["scale"] = {ch: [list(k) for k in ks]
+                    for ch, ks in c.get("scale", {}).items()}
+    return out
+
+
+def apply_policy(c, mode, rig):
+    """Resolve a bind-relative clip's arm channels to absolute values. This is
+    the generator's _apply_rest_policy (export_godot.py:338-378) plus its
+    'undriven elevation' rule (export_mesh_godot.py:168: a driven arm bone
+    with no elevation keys is in the plane, elevation 0)."""
+    rot = {ch: [list(k) for k in ks] for ch, ks in c.get("rot", {}).items()}
+    elev = {ch: [list(k) for k in ks] for ch, ks in c.get("elev", {}).items()}
+    length = c["length"]
+    for side, sgn in (("l", -1.0), ("r", 1.0)):
+        for b in BONES:
+            ch = b + "_" + side
+            keys = rot.get(ch)
+            if not keys:
+                continue
+            rest_r = sgn * rig["rest"]["rot"][b]
+            rest_e = rig["rest"]["elev"][b]
+            can_elev = ch in ELEV_CH
+            if mode == "relative":
+                rot[ch] = [_key(k[0], [rest_r + k[1]], *k[2:]) for k in keys]
+                if can_elev and ch not in elev:
+                    elev[ch] = [_key(keys[0][0], [rest_e]), _key(keys[-1][0], [rest_e])]
+            elif mode in ("ends", "start"):
+                ends = mode == "ends"
+                keys[0] = _key(keys[0][0], [rest_r], *keys[0][2:])
+                if ends:
+                    keys[-1] = _key(keys[-1][0], [rest_r], *keys[-1][2:])
+                if can_elev and ch not in elev:
+                    # rest elevation at the rest keys, 0 across the interior
+                    ek = [_key(keys[0][0], [rest_e])]
+                    ek += [_key(k[0], [0.0]) for k in keys[1:-1]]
+                    ek.append(_key(keys[-1][0], [rest_e if ends else 0.0]))
+                    elev[ch] = ek
+            # "absolute" and "none": rotations are used as written.
+            if can_elev and ch not in elev:
+                elev[ch] = [_key(0.0, [0.0]), _key(length, [0.0])]
+    out = {k: v for k, v in c.items() if k not in TRACK_KEYS}
+    out["rot"], out["elev"] = rot, elev
+    out["pos"] = {ch: [list(k) for k in ks] for ch, ks in c.get("pos", {}).items()}
+    out["scale"] = {ch: [list(k) for k in ks] for ch, ks in c.get("scale", {}).items()}
+    return out
+
+
+# --------------------------------------------------------------------------
+# validation
+# --------------------------------------------------------------------------
+
+def _check_tracks(name, c, errs, built):
+    length = c.get("length")
+    spec = (("rot", ROT_CH, 1), ("elev", ELEV_CH, 1), ("pos", POS_CH, 2),
+            ("scale", SCALE_CH, 2))
+    for group, allowed, n in spec:
+        tracks = c.get(group, {})
+        if not isinstance(tracks, dict):
+            errs.append("%s: %s is not an object" % (name, group))
+            continue
+        for ch, keys in tracks.items():
+            where = "%s.%s.%s" % (name, group, ch)
+            if ch not in allowed:
+                errs.append("%s: unknown channel" % where)
+                continue
+            if not isinstance(keys, list) or not keys:
+                errs.append("%s: empty key list" % where)
+                continue
+            try:
+                ts = [_split(k, n)[0] for k in keys]
+            except ClipError as e:
+                errs.append("%s: %s" % (where, e))
+                continue
+            if any(b <= a for a, b in zip(ts, ts[1:])):
+                errs.append("%s: key times not strictly increasing" % where)
+            if ts[0] < -EPS or ts[-1] > length + EPS:
+                errs.append("%s: key time outside [0, %s]" % (where, length))
+            if built and (abs(ts[0]) > EPS or abs(ts[-1] - length) > EPS):
+                # a built channel spans the clip, so no sampler has to guess
+                errs.append("%s: built keys must run from 0 to length" % where)
+            if group == "elev":
+                for k in keys:
+                    if not 0.0 <= k[1] <= 90.0:
+                        errs.append("%s: elevation %s outside 0..90" % (where, k[1]))
+
+
+def validate_rig(rig, errs):
+    missing = [k for k in ("version", "pos_unit", "import_span_px", "rest", "policy")
+               if k not in rig]
+    if missing:
+        errs.append("_rig.json: missing %s" % missing)
+        return
+    if rig["version"] != VERSION:
+        errs.append("_rig.json: version %r, want %d" % (rig["version"], VERSION))
+    if rig["pos_unit"] != "torso.lx":
+        errs.append("_rig.json: pos_unit must be torso.lx")
+    for g in ("rot", "elev"):
+        got = rig["rest"].get(g, {})
+        if sorted(got) != sorted(BONES):
+            errs.append("_rig.json: rest.%s must list exactly %s" % (g, list(BONES)))
+    for n, mode in rig["policy"].items():
+        if mode not in POLICIES:
+            errs.append("_rig.json: policy %s = %r, want one of %s"
+                        % (n, mode, list(POLICIES)))
+
+
+def validate_clip(name, c, errs, built=False):
+    """Schema of one clip (src or built)."""
+    if not built and "mirror_of" in c:
+        extra = sorted(set(c) - {"mirror_of", "draft", "marks", "notes"})
+        if extra:
+            errs.append("%s: a mirror_of clip may not also carry %s" % (name, extra))
+        return
+    allowed = {"length", "loop", "hold_last", "marks"} | set(TRACK_KEYS)
+    if not built:
+        allowed |= {"name", "draft", "notes"}
+    for k in c:
+        if k not in allowed:
+            errs.append("%s: unknown key %r" % (name, k))
+    length = c.get("length")
+    if isinstance(length, bool) or not isinstance(length, (int, float)) or length <= 0:
+        errs.append("%s: length must be a positive number" % name)
+        return
+    for k in ("loop", "hold_last"):
+        if not isinstance(c.get(k, False), bool):
+            errs.append("%s: %s must be true/false" % (name, k))
+    if built:
+        for k in ("length", "loop", "hold_last", "marks") + TRACK_KEYS:
+            if k not in c:
+                errs.append("%s: built clip is missing %r" % (name, k))
+    marks = c.get("marks", {})
+    if marks:
+        if sorted(marks) != sorted(MARKS):
+            errs.append("%s: marks must be exactly %s" % (name, list(MARKS)))
+        else:
+            w, h, s = (marks[m] for m in MARKS)
+            if not 0 <= w <= h <= s <= length:
+                errs.append("%s: marks out of order: need 0 <= windup_end <= hit"
+                            " <= strike_end <= length" % name)
+    _check_tracks(name, c, errs, built)
+
+
+# --------------------------------------------------------------------------
+# build
+# --------------------------------------------------------------------------
+
+def load_src():
+    """(rig, {name: src clip}) from Rigs/clips/src, files in name order."""
+    if not os.path.isfile(RIG_PATH):
+        raise ClipError("missing %s (run `python -m tools.rigkit.clips import` once)"
+                        % RIG_PATH)
+    rig = _load(RIG_PATH)
+    clips = {}
+    for fn in sorted(os.listdir(SRC_DIR)):
+        if not fn.endswith(".json") or fn.startswith("_"):
+            continue
+        name = fn[:-5]
+        c = _load(os.path.join(SRC_DIR, fn))
+        if c.get("name", name) != name:
+            raise ClipError("%s: name %r does not match the file name"
+                            % (fn, c.get("name")))
+        clips[name] = c
+    return rig, clips
+
+
+def build_data(rig, src):
+    """Resolve every non-draft source clip. Returns (built, skipped drafts)."""
+    errs = []
+    validate_rig(rig, errs)
+    for name, c in src.items():
+        validate_clip(name, c, errs)
+    if errs:
+        raise ClipError("\n".join(errs))
+    out, drafts = {}, []
+    for name, c in src.items():
+        if c.get("draft"):
+            drafts.append(name)
+            continue
+        policy_name = name
+        if "mirror_of" in c:
+            base = c["mirror_of"]
+            if base not in src or "mirror_of" in src[base]:
+                raise ClipError("%s: mirror_of %r is not an authored clip" % (name, base))
+            if src[base].get("draft"):
+                raise ClipError("%s: mirror_of %r is a draft" % (name, base))
+            body = mirror_clip(src[base])
+            if "marks" in c:
+                body["marks"] = c["marks"]
+            if name not in rig["policy"]:
+                policy_name = base
+        else:
+            body = c
+        mode = rig["policy"].get(policy_name, "none")
+        res = apply_policy(body, mode, rig)
+        length = _num(res["length"])
+        clip = {"length": length, "loop": bool(res.get("loop", False)),
+                "hold_last": bool(res.get("hold_last", False)),
+                "marks": ({m: _num(res["marks"][m]) for m in MARKS}
+                          if res.get("marks") else {})}
+        for group, order, n in (("rot", ROT_CH, 1), ("elev", ELEV_CH, 1),
+                                ("pos", POS_CH, 2), ("scale", SCALE_CH, 2)):
+            tracks = {}
+            for ch in order:
+                keys = res[group].get(ch)
+                if not keys:
+                    continue
+                ks = [_key(k[0], k[1:n + 1], *k[n + 1:]) for k in keys]
+                # reach the clip's ends by holding the end values
+                if ks[0][0] > EPS:
+                    ks.insert(0, _key(0.0, ks[0][1:n + 1]))
+                if ks[-1][0] < length - EPS:
+                    ks.append(_key(length, ks[-1][1:n + 1]))
+                tracks[ch] = ks
+            clip[group] = tracks
+        out[name] = clip
+    order = ([n for n in REQUIRED_CLIPS if n in out]
+             + [n for n in out if n not in REQUIRED_CLIPS])
+    built = {"version": VERSION, "rest": rest_block(rig),
+             "clips": {n: out[n] for n in order}}
+    return built, drafts
+
+
+def _rel(path):
+    return os.path.relpath(path, PROJECT).replace("\\", "/")
+
+
+def cmd_build(_args):
+    rig, src = load_src()
+    built, drafts = build_data(rig, src)
+    _write(BUILT_PATH, dump_built(built))
+    print("built %s: %s" % (_rel(BUILT_PATH), ", ".join(built["clips"])))
+    if drafts:
+        print("skipped drafts (M2): %s" % ", ".join(drafts))
+    return 0
+
+
+# --------------------------------------------------------------------------
+# check
+# --------------------------------------------------------------------------
+
+def rest_sample(built):
+    s = {"rot": {ch: 0.0 for ch in ROT_CH}, "elev": {},
+         "pos": {ch: [0.0, 0.0] for ch in POS_CH}, "scale": {"torso": [1.0, 1.0]}}
+    for ch in ARM_CH:
+        s["rot"][ch] = float(built["rest"]["rot"][ch])
+        s["elev"][ch] = float(built["rest"]["elev"][ch])
+    return s
+
+
+def sample(built, name, t):
+    """A section 3 sample of a built clip at time t: a missing arm channel
+    takes the rest value, anything else zero (the check's own small sampler;
+    tools/rigkit/pose.py is the game's reference)."""
+    c = built["clips"][name]
+    s = rest_sample(built)
+    for ch, keys in c["rot"].items():
+        s["rot"][ch] = sample_keys(keys, t, 1)[0]
+    for ch, keys in c["elev"].items():
+        s["elev"][ch] = sample_keys(keys, t, 1)[0]
+    for ch, keys in c["pos"].items():
+        s["pos"][ch] = sample_keys(keys, t, 2)
+    for ch, keys in c["scale"].items():
+        s["scale"][ch] = sample_keys(keys, t, 2)
+    return s
+
+
+def _flat(s):
+    out = {}
+    for g in ("rot", "elev"):
+        for ch, v in s[g].items():
+            out[g + "." + ch] = [v]
+    for g in ("pos", "scale"):
+        for ch, v in s[g].items():
+            out[g + "." + ch] = list(v)
+    return out
+
+
+def _diff(a, b, tol=1e-6):
+    fa, fb = _flat(a), _flat(b)
+    return [k for k in sorted(set(fa) | set(fb))
+            if k not in fa or k not in fb
+            or any(abs(x - y) > tol for x, y in zip(fa[k], fb[k]))]
+
+
+# Nominal proportions in torso.lx units, used only to rank poses in the check
+# (the orc pack: shoulder 1.0 from the torso origin, upper arm 1.0, forearm
+# 0.87, hand centre 0.3 past the wrist). Real reach is tools/rigkit/pose.py's.
+NOM_SHOULDER, NOM_UPPER, NOM_FORE, NOM_HAND = 1.0, 1.0, 0.87, 0.3
+
+
+def hand_forward(s, side):
+    """How far ahead (+Y, the facing) the hand of `side` is, in torso.lx,
+    following the forward kinematics of design section 3 on nominal bones."""
+    sgn = 1.0 if side == "r" else -1.0
+    rad = math.radians
+    yaw = s["rot"]["torso"]
+    th_u = yaw + s["rot"]["upperarm_" + side]
+    th_f = th_u + s["rot"]["forearm_" + side]
+    th_h = th_f + s["rot"]["hand_" + side]
+    k_u = max(math.cos(rad(s["elev"]["upperarm_" + side])), 0.15)
+    k_f = max(math.cos(rad(s["elev"]["forearm_" + side])), 0.15)
+    sx = s["scale"]["torso"][0]
+    # a bind arm points along +X (right) / -X (left); turning the vector
+    # (sgn * L, 0) by th (clockwise on screen, +Y down) gives y = sgn*L*sin(th)
+    y = s["pos"]["root"][1]
+    y += sgn * NOM_SHOULDER * sx * math.sin(rad(yaw))
+    y += sgn * NOM_UPPER * k_u * math.sin(rad(th_u))
+    y += sgn * NOM_FORE * k_f * math.sin(rad(th_f))
+    y += sgn * NOM_HAND * math.sin(rad(th_h))
+    return y
+
+
+def attack_side(clip):
+    """The arm an attack clip drives hardest (largest upper-arm sweep)."""
+    best, side = -1.0, "r"
+    for s in SIDES:
+        keys = clip["rot"].get("upperarm_" + s)
+        if not keys:
+            continue
+        vals = [k[1] for k in keys]
+        if max(vals) - min(vals) > best:
+            best, side = max(vals) - min(vals), s
+    return side
+
+
+def key_times(clip):
+    ts = set()
+    for g in TRACK_KEYS:
+        for keys in clip[g].values():
+            ts.update(k[0] for k in keys)
+    return sorted(ts)
+
+
+SWING_RIGHT_UPPERARM = [(0.0, 60.0), (0.15, -42.0), (0.32, 90.0),
+                        (0.48, 60.0), (0.65, 60.0)]
+
+
+def check_data(rig, src, built, errs):
+    """Schema plus the section 4.4 invariants on a built clip set."""
+    validate_rig(rig, errs)
+    if built.get("version") != VERSION:
+        errs.append("clips.json: version %r, want %d" % (built.get("version"), VERSION))
+    for g in ("rot", "elev"):
+        if sorted(built.get("rest", {}).get(g, {})) != sorted(ARM_CH):
+            errs.append("clips.json: rest.%s must list all six arm channels" % g)
+    clips = built.get("clips", {})
+    for name, c in clips.items():
+        validate_clip(name, c, errs, built=True)
+    if errs:
+        return
+    if built["rest"] != rest_block(rig):
+        errs.append("clips.json: rest block does not match _rig.json")
+    for name in REQUIRED_CLIPS:
+        if name not in clips:
+            errs.append("missing required clip %r" % name)
+    rest = rest_sample(built)
+    for name, c in clips.items():
+        is_attack = name in ATTACK_CLIPS
+        if is_attack and not c["marks"]:
+            errs.append("%s: attack clip has no marks" % name)
+        if c["marks"] and not is_attack:
+            errs.append("%s: has marks but is not in ATTACK_CLIPS" % name)
+        # a loop's first and last keys match
+        if c["loop"]:
+            bad = _diff(sample(built, name, 0.0), sample(built, name, c["length"]))
+            if bad:
+                errs.append("%s: loop does not close on %s" % (name, bad))
+            if c["hold_last"]:
+                errs.append("%s: a loop cannot hold_last" % name)
+        # an "ends" clip starts and finishes on the rest pose
+        policy = rig["policy"].get(name)
+        if policy is None and "mirror_of" in src.get(name, {}):
+            policy = rig["policy"].get(src[name]["mirror_of"])
+        if policy == "ends":
+            for t in (0.0, c["length"]):
+                bad = _diff(sample(built, name, t), rest)
+                if bad:
+                    errs.append("%s: 'ends' clip is off the rest pose at t=%s on %s"
+                                % (name, t, bad))
+        # hit = the key where the attacking hand is furthest forward
+        if c["marks"]:
+            side = attack_side(c)
+            ts = key_times(c)
+            hit = c["marks"]["hit"]
+            for m in MARKS:
+                if not any(abs(c["marks"][m] - t) < EPS for t in ts):
+                    errs.append("%s: mark %s=%s is not on a key time"
+                                % (name, m, c["marks"][m]))
+            fwd = {t: hand_forward(sample(built, name, t), side) for t in ts}
+            best = max(fwd, key=lambda t: fwd[t])
+            if abs(best - hit) > EPS:
+                errs.append("%s: hit mark %s is not where hand_%s is furthest forward"
+                            " (key %s: %.3f vs %.3f torso.lx)"
+                            % (name, hit, side, best, fwd[best],
+                               fwd.get(hit, float("nan"))))
+    # swing_right keeps the old curve
+    sr = clips.get("swing_right")
+    if sr:
+        got = [(k[0], k[1]) for k in sr["rot"].get("upperarm_r", [])]
+        if len(got) != len(SWING_RIGHT_UPPERARM) or any(
+                abs(a[0] - b[0]) > EPS or abs(a[1] - b[1]) > EPS
+                for a, b in zip(got, SWING_RIGHT_UPPERARM)):
+            errs.append("swing_right: upperarm_r keys are %s, want %s"
+                        % (got, SWING_RIGHT_UPPERARM))
+    # swing_left is the exact mirror (channel order is not compared)
+    sl = clips.get("swing_left")
+    if sr and sl:
+        want = mirror_clip(sr)
+        for g in TRACK_KEYS:
+            if want[g] != sl[g]:
+                errs.append("swing_left: %s is not the exact mirror of swing_right" % g)
+        for k in ("length", "loop", "hold_last", "marks"):
+            if want[k] != sl[k]:
+                errs.append("swing_left: %s differs from swing_right" % k)
+    # a mirrored attack drives the other hand
+    for name, c in src.items():
+        base = c.get("mirror_of")
+        if base and name in clips and base in clips and clips[name]["marks"]:
+            if attack_side(clips[name]) == attack_side(clips[base]):
+                errs.append("%s: mirror drives the same hand as %s" % (name, base))
+
+
+def cmd_check(_args):
+    errs = []
+    try:
+        rig, src = load_src()
+        fresh, drafts = build_data(rig, src)
+    except ClipError as e:
+        print("FAIL clips check\n%s" % e)
+        return 1
+    if not os.path.isfile(BUILT_PATH):
+        print("FAIL clips check\nmissing %s (run build)" % _rel(BUILT_PATH))
+        return 1
+    with open(BUILT_PATH, encoding="utf-8", newline="") as f:
+        on_disk = f.read().replace("\r\n", "\n")
+    try:
+        built = json.loads(on_disk)
+    except ValueError as e:
+        print("FAIL clips check\nclips.json is not JSON: %s" % e)
+        return 1
+    if on_disk != dump_built(fresh):
+        errs.append("clips.json is stale or hand-edited: run"
+                    " `python -m tools.rigkit.clips build`")
+    check_data(rig, src, built, errs)
+    for name, c in built.get("clips", {}).items():
+        marks = c.get("marks") or {}
+        tail = ""
+        if marks:
+            tail = "  marks " + " ".join("%s=%s" % (m, marks.get(m)) for m in MARKS)
+        src_c = src.get(name, {})
+        kind = (("mirror_of " + src_c["mirror_of"]) if "mirror_of" in src_c
+                else rig["policy"].get(name, "none"))
+        print("  %-12s %5.2fs %-5s %-22s%s"
+              % (name, c.get("length", 0), "loop" if c.get("loop") else "once",
+                 kind, tail))
+    if drafts:
+        print("  drafts, not built (M2): %s" % ", ".join(drafts))
+    sr = built.get("clips", {}).get("swing_right", {}).get("rot", {}).get("upperarm_r", [])
+    print("  swing_right upperarm_r: " + ", ".join("%s deg @ %ss" % (k[1], k[0]) for k in sr))
+    if errs:
+        print("FAIL clips check (%d)" % len(errs))
+        for e in errs:
+            print("  " + e)
+        return 1
+    print("PASS clips check: %d clips; swing_left is the exact mirror of swing_right"
+          % len(built["clips"]))
+    return 0
+
+
+# --------------------------------------------------------------------------
+# import (the only code that reads the external generator; read-only)
+# --------------------------------------------------------------------------
+
+GEN_SNIPPET = (
+    "import json, sys, export_godot as E\n"
+    "A = E.animations(None, ('l', 'r'))\n"
+    "out = {n: {'length': A[n]['length'], 'loop': A[n]['loop'],\n"
+    "           'tracks': A[n].get('tracks', {}),\n"
+    "           'pos_tracks': A[n].get('pos_tracks', {}),\n"
+    "           'elev': A[n].get('elev', {})} for n in ('idle', 'walk')}\n"
+    "sys.stdout.write('CLIPS_JSON ' + json.dumps(out))\n"
+)
+
+# the generator's REST_POLICY (export_godot.py:338-344) plus the two clips it
+# authors directly on the rest pose
+IMPORT_POLICY = {
+    "swing_right": "ends", "swing_left": "ends", "thrust": "ends",
+    "bow_draw": "start", "idle": "absolute", "walk": "absolute",
+    "drink": "ends", "shield_guard": "start",
+    "laugh": "relative", "cheer": "relative", "hit_react": "relative",
+}
+IMPORT_SPAN_PX = 233.5          # the generator's ELF_SPAN (467) / 2
+IMPORT_REST = {"rot": {"upperarm": 60, "forearm": 35, "hand": 10},
+               "elev": {"upperarm": 63, "forearm": 40, "hand": 0}}
+M1_CLIPS = ("idle", "walk", "swing_right", "swing_left", "thrust")
+HOLD_LAST = ("death", "bow_draw", "shield_guard")
+
+
+def _convert(name, old, span):
+    """An old-format clip (tracks / pos_tracks / elev, pixels) -> a src clip."""
+    c = {"name": name, "length": _num(old["length"]),
+         "loop": bool(old.get("loop", False)), "hold_last": name in HOLD_LAST}
+    rot, elev, pos = {}, {}, {}
+    for ch, keys in old.get("tracks", {}).items():
+        if ch not in ROT_CH:
+            raise ClipError("%s: rotation channel %r has no rig2 frame" % (name, ch))
+        rot[ch] = [_key(t, [v]) for t, v in keys]
+    for ch, keys in old.get("elev", {}).items():
+        if ch not in ELEV_CH:
+            continue                   # hands are never foreshortened
+        elev[ch] = [_key(t, [v]) for t, v in keys]
+    for ch, keys in old.get("pos_tracks", {}).items():
+        if ch not in POS_RENAME:
+            raise ClipError("%s: position channel %r has no rig2 frame" % (name, ch))
+        pos[POS_RENAME[ch]] = [_key(t, [x / span, y / span]) for t, x, y in keys]
+    c["rot"] = {ch: rot[ch] for ch in ROT_CH if ch in rot}
+    c["elev"] = {ch: elev[ch] for ch in ELEV_CH if ch in elev}
+    c["pos"] = {ch: pos[ch] for ch in POS_CH if ch in pos}
+    c["scale"] = {}
+    return c
+
+
+def _sine_keys(length, n, fn):
+    """n + 1 keys over one loop; fn(sin(phase)) -> value list."""
+    return [_key(length * i / n, fn(math.sin(2.0 * math.pi * i / n)))
+            for i in range(n + 1)]
+
+
+def author_m1(clips):
+    """The M1 authoring pass on top of the raw import (package M1-A). It runs
+    as part of `import`, so `import --force` reproduces the first committed
+    sources. Later hand edits live only in Rigs/clips/src."""
+    # swings: contact marks, about 10 degrees of torso yaw into the swing
+    sr = clips["swing_right"]
+    sr["marks"] = {"windup_end": 0.15, "hit": 0.32, "strike_end": 0.48}
+    sr["rot"]["torso"] = [[0, 0], [0.15, -5], [0.32, 10], [0.48, 6], [0.65, 0]]
+    old_left = clips.get("swing_left", {})
+    new_left = mirror_clip(sr)
+    for ch in ("upperarm_l", "forearm_l", "hand_l"):
+        if old_left.get("rot", {}).get(ch) != new_left["rot"].get(ch):
+            print("  note: the generator's swing_left.%s is not the mirror of"
+                  " swing_right; mirror_of replaces it" % ch)
+    clips["swing_left"] = {"mirror_of": "swing_right"}
+    # thrust: hit = the key where the hand is furthest forward (0.30: the same
+    # arm pose as 0.44 but the deeper lunge)
+    clips["thrust"]["marks"] = {"windup_end": 0.16, "hit": 0.3, "strike_end": 0.44}
+    # walk: feet slide 0.12 torso.lx in anti-phase (the import's 15 px is
+    # 0.064); the outward splay keeps its imported size. The torso yaws 4
+    # degrees against the leading foot (foot_l leads when sin > 0: the right
+    # shoulder comes forward, a positive yaw) and the head turns back by the
+    # same amount, so it keeps facing the way the character walks.
+    w = clips["walk"]
+    length = w["length"]
+    splay = max(abs(k[1]) for k in w["pos"]["foot_l"])
+    w["pos"]["foot_l"] = _sine_keys(length, 8, lambda s: [-splay * max(0.0, s), 0.12 * s])
+    w["pos"]["foot_r"] = _sine_keys(length, 8, lambda s: [splay * max(0.0, -s), -0.12 * s])
+    w["rot"]["torso"] = _sine_keys(length, 8, lambda s: [4.0 * s])
+    w["rot"]["head"] = _sine_keys(length, 8, lambda s: [-4.0 * s])
+    w["rot"] = {ch: w["rot"][ch] for ch in ROT_CH if ch in w["rot"]}
+    # idle: 1.5 % torso breath, 2 degrees of head drift, feet planted (feet
+    # follow the root, so they carry the exact opposite of the root sway)
+    i = clips["idle"]
+    i["scale"] = {"torso": [[0, 1, 1], [1.4, 1.015, 1.015, "smooth"],
+                            [2.8, 1, 1, "smooth"]]}
+    i["rot"]["head"] = [[0, 0], [0.7, 2, "smooth"], [2.1, -2, "smooth"],
+                        [2.8, 0, "smooth"]]
+    i["rot"] = {ch: i["rot"][ch] for ch in ROT_CH if ch in i["rot"]}
+    for foot in ("foot_l", "foot_r"):
+        i["pos"][foot] = [_key(k[0], [-k[1], -k[2]]) for k in i["pos"]["root"]]
+
+
+def cmd_import(args):
+    gen = args.gen
+    tools = os.path.join(gen, "tools")
+    clip_dir = os.path.join(gen, "godot", "clips")
+    if not os.path.isfile(os.path.join(tools, "export_godot.py")) or not os.path.isdir(clip_dir):
+        print("FAIL import: no generator at %s" % gen)
+        return 1
+    existing = [f for f in (os.listdir(SRC_DIR) if os.path.isdir(SRC_DIR) else [])
+                if f.endswith(".json")]
+    if existing and not args.force:
+        print("FAIL import: %s already holds %d file(s). They are hand-edited; pass"
+              " --force to overwrite them with a fresh import." % (_rel(SRC_DIR), len(existing)))
+        return 1
+    # idle and walk: the generator's computed curves. -B: write no .pyc there.
+    env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1", PYTHONIOENCODING="utf-8")
+    p = subprocess.run([sys.executable, "-B", "-c", GEN_SNIPPET], cwd=tools, env=env,
+                       capture_output=True, text=True)
+    if p.returncode != 0 or "CLIPS_JSON " not in p.stdout:
+        print("FAIL import: the generator did not run\n%s\n%s"
+              % (p.stdout[-2000:], p.stderr[-2000:]))
+        return 1
+    computed = json.loads(p.stdout.split("CLIPS_JSON ", 1)[1])
+    clips = {n: _convert(n, computed[n], IMPORT_SPAN_PX) for n in ("idle", "walk")}
+    # everything else: the authored, bind-relative JSON files, read as data
+    for fn in sorted(os.listdir(clip_dir)):
+        if not fn.endswith(".json"):
+            continue
+        old = _load(os.path.join(clip_dir, fn))
+        name = old.get("name") or fn[:-5]
+        if name in clips:
+            continue
+        clips[name] = _convert(name, old, IMPORT_SPAN_PX)
+    author_m1(clips)
+    for name, c in clips.items():
+        if name not in M1_CLIPS:
+            c["draft"] = True          # raw import, kept for M2, not built
+    rig = {"version": VERSION, "pos_unit": "torso.lx", "import_span_px": IMPORT_SPAN_PX,
+           "rest": IMPORT_REST,
+           "policy": {n: m for n, m in IMPORT_POLICY.items() if n in clips}}
+    for f in existing:
+        if f[:-5] not in clips and f != "_rig.json":
+            print("  note: %s is not in the generator; left as it is" % f)
+    _write(RIG_PATH, dump_rig(rig))
+    for name, c in clips.items():
+        _write(os.path.join(SRC_DIR, name + ".json"), dump_src_clip(c))
+    print("imported %d clips into %s: %s"
+          % (len(clips), _rel(SRC_DIR), ", ".join(sorted(clips))))
+    return 0
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    pi = sub.add_parser("import", help="one-off: read the old generator (read-only) into src/")
+    pi.add_argument("--gen", default=os.environ.get("RIGKIT_GEN", DEFAULT_GEN))
+    pi.add_argument("--force", action="store_true", help="overwrite hand-edited src files")
+    sub.add_parser("build", help="src/ -> clips.json")
+    sub.add_parser("check", help="validate src/ and clips.json")
+    args = ap.parse_args(argv)
+    try:
+        return {"import": cmd_import, "build": cmd_build, "check": cmd_check}[args.cmd](args)
+    except ClipError as e:
+        print("FAIL clips %s\n%s" % (args.cmd, e))
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
