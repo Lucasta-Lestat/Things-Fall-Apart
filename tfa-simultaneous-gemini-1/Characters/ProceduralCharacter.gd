@@ -306,6 +306,8 @@ func _rig_sync_holders() -> void:
 	# flips the held items behind the body (see RIG_HOLDER_Z_FRONT/BACK).
 	var hz: int = RIG_HOLDER_Z_FRONT if absf(wrapf(rotation, -PI, PI)) < PI * 0.5 \
 		else RIG_HOLDER_Z_BACK
+	if _rig2_on:
+		hz = _rig2.holder_z()   # under the new rig's fist at every facing
 	if _rig_grip_r != null and is_instance_valid(_rig_grip_r) and main_hand_holder != null:
 		var push_r: float = _held_item_clearance(current_main_hand_item, main_hand_holder)
 		var out_r: Vector2 = Vector2.RIGHT.rotated(_rig_grip_r.global_rotation)
@@ -3342,6 +3344,8 @@ func rebuild_visuals() -> void:
 	body_part_sprites = null
 	skeletal_rig = null
 	character_rig = null
+	if _rig2 != null:
+		_rig2_drop()
 	_rig_last_moving = false
 	use_sprite_overlays = false
 	use_skeletal_rig = false
@@ -4157,6 +4161,8 @@ func _setup_body_part_sprites() -> void:
 	otherwise falls back to legacy BodyPartSprites."""
 	# Option C: packaged auto-rig scene wins over both older paths.
 	if rig_scene_path != "" and _setup_character_rig():
+		if _rig2 != null or Rig2Bridge.enabled():
+			_rig2_attach()
 		return
 	if body_sprite_data == null or body_sprite_data.is_empty():
 		return  # rig-only race whose scene failed to load: keep procedural body
@@ -4339,6 +4345,8 @@ func _sync_character_rig() -> void:
 	every frame. Facing is carried by the parent node rotation (single authority)."""
 	if character_rig == null:
 		return
+	if _rig2 != null:
+		_rig2_tick()
 	if is_moving != _rig_last_moving:
 		_rig_last_moving = is_moving
 		if character_rig.has_method("set_moving"):
@@ -4351,6 +4359,78 @@ func _sync_character_rig() -> void:
 	# anchors, so the equipped WeaponShape (visuals + melee hitbox, unchanged)
 	# follows the animated/IK-posed hand.
 	_queue_rig_holder_sync()
+
+# --- rig2: the new rig, drawn INSTEAD of character_rig while Rig2Bridge.enabled() ---
+# Opt-in (docs/rig2_in_game_testing.md). The old rig is still built and still gets
+# every call it always got; it is only hidden and its clips stop. The bridge is a
+# sibling that reads this character each frame (movement, attack phase, equipment,
+# death) and the weapon holders follow ITS hands. Nothing below runs with the flag
+# off: _rig2 stays null and _rig2_on false.
+var _rig2: Rig2Bridge = null
+var _rig2_on: bool = false       # the new rig is the one on screen
+var _rig2_ik: bool = false       # an arm aim was forwarded to it
+var _rig2_old: Array = []        # the old rig's [grip_r, grip_l, finger reach]
+
+func _rig2_drop() -> void:
+	if is_instance_valid(_rig2):
+		if _rig2.get_parent() == self:
+			remove_child(_rig2)
+		_rig2.queue_free()
+	if _rig2_on:
+		_rig_grip_r = null
+		_rig_grip_l = null
+	_rig2 = null
+	_rig2_on = false
+	_rig2_ik = false
+	_rig2_old.clear()
+
+func _rig2_attach() -> void:
+	# Called straight after _setup_character_rig built the old rig and its grips.
+	_rig2_drop()
+	if character_rig == null or not Rig2Bridge.enabled():
+		return
+	# Built whenever the race has a pack; an item with no pack only decides which
+	# rig is SHOWN (_rig2_tick), so taking it off brings the new rig back.
+	var strict: bool = Rig2Bridge.strict_items
+	Rig2Bridge.strict_items = false
+	_rig2 = Rig2Bridge.create(self)
+	Rig2Bridge.strict_items = strict
+	if _rig2 == null:
+		return                       # no pack for this race: the old rig stays
+	_rig2.name = "Rig2Bridge"
+	_rig2.visible = false
+	add_child(_rig2)
+	move_child(_rig2, character_rig.get_index() + 1)
+	_rig2_old = [_rig_grip_r, _rig_grip_l, _rig_finger_reach]
+	_rig2_tick()
+
+func _rig2_tick() -> void:
+	var on: bool = _rig2.rig() != null 		and not (Rig2Bridge.strict_items and not _rig2.unsupported().is_empty())
+	if on != _rig2_on:
+		_rig2_on = on
+		# Hand the "is this character drawn" state across; death hides both.
+		if on:
+			_rig2.visible = character_rig.visible
+			character_rig.visible = false
+			character_rig.process_mode = Node.PROCESS_MODE_DISABLED
+			_rig_grip_r = _rig2.grip_anchor("r")
+			_rig_grip_l = _rig2.grip_anchor("l")
+			_rig_finger_reach = 0.0      # the closed fist replaces the outward push
+		else:
+			character_rig.visible = _rig2.visible
+			character_rig.process_mode = Node.PROCESS_MODE_INHERIT
+			_rig2.visible = false
+			_rig_grip_r = _rig2_old[0]
+			_rig_grip_l = _rig2_old[1]
+			_rig_finger_reach = _rig2_old[2]
+	elif not on and _rig2.visible:
+		_rig2.visible = false            # the bridge re-shows itself on a revive
+	if on and _rig_ik_hand != "":
+		_rig2.set_arm_ik(_rig_ik_hand, _rig_aim_fallback_point())
+		_rig2_ik = true
+	elif _rig2_ik:
+		_rig2.clear_arm_ik()
+		_rig2_ik = false
 
 # --- Attack aim target (world) -----------------------------------------------
 # Set by callers right before attack()/cast — mirrors the target_rotation
@@ -4574,6 +4654,8 @@ func _process(delta: float) -> void:
 		# get_tree().paused), but a pose can still be re-posed under us — an IK
 		# re-aim, a rebuild, a swapped weapon. Keep the holders on the grips so a
 		# blade never sits detached from the hand for the whole planning phase.
+		if _rig2 != null:
+			_rig2_tick()
 		_queue_rig_holder_sync()
 
 func handle_visual_shake(delta) -> void:
@@ -8076,6 +8158,8 @@ func _hide_living_visuals() -> void:
 		skeletal_rig.set_all_visible(false)
 	if character_rig:
 		character_rig.visible = false
+	if _rig2 != null:
+		_rig2.visible = false
 	for holder in [main_hand_holder, off_hand_holder, head_slot, torso_slot, back_slot, legs_slot, feet_slot]:
 		if holder:
 			holder.visible = false

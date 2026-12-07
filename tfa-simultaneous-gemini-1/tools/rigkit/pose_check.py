@@ -16,6 +16,8 @@ writes one row to tools/rigkit/out/anim/pose_check.json (and .csv):
                           picture encloses and that are thinner than 5 px (within HOLE_REACH
                           limb half-thicknesses of the joint), minus the same count at bind: a
                           torn seam, a crack between the rigid core and the mesh, a pinhole.
+                          Only pixels that are see-through in the finished picture count (a
+                          gap that lies under the head is not seen).
     slit_px               the same for slits and notches open to the outside that a 5 px closing
                           fills. Reported only: a sharp armpit or a folded elbow counts too.
     skin_through_px       visible skin-mesh pixels that a SOFT garment covered in the bind pose
@@ -81,10 +83,12 @@ BODY_TAGS = ("body", "bare", "skin", "arm", "arm_l", "arm_r", "garment", "sleeve
 MESH_TAGS = ("skin", "arm", "sleeve")
 
 
-def joint_holes(rig, tags, aff):
+def joint_holes(rig, tags, aff, img=None):
     """(thin enclosed px, slit px) round the posed shoulders and elbows. The silhouette is the
     body and its garments only (a gap between an ear or a pommel and the arm is no tear), and a
-    pixel only counts next to something a skinned mesh drew."""
+    pixel only counts next to something a skinned mesh drew. With `img` (the finished picture)
+    a pixel only counts where that picture is see-through: a gap between a hanging arm and a
+    narrow trunk that lies wholly under the head is not seen."""
     H, W = rig.canvas.size
     sil = np.zeros((H, W), np.uint8)
     mesh = np.zeros((H, W), np.uint8)
@@ -108,6 +112,10 @@ def joint_holes(rig, tags, aff):
     near = np.zeros((H, W), np.uint8)
     enclosed &= by_mesh
     slit &= by_mesh
+    if img is not None:
+        seen = img[:, :, 3] < OPAQUE
+        enclosed &= seen
+        slit &= seen
     for side in "lr":
         for child in ("upperarm_", "forearm_"):
             f = rig.frames[child + side]
@@ -170,7 +178,7 @@ def measure(rig, sample, attr, base_holes):
     row["flipped_tris"], st = mesh_numbers(rig, aff)
     row["flipped_body_tris"], _ = mesh_numbers(rig, aff, only_body=True)
     row["max_stretch"] = round(st, 2)
-    holes, slits = joint_holes(rig, tags, aff)
+    holes, slits = joint_holes(rig, tags, aff, img)
     row["hole_px"] = max(holes - base_holes[0], 0)
     row["slit_px"] = max(slits - base_holes[1], 0)
     a = rig.render_skin_attr(aff, attr)
@@ -258,7 +266,7 @@ def main(argv=None):
             zero = pose.zero_sample()
             ztop = np.full(rig.canvas.size, -1, np.int32)
             zimg, ztags, zaff = rig.render(zero, want_tags=True, top=ztop)
-            base_holes = joint_holes(rig, ztags, zaff)
+            base_holes = joint_holes(rig, ztags, zaff, zimg)
             za = rig.render_skin_attr(zaff, attr)
             through0 = int((np.isin(ztop, rig.skin_pieces()) & (za[:, :, 3] >= OPAQUE) & (za[:, :, 0] >= OPAQUE)).sum())
             mine = []

@@ -65,6 +65,19 @@ FIT_RIGID = 8.0           # bands on a short limb are narrowed until its rigid z
 SHRINK_STEP = 0.85
 SHRINK_TRIES = 16
 FOREIGN = "over_garment"  # label that is neither trunk nor arm for the field and the mesh
+# Labels that are not part of the arm chain OR of the trunk's skin: the head (hair, horns, ears,
+# a hat: all drawn rigid by the Head sprite, the mesh under them draws bare.png) and over-garment
+# anatomy (wings, tail coils, fins: drawn rigid by their own overlay). For the field they are
+# OUTSIDE the silhouette: wherever one of them lies against an arm (long hair or a wing under
+# the upper arm, an ear or a horn over the shoulder) the arm's value runs on into it and fades,
+# instead of dropping to 0 on the label boundary. A drop inside one mesh cell smears that cell
+# into a spike when the arm turns, and tears a sleeve whose hem lies over the hair.
+RIGID_LABELS = ("face", "hair", FOREIGN)
+FADE_MIN = 4.0 * SKIN_STEP    # px: the fade outside the silhouette never starts inside the first mesh cell
+ANCHOR_CLEAR = 2.0 * SKIN_STEP    # px an anchored (hidden trunk) pixel keeps from the arm labels
+WR_PAD = 4.0              # px: the wrist ramp is complete this far BEFORE the wrist seam (see _bands)
+HAND_RIM = 3              # px of the hand cut-out, next to the forearm, that the body mesh keeps
+WRIST_LOOK = 6            # px of forearm before the hand cut-out that give the wrist's width
 SKIN_MODES = ("soft", "rigid", "pieces")
 
 
@@ -86,9 +99,14 @@ def _bands(frames, side, tune):
     """{joint: (b_in, b_out)} in pack px (design 4.2)."""
     fu, ff = frames["upperarm_" + side], frames["forearm_" + side]
     lxu, lyu, lxf, lyf = float(fu["lx"]), float(fu["ly"]), float(ff["lx"]), float(ff["ly"])
+    # The wrist band lies wholly on the forearm and is complete WR_PAD px before the seam: the
+    # open hand is a rigid cut-out that starts on the seam, so every mesh vertex at or beyond the
+    # cut must be exactly on the hand's transform or a slit opens between the two when the wrist
+    # bends. (A band centred on the seam left the mesh under the hand half on the forearm.)
+    wr = min(tune["b_wr"] * lyf, JOINT_MAX * lxf) + tune["b_wr"] * lyf
     return {"sh": (tune["b_in"] * lyu, min(tune["b_out"] * lyu, SH_OUT_MAX * lxu)),
             "el": (min(tune["b_el"] * lyf, JOINT_MAX * lxu), min(tune["b_el"] * lyf, JOINT_MAX * lxf)),
-            "wr": (min(tune["b_wr"] * lyf, JOINT_MAX * lxf), tune["b_wr"] * lyf)}
+            "wr": (min(wr, 2.0 * JOINT_MAX * lxf) + WR_PAD, -WR_PAD)}
 
 
 def _seams(masks, side, shape):
@@ -137,8 +155,10 @@ def _field(lab, frames, tune):
     # Over-garment anatomy (a tail coil lying along an arm) is rigid and drawn again by its own
     # overlay: for the field it is OUTSIDE the silhouette, so the arm's value runs on into it
     # instead of jumping to 0 inside one mesh cell (which smears the cell into a wedge).
-    if FOREIGN in names:
-        sil = sil & (idx != names.index(FOREIGN))
+    # The same holds for the head's labels (RIGID_LABELS).
+    hidden = sil & np.isin(idx, [names.index(n) for n in RIGID_LABELS if n in names])
+    sil = sil & ~hidden
+    anchor = np.zeros((h, w), bool)
     tor = frames["torso"]
     yy, xx = np.mgrid[0:h, 0:w]
     right = ((xx + 0.5 - float(tor["o"][0])) * float(tor["ax"][0]) + (yy + 0.5 - float(tor["o"][1])) * float(tor["ax"][1])) >= 0
@@ -181,6 +201,16 @@ def _field(lab, frames, tune):
         mine = sil & (right if side == "r" else ~right)
         info["overlap_px"] += int((mine & (((g["el"] > 0) & (g["sh"] < 1)) | ((g["wr"] > 0) & (g["el"] < 1)))).sum())
         c = np.where(mine, g["sh"] + g["el"] + g["wr"], c)
+        # What a head hides inboard of the shoulder joint is trunk: those pixels are held at 0,
+        # so a big head of hair (or a hat) over narrow shoulders does not hand the hidden chest
+        # to the arms. "Inboard" = behind the plane through the joint across the arm, by the
+        # band's trunk side. Hidden pixels outboard of it take the arm's value by extension.
+        fu = frames["upperarm_" + side]
+        along = (xx + 0.5 - float(fu["o"][0])) * float(fu["ax"][0]) + (yy + 0.5 - float(fu["o"][1])) * float(fu["ax"][1])
+        # Not next to the arm itself, though: an arm label that reaches inboard over the joint
+        # must not meet a 0 on its own edge (that is the drop this whole rule exists to avoid).
+        far = cv2.distanceTransform((~_union(masks, arm, (h, w))).astype(np.uint8), cv2.DIST_L2, 5) > max(bands["sh"][0], ANCHOR_CLEAR)
+        anchor |= hidden & (right if side == "r" else ~right) & (along <= -bands["sh"][0]) & far
         tu, tf, zu, zf = _lift(frames, side, seams, bands)
         lift[side] = {"upper": round(tu, 2), "fore": round(tf, 2)}
         info["rigid"][side] = (round(zu, 1), round(zf, 1))
@@ -199,6 +229,7 @@ def _field(lab, frames, tune):
     iny = (gy >= 0) & (gy <= h)
     px = np.clip(gx, 0, w - 1)
     py = np.clip(gy, 0, h - 1)
+    sil = sil | anchor
     node_sil = sil[np.ix_(py, px)] & iny[:, None] & inx[None, :]
     node_c = np.where(node_sil, c[np.ix_(py, px)], 0.0)
     if not node_sil.any():
@@ -215,7 +246,7 @@ def _field(lab, frames, tune):
     # fade away from the arm so nothing creeps along the trunk outline
     src = node_sil & (node_c > 0)
     d = cv2.distanceTransform((~src).astype(np.uint8), cv2.DIST_L2, 5).astype(np.float64) * FIELD_STEP
-    r = R_EXT * float(np.mean(lyu))
+    r = max(R_EXT * float(np.mean(lyu)), FADE_MIN)
     f = np.where(node_sil, f, f * (1.0 - core.smoothstep(0.5 * r, r, d)))
     q = np.clip(np.round(f * C_SCALE), 0, 65535).astype("<u2")
     grid = {"x0": x0, "y0": y0, "step": FIELD_STEP, "nx": nx, "ny": ny,
@@ -367,9 +398,15 @@ def clip_tiers(verts, uvs, c, tris, lines):
 
 # ------------------------------------------------------------------ the body mesh
 
-def _lines(size, forced):
+def _lines(size, forced, wanted=()):
+    """Grid lines 0..size: `forced` lines exactly (the head box), then `wanted` lines (the wrists)
+    unless one lies within LINE_SNAP of a line already taken, then the regular SKIN_STEP lines
+    that are not within LINE_SNAP of either."""
     reg = list(range(0, int(size) + 1, SKIN_STEP))
     forced = sorted(set(float(v) for v in forced if 0.0 <= v <= size) | {float(size)})
+    for v in sorted(set(float(v) for v in wanted if 0.0 <= v <= size)):
+        if all(abs(v - f) > LINE_SNAP for f in forced):
+            forced.append(v)
     out = [float(v) for v in reg if all(abs(v - f) > LINE_SNAP for f in forced)] + forced
     return sorted(set(out))
 
@@ -379,18 +416,64 @@ def _body_cells(body_rgba, race, block_field, lab):
     anatomy is never part of the mesh: it stays in the rigid body."""
     h, w = body_rgba.shape[:2]
     box = core.head_box(race)
-    xs = _lines(w, [box[0], box[2]] if box else [])
-    ys = _lines(h, [box[1], box[3]] if box else [])
     solid = body_rgba[:, :, 3] > ALPHA_MIN
     masks = label_masks(lab)
-    if FOREIGN in masks:
-        idx, _, names = anim_parts._nearest_label(masks)
-        solid &= idx != names.index(FOREIGN)
+    # Only trunk and arm pixels make a mesh cell. What a RIGID_LABELS region covers (hair, horns,
+    # ears, a wing) is drawn rigid by the Head sprite or its overlay, and the skin under it stays
+    # in the rigid Bare: a cell of nothing else would only be smeared across the field's fade.
+    idx, _, names = anim_parts._nearest_label(masks)
+    solid &= ~np.isin(idx, [names.index(n) for n in RIGID_LABELS if n in names])
     parts = race.get("parts", {})
+    cut = np.zeros((h, w), bool)
+    hand = np.zeros((h, w), bool)
     for n, part in parts.items():
         if n.startswith("hand_") or n.startswith("foot_"):
             for x0, y0, x1, y1 in core.part_quads(part, 0.0):
-                solid[int(y0):int(y1), int(x0):int(x1)] = False
+                cut[int(y0):int(y1), int(x0):int(x1)] = True
+                if n.startswith("hand_"):
+                    hand[int(y0):int(y1), int(x0):int(x1)] = True
+    # The mesh keeps a HAND_RIM px strip of each hand cut-out along the forearm's end, so it
+    # always reaches under the rigid hand (which draws over it): where the cut ran along a grid
+    # line the two used to meet edge to edge and a bent wrist opened a dark slit between them.
+    # Grid lines run along the far edge of that strip and along the two sides of the wrist, so
+    # no cell reaches further under the hand than the strip: whatever the mesh draws there shows
+    # beside a fist (the palm heel, the root of the thumb).
+    fx, fy = [], []
+    free = solid & ~cut
+    keep = np.zeros((h, w), bool)
+    for s in SIDES:
+        ff = race["frames"].get("forearm_" + s)
+        hp = parts.get("hand_" + s)
+        if ff is None or hp is None:
+            continue
+        mine = np.zeros((h, w), bool)
+        for x0, y0, x1, y1 in core.part_quads(hp, 0.0):
+            mine[int(y0):int(y1), int(x0):int(x1)] = True
+        ax, ay = float(ff["ax"][0]), float(ff["ax"][1])
+        flip = abs(ay) > abs(ax)                    # an arm painted along y: work transposed
+        fr, mn, sgn = (free.T, mine.T, ay) if flip else (free, mine, ax)
+        rim = mn & (cv2.dilate(fr.astype(np.uint8), np.ones((1, 2 * HAND_RIM + 1), np.uint8)) > 0)
+        ry, rx = np.nonzero(rim)
+        if not len(rx):
+            continue
+        if abs(sgn) < 0.9:                          # a diagonal arm: the strip, no lines
+            keep |= rim.T if flip else rim
+            continue
+        edge = int(rx.max() + 1 if sgn > 0 else rx.min())
+        lo, hi = (edge - HAND_RIM - WRIST_LOOK, edge) if sgn > 0 else (edge, edge + HAND_RIM + WRIST_LOOK)
+        near = np.zeros_like(fr)
+        near[int(ry.min()):int(ry.max()) + 1, max(lo, 0):max(hi, 0)] = True
+        ny_, _ = np.nonzero(fr & near)
+        along, across = [float(edge)], ([float(ny_.min()), float(ny_.max() + 1)] if len(ny_) else [])
+        if len(ny_):
+            rim[:int(ny_.min())] = False
+            rim[int(ny_.max()) + 1:] = False
+        keep |= rim.T if flip else rim
+        fx += across if flip else along
+        fy += along if flip else across
+    solid &= ~cut | keep
+    xs = _lines(w, [box[0], box[2]] if box else [], fx)
+    ys = _lines(h, [box[1], box[3]] if box else [], fy)
     nxc, nyc = len(xs) - 1, len(ys) - 1
     occ = np.zeros((nyc, nxc), bool)
     for j in range(nyc):
@@ -659,7 +742,8 @@ def check(race, variant):
 # ------------------------------------------------------------------ fixture
 
 FIXTURE = os.path.join(core.ROOT, "tests", "fixtures", "rig2_skin_fixture.json")
-FIXTURE_RACES = ("human", "orc", "dwarf_male", "elf", "naga_male", "half_elf_female")
+FIXTURE_RACES = ("human", "orc", "dwarf_male", "elf", "naga_male", "half_elf_female", "mephistkin_female",
+                 "cerebrals_male")
 FIXTURE_ITEMS = ("peasants_stained_shirt", "dark_robes", "breastplate")
 FIXTURE_ITEM_RACES = FIXTURE_RACES
 FIXTURE_POINTS = 200

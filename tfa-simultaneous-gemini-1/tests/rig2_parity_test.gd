@@ -413,6 +413,8 @@ func _body_rules() -> void:
 		_check("head box nodes " + tag, (want_box == null) == (head_box == null) and (head_box == null) == (bare == null))
 		var trunk: Sprite2D = rc.get_node_or_null("TrunkOverFeet")
 		_check("trunk node " + tag, (trunk != null) == bool(row["trunk"]))
+		var hair: Sprite2D = rc.get_node_or_null("Hair")
+		_check("hair node " + tag, (hair != null) == bool(row.get("hair", false)) and (hair == null or not hair.visible))
 		if head == null or head_box == null or bare == null or body_node == null:
 			rc.queue_free()
 			continue
@@ -422,11 +424,13 @@ func _body_rules() -> void:
 		_check("open helm keeps the head " + tag, head.visible and head_box.visible and not bare.visible)
 		_check("enclosing helm worn " + tag, rc.wear("great_helm"))
 		_check("enclosing helm hides the head " + tag, rc.head_enclosed() and not head.visible and not head_box.visible and bare.visible)
+		_check("enclosing helm keeps the hair " + tag, hair == null or (hair.visible and hair.z_index == head.z_index))
 		_check("boots keep the head " + tag, not RigFit.encloses(worn_feet, "head"))
 		rc.remove("kettle_helm")
 		_check("still enclosed " + tag, rc.head_enclosed() and not head.visible and bare.visible)
 		rc.remove("great_helm")
 		_check("helm off shows the head " + tag, not rc.head_enclosed() and head.visible and head_box.visible and not bare.visible)
+		_check("helm off hides the hair overlay " + tag, hair == null or not hair.visible)
 		if trunk != null:
 			with_trunk += 1
 			_check("boots worn " + tag, rc.wear("leather_boot") and rc.wear("peasants_stained_shirt"))

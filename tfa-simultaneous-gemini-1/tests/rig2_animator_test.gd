@@ -1,0 +1,756 @@
+extends Node2D
+# RigAnimator + Rig2Bridge gate (docs/design/rig2_animation.md 5, 6, 8). Headless-safe:
+# reads state, transforms and node counts, no pixels.
+#  1. FLAG       Rig2Bridge.flag_value on argument lists; enabled() through the test
+#                switch and ProjectSettings "rig2/enabled".
+#  2. IDS        game id / item_data -> Rigs/items id, with "" for no pack; character
+#                -> Rigs/races pack; build() falls back to null (race without a pack,
+#                a host without a rig scene, strict item without a pack).
+#  3. LOCOMOTION idle / walk by speed, 0.12 s cross-blend, distance-driven walk clock.
+#  4. ATTACK     for the five gameplay duration sets a stub AttackAnimator is stepped
+#                through WINDUP / STRIKE / RECOVERY: the clip time is RigPose.phase_time
+#                of the phase, the "hit" mark lands exactly at STRIKE 0.5 (the melee
+#                contact frame), and the pose applied there IS the clip's hit pose on
+#                the channels it drives. A stale attack_progress on a phase's first
+#                frame does not leak. Interrupt returns to base inside 0.2 s.
+#  5. LAYERING   a swing over a walk keeps the feet walking; unknown action = no-op.
+#  6. BRIDGE     worn items follow the host, the held weapon is never drawn by the rig,
+#                fists close, anchors carry no scale or skew and move in a swing,
+#                holder z 18, facing offset, death hides, pause freezes the clocks.
+#  7. IK         a world target moves the hand onto it; release ramps out.
+#  8. LOD        set_lod(n) poses every n-th update and keeps real time.
+#  9. LEAK       rebuild and free leave no node behind.
+# Run:  godot --headless --audio-driver Dummy --path . res://tests/rig2_animator_test.tscn
+# Prints `PASS rig2_animator_test checks=<n>` or `FAIL ...`; exit code 1 on failure.
+
+const DURATIONS: Dictionary = {
+	"slashing": [0.18, 0.10, 0.22],
+	"piercing": [0.22, 0.06, 0.25],
+	"bludgeoning": [0.28, 0.08, 0.30],
+	"ranged_arrow": [0.35, 0.05, 0.25],
+	"ranged_bullet": [0.20, 0.06, 0.20],
+}
+const METHODS: Array[String] = ["set_moving", "actions", "play_action", "set_arm_ik", "clear_arm_ik", "garments",
+	"set_garment", "equipment", "set_equipment", "grip_anchor", "holder_z", "rig", "animator", "sync", "build",
+	"set_lod", "unsupported"]
+const MIN_CHECKS: int = 300
+const EPS: float = 1e-9
+
+var fails: int = 0
+var checks: int = 0
+var finished_count: int = 0
+
+
+class FakeAA:
+	extends Node
+	var current_state: int = 0
+	var attack_progress: float = 0.0
+	var attack_timer: float = 0.0
+	var windup_duration: float = 0.18
+	var strike_duration: float = 0.10
+	var recovery_duration: float = 0.22
+	var current_damage_type: String = "slashing"
+
+
+class FakeAAOld:   # an animator that only publishes state + progress
+	extends Node
+	var current_state: int = 0
+	var attack_progress: float = 0.0
+	var current_damage_type: String = "slashing"
+
+
+class FakeWeapon:
+	extends Node2D
+	var id: String = ""
+	var two: bool = false
+	func is_two_handed() -> bool:
+		return two
+
+
+class FakeHost:
+	extends Node2D
+	var race_id: String = "human"
+	var gender: String = "male"
+	var rig_scene_path: String = "res://RigCharacters/human/CharacterMesh.tscn"
+	var body_size_mod: float = 1.0
+	var head_equipment: Node = null
+	var torso_equipment: Node = null
+	var back_equipment: Node = null
+	var legs_equipment: Node = null
+	var feet_equipment: Node = null
+	var current_main_hand_item: Node2D = null
+	var current_off_hand_item: Node2D = null
+	var current_hand: String = "Main"
+	var is_moving: bool = false
+	var attack_animator: Node = null
+	var hp: int = 10
+	func is_alive() -> bool:
+		return hp > 0
+
+
+func check(ok: bool, what: String) -> void:
+	checks += 1
+	if not ok:
+		fails += 1
+		print("FAIL ", what)
+
+
+func near(a: float, b: float, tol: float = 1e-6) -> bool:
+	return absf(a - b) <= tol
+
+
+func shape(owner_node: Node, game_id: String, display: String = "") -> Node:
+	var n: Node = Node.new()
+	n.set_meta("item_data", {"id": game_id, "display_name": display})
+	owner_node.add_child(n)
+	return n
+
+
+func weapon(owner_node: Node, game_id: String, two: bool = false) -> FakeWeapon:
+	var w: FakeWeapon = FakeWeapon.new()
+	w.id = game_id
+	w.two = two
+	owner_node.add_child(w)
+	return w
+
+
+func _ready() -> void:
+	await get_tree().process_frame
+	Rig2Bridge.force_enabled = false
+	Rig2Bridge.strict_items = true
+	test_flag()
+	test_ids()
+	test_locomotion()
+	test_attack()
+	test_layering()
+	test_bridge()
+	test_ik()
+	test_lod()
+	await test_leak()
+	if checks < MIN_CHECKS:
+		fails += 1
+		print("FAIL only %d checks ran (expected >= %d)" % [checks, MIN_CHECKS])
+	if fails == 0:
+		print("PASS rig2_animator_test checks=%d" % checks)
+	else:
+		print("FAIL rig2_animator_test fails=%d checks=%d" % [fails, checks])
+	get_tree().quit(1 if fails > 0 else 0)
+
+
+# ------------------------------------------------------------------------ 1 flag
+
+func test_flag() -> void:
+	check(Rig2Bridge.flag_value(PackedStringArray()) == -1, "flag: no args says nothing")
+	check(Rig2Bridge.flag_value(PackedStringArray(["--rig2"])) == 1, "flag: --rig2 is on")
+	check(Rig2Bridge.flag_value(PackedStringArray(["--smoke", " --rig2 "])) == 1, "flag: --rig2 among others")
+	check(Rig2Bridge.flag_value(PackedStringArray(["--rig2x", "rig2", "--rig", "-rig2"])) == -1, "flag: near misses say nothing")
+	check(Rig2Bridge.flag_value(PackedStringArray(["--rig2=1"])) == 1, "flag: --rig2=1")
+	check(Rig2Bridge.flag_value(PackedStringArray(["--rig2=TRUE"])) == 1, "flag: --rig2=TRUE")
+	check(Rig2Bridge.flag_value(PackedStringArray(["--rig2=0"])) == 0, "flag: --rig2=0 is off")
+	check(Rig2Bridge.flag_value(PackedStringArray(["--rig2=banana"])) == -1, "flag: junk value says nothing")
+	check(Rig2Bridge.flag_value(PackedStringArray(["--no-rig2"])) == 0, "flag: --no-rig2 is off")
+	check(Rig2Bridge.flag_value(PackedStringArray(["--rig2", "--no-rig2"])) == 0, "flag: last one wins (off)")
+	check(Rig2Bridge.flag_value(PackedStringArray(["--no-rig2", "--rig2"])) == 1, "flag: last one wins (on)")
+	# this run has no --rig2 and no override.cfg setting, unless the caller passed one
+	var cmd: int = Rig2Bridge.flag_value(OS.get_cmdline_user_args())
+	var had: Variant = ProjectSettings.get_setting(Rig2Bridge.SETTING, null)
+	ProjectSettings.set_setting(Rig2Bridge.SETTING, null)
+	check(Rig2Bridge.enabled() == (cmd == 1), "enabled(): default follows the command line only")
+	Rig2Bridge.force_enabled = true
+	check(Rig2Bridge.enabled() == (cmd != 0), "enabled(): the test switch turns it on")
+	Rig2Bridge.force_enabled = false
+	ProjectSettings.set_setting(Rig2Bridge.SETTING, true)
+	check(Rig2Bridge.enabled() == (cmd != 0), "enabled(): ProjectSettings rig2/enabled turns it on")
+	ProjectSettings.set_setting(Rig2Bridge.SETTING, false)
+	check(Rig2Bridge.enabled() == (cmd == 1), "enabled(): rig2/enabled=false is off")
+	ProjectSettings.set_setting(Rig2Bridge.SETTING, had)
+
+
+# ------------------------------------------------------------------------- 2 ids
+
+func test_ids() -> void:
+	check(Rig2Bridge.rig_item_id("peasant's_stained_shirt") == "peasants_stained_shirt", "id: apostrophe shirt")
+	check(Rig2Bridge.rig_item_id("breastplate_2") == "breastplate", "id: breastplate_2")
+	check(Rig2Bridge.rig_item_id("leather_boots") == "leather_boot", "id: leather_boots")
+	check(Rig2Bridge.rig_item_id("golden_crown_helm") == "golden_helm", "id: golden_crown_helm")
+	check(Rig2Bridge.rig_item_id("chain_shirt") == "chain_shirt", "id: a pack named as the game id")
+	check(Rig2Bridge.rig_item_id("longsword") == "longsword", "id: longsword")
+	check(Rig2Bridge.rig_item_id("no_such_item_xyz") == "", "id: unknown -> \"\"")
+	check(Rig2Bridge.rig_item_id("") == "", "id: empty -> \"\"")
+	check(Rig2Bridge.rig_item_id(null) == "", "id: null -> \"\"")
+	check(Rig2Bridge.rig_item_id({"id": "zz_unknown", "display_name": "Leather Armor"}) == "leather_armor", "id: falls to the display name")
+	check(Rig2Bridge.rig_item_id({"id": "zz_unknown", "name": "Nothing Like It"}) == "", "id: item_data with no pack")
+	# packs
+	check(Rig2Bridge.pack_id({"race_id": "human", "gender": "male"}) == "human", "pack: human male")
+	check(Rig2Bridge.pack_id({"race_id": "human", "gender": "female"}) == "human_female", "pack: human female")
+	check(Rig2Bridge.pack_id({"race_id": "high_elf", "gender": "male"}) == "elf", "pack: high_elf male is `elf` (races.json)")
+	check(Rig2Bridge.pack_id({"race_id": "dwarf", "gender": "female"}) == "dwarf_female", "pack: dwarf female")
+	check(Rig2Bridge.pack_id({"race_id": "troll", "gender": "male"}) == "", "pack: troll has none")
+	check(Rig2Bridge.pack_id({"race_id": "", "gender": "male"}) == "", "pack: no race")
+	check(Rig2Bridge.pack_id({"rig_pack": "orc"}) == "orc", "pack: named")
+	check(Rig2Bridge.pack_id({"rig_pack": "nope"}) == "", "pack: named but missing")
+	check(Rig2Bridge.pack_id({"rig_scene_path": "res://RigCharacters/naga_male/CharacterMesh.tscn"}) == "naga_male", "pack: from the rig scene folder")
+	check(Rig2Bridge.pack_id({"race_id": "human", "rig_scene_path": ""}) == "", "pack: a host with an empty rig scene keeps the old path")
+	# fallbacks
+	check(Rig2Bridge.create({"race_id": "troll", "gender": "male"}) == null, "build: no race pack -> null")
+	check(Rig2Bridge.create({"race_id": "human", "equipment": {"torso": "zz_unknown"}}) == null, "build: strict, item without a pack -> null")
+	var info: Dictionary = Rig2Bridge.describe({"race_id": "human", "equipment": {"torso": "zz_unknown", "feet": "leather_boots"},
+		"held": {"Main": "longsword", "Off": "zz_club"}})
+	var wear: Dictionary = info["wear"]
+	var missing: PackedStringArray = info["missing"]
+	var held: Dictionary = info["held"]
+	var grip: Dictionary = info["grip"]
+	check(wear == {"feet": "leather_boot"}, "describe: wear maps the boots only")
+	check(missing == PackedStringArray(["zz_unknown"]), "describe: the unknown torso is missing")
+	check(held == {"l": "", "r": "longsword"}, "describe: held packs (a weapon without one is \"\")")
+	check(grip == {"l": true, "r": true}, "describe: both hands hold something")
+	Rig2Bridge.strict_items = false
+	var data: Dictionary = {"race_id": "human", "equipment": {"torso": "zz_unknown", "feet": "leather_boots"}}
+	var loose: Rig2Bridge = Rig2Bridge.create(data)
+	check(loose != null, "build: not strict, the unknown item is skipped")
+	if loose != null:
+		check(loose.rig().worn() == PackedStringArray(["leather_boot"]), "build: not strict wears what has a pack")
+		check(loose.unsupported() == PackedStringArray(["zz_unknown"]), "build: not strict lists the undrawn item")
+		check(loose.sync(data, 0.016), "sync: not strict stays true")
+		loose.free()
+	Rig2Bridge.strict_items = true
+
+
+# ------------------------------------------------------------------ 3 locomotion
+
+func new_rig(pack: String = "human") -> RigCharacter:
+	var rig: RigCharacter = RigCharacter.new()
+	rig.set_animated(true)
+	check(rig.setup(pack), "setup %s" % pack)
+	add_child(rig)
+	return rig
+
+
+func test_locomotion() -> void:
+	var rig: RigCharacter = new_rig()
+	var an: RigAnimator = RigAnimator.new(rig)
+	var walk_len: float = RigClips.length("walk")
+	check(an.locomotion() == "idle", "loco: starts idle")
+	check(an.update(0.016), "loco: update poses")
+	check(an.walk_weight() == 0.0, "loco: idle weight 0")
+	check(near(an.idle_time(), 0.016), "loco: idle clock runs on time")
+	an.set_speed(an.walk_speed_min)
+	check(an.locomotion() == "idle", "loco: at the threshold still idle")
+	an.set_speed(an.walk_speed_min + 0.01)
+	check(an.locomotion() == "walk", "loco: over the threshold walks")
+	an.set_speed(90.0)
+	an.update(0.06)
+	check(near(an.walk_weight(), 0.5), "loco: half-way through the 0.12 s blend (%f)" % an.walk_weight())
+	# mid-blend the pose is the mean of the two clips (smoothstep(0.5) = 0.5)
+	var mid: Dictionary = an.current_sample()
+	var idle_s: Dictionary = RigAnimator.loop_sample("idle", an.idle_time())
+	var walk_s: Dictionary = RigAnimator.loop_sample("walk", an.walk_time())
+	var m_pos: Dictionary = mid["pos"]
+	var i_pos: Dictionary = idle_s["pos"]
+	var w_pos: Dictionary = walk_s["pos"]
+	var mf: Vector2 = m_pos["foot_l"]
+	var i_f: Vector2 = i_pos["foot_l"]
+	var wf: Vector2 = w_pos["foot_l"]
+	check(wf != i_f, "loco: the two clips differ at this instant")
+	check(mf.is_equal_approx((i_f + wf) * 0.5), "loco: the half-way sample is the mean of idle and walk")
+	an.update(0.06)
+	check(an.walk_weight() == 1.0, "loco: fully walk after 0.12 s")
+	var t0: float = an.walk_time()
+	an.update(0.1)
+	var want: float = fposmod(t0 + 90.0 * 0.1 / an.stride_world * walk_len, walk_len)
+	check(near(an.walk_time(), want), "loco: the walk clock advances by distance / stride")
+	var full: Dictionary = an.current_sample()
+	var f_pos: Dictionary = full["pos"]
+	var ws: Dictionary = RigAnimator.loop_sample("walk", an.walk_time())
+	var ws_pos: Dictionary = ws["pos"]
+	check(f_pos["foot_r"] == ws_pos["foot_r"], "loco: the applied sample is the walk clip")
+	# the grid sample is the clip at most one grid step early, and is shared
+	var exact: Dictionary = RigClips.sample("walk", floorf(an.walk_time() * RigAnimator.CACHE_HZ) / RigAnimator.CACHE_HZ)
+	var e_pos: Dictionary = exact["pos"]
+	check(ws_pos["foot_r"] == e_pos["foot_r"], "loco: the cached sample is the clip at its grid step")
+	check(is_same(RigAnimator.loop_sample("walk", an.walk_time()), ws), "loco: loop samples are cached")
+	check(RigAnimator.loop_index("walk", walk_len) == 0 and RigAnimator.loop_index("walk", walk_len - 0.001) == 47, "loco: the grid wraps with the loop")
+	var fk_ref: Dictionary = rig.fk(ws)
+	var hx: Transform2D = fk_ref["hand_l"]
+	var ro: Vector2 = rig.origin()
+	check(rig.posed_xform("hand_l").is_equal_approx(Transform2D(hx.x, hx.y, hx.basis_xform(ro) + hx.origin - ro)), "loco: the cached pose is the FK of that sample")
+	# a slower character takes the same stride with slower steps
+	var t1: float = an.walk_time()
+	an.set_speed(45.0)
+	an.update(0.1)
+	check(near(fposmod(an.walk_time() - t1, walk_len), 45.0 * 0.1 / an.stride_world * walk_len), "loco: half speed, half the phase")
+	an.set_speed(0.0)
+	check(an.locomotion() == "idle", "loco: speed 0 selects idle")
+	var tw: float = an.walk_time()
+	an.update(0.2)
+	check(an.walk_weight() == 0.0, "loco: back to idle after the blend")
+	check(an.walk_time() == tw, "loco: standing still, the walk clock stands still")
+	an.reset()
+	check(an.idle_time() == 0.0 and an.walk_time() == 0.0 and an.speed() == 0.0, "loco: reset")
+	rig.free()
+
+
+# ---------------------------------------------------------------------- 4 attack
+
+func test_attack() -> void:
+	var host: FakeHost = FakeHost.new()
+	var aa: FakeAA = FakeAA.new()
+	host.attack_animator = aa
+	host.add_child(aa)
+	add_child(host)
+	var bridge: Rig2Bridge = Rig2Bridge.create(host)
+	check(bridge != null, "attack: bridge built")
+	if bridge == null:
+		return
+	bridge.auto_sync = false
+	bridge.action_finished.connect(func() -> void: finished_count += 1)
+	host.add_child(bridge)
+	var an: RigAnimator = bridge.animator()
+	for hand: String in ["Main", "Off"]:
+		host.current_hand = hand
+		for dmg: String in DURATIONS:
+			var d: Array = DURATIONS[dmg]
+			# the speed multipliers the game allows (0.4 .. 3.0) scale the three alike
+			for mult: float in [0.4, 1.0, 3.0]:
+				aa.current_damage_type = dmg
+				aa.windup_duration = float(d[0]) / mult
+				aa.strike_duration = float(d[1]) / mult
+				aa.recovery_duration = float(d[2]) / mult
+				attack_case(host, aa, bridge, an, dmg, hand, "%s/%s x%.1f" % [dmg, hand, mult])
+	# interrupt mid-windup
+	host.current_hand = "Main"
+	aa.current_damage_type = "slashing"
+	aa.current_state = RigPose.PHASE_WINDUP
+	aa.attack_timer = aa.windup_duration * 0.4
+	bridge.sync(host, 0.1)
+	var held_t: float = an.action_time()
+	check(an.action_weight() == 1.0 and held_t > 0.0, "interrupt: swinging")
+	aa.current_state = RigPose.PHASE_IDLE
+	bridge.sync(host, 0.06)
+	check(an.action_weight() > 0.0 and an.action_weight() < 1.0, "interrupt: blending out")
+	check(an.action_time() == held_t, "interrupt: the clip time is held, never advanced by a clock")
+	bridge.sync(host, 0.14)
+	check(an.action_weight() == 0.0, "interrupt: back to base within 0.2 s")
+	var s: Dictionary = an.current_sample()
+	var rot: Dictionary = s["rot"]
+	var base: Dictionary = RigAnimator.loop_sample("idle", an.idle_time())
+	var base_rot: Dictionary = base["rot"]
+	check(rot["upperarm_r"] == base_rot["upperarm_r"], "interrupt: the pose is the idle pose again")
+	# cast states (4..6) are not melee phases
+	aa.current_state = 4
+	aa.attack_timer = 0.05
+	bridge.sync(host, 0.016)
+	check(an.action() == "", "attack: a cast state plays no swing")
+	aa.current_state = RigPose.PHASE_IDLE
+	# an animator that only has attack_progress
+	var old: FakeAAOld = FakeAAOld.new()
+	host.add_child(old)
+	host.attack_animator = old
+	old.current_state = RigPose.PHASE_STRIKE
+	old.attack_progress = 0.5
+	bridge.sync(host, 0.016)
+	var sm: Dictionary = RigClips.marks("swing_right")
+	check(near(an.action_time(), float(sm["hit"]), EPS), "attack: progress-only animator still lands on hit")
+	var ph: Array = Rig2Bridge.attack_phase(old)
+	check(int(ph[0]) == RigPose.PHASE_STRIKE and float(ph[1]) == 0.5, "attack_phase: state and progress")
+	old.current_state = RigPose.PHASE_IDLE
+	bridge.sync(host, 0.3)
+	# the animator alone: straight phase mapping, and the no-ops
+	check(near(an.set_attack("swing_right", RigPose.PHASE_STRIKE, 0.5), float(sm["hit"]), EPS), "set_attack returns the hit time")
+	check(near(an.set_attack("thrust", RigPose.PHASE_RECOVERY, 1.0), RigClips.length("thrust"), EPS), "set_attack: recovery ends at the clip's end")
+	check(an.set_attack("no_such_clip", RigPose.PHASE_STRIKE, 0.5) == RigPose.NO_PHASE, "set_attack: unknown clip is a no-op")
+	check(an.action() == "", "set_attack: unknown clip releases")
+	check(an.set_attack("swing_right", 5, 0.5) == RigPose.NO_PHASE, "set_attack: a non-melee state is a no-op")
+	check(RigAnimator.action_for("acid", "Main") == "" and RigAnimator.action_for("", "Main") == "", "action_for: clipless types")
+	host.queue_free()
+
+
+func attack_case(host: FakeHost, aa: FakeAA, bridge: Rig2Bridge, an: RigAnimator, dmg: String, hand: String, tag: String) -> void:
+	var clip: String = RigAnimator.action_for(dmg, hand)
+	if dmg.begins_with("ranged"):
+		check(clip == "", "attack %s: no clip (arm IK instead)" % tag)
+		aa.current_state = RigPose.PHASE_STRIKE
+		aa.attack_timer = aa.strike_duration * 0.5
+		bridge.sync(host, 0.016)
+		check(an.action() == "" and an.action_weight() == 0.0, "attack %s: nothing plays" % tag)
+		aa.current_state = RigPose.PHASE_IDLE
+		bridge.sync(host, 0.5)
+		return
+	var want_clip: String = "swing_right"
+	if hand == "Off":
+		want_clip = "swing_left"
+	elif dmg == "piercing":
+		want_clip = "thrust"
+	check(clip == want_clip, "attack %s: clip %s (got %s)" % [tag, want_clip, clip])
+	var marks: Dictionary = RigClips.marks(clip)
+	var length: float = RigClips.length(clip)
+	var before: int = finished_count
+	# windup
+	aa.current_state = RigPose.PHASE_WINDUP
+	aa.attack_progress = 7.0       # deliberately stale: the timer is the truth
+	aa.attack_timer = 0.0
+	bridge.sync(host, 0.0)
+	check(an.action() == clip and an.action_time() == 0.0, "attack %s: windup starts at 0" % tag)
+	aa.attack_timer = aa.windup_duration * 0.5
+	bridge.sync(host, 0.3)
+	check(near(an.action_time(), float(marks["windup_end"]) * 0.5, EPS), "attack %s: mid windup" % tag)
+	check(an.action_weight() == 1.0, "attack %s: blended in" % tag)
+	# the frame the strike begins: timer 0, attack_progress still > 1 from windup
+	aa.current_state = RigPose.PHASE_STRIKE
+	aa.attack_timer = 0.0
+	aa.attack_progress = 1.04
+	bridge.sync(host, 0.016)
+	check(near(an.action_time(), float(marks["windup_end"]), EPS), "attack %s: strike begins at windup_end, not strike_end (%f)" % [tag, an.action_time()])
+	# CONTACT: gameplay fires the melee hit at strike progress 0.5
+	aa.attack_timer = aa.strike_duration * 0.5
+	bridge.sync(host, 0.016)
+	check(near(an.action_time(), float(marks["hit"]), EPS), "attack %s: contact is the hit mark (%f vs %f)" % [tag, an.action_time(), float(marks["hit"])])
+	check_hit_pose(an, clip, float(marks["hit"]), tag)
+	aa.attack_timer = aa.strike_duration
+	bridge.sync(host, 0.016)
+	check(near(an.action_time(), float(marks["strike_end"]), EPS), "attack %s: strike ends at strike_end" % tag)
+	aa.current_state = RigPose.PHASE_RECOVERY
+	aa.attack_timer = aa.recovery_duration * 0.5
+	bridge.sync(host, 0.016)
+	check(near(an.action_time(), (float(marks["strike_end"]) + length) * 0.5, EPS), "attack %s: mid recovery" % tag)
+	check(finished_count == before, "attack %s: not finished yet" % tag)
+	aa.current_state = RigPose.PHASE_IDLE
+	aa.attack_timer = 0.0
+	bridge.sync(host, 0.016)
+	check(an.action() == "" and finished_count == before + 1, "attack %s: IDLE releases, action_finished once" % tag)
+	bridge.sync(host, 0.2)
+	check(an.action_weight() == 0.0, "attack %s: blended out inside 0.2 s" % tag)
+	check(finished_count == before + 1, "attack %s: action_finished not repeated" % tag)
+
+
+func check_hit_pose(an: RigAnimator, clip: String, hit: float, tag: String) -> void:
+	var got: Dictionary = an.current_sample()
+	var ref: Dictionary = RigClips.sample(clip, hit)
+	var m: Dictionary = RigAnimator.mask(clip)
+	var ok: bool = true
+	var n: int = 0
+	for g: String in ["rot", "elev", "pos"]:
+		var chans: Array = m[g]
+		var gg: Dictionary = got[g]
+		var rg: Dictionary = ref[g]
+		for c: Variant in chans:
+			n += 1
+			if g == "pos":
+				var a: Vector2 = gg[c]
+				var b: Vector2 = rg[c]
+				ok = ok and a.is_equal_approx(b)
+			else:
+				ok = ok and near(float(gg[c]), float(rg[c]), 1e-6)
+	check(ok and n >= 6, "attack %s: the applied pose is the clip's hit pose on its %d channels" % [tag, n])
+	# and the rig was posed with exactly that sample
+	var rig: RigCharacter = an.rig()
+	var fk: Dictionary = rig.fk(got)
+	var hand: String = "hand_l" if clip == "swing_left" else "hand_r"
+	var x: Transform2D = fk[hand]
+	var o: Vector2 = rig.origin()
+	var want: Transform2D = Transform2D(x.x, x.y, x.basis_xform(o) + x.origin - o)
+	check(rig.posed_xform(hand).is_equal_approx(want), "attack %s: the rig carries the hit pose" % tag)
+
+
+# -------------------------------------------------------------------- 5 layering
+
+func test_layering() -> void:
+	var rig: RigCharacter = new_rig("orc")
+	var an: RigAnimator = RigAnimator.new(rig)
+	an.set_speed(80.0)
+	an.update(0.2)
+	an.update(0.13)
+	an.set_attack("swing_right", RigPose.PHASE_STRIKE, 0.5)
+	an.update(0.1)
+	var s: Dictionary = an.current_sample()
+	var walk: Dictionary = RigAnimator.loop_sample("walk", an.walk_time())
+	var swing: Dictionary = RigClips.sample("swing_right", an.action_time())
+	var s_pos: Dictionary = s["pos"]
+	var w_pos: Dictionary = walk["pos"]
+	var s_rot: Dictionary = s["rot"]
+	var w_rot: Dictionary = walk["rot"]
+	var a_rot: Dictionary = swing["rot"]
+	var sf: Vector2 = s_pos["foot_l"]
+	var wf: Vector2 = w_pos["foot_l"]
+	check(sf == wf and sf != Vector2.ZERO, "layer: the feet keep walking under a swing")
+	check(s_rot["upperarm_l"] == w_rot["upperarm_l"], "layer: the other arm keeps its walk swing")
+	check(near(float(s_rot["upperarm_r"]), float(a_rot["upperarm_r"])), "layer: the striking arm is the clip's")
+	check(near(float(s_rot["torso"]), float(a_rot["torso"])), "layer: the torso twist is the clip's")
+	var m: Dictionary = RigAnimator.mask("swing_right")
+	var m_rot: Array = m["rot"]
+	var m_pos: Array = m["pos"]
+	check(m_rot.has("upperarm_r") and not m_rot.has("upperarm_l") and not m_pos.has("foot_l"), "layer: mask of swing_right")
+	# the overlay worked on a copy: the shared walk sample still is the clip
+	var clean: Dictionary = RigClips.sample("walk", float(RigAnimator.loop_index("walk", an.walk_time())) / RigAnimator.CACHE_HZ)
+	var c_rot: Dictionary = clean["rot"]
+	check(w_rot["upperarm_r"] == c_rot["upperarm_r"] and w_rot["torso"] == c_rot["torso"], "layer: the cached walk sample is not written to")
+	# static mode / no rig: update refuses, nothing throws
+	var bare: RigAnimator = RigAnimator.new()
+	check(not bare.update(0.016), "layer: no rig, no pose")
+	rig.set_animated(false)
+	check(not an.update(0.016), "layer: a static-mode rig is not posed")
+	rig.free()
+
+
+# ---------------------------------------------------------------------- 6 bridge
+
+func test_bridge() -> void:
+	var host: FakeHost = FakeHost.new()
+	host.race_id = "orc"
+	host.rig_scene_path = "res://RigCharacters/orc/CharacterMesh.tscn"
+	host.torso_equipment = shape(host, "peasant's_stained_shirt")
+	host.feet_equipment = shape(host, "leather_boots")
+	host.head_equipment = shape(host, "kettle_helm")
+	var aa: FakeAA = FakeAA.new()
+	host.attack_animator = aa
+	host.add_child(aa)
+	host.position = Vector2(300, 200)
+	host.rotation = 0.7
+	add_child(host)
+	var bridge: Rig2Bridge = Rig2Bridge.create(host)
+	check(bridge != null, "bridge: built for an orc")
+	if bridge == null:
+		return
+	for m: String in METHODS:
+		check(bridge.has_method(m), "bridge: has %s()" % m)
+	check(bridge.has_signal("action_finished"), "bridge: signal action_finished")
+	check(bridge.name == "CharacterRig", "bridge: named CharacterRig")
+	bridge.auto_sync = false
+	host.add_child(bridge)
+	var rig: RigCharacter = bridge.rig()
+	check(rig.get_parent() == bridge and rig.is_animated() and rig.race_id == "orc", "bridge: owns an animated orc RigCharacter")
+	var worn: Array = Array(rig.worn())
+	worn.sort()
+	check(worn == ["kettle_helm", "leather_boot", "peasants_stained_shirt"], "bridge: wears the mapped items (%s)" % str(worn))
+	check(bridge.scale.is_equal_approx(Vector2.ONE * rig.world_scale()), "bridge: scaled to world units")
+	check(near(bridge.rotation, PI), "bridge: constant facing offset")
+	check(near(wrapf(bridge.global_rotation - (0.7 + PI), -PI, PI), 0.0, 1e-5), "bridge: the host's rotation is the facing")
+	check(bridge.holder_z() == 18, "bridge: holder z 18 (weapon at 15, under the fist at 16)")
+	check(bridge.actions() == PackedStringArray(["swing_right", "swing_left", "thrust"]), "bridge: actions()")
+	check(rig.hand_pose("r") == "open" and rig.hand_pose("l") == "open", "bridge: empty hands are open")
+	check(bridge.sync(host, 0.016), "bridge: sync ok")
+	# equipment change: swap the torso, drop the helm, draw a sword
+	host.torso_equipment = shape(host, "leather_armor")
+	host.head_equipment = null
+	host.current_main_hand_item = weapon(host, "longsword")
+	check(bridge.sync(host, 0.016), "bridge: sync after an equipment change")
+	worn = Array(rig.worn())
+	worn.sort()
+	check(worn == ["leather_armor", "leather_boot"], "bridge: equipment follows the host (%s)" % str(worn))
+	check(not rig.worn().has("longsword"), "bridge: the rig never draws the held weapon")
+	check(rig.hand_pose("r") == "grip" and rig.hand_pose("l") == "open", "bridge: the sword hand closes")
+	# the anchor: the hold pose under the posed hand, no scale, no skew
+	var a: Node2D = bridge.grip_anchor("r")
+	var hp: Dictionary = rig.hold_pose("r", "longsword")
+	var hp_pos: Vector2 = hp["position"]
+	var hp_dir: Vector2 = hp["direction"]
+	var x: Transform2D = rig.posed_xform("hand_r")
+	check(float(hp["hold_offset_px"]) != 0.0, "anchor: the longsword pack has a hold offset")
+	check(a.position.is_equal_approx(x * (hp_pos + hp_dir * float(hp["hold_offset_px"]))), "anchor: at the gameplay grip point under the hand")
+	check(near(wrapf(a.rotation - x.basis_xform(hp_dir).angle(), -PI, PI), 0.0, 1e-5), "anchor: +X is the blade direction")
+	check(a.scale == Vector2.ONE and a.skew == 0.0, "anchor: no scale, no skew")
+	check(a.get_parent() == bridge and bridge.grip_anchor("l").get_parent() == bridge, "anchor: children of the bridge")
+	var at_rest: Vector2 = a.position
+	aa.current_state = RigPose.PHASE_STRIKE
+	aa.attack_timer = aa.strike_duration * 0.5
+	bridge.sync(host, 0.2)
+	check(a.position.distance_to(at_rest) > 2.0, "anchor: moves with the swinging hand (%.1f px)" % a.position.distance_to(at_rest))
+	check(a.scale == Vector2.ONE and a.skew == 0.0, "anchor: still no scale or skew mid-swing")
+	aa.current_state = RigPose.PHASE_IDLE
+	bridge.sync(host, 0.3)
+	# a weapon with no pack: fist, default hold, offset 0; two-handed closes both
+	host.current_main_hand_item = weapon(host, "zz_club", true)
+	bridge.sync(host, 0.016)
+	check(rig.hand_pose("r") == "grip" and rig.hand_pose("l") == "grip", "bridge: a two-handed weapon closes both fists")
+	var dflt: Dictionary = rig.hold_pose("r", "")
+	var d_pos: Vector2 = dflt["position"]
+	check(a.position.is_equal_approx(rig.posed_xform("hand_r") * d_pos), "anchor: a weapon without a pack sits at the default hold")
+	host.current_main_hand_item = null
+	bridge.sync(host, 0.016)
+	check(rig.hand_pose("r") == "open" and rig.hand_pose("l") == "open", "bridge: sheathed, the hands open")
+	# an item with no pack arrives at runtime (strict): sync says so, nothing breaks
+	host.back_equipment = shape(host, "zz_unknown_cloak")
+	check(not bridge.sync(host, 0.016), "bridge: strict sync returns false for an undrawable item")
+	check(bridge.unsupported() == PackedStringArray(["zz_unknown_cloak"]), "bridge: names it")
+	host.back_equipment = shape(host, "red_travel_cape")
+	check(bridge.sync(host, 0.016) and rig.worn().has("red_cape"), "bridge: recovers when it is swapped for one with a pack")
+	# movement from the host's displacement
+	var an: RigAnimator = bridge.animator()
+	host.is_moving = true
+	host.position += Vector2(8, 0)
+	bridge.sync(host, 0.1)
+	check(near(an.speed(), 80.0, 0.01) and an.locomotion() == "walk", "bridge: 8 px in 0.1 s is 80 px/s, walking (%f)" % an.speed())
+	host.is_moving = false
+	host.position += Vector2(30, 0)        # a shove
+	bridge.sync(host, 0.1)
+	check(an.speed() == 0.0 and an.locomotion() == "idle", "bridge: displaced but not moving is idle")
+	# pause: clocks stand still, the pose is still applied
+	host.is_moving = true
+	host.position += Vector2(8, 0)
+	bridge.sync(host, 0.1)
+	var it: float = an.idle_time()
+	var wt: float = an.walk_time()
+	var n: int = an.updates
+	get_tree().paused = true
+	bridge.sync(host, 0.1)
+	get_tree().paused = false
+	check(an.idle_time() == it and an.walk_time() == wt, "pause: the clocks stand still")
+	check(an.updates == n + 1, "pause: the pose is still applied")
+	# hidden: no pose work
+	host.visible = false
+	n = an.updates
+	bridge.sync(host, 0.1)
+	check(an.updates == n, "hidden: no pose applied")
+	host.visible = true
+	# death and revival
+	host.hp = 0
+	bridge.sync(host, 0.016)
+	check(not bridge.visible, "death: the bridge hides")
+	n = an.updates
+	bridge.sync(host, 0.016)
+	check(an.updates == n, "death: no pose work on a corpse")
+	host.hp = 5
+	bridge.sync(host, 0.016)
+	check(bridge.visible, "death: revival shows it again")
+	# auto sync: the bridge drives itself from _process
+	bridge.auto_sync = true
+	bridge._synced_frame = -1      # the manual syncs above already claimed this frame
+	n = an.updates
+	bridge._process(0.016)
+	check(an.updates == n + 1, "auto_sync: _process syncs against the build host")
+	bridge._process(0.016)
+	check(an.updates == n + 1, "auto_sync: at most once a frame")
+	# a Dictionary character, not parented
+	var loose: Rig2Bridge = Rig2Bridge.new()
+	var data: Dictionary = {"race_id": "dwarf", "gender": "female", "body_size_mod": 0.7,
+		"equipment": {"torso": "chain_shirt"}, "held": {"Main": "dagger"}, "speed": 70.0}
+	var built: RigCharacter = loose.build(data)
+	check(built != null and built.race_id == "dwarf_female", "dict: builds dwarf_female")
+	if built != null:
+		add_child(loose)
+		check(built.worn() == PackedStringArray(["chain_shirt"]) and built.hand_pose("r") == "grip", "dict: wears and grips")
+		check(near(built.held_scale(), 0.7), "dict: held scale is the body_size_mod")
+		check(loose.sync(data, 0.2) and loose.animator().locomotion() == "walk", "dict: speed key drives the walk")
+		data["equipment"] = {}
+		loose.sync(data, 0.016)
+		check(built.worn().is_empty(), "dict: undressed")
+		check(loose.build({"race_id": "troll"}) == null and loose.rig() == null, "dict: rebuild to a race without a pack clears the rig")
+		check(not loose.sync(data, 0.016), "dict: sync without a rig is false")
+	loose.queue_free()
+	host.queue_free()
+
+
+# -------------------------------------------------------------------------- 7 ik
+
+func wrist_world(rig: RigCharacter, wrist: Vector2) -> Vector2:
+	return rig.get_global_transform() * (rig.posed_xform("hand_r") * wrist)
+
+
+func test_ik() -> void:
+	var host: FakeHost = FakeHost.new()
+	host.position = Vector2(100, 100)
+	add_child(host)
+	var bridge: Rig2Bridge = Rig2Bridge.create(host)
+	check(bridge != null, "ik: bridge built")
+	if bridge == null:
+		return
+	bridge.auto_sync = false
+	host.add_child(bridge)
+	var rig: RigCharacter = bridge.rig()
+	bridge.sync(host, 0.016)
+	var frames: Dictionary = rig.race_frames()
+	var f_hand: Dictionary = frames["hand_r"]
+	var f_upper: Dictionary = frames["upperarm_r"]
+	var wrist: Vector2 = RigFit._v(f_hand["o"]) - rig.origin()
+	var shoulder: Vector2 = RigFit._v(f_upper["o"]) - rig.origin()
+	var reach: float = RigPose.chain_length(frames, "r") * RigPose.IK_REACH_K
+	var rest_world: Vector2 = wrist_world(rig, wrist)
+	# a point in front of the shoulder, well inside reach
+	var target: Vector2 = rig.get_global_transform() * (shoulder + Vector2(0.3, 0.9).normalized() * reach * 0.8)
+	var was: float = rest_world.distance_to(target) / rig.world_scale()
+	bridge.set_arm_ik("r", target)
+	bridge.sync(host, 0.06)
+	check(near(bridge.animator().arm_ik_weight("r"), 0.5), "ik: ramping in")
+	bridge.sync(host, 0.06)
+	check(bridge.animator().arm_ik_weight("r") == 1.0, "ik: engaged after 0.12 s")
+	var off: float = wrist_world(rig, wrist).distance_to(target) / rig.world_scale()
+	check(was > 5.0 and off < 0.5, "ik: the wrist is on the world target (%.3f pack px off, was %.1f)" % [off, was])
+	check(bridge.animator().arm_ik_weight("l") == 0.0, "ik: the other arm is untouched")
+	# the host moves: the same world point is re-aimed
+	host.position += Vector2(1.5, -1.0)
+	bridge.sync(host, 0.0)
+	off = wrist_world(rig, wrist).distance_to(target) / rig.world_scale()
+	check(off < 0.5, "ik: follows the world point when the host moves (%.3f)" % off)
+	bridge.set_arm_ik("r", null)
+	bridge.sync(host, 0.2)
+	check(bridge.animator().arm_ik_weight("r") == 0.0, "ik: released")
+	bridge.set_arm_ik("l", target)
+	bridge.set_arm_ik("x", target)
+	bridge.clear_arm_ik()
+	bridge.sync(host, 0.2)
+	check(bridge.animator().arm_ik_weight("l") == 0.0, "ik: clear_arm_ik")
+	host.queue_free()
+
+
+# ------------------------------------------------------------------------- 8 lod
+
+func test_lod() -> void:
+	var rig: RigCharacter = new_rig()
+	var an: RigAnimator = RigAnimator.new(rig)
+	an.set_lod(3)
+	check(an.lod() == 3, "lod: set")
+	var applied: int = 0
+	for i: int in 6:
+		if an.update(0.01):
+			applied += 1
+	check(applied == 2 and an.updates == 2, "lod 3: 2 poses in 6 updates (%d)" % applied)
+	check(near(an.idle_time(), 0.06), "lod: the skipped deltas are kept (%f)" % an.idle_time())
+	check(an.update(0.01, true), "lod: force poses now")
+	an.set_lod(0)
+	check(an.lod() == 1 and an.update(0.01), "lod: clamps to 1")
+	rig.free()
+
+
+# ------------------------------------------------------------------------ 9 leak
+
+func node_count() -> int:
+	return int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))
+
+
+func test_leak() -> void:
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var nodes0: int = node_count()
+	var orphans0: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	var host: FakeHost = FakeHost.new()
+	host.torso_equipment = shape(host, "chain_shirt")
+	add_child(host)
+	var bridge: Rig2Bridge = Rig2Bridge.create(host)
+	check(bridge != null, "leak: built")
+	if bridge == null:
+		return
+	host.add_child(bridge)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var built: int = node_count()
+	check(built > nodes0 + 5, "leak: the build made nodes (%d)" % (built - nodes0))
+	for i: int in 5:
+		var again: RigCharacter = bridge.build(host)
+		check(again != null and bridge.rig() == again, "leak: rebuild %d" % i)
+		bridge.sync(host, 0.016)
+	var rigs: int = 0
+	for c: Node in bridge.get_children():
+		if c is RigCharacter:
+			rigs += 1
+	check(rigs == 1 and bridge.get_child_count() == 3, "leak: one RigCharacter and two anchors under the bridge (%d children)" % bridge.get_child_count())
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var rebuilt: int = node_count()
+	check(rebuilt == built, "leak: 5 rebuilds leave the node count unchanged (%d -> %d)" % [built, rebuilt])
+	host.queue_free()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var after: int = node_count()
+	var orphans1: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	check(after == nodes0, "leak: freeing the host frees everything (%d -> %d)" % [nodes0, after])
+	check(orphans1 == orphans0, "leak: no orphan nodes (%d -> %d)" % [orphans0, orphans1])

@@ -217,34 +217,60 @@ static func skin_cells(weights: Array[PackedFloat32Array], tris: PackedInt32Arra
 const FACE_SLIDE: Array[float] = [-0.3, 0.3]
 
 
-## The race frame a head item is fitted to: "skull" or "head". `head` is the largest
-## circle inside the head label, hair included; a pack whose hair is much bigger than
-## its skull has a `skull` frame (build_race), and rigid headwear is fitted to that. An
-## item pack with "over_hair": true (a hood) keeps `head`. Mirror of core.head_fit.
-static func head_fit(item: Dictionary, race: Dictionary) -> String:
+## A helm covers at most this many skull radii of hair (mirror of core.HELM_HAIR).
+const HELM_HAIR: float = 1.15
+## The smallest skull a helm is sized for, in half shoulder spans (mirror of core.SKULL_MIN).
+const SKULL_MIN: float = 0.50
+
+
+## The frame a head item is fitted to: a circle like the race's `head` frame. `head` is
+## the largest circle inside the head label, hair included; a pack whose hair is much
+## bigger than its skull has a `skull` frame (build_race). Rigid headwear takes the hair
+## in up to a limit: the head frame's radius clamped to [skull, HELM_HAIR x skull], the
+## skull never under SKULL_MIN half shoulder spans unless it is pinned; the centre moves
+## from the skull's to the head frame's with the radius. An item pack with
+## "over_hair": true (a hood) keeps `head`. Mirror of core.head_fit.
+static func head_fit(item: Dictionary, race: Dictionary) -> Dictionary:
 	var rframes: Dictionary = race.get("frames", {})
-	if str(item.get("slot", "")) == "head" and not bool(item.get("over_hair", false)) and rframes.has("skull"):
-		return "skull"
-	return "head"
+	var head: Dictionary = rframes["head"]
+	if str(item.get("slot", "")) != "head" or bool(item.get("over_hair", false)) or not rframes.has("skull"):
+		return head
+	var sk: Dictionary = rframes["skull"]
+	var big: float = float(head["lx"])
+	var r0: float = float(sk["lx"])
+	if r0 >= big:
+		return head
+	var lo: float = r0
+	var pins: Array = race.get("pinned", [])
+	if not pins.has("skull"):
+		var torso: Dictionary = rframes["torso"]
+		lo = maxf(r0, SKULL_MIN * float(torso["lx"]))
+	var r: float = minf(big, HELM_HAIR * lo)
+	var t: float = (r - r0) / (big - r0)
+	var o: Vector2 = _v(sk["o"]).lerp(_v(head["o"]), t)
+	var out: Dictionary = head.duplicate()
+	out["o"] = [o.x, o.y]
+	out["lx"] = r
+	out["ly"] = r
+	return out
 
 
-## The race's eye line in radii of its frame `frame_name` ("head" or "skull") in front
-## of that frame's centre; NAN when the pack has none. The pack stores it in head radii
-## (`face.eye`). Mirror of core.race_eye.
-static func race_eye(race: Dictionary, frame_name: String = "head") -> float:
+## The race's eye line in radii of `frame` (head_fit's; empty = the `head` frame) in
+## front of that frame's centre; NAN when the pack has none. The pack stores it in head
+## radii (`face.eye`). Mirror of core.race_eye.
+static func race_eye(race: Dictionary, frame: Dictionary = {}) -> float:
 	if not (race.get("face") is Dictionary):
 		return NAN
 	var fr: Dictionary = race["face"]
 	if fr.get("eye") == null:
 		return NAN
 	var eye: float = float(fr["eye"])
-	if frame_name == "head":
-		return eye
 	var rframes: Dictionary = race["frames"]
 	var h: Dictionary = rframes["head"]
-	var f: Dictionary = rframes[frame_name]
+	if frame.is_empty() or (_v(frame["o"]) == _v(h["o"]) and float(frame["lx"]) == float(h["lx"])):
+		return eye
 	var p: Vector2 = _v(h["o"]) + _perp(h) * (eye * float(h["lx"]))
-	return (p - _v(f["o"])).dot(_perp(f)) / float(f["lx"])
+	return (p - _v(frame["o"])).dot(_perp(frame)) / float(frame["lx"])
 
 
 ## How far an open-faced head item slides along the head's front-back line so that its
@@ -275,9 +301,10 @@ static func target_frame(item: Dictionary, skel: Dictionary, race: Dictionary, f
 	var rframes: Dictionary = race["frames"]
 	var fi: Dictionary = iframes[frame_name]
 	var tname: String = _target_name(item, skel, frame_name, side)
-	if tname == "head":
-		tname = head_fit(item, race)               # rigid headwear sits on the skull, not the hair
+	# rigid headwear: the skull plus a limited share of the hair, not the whole mane (head_fit)
 	var src: Dictionary = rframes[tname]
+	if tname == "head":
+		src = head_fit(item, race)
 	if frame_name == "grip" and side != "" and is_held(item) and hand_rig_ok(race, side):
 		src = hold_frame(item, skel, race, side)   # the fist closes across the item (docs 3.6)
 	var fr: Dictionary = src.duplicate()
@@ -646,7 +673,8 @@ static func head_box_quads(race: Dictionary, overlap: float = PART_OVERLAP) -> A
 
 
 ## True when a worn item pack of `slot` has "encloses": true (core.encloses): "head" =
-## the head is not drawn, "feet" = the bare feet are not drawn.
+## the head is not drawn (its hair is: the `hair` overlay), "feet" = the bare feet are
+## not drawn.
 static func encloses(items: Array[Dictionary], slot: String = "head") -> bool:
 	for item: Dictionary in items:
 		if bool(item.get("encloses", false)) and str(item.get("slot", "")) == slot:

@@ -11,11 +11,22 @@ with the race's labels:
            to (high = floating / too big)
   stretch  along:across distortion the fit applied to the art
   clipped  the item ran off the canvas
-  helm_over rigid headwear: the radius it is fitted to, over the skull read off the face
-           (derive.skull_radius; the head frame on a bald or cropped head). Above 1 the helm
-           is sized for the hair, not the head: a dish wider than the shoulders. `helm_w` is
-           its drawn half-width in half shoulder spans, for the reader (no threshold: a
-           goblin's head really is wider than its shoulders)
+  helm_w   rigid headwear: the helm's size as DRAWN, in half shoulder spans (the torso frame's
+           lx): the drawn half-width, divided by the art's own width per head radius, so a
+           brimmed kettle helm and a great helm give the same number. Measured from the pixels,
+           not from the frame the item was fitted to. Too big: above 0.70 (WARN) / 0.85 (FAIL)
+           on a pack with a hair label (a bald head cannot be sized for hair: a cerebral's or a
+           goblin's head really is that wide). Too small: `helm_hair`, the same size over the
+           head frame (the largest circle in face + hair), below 0.70 (WARN) / 0.62 (FAIL): a
+           helm lost in the hair; and under 0.36 / 0.30 half spans on any pack
+  void     enclosing headwear: share of the head art (face + hair) that the item hides but
+           leaves neither covered nor painted: holes and notches in the finished picture
+           where the head used to be (the body under a mane was never painted). Measured on
+           the composite the engine draws. WARN above 1 %, FAIL above 3 %
+  patch    enclosing headwear: share of the head art where hidden HAIR bares the `bare`
+           overlay's plain-skin fill (never-painted trunk in view round a helm smaller than
+           the mane). Same bands. `snout` is the same under the hidden FACE (a muzzle that
+           hung over the chest): WARN above 15 %, never FAIL
   toe_peek feet items: share of the bare foot that is still drawn outside the boot
            (toes, claws, webbing showing past it). Enclosing footwear (item.json
            "encloses", docs 3.7) hides the foot cut-outs, so only a pack without
@@ -42,8 +53,8 @@ import cv2
 import numpy as np
 
 from . import core
-from .derive import skull_radius
-from .render import RaceCanvas, hand_layer, held_reach, item_layers, part_mask
+from .derive import SKULL_MIN_HAIR
+from .render import RaceCanvas, _image, compose, hair_layer, hand_layer, held_reach, item_layers, part_mask
 
 # slot -> (cover fail, cover warn, spill warn, spill fail)
 THRESHOLDS = {
@@ -68,7 +79,13 @@ UNDER_FAIL = 0.25                   # share of a held item's tail hidden under t
 BACK_RISE, BACK_RISE_FAIL = 0.35, 1.0   # back items: head radii above the head beyond the item's own `rise`
 TOE_PEEK = (0.05, 0.02)             # feet items: share of the bare foot showing past the boot: fail above, warn above
 EYE_OFF = (0.45, 0.30)       # |eye_off| of open-faced headwear, head radii: FAIL above, WARN above
-HELM_OVER = (1.25, 1.10)     # rigid headwear: fitted radius / the skull's: FAIL above, WARN above
+HELM_BIG = (0.85, 0.70)      # rigid headwear on a haired pack: drawn size, half shoulder spans: FAIL above, WARN above
+HELM_SMALL = (0.30, 0.36)    # rigid headwear, any pack: drawn size, half shoulder spans: FAIL below, WARN below
+HELM_HAIR = (0.62, 0.70)     # rigid headwear: drawn size / the head frame (hair included): FAIL below, WARN below
+VOID = (0.03, 0.01)          # enclosing headwear: share of the head art left as a hole: FAIL above, WARN above
+PATCH = (0.03, 0.01)         # enclosing headwear: share of the head art, hidden hair, bared as the plain-skin patch
+SNOUT = (9.99, 0.15)         # the same under the hidden face (a muzzle over the chest): WARN only
+VOID_REACH = 0.15            # a hole is a gap narrower than twice this many head radii
 BACK_LOW = 0.30                     # back items: share shown beside the trunk below the shoulder line: WARN
 
 
@@ -91,7 +108,7 @@ def _target(canvas, item, side):
             near |= canvas.mask("forearm_l", "forearm_r")
         return tgt, near
     if slot == "head":
-        h = f[core.head_fit(item, canvas.data)]       # the skull a helm is fitted to (docs 3.7)
+        h = core.head_fit(item, canvas.data)          # what a helm is fitted to (docs 3.7)
         disc = _disc(canvas.size, (h["o"][0] + pad, h["o"][1] + pad), h["lx"])
         return disc, None
     if slot == "feet":
@@ -326,22 +343,60 @@ def eye_off(item, race):
     return float(fi["eye"]) + core.face_slide(item, race) - eye
 
 
-def helm_over(canvas, item, skel):
-    """Rigid headwear: the radius the item is fitted to over the skull's (derive.skull_radius,
-    read off the face; the head frame when the hair hides nothing or the face cannot be read).
-    1.0 = the helm fits the skull; 1.3 = it was sized for the hair. None for headwear that goes
-    over the hair (`over_hair`: a hood)."""
-    race = canvas.data
+_ART_W = {}
+
+
+def helm_size(canvas, item, mask):
+    """Rigid headwear: the helm's size as drawn, in half shoulder spans: the drawn mask's
+    half-width over the art's own half-width per head radius (so a brim does not count). Read
+    off the pixels: it does not look at the frame the item was fitted to. None for headwear that
+    goes over the hair (`over_hair`: a hood) and for an item without a head frame."""
     if item.get("over_hair") or "head" not in item["frames"]:
         return None
-    head = race["frames"]["head"]
-    R = float(head["lx"])
-    est = skull_radius(canvas.masks, head, core.race_eye(race))
-    est = R if est is None else min(est, R)
-    if "skull" in race.get("pinned", []):
-        est = float(race["frames"]["skull"]["lx"])          # set by a person: that is the skull
-    fr, _, _ = core.target_frame(item, skel, race, "head")
-    return float(fr["lx"]) / est
+    if item["id"] not in _ART_W:
+        xs = np.nonzero((_image(os.path.join(item["_dir"], item["art"]))[:, :, 3] > 24).any(axis=0))[0]
+        _ART_W[item["id"]] = (xs.max() - xs.min() + 1) / 2.0 / float(item["frames"]["head"]["lx"])
+    xs = np.nonzero(mask.any(axis=0))[0]
+    return (xs.max() - xs.min() + 1) / 2.0 / _ART_W[item["id"]] / float(canvas.data["frames"]["torso"]["lx"])
+
+
+def haired(canvas):
+    """True when the pack's head has a real hair label (derive.SKULL_MIN_HAIR of the head)."""
+    face, hair = canvas.masks.get("face"), canvas.masks.get("hair")
+    if hair is None:
+        return False
+    return float(hair.sum()) >= SKULL_MIN_HAIR * float(hair.sum() + (face.sum() if face is not None else 0))
+
+
+def head_void(canvas, item, skel):
+    """Enclosing headwear: what hiding the head lays bare that the painting never had, as shares
+    of the head art (face + hair labels): (hole, patch).
+
+    hole   hidden by the item's rule, not covered by the item, nothing painted under it, yet
+           inside the picture's outline (its closing by VOID_REACH head radii: a notch between a
+           helm and a shoulder or a lock of hair counts, an ear tip that is simply gone does not)
+    patch  where HAIR was hidden and the `bare` overlay's plain-skin fill shows instead: the
+           trunk under a mane, never painted, now in view round the helm
+    snout  the same under the hidden FACE: the fill where a muzzle or a jaw hung over the chest
+
+    Measured on the picture the engine draws (render.compose), with the kept `hair` overlay."""
+    race = canvas.data
+    img, alphas, c = compose(race["id"], [item["id"]], race.get("variant", "default"), skel)
+    head = c.mask("face", "hair")
+    if not head.any() or not alphas.get(item["id"]):
+        return None
+    solid = img[:, :, 3] > 96
+    over = np.any([m for _, m in alphas[item["id"]]], axis=0)
+    hair = hair_layer(c)
+    if hair is not None:
+        over = over | (hair[:, :, 3] > 96)
+    r = max(2, int(round(VOID_REACH * float(race["frames"]["head"]["lx"]))))
+    k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * r + 1, 2 * r + 1))
+    closed = cv2.morphologyEx(np.pad(solid, r).astype(np.uint8), cv2.MORPH_CLOSE, k)[r:-r, r:-r] > 0
+    n = float(head.sum())
+    bared = head & solid & ~over
+    return (float((head & ~solid & closed).sum()) / n, float((bared & c.mask("hair")).sum()) / n,
+            float((bared & c.mask("face")).sum()) / n)
 
 
 def check_pair(canvas, item, skel):
@@ -430,18 +485,38 @@ def check_pair(canvas, item, skel):
                         row["status"] = "WARN"
                     row["why"].append("%d%% of the bare foot shows past it" % round(100 * peek))
         if slot == "head":
-            over = helm_over(canvas, item, skel)
-            if over is not None:
-                ys, xs = np.nonzero(mask)
-                row["helm_over"] = round(over, 3)
-                row["helm_w"] = round((xs.max() - xs.min() + 1) / 2.0 / half, 3)
-                if over > HELM_OVER[1]:
-                    if over > HELM_OVER[0]:
+            size = helm_size(canvas, item, mask)
+            if size is not None:
+                row["helm_w"] = round(size, 3)
+                row["helm_hair"] = round(size * half / float(race["frames"]["head"]["lx"]), 3)
+                why = None
+                if size < HELM_SMALL[1] or row["helm_hair"] < HELM_HAIR[1]:
+                    bad = size < HELM_SMALL[0] or row["helm_hair"] < HELM_HAIR[0]
+                    why = "helm too small: %.2f half shoulder spans, x%.2f the head with its hair" % (size, row["helm_hair"])
+                elif haired(canvas) and size > HELM_BIG[1]:
+                    bad = size > HELM_BIG[0]
+                    why = "helm too big: %.2f half shoulder spans on a head with hair" % size
+                if why:
+                    if bad:
                         row["status"] = "FAIL"
                     elif row["status"] == "ok":
                         row["status"] = "WARN"
-                    row["why"].append("fitted x%.2f the skull (sized for the hair): %.2f shoulder half-spans wide"
-                                      % (over, row["helm_w"]))
+                    row["why"].append(why)
+            if item.get("encloses"):
+                void = head_void(canvas, item, skel)
+                if void is not None:
+                    row["void"] = round(void[0], 4)
+                    row["patch"] = round(void[1], 4)
+                    row["snout"] = round(void[2], 4)
+                    for v, lim, what in ((void[0], VOID, "is left as a hole round the helm"),
+                                         (void[1], PATCH, "(hair) is bared as unpainted trunk round the helm"),
+                                         (void[2], SNOUT, "(face) is bared as the plain-skin patch in front of the helm")):
+                        if v > lim[1]:
+                            if v > lim[0]:
+                                row["status"] = "FAIL"
+                            elif row["status"] == "ok":
+                                row["status"] = "WARN"
+                            row["why"].append("%.1f%% of the head art %s" % (100 * v, what))
             off = eye_off(item, race)
             if off is not None:
                 row["eye_off"] = round(off, 3)

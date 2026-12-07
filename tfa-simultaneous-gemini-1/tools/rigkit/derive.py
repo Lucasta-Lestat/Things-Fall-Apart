@@ -331,7 +331,7 @@ def skull_radius(masks, head, eye):
     over the rows round the eye line (`eye`, head radii in front of the head's centre, as in the
     pack's `face` block; the ears are behind those rows and the jaw narrows in front of them),
     times SKULL_PER_FACE, the ratio measured on the packs whose head frame is the skull. Not
-    clamped: check.py's `helm_over` compares a fitted helm with it."""
+    clamped here: core.head_fit sets how much of the hair a helm takes in."""
     face, hair = masks.get("face"), masks.get("hair")
     if face is None or hair is None or head is None or eye is None:
         return None

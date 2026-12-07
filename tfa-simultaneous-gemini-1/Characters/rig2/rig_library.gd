@@ -221,6 +221,22 @@ static func fk_plan(race_data: Dictionary) -> RigPose.FkPlan:
 	return cached
 
 
+## fk_plan for the character's own space (RigPose.fk_plan_shifted by the torso origin):
+## what RigCharacter.pose_flat runs RigPose.fk_into on. Read once per pack folder.
+static func fk_plan_node(race_data: Dictionary) -> RigPose.FkPlan:
+	var frames: Dictionary = race_data["frames"]
+	var torso: Dictionary = frames["torso"]
+	var origin: Vector2 = RigPose.frame_origin(torso)
+	var dirs: Array = race_data.get("_dirs", [])
+	if dirs.is_empty():
+		return RigPose.fk_plan_shifted(RigPose.fk_plan(frames), origin)
+	var key: String = str(dirs[0]) + "#node"
+	if not _fk_plans.has(key):
+		_fk_plans[key] = RigPose.fk_plan_shifted(fk_plan(race_data), origin)
+	var cached: RigPose.FkPlan = _fk_plans[key]
+	return cached
+
+
 ## A hand set (Rigs/hands/<name>/hand.json): the shared fist every race closes its
 ## hand into. Empty when it is not installed.
 static func hand_set(set_name: String = "humanoid") -> Dictionary:

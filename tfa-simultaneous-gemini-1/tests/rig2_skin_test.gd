@@ -11,7 +11,7 @@ extends Node2D
 #              fixture's tolerance (0.02 px; the task's limit is 0.05); deform_plan
 #              agrees with deform; the zero and empty poses give the bind vertices;
 #              RigSkin.arms_behind against anim_sheet's rule.
-#  4. GARMENT  RigSkin.garment for 3 items x 6 races: mode, subdivision, fitted
+#  4. GARMENT  RigSkin.garment for 3 items x 8 races: mode, subdivision, fitted
 #              vertices, UVs, c, side, the triangles of every tier, and the deformed
 #              vertices at 3 poses. (Fitted positions are float32 here and float64 in
 #              Python, so a tier is compared as a set of triangles plus "ordered by
@@ -65,13 +65,13 @@ func _ready() -> void:
 		poses.append([str(p["name"]), _sample_of(sample_json)])
 	_check("8 poses", poses.size() == 8, str(poses.size()))
 	var races: Dictionary = fx["races"]
-	_check("6 races", races.size() == 6, str(races.size()))
+	_check("8 races", races.size() == 8, str(races.size()))
 	for race_id: String in races.keys():
 		var entry: Dictionary = races[race_id]
 		_field(race_id, entry)
 		_body(race_id, entry)
 	var garments: Array = fx["garments"]
-	_check("3 garments x 6 races", garments.size() == 18, str(garments.size()))
+	_check("3 garments x 8 races", garments.size() == 24, str(garments.size()))
 	for g: Dictionary in garments:
 		_garment(g)
 	_pieces()

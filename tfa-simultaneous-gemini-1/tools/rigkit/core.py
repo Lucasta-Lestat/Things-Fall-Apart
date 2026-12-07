@@ -242,34 +242,57 @@ def scale_mode(item, skel):
     return item.get("scale", skel["slots"][item["slot"]].get("scale", "free"))
 
 
+HELM_HAIR = 1.15           # a helm covers at most this many skull radii of hair (head_fit)
+SKULL_MIN = 0.50           # the smallest skull a helm is sized for, in half shoulder spans (torso.lx)
+FIT_MODE = "clamp"         # sheets only (helm_size_sheet): "head" / "skull" redraw the two older fits
+
+
 def head_fit(item, race):
-    """The race frame a head item is fitted to: "skull" or "head".
+    """The frame a head item is fitted to: a circle like the race's `head` frame.
 
     `head` is the largest circle inside the head label, hair included: on a race with a mane, a
     bob or a mop of curls it is up to twice the skull, and a helmet fitted to it is a dish wider
     than the shoulders. A pack whose hair is that big has a `skull` frame (derive.skull_frame: the
-    skull under the hair, read off the face), and rigid headwear is fitted to that; the hair shows
-    round the helmet, or not at all under an enclosing one. An item pack with `"over_hair": true`
-    (a hood: cloth goes over the hair) keeps `head`. A pack without a `skull` frame has a head
-    frame that is the skull, and nothing changes. Mirrored by RigFit.head_fit."""
-    if item.get("slot") == "head" and not item.get("over_hair") and "skull" in race.get("frames", {}):
-        return "skull"
-    return "head"
+    skull under the hair, read off the face). A helmet fitted to the bare skull is lost in the
+    hair, so rigid headwear takes the hair in up to a limit: its radius is the head frame's,
+    clamped to [skull, HELM_HAIR x skull], and the skull is never taken smaller than SKULL_MIN
+    half shoulder spans (hair over the cheeks narrows the reading; a pinned skull is taken as
+    set). The helmet covers the hair on top of the head; longer hair shows round it. Its centre
+    moves from the skull's to the head frame's with its radius, which keeps its front edge where
+    the skull's is. An item pack with `"over_hair": true` (a hood: cloth goes over all the hair)
+    keeps `head`. A pack without a `skull` frame has a head frame that is the skull, and nothing
+    changes. Mirrored by RigFit.head_fit."""
+    frames = race.get("frames", {})
+    head = frames["head"]
+    if item.get("slot") != "head" or item.get("over_hair") or "skull" not in frames or FIT_MODE == "head":
+        return head
+    sk = frames["skull"]
+    if FIT_MODE == "skull":
+        return sk
+    R, r0 = float(head["lx"]), float(sk["lx"])
+    if r0 >= R:
+        return head
+    lo = r0 if "skull" in race.get("pinned", []) else max(r0, SKULL_MIN * float(frames["torso"]["lx"]))
+    r = min(R, HELM_HAIR * lo)
+    t = (r - r0) / (R - r0)
+    ho, so = head["o"], sk["o"]
+    return dict(head, o=[float(so[0]) + t * (float(ho[0]) - float(so[0])), float(so[1]) + t * (float(ho[1]) - float(so[1]))],
+                lx=r, ly=r)
 
 
-def race_eye(race, name="head"):
-    """The race's eye line in radii of its frame `name` ("head" or "skull") in front of that
-    frame's centre, or None. The pack stores it in head radii (`face.eye`). Mirrored by
+def race_eye(race, frame=None):
+    """The race's eye line in radii of `frame` (head_fit's; None = the `head` frame) in front of
+    that frame's centre, or None. The pack stores it in head radii (`face.eye`). Mirrored by
     RigFit.race_eye."""
     fr = race.get("face")
     if not fr or fr.get("eye") is None:
         return None
     eye = float(fr["eye"])
-    if name == "head":
+    h = race["frames"]["head"]
+    if frame is None or (frame["o"] == h["o"] and frame["lx"] == h["lx"]):
         return eye
-    h, f = race["frames"]["head"], race["frames"][name]
     p = np.asarray(h["o"], float) + _perp(h) * (eye * float(h["lx"]))
-    return float((p - np.asarray(f["o"], float)) @ _perp(f)) / float(f["lx"])
+    return float((p - np.asarray(frame["o"], float)) @ _perp(frame)) / float(frame["lx"])
 
 
 def face_slide(item, race):
@@ -297,9 +320,8 @@ def target_frame(item, skel, race, name, side=None):
     tname = name + "_" + side if (side and name == root_frame_name(item, skel)) else name
     if tname not in race["frames"]:
         raise KeyError("race %s has no frame %r" % (race.get("id"), tname))
-    if tname == "head":
-        tname = head_fit(item, race)                  # rigid headwear sits on the skull, not the hair
-    fr = dict(race["frames"][tname])
+    # rigid headwear: the skull plus a limited share of the hair, not the whole mane (head_fit)
+    fr = dict(head_fit(item, race) if tname == "head" else race["frames"][tname])
     if item.get("face") and name == root_frame_name(item, skel):
         sl = face_slide(item, race)                   # eye slots onto the wearer's eye line
         if sl:
@@ -748,11 +770,15 @@ def glove_ok(item, race, side):
 # ---------------------------------------------------------------- head enclosure, trunk over feet
 #
 # ENCLOSING HEADWEAR. An item pack may say `"encloses": true` (a great helm, a deep hood): while
-# it is worn the wearer's head is not drawn at all, so ears, jaw, tusks and long noses cannot
+# it is worn the wearer's face is not drawn at all, so ears, jaw, tusks and long noses cannot
 # stick out of it. build_race writes the overlay `bare` for that: the head's bounding box of the
 # body painting with the head's pixels replaced by plain skin where the trunk is under the head
 # and by nothing elsewhere. The body is drawn with that box cut out (`cut_rect`), and the box is
 # drawn either from the painting (normal) or from `bare` (enclosed); the `head` overlay is hidden.
+# The HAIR stays: build_race writes the overlay `hair` (the `head` overlay's hair-labelled pixels)
+# and it is drawn in the head's place while the head is enclosed. A helm covers the hair on top of
+# the head and the rest spills out from under it. Without it, a helm smaller than the mane bared
+# what the painting never had: nothing was painted under hair that lies on shoulders and arms.
 #
 # TRUNK OVER FEET. On a pack whose legs are hidden the feet peek out from under the belly, and a
 # boot is larger than the foot it covers. build_race writes the overlay `trunk`: the trunk's own
@@ -770,9 +796,15 @@ def glove_ok(item, race, side):
 # without foot cut-outs keep the feet.
 
 def encloses(items, slot="head"):
-    """True when any of the loaded item dicts of `slot` encloses its anatomy: "head" = the head is
-    not drawn, "feet" = the bare feet are not drawn."""
+    """True when any of the loaded item dicts of `slot` encloses its anatomy: "head" = the head
+    is not drawn (its hair is: the `hair` overlay), "feet" = the bare feet are not drawn."""
     return any(bool(i.get("encloses")) and i.get("slot") == slot for i in items)
+
+
+def head_hidden(items, race=None):
+    """True when worn headwear takes the wearer's head off the picture: encloses(items, "head").
+    The race's `hair` overlay is drawn in its place."""
+    return encloses(items, "head")
 
 
 def head_box(race):

@@ -76,6 +76,8 @@ ORD_T1_SKIN, ORD_T1_GARMENT, ORD_T2_SKIN, ORD_T2_GARMENT = 10, 20, 50, 60
 # sleeve lies on top of the sleeve's root and the shirt reads as torn open at the shoulder.
 ARM_BEHIND = -0.03        # (elbow - shoulder) . front, in upper-arm lengths, below which the arm is "behind"
 ORD_UNDER = 3             # at the body's z: after Body, Bare and SkinTrunk, before the feet
+HALF = 0.5                # see _draw_tris
+SQUASHED = 10.0            # texture area per picture area above which a triangle is drawn centre-exact
 
 
 class PoseRenderError(Exception):
@@ -180,7 +182,18 @@ def _draw_tris(out, tex, uvs, dst, tris, guard_of, guards, pad, ox, oy):
         sx1, sy1 = min(int(math.ceil(s[:, 0].max())) + 3, tw), min(int(math.ceil(s[:, 1].max())) + 3, th)
         if sx1 <= sx0 or sy1 <= sy0:
             continue
-        m = cv2.getAffineTransform(s - np.float32([sx0, sy0]), d - np.float32([x0, y0]))
+        # cv2.warpAffine puts pixel CENTRES on whole numbers; the vertices are in corner
+        # coordinates. render.warp_mesh ignores the half pixel (an error of 0.5 * (1 / scale - 1)
+        # texture px: nothing at a garment's fit scale), and so does this for an ordinary
+        # triangle, which keeps the bind picture identical to render.compose (--selftest). But a
+        # triangle that the pose squashes several times over (a foreshortened upper arm) would
+        # sample its texture up to a dozen pixels off, outside this crop: thin triangles along a
+        # lift line then drew nothing and skin dotted through a sleeve (the "stippled hem"; a
+        # rasteriser fault, the GPU never had it). Those get the exact mapping.
+        area_d = abs(float((d[1, 0] - d[0, 0]) * (d[2, 1] - d[0, 1]) - (d[1, 1] - d[0, 1]) * (d[2, 0] - d[0, 0])))
+        area_s = abs(float((s[1, 0] - s[0, 0]) * (s[2, 1] - s[0, 1]) - (s[1, 1] - s[0, 1]) * (s[2, 0] - s[0, 0])))
+        hp = HALF if area_s > SQUASHED * area_d else 0.0
+        m = cv2.getAffineTransform(s - np.float32([sx0 + hp, sy0 + hp]), d - np.float32([x0 + hp, y0 + hp]))
         patch = cv2.warpAffine(tex[sy0:sy1, sx0:sx1], m, (x1 - x0, y1 - y0), flags=cv2.INTER_LINEAR,
                                borderMode=cv2.BORDER_CONSTANT, borderValue=0)
         mask = np.zeros((y1 - y0, x1 - x0), np.uint8)
@@ -383,7 +396,7 @@ class PosedRig:
         else:
             self.notes.append("no bare overlay: the head box stays in Body")
         self._add(bl["body"], 0, "torso", "Body", "body", body * (~cut)[:, :, None])
-        self.enclosed = core.encloses(self.items)
+        self.enclosed = core.head_hidden(self.items, c.data)   # a skull-fitted helm keeps the head (core.py)
         self.shod = core.encloses(self.items, "feet")
         if not self.shod:
             for n in feet:

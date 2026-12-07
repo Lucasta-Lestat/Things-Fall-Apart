@@ -99,7 +99,7 @@ SWATCH = (
 SHELL_SLOT = {"torso": "torso", "bucket": "head", "brim": "head", "open": "head", "hood": "head", "foot": "feet",
               "back": "back"}
 BACK_MASKS = tuple(("guide_%s.png" % k, "guide_%s.png" % k) for k in ("over", "hidden", "body", "head"))
-DEFAULTS = dict(build="neutral", ground="auto", tint_pct=65.0, tone_match=0.0, encloses=False, note="",
+DEFAULTS = dict(build="neutral", ground="auto", tint_pct=65.0, tone_match=0.0, encloses=False, over_hair=False, note="",
                 hole_words="")
 
 
@@ -1392,6 +1392,8 @@ def install(item, painting, new_id=None, ease=1.0):
         meta["collar"] = {k: info["collar"][k] for k in ("U", "V", "r_over_half_shoulder")}
     if spec.get("encloses"):
         meta["encloses"] = True
+    if spec.get("over_hair"):
+        meta["over_hair"] = True                      # cloth over the hair: fitted to `head`, not `skull` (core.head_fit)
     if spec.get("face") or info.get("face"):
         # where the item's eye slots (or face opening) are and how far it may slide to the
         # wearer's eye line (core.face_slide); the spec's own `face` wins over the guide's

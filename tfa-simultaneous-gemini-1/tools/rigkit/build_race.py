@@ -3,7 +3,8 @@
     python -m tools.rigkit.build_race [race[/variant] ...]      (default: all)
     python -m tools.rigkit.build_race --face [race[/variant] ...]            only re-measure the eye line
     python -m tools.rigkit.build_race --eye <race>[/<variant>]=<v|auto>      pin it by hand, then build
-    python -m tools.rigkit.build_race --skull <race>[/<variant>]=<r>[,<fwd>]|auto   pin the skull, then build
+    python -m tools.rigkit.build_race --hair [race ...]            write only the `hair` and `bare` overlays
+    python -m tools.rigkit.build_race --skull <race>[/<variant>]=<r>[,<fwd>]|head|auto   pin the skull, then build
 
 Run after editing labels.png, or after dropping a new variant folder in
 Rigs/races/<race>/. A variant folder needs only:
@@ -27,6 +28,7 @@ from .derive import EYE_MIN_CONF, LabelError, derive_frames, eye_line, hand_part
 OVERLAY_FEATHER = 0.9    # px (sigma) the head / over-garment overlays' label edge is feathered by
 BARE_GROW = 3            # px the head label is grown by, so the head's painted contour goes with it
 BARE_PAD = 2             # px of untouched painting kept round the box
+HAIR_CLOSE = 0.22        # `hair` overlay: gaps in the hair narrower than twice this many head radii are filled
 FEET_REACH = (2.0, 3.5)  # trunk-over-feet region, in foot half-widths either side / half-lengths north
 
 
@@ -69,6 +71,19 @@ def bare_patch(body_rgba, masks, frames):
     U, V = core.frame_local(frames["torso"], np.stack([xx.ravel(), yy.ravel()], 1).astype(float))
     under = ((np.abs(U) ** 3 + np.abs(V) ** 3) <= 1.0).reshape(g.shape)
     keep = g & under
+    # ... and a horn or an ear that crossed an arm, or lay between a shoulder and the hair: a gap
+    # in what stays (the body without the head, and the hair, which is drawn under an enclosing
+    # helm) narrower than twice HAIR_CLOSE head radii is skin too, never a notch
+    if "head" in frames:
+        hair = masks["hair"][cy0:cy1, cx0:cx1] if "hair" in masks else np.zeros(g.shape, bool)
+        flesh = ~g & (crop[:, :, 3] > 127)
+        stays = flesh | hair
+        r = max(2, int(round(HAIR_CLOSE * float(frames["head"]["lx"]))))
+        kk = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * r + 1, 2 * r + 1))
+        closed = cv2.morphologyEx(np.pad(stays, r).astype(np.uint8), cv2.MORPH_CLOSE, kk)[r:-r, r:-r] > 0
+        # only beside the body: a gap between two locks of hair out over the background stays empty
+        # (skin there would show as a coloured fringe round the hair)
+        keep |= g & closed & ~hair & (cv2.dilate(flesh.astype(np.uint8), kk) > 0)
     # the patch's own contour, where it now borders nothing
     solid = keep | (~g & (crop[:, :, 3] > 127))
     dist = cv2.distanceTransform(solid.astype(np.uint8), cv2.DIST_L2, 3)
@@ -77,7 +92,7 @@ def bare_patch(body_rgba, masks, frames):
     out = crop.copy()
     out[keep, :3] = np.clip(fill[keep] + 0.5, 0, 255).astype(np.uint8)
     out[keep, 3] = 255
-    out[g & ~under] = 0
+    out[g & ~keep] = 0
     return out[y0 - cy0:y1 - cy0, x0 - cx0:x1 - cx0], (x0, y0)
 
 
@@ -115,10 +130,98 @@ def parts_mask(parts, shape):
     return m > 0
 
 
+def hair_overlay(folder, body_rgba, masks, frames=None):
+    """Write the `hair` overlay: the hair label's pixels alone, feathered like `head`. It is drawn
+    in the head's place while enclosing headwear hides the head (core.py), so the hair a helm does
+    not cover spills out from under it and nothing unpainted is bared.
+
+    Gaps are closed: where a horn or an ear (face label) lies between locks of hair and beyond the
+    trunk, taking the face away leaves a notch with nothing painted in it. Such pixels (inside the
+    hair's closing by HAIR_CLOSE head radii, outside the torso frame's footprint, where `bare`
+    is empty too) are filled with the colour of the nearest hair. Returns the race.json entry, or
+    None (and removes the file) when the pack has no hair label."""
+    path = os.path.join(folder, "hair.png")
+    m = masks.get("hair")
+    if m is None or not m.any():
+        if os.path.exists(path):
+            os.remove(path)
+        return None
+    rgba = body_rgba
+    face = masks.get("face")
+    if frames is not None and face is not None and "head" in frames and "torso" in frames:
+        r = max(2, int(round(HAIR_CLOSE * float(frames["head"]["lx"]))))
+        k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * r + 1, 2 * r + 1))
+        closed = cv2.morphologyEx(np.pad(m, r).astype(np.uint8), cv2.MORPH_CLOSE, k)[r:-r, r:-r] > 0
+        yy, xx = np.nonzero(closed & face)
+        if len(yy):
+            U, V = core.frame_local(frames["torso"], np.stack([xx, yy], 1).astype(float))
+            keep = (np.abs(U) ** 3 + np.abs(V) ** 3) > 1.0          # beyond the trunk: `bare` has nothing there
+            gap = np.zeros(m.shape, bool)
+            gap[yy[keep], xx[keep]] = True
+            if gap.any():
+                # nearest hair pixel, taken a little inside the hair so its contour line is not smeared
+                core_hair = cv2.erode(m.astype(np.uint8), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))) > 0
+                src = core_hair if core_hair.any() else m
+                _, idx = cv2.distanceTransformWithLabels((~src).astype(np.uint8), cv2.DIST_L2, 5,
+                                                         labelType=cv2.DIST_LABEL_PIXEL)
+                sy, sx = np.nonzero(src)
+                lut = np.zeros((int(idx.max()) + 1, 2), np.int64)
+                lut[idx[sy, sx]] = np.stack([sy, sx], 1)
+                near = lut[idx[gap]]
+                rgba = body_rgba.copy()
+                rgba[gap, :3] = body_rgba[near[:, 0], near[:, 1], :3]
+                soft_rgb = cv2.GaussianBlur(rgba[:, :, :3], (0, 0), 1.5)
+                rgba[gap, :3] = soft_rgb[gap]
+                rgba[gap, 3] = 255
+                m = m | gap
+    ys, xs = np.nonzero(m)
+    x0, x1, y0, y1 = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1
+    cut = rgba[y0:y1, x0:x1].copy()
+    soft = cv2.GaussianBlur(m.astype(np.float32), (0, 0), OVERLAY_FEATHER)[y0:y1, x0:x1]
+    soft = np.clip((soft - 0.25) / 0.5, 0.0, 1.0)
+    cut[:, :, 3] = np.round(cut[:, :, 3] * soft).astype(np.uint8)
+    Image.fromarray(cut, "RGBA").save(path, optimize=True)
+    return {"file": "hair.png", "offset": [int(x0), int(y0)]}
+
+
+def build_hair(race, variant):
+    """Write only the head-enclosure overlays of a pack (`--hair`): `hair` with its race.json
+    entry, and `bare` redrawn in place. Nothing else of the pack is touched."""
+    d = core.race_dir(race, variant)
+    path = os.path.join(d, "race.json")
+    merged = core.load_race(race, variant)
+    lab = np.array(Image.open(core.race_file(merged, "labels")).convert("RGB"))
+    rgba = np.array(Image.open(core.race_file(merged, "art")).convert("RGBA"))
+    if rgba.shape[:2] != lab.shape[:2]:
+        raise LabelError("body.png and labels.png differ in size")
+    own = core.load_json(path)
+    if "overlays" not in own:
+        return merged, "no overlays of its own: the parent's hair"
+    masks = label_masks(lab)
+    hair = hair_overlay(d, rgba, masks, merged.get("frames"))
+    own["overlays"].pop("hair", None)
+    if hair:
+        own["overlays"]["hair"] = hair
+    patch = bare_patch(rgba, masks, merged.get("frames", {})) if "bare" in own["overlays"] else None
+    if patch is not None:
+        # the same patch write_overlays makes (its box does not move: only its fill is redrawn)
+        x0, y0 = patch[1]
+        feet = [part for _, part in core.foot_parts(merged)]
+        if feet:
+            patch[0][parts_mask(feet, rgba.shape[:2])[y0:y0 + patch[0].shape[0], x0:x0 + patch[0].shape[1]]] = 0
+        entry = {"file": "bare.png", "offset": [int(x0), int(y0)], "size": [int(patch[0].shape[1]), int(patch[0].shape[0])]}
+        if entry != own["overlays"]["bare"]:
+            raise LabelError("bare.png would move (%s -> %s): run a full build" % (own["overlays"]["bare"], entry))
+        Image.fromarray(patch[0], "RGBA").save(os.path.join(d, "bare.png"), optimize=True)
+    core.save_json(path, own)
+    return core.load_race(race, variant), "hair: %s" % (hair,)
+
+
 def write_overlays(folder, body_rgba, lab, frames=None, feet=()):
     """Body pixels that must be drawn again ABOVE worn items: the head (over
     collars and capes) and any over-garment anatomy (crests, fins, tail coils).
     Cropped PNGs + their offset, so the engine needs no label map at runtime.
+    `hair` is the hair alone (hair_overlay), drawn in the head's place under enclosing headwear.
     With `frames`, also `bare` (the head's box with the head removed, shown under
     enclosing headwear) and `trunk` (the trunk round the feet, drawn over boots). `feet` = the
     pack's foot cut-outs: `bare` is written without them, because the feet are drawn as their own
@@ -146,6 +249,9 @@ def write_overlays(folder, body_rgba, lab, frames=None, feet=()):
         cut[:, :, 3] = np.round(cut[:, :, 3] * soft).astype(np.uint8)
         Image.fromarray(cut, "RGBA").save(path, optimize=True)
         out[name] = {"file": name + ".png", "offset": [int(x0), int(y0)]}
+    hair = hair_overlay(folder, body_rgba, masks, frames)
+    if hair:
+        out["hair"] = hair
     if frames is not None:
         for name, patch in (("bare", bare_patch(body_rgba, masks, frames)),
                             ("trunk", trunk_patch(body_rgba, masks, frames))):
@@ -226,20 +332,27 @@ def skull_block(own, frames, lab):
 def pin_skull(race, variant, v):
     """Hand-set a pack's skull: "<r>[,<fwd>]", r = its radius in half shoulder spans (torso.lx),
     fwd = its centre in head radii in front of the head frame's centre (default: its front edge on
-    the head frame's front edge); "auto" unpins. For heads whose face is hidden (a mushroom cap)."""
+    the head frame's front edge); "head" pins the skull to the head frame itself; "auto" unpins.
+    For heads whose face is hidden (a mushroom cap) or misread (hair over the cheeks, a wide face)."""
     path = os.path.join(core.race_dir(race, variant), "race.json")
     own = core.load_json(path)
     pins = [n for n in own.get("pinned", []) if n != "skull"]
-    if v != "auto":
+    if v == "head":
+        # the head frame IS the skull (thick cropped hair the reading takes for a mane): helms
+        # are fitted to `head`, as on a pack without a skull frame
+        own["frames"]["skull"] = dict(own["frames"]["head"])
+        pins.append("skull")
+    elif v != "auto":
         head, half = own["frames"]["head"], float(own["frames"]["torso"]["lx"])
         vals = [float(x) for x in v.split(",")]
         r = vals[0] * half
         fwd = vals[1] * float(head["lx"]) if len(vals) > 1 else float(head["lx"]) - r
         own["frames"]["skull"] = core.make_frame((head["o"][0], head["o"][1] + fwd), ax=(1.0, 0.0), lx=r, ly=r)
         pins.append("skull")
-    own.pop("pinned", None)
     if pins:
-        own["pinned"] = pins
+        own["pinned"] = pins                        # in place: the file's key order is kept
+    else:
+        own.pop("pinned", None)
     core.save_json(path, own)
 
 
@@ -329,14 +442,15 @@ def main(argv=None):
         pin_skull(r, var or "default", v)
         args[i:i + 2] = [target]
     face_only = "--face" in args
-    args = [a for a in args if a != "--face"]
+    hair_only = "--hair" in args
+    args = [a for a in args if a not in ("--face", "--hair")]
     targets = [tuple(a.split("/")) if "/" in a else (a, None) for a in args]
     todo = [(r, v) for r, v in core.list_races()
             if not targets or (r, v) in targets or (r, None) in targets]
     failed = 0
     for r, v in todo:
         try:
-            _, msg = (build_face if face_only else build)(r, v)
+            _, msg = (build_hair if hair_only else build_face if face_only else build)(r, v)
             print("[ok ] %-28s %s" % (r + "/" + v, msg))
         except (LabelError, FileNotFoundError, KeyError) as e:
             failed += 1

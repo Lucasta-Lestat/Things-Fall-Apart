@@ -289,6 +289,227 @@ static func blend(a: Dictionary, b: Dictionary, w: float) -> Dictionary:
 	return out
 
 
+# ---------------------------------------------------------------------- flat samples
+#
+# FLAT  the same sample as one PackedFloat64Array of F_SIZE numbers, for code that poses
+#       every frame (no dictionary is read or made):
+#           [F_ROT + i]            rot of ROT_CHANNELS[i], degrees
+#           [F_ELEV + i]           elev of ELEV_CHANNELS[i], degrees
+#           [F_POS + 2 i, + 1]     pos of POS_CHANNELS[i], x then y
+#           [F_SCALE, + 1]         scale.torso
+#           [F_ARM + side]         arm_scale of SIDES[side] (1 = not set)
+#       flat_of / sample_of convert; sample_flat, blend_flat and fk_into work on it.
+
+const F_ROT: int = 0
+const F_ROT_HEAD: int = 6
+const F_ROT_TORSO: int = 7
+const F_ELEV: int = 8
+const F_POS: int = 12
+const F_SCALE: int = 20
+const F_ARM: int = 22
+const F_SIZE: int = 24
+## Indices into POSED (fk_into's output): the torso, the head, then six per side.
+const X_TORSO: int = 0
+const X_HEAD: int = 1
+const X_SIDE: int = 2
+const X_PER_SIDE: int = 6
+
+
+## A sample as a flat array. A channel the sample lacks is zero (scale, arm_scale: one).
+static func flat_of(s: Dictionary) -> PackedFloat64Array:
+	var out: PackedFloat64Array = PackedFloat64Array()
+	out.resize(F_SIZE)
+	var rot: Dictionary = s.get("rot", {})
+	var elev: Dictionary = s.get("elev", {})
+	var pos: Dictionary = s.get("pos", {})
+	var scale: Dictionary = s.get("scale", {})
+	var arm_scale: Dictionary = s.get("arm_scale", {})
+	for i: int in ROT_CHANNELS.size():
+		out[F_ROT + i] = float(rot.get(ROT_CHANNELS[i], 0.0))
+	for i: int in ELEV_CHANNELS.size():
+		out[F_ELEV + i] = float(elev.get(ELEV_CHANNELS[i], 0.0))
+	for i: int in POS_CHANNELS.size():
+		var v: Vector2 = pos.get(POS_CHANNELS[i], Vector2.ZERO)
+		out[F_POS + 2 * i] = v.x
+		out[F_POS + 2 * i + 1] = v.y
+	var sc: Vector2 = scale.get("torso", Vector2.ONE)
+	out[F_SCALE] = sc.x
+	out[F_SCALE + 1] = sc.y
+	for i: int in 2:
+		out[F_ARM + i] = float(arm_scale.get(SIDES[i], 1.0))
+	return out
+
+
+## A flat sample as a full dictionary sample. "arm_scale" is there only for a side that
+## is not 1.
+static func sample_of(f: PackedFloat64Array) -> Dictionary:
+	var rot: Dictionary = {}
+	var elev: Dictionary = {}
+	var pos: Dictionary = {}
+	for i: int in ROT_CHANNELS.size():
+		rot[ROT_CHANNELS[i]] = f[F_ROT + i]
+	for i: int in ELEV_CHANNELS.size():
+		elev[ELEV_CHANNELS[i]] = f[F_ELEV + i]
+	for i: int in POS_CHANNELS.size():
+		pos[POS_CHANNELS[i]] = Vector2(f[F_POS + 2 * i], f[F_POS + 2 * i + 1])
+	var out: Dictionary = {"rot": rot, "elev": elev, "pos": pos,
+		"scale": {"torso": Vector2(f[F_SCALE], f[F_SCALE + 1])}}
+	var scales: Dictionary = {}
+	for i: int in 2:
+		if f[F_ARM + i] != 1.0:
+			scales[SIDES[i]] = f[F_ARM + i]
+	if not scales.is_empty():
+		out["arm_scale"] = scales
+	return out
+
+
+## The flat slots of one channel of a sample group ("rot" / "elev": one, "pos" /
+## "scale": two); empty for a channel a flat sample does not carry.
+static func flat_slots(group: String, channel: String) -> PackedInt32Array:
+	var i: int = -1
+	if group == "rot":
+		i = ROT_CHANNELS.find(channel)
+		return PackedInt32Array([F_ROT + i]) if i >= 0 else PackedInt32Array()
+	if group == "elev":
+		i = ELEV_CHANNELS.find(channel)
+		return PackedInt32Array([F_ELEV + i]) if i >= 0 else PackedInt32Array()
+	if group == "pos":
+		i = POS_CHANNELS.find(channel)
+		return PackedInt32Array([F_POS + 2 * i, F_POS + 2 * i + 1]) if i >= 0 else PackedInt32Array()
+	if group == "scale" and channel == "torso":
+		return PackedInt32Array([F_SCALE, F_SCALE + 1])
+	return PackedInt32Array()
+
+
+## a toward b by w, slot by slot (blend() on flat samples).
+static func blend_flat(a: PackedFloat64Array, b: PackedFloat64Array, w: float) -> PackedFloat64Array:
+	var out: PackedFloat64Array = a.duplicate()
+	for i: int in F_SIZE:
+		var va: float = a[i]
+		out[i] = va + (b[i] - va) * w
+	return out
+
+
+## One clip of clips.json made ready for sample_flat (compile_clip). Tracks that share
+## their key times are one GROUP: the key search and the interpolation factor are done
+## once for all of them. A track that never changes is folded into `base`.
+class ClipPlan:
+	var known: bool = false
+	var length: float = 0.0
+	var loop: bool = false
+	var base: PackedFloat64Array = PackedFloat64Array()   # the rest sample + the constant tracks
+	var times: Array[PackedFloat64Array] = []             # per group: key times
+	var smooth: Array[PackedByteArray] = []               # per group, per key: 1 = smoothstep INTO it
+	var slots: Array[PackedInt32Array] = []               # per group: the flat slots it writes
+	var values: Array[PackedFloat64Array] = []            # per group: keys x slots, a row per key
+	var step_inv: PackedFloat64Array = PackedFloat64Array()   # per group: keys per second, for the first guess
+
+
+## clips.json's clip `clip_name` as a ClipPlan (an unknown clip: the rest sample, forever).
+static func compile_clip(clips: Dictionary, clip_name: String) -> ClipPlan:
+	var cp: ClipPlan = ClipPlan.new()
+	cp.base = flat_of(rest_sample(clips))
+	var all_clips: Dictionary = clips.get("clips", {})
+	if not all_clips.has(clip_name):
+		return cp
+	var clip: Dictionary = all_clips[clip_name]
+	cp.known = true
+	cp.length = float(clip["length"])
+	cp.loop = bool(clip.get("loop", false))
+	var index: Dictionary = {}   # "times|smooth" -> group
+	for g: String in ["rot", "elev", "pos", "scale"]:
+		var n: int = 1 if g == "rot" or g == "elev" else 2
+		var tracks: Dictionary = clip.get(g, {})
+		for ch: String in tracks:
+			var where: PackedInt32Array = flat_slots(g, ch)
+			if where.is_empty():
+				continue
+			var keys: Array = tracks[ch]
+			var constant: bool = true
+			for key: Array in keys:
+				var first: Array = keys[0]
+				for j: int in n:
+					if float(key[1 + j]) != float(first[1 + j]):
+						constant = false
+			if constant:
+				# key_scalar / key_value of no keys is 0; of equal keys, that value
+				for j: int in n:
+					var only: Array = keys[0] if not keys.is_empty() else []
+					cp.base[where[j]] = float(only[1 + j]) if not only.is_empty() else 0.0
+				continue
+			var t_of: PackedFloat64Array = PackedFloat64Array()
+			var sm: PackedByteArray = PackedByteArray()
+			for key: Array in keys:
+				t_of.append(float(key[0]))
+				sm.append(1 if key.size() > n + 1 and str(key[n + 1]) == "smooth" else 0)
+			var tag: String = "%s|%s" % [var_to_str(t_of), var_to_str(sm)]
+			if not index.has(tag):
+				index[tag] = cp.times.size()
+				cp.times.append(t_of)
+				cp.smooth.append(sm)
+				cp.slots.append(PackedInt32Array())
+				cp.values.append(PackedFloat64Array())
+				var span: float = t_of[t_of.size() - 1] - t_of[0]
+				cp.step_inv.append(float(t_of.size() - 1) / span if span > 0.0 else 0.0)
+			var gi: int = index[tag]
+			# rows are keys x slots: add this track's column(s) to every row
+			var had: int = cp.slots[gi].size()
+			var rows: PackedFloat64Array = PackedFloat64Array()
+			var old: PackedFloat64Array = cp.values[gi]
+			for ki: int in keys.size():
+				var key: Array = keys[ki]
+				for j: int in had:
+					rows.append(old[ki * had + j])
+				for j: int in n:
+					rows.append(float(key[1 + j]))
+			cp.values[gi] = rows
+			var all_slots: PackedInt32Array = cp.slots[gi]
+			all_slots.append_array(where)
+			cp.slots[gi] = all_slots
+	return cp
+
+
+## sample() as a flat sample, on a compiled clip: the same numbers (key_scalar and
+## key_value's arithmetic, done per group of tracks).
+static func sample_flat(cp: ClipPlan, t: float) -> PackedFloat64Array:
+	var out: PackedFloat64Array = cp.base.duplicate()
+	var tt: float = 0.0
+	if cp.length > 0.0:
+		tt = t - floorf(t / cp.length) * cp.length if cp.loop else clampf(t, 0.0, cp.length)
+	for g: int in cp.times.size():
+		var times: PackedFloat64Array = cp.times[g]
+		var slots: PackedInt32Array = cp.slots[g]
+		var vals: PackedFloat64Array = cp.values[g]
+		var m: int = slots.size()
+		var last: int = times.size() - 1
+		if tt <= times[0]:
+			for j: int in m:
+				out[slots[j]] = vals[j]
+			continue
+		if tt >= times[last]:
+			var at: int = last * m
+			for j: int in m:
+				out[slots[j]] = vals[at + j]
+			continue
+		# the first key at or after tt: guess from the mean spacing, then walk to it
+		var i: int = clampi(int((tt - times[0]) * cp.step_inv[g]) + 1, 1, last)
+		while tt > times[i]:
+			i += 1
+		while tt <= times[i - 1]:
+			i -= 1
+		var t0: float = times[i - 1]
+		var span: float = times[i] - t0
+		var u: float = (tt - t0) / span if span > 0.0 else 1.0
+		if cp.smooth[g][i] == 1:
+			u = u * u * (3.0 - 2.0 * u)
+		var a: int = (i - 1) * m
+		var b: int = i * m
+		for j: int in m:
+			var v0: float = vals[a + j]
+			out[slots[j]] = v0 + (vals[b + j] - v0) * u
+	return out
+
+
 # ------------------------------------------------------------------------------- fk
 
 ## Steps 1-2: M_torso(p) = J_torso + root + R(rot.torso) * diag(scale.torso) * (p - J_torso).
@@ -325,6 +546,14 @@ class FkPlan:
 	var has_head: bool = false
 	var jhd: Vector2 = Vector2.ZERO
 	var foot: PackedByteArray = PackedByteArray([0, 0])
+	# cos^2, sin^2 and cos * sin of the two axis directions, per side, for fk_into
+	var au_cc: PackedFloat64Array = PackedFloat64Array([1.0, 1.0])
+	var au_ss: PackedFloat64Array = PackedFloat64Array([0.0, 0.0])
+	var au_cs: PackedFloat64Array = PackedFloat64Array([0.0, 0.0])
+	var af_cc: PackedFloat64Array = PackedFloat64Array([1.0, 1.0])
+	var af_ss: PackedFloat64Array = PackedFloat64Array([0.0, 0.0])
+	var af_cs: PackedFloat64Array = PackedFloat64Array([0.0, 0.0])
+	var frames: PackedInt32Array = PackedInt32Array()           # the POSED indices fk_into writes, in fk()'s key order
 
 
 const _N_UPPER: Array[String] = ["upperarm_l", "upperarm_r"]
@@ -363,7 +592,50 @@ static func fk_plan(frames: Dictionary) -> FkPlan:
 		var fhd: Dictionary = frames["head"]
 		p.has_head = true
 		p.jhd = frame_origin(fhd)
+	_finish_plan(p)
 	return p
+
+
+## The derived fields of a plan (after its joints and axes are set).
+static func _finish_plan(p: FkPlan) -> void:
+	p.frames = PackedInt32Array([X_TORSO])
+	for i: int in 2:
+		var u: Vector2 = p.au[i]
+		var f: Vector2 = p.af[i]
+		p.au_cc[i] = u.x * u.x
+		p.au_ss[i] = u.y * u.y
+		p.au_cs[i] = u.x * u.y
+		p.af_cc[i] = f.x * f.x
+		p.af_ss[i] = f.y * f.y
+		p.af_cs[i] = f.x * f.y
+		if p.arm[i] == 1:
+			var b: int = X_SIDE + X_PER_SIDE * i
+			p.frames.append_array(PackedInt32Array([b, b + 1, b + 2, b + 3, b + 4]))
+	if p.has_head:
+		p.frames.append(X_HEAD)
+	for i: int in 2:
+		if p.foot[i] == 1:
+			p.frames.append(X_SIDE + X_PER_SIDE * i + 5)
+
+
+## `p` for a space moved by -origin (RigCharacter's node space: pack px with the torso
+## origin at (0, 0)). fk_into on it gives  translate(-origin) * fk * translate(origin).
+static func fk_plan_shifted(p: FkPlan, origin: Vector2) -> FkPlan:
+	var q: FkPlan = FkPlan.new()
+	q.lx = p.lx
+	q.jt = p.jt - origin
+	q.arm = p.arm.duplicate()
+	q.foot = p.foot.duplicate()
+	q.au = p.au.duplicate()
+	q.af = p.af.duplicate()
+	for i: int in 2:
+		q.ju[i] = p.ju[i] - origin
+		q.jf[i] = p.jf[i] - origin
+		q.jh[i] = p.jh[i] - origin
+	q.has_head = p.has_head
+	q.jhd = p.jhd - origin
+	_finish_plan(q)
+	return q
 
 
 ## foreshorten_m from the axis direction (cos, sin): R(al) * diag(k, 1) * R(-al) written
@@ -382,62 +654,104 @@ static func fk(frames: Dictionary, s: Dictionary) -> Dictionary:
 	return fk_planned(fk_plan(frames), s)
 
 
-## fk() on a pack's FkPlan: the same result, without reading the frames again.
+## fk() on a pack's FkPlan: the same result, without reading the frames again. This is
+## fk_into behind the dictionary types; a caller posing every frame uses fk_into.
 static func fk_planned(p: FkPlan, s: Dictionary) -> Dictionary:
+	var xs: Array[Transform2D] = []
+	xs.resize(POSED.size())
+	fk_into(p, flat_of(s), xs)
 	var out: Dictionary = {}
+	for fi: int in p.frames:
+		out[POSED[fi]] = xs[fi]
+	return out
+
+
+## The forward kinematics itself (design 3, steps 1-9) on a flat sample (FLAT, below):
+## writes the transform of every posed frame the pack has into out[index in POSED] and
+## leaves the other entries alone (p.frames lists the ones written). `out` needs
+## POSED.size() entries or more. Nothing is allocated.
+static func fk_into(p: FkPlan, s: PackedFloat64Array, out: Array[Transform2D]) -> void:
 	var lx: float = p.lx
-	var rot: Dictionary = s["rot"]
-	var elev: Dictionary = s["elev"]
-	var pos: Dictionary = s["pos"]
-	var scale: Dictionary = s["scale"]
-	var rt: float = float(rot.get("torso", 0.0))
-	var root: Vector2 = pos.get("root", Vector2.ZERO)
-	var root_px: Vector2 = root * lx
+	var rt: float = s[F_ROT_TORSO]
+	var root_px: Vector2 = Vector2(s[F_POS], s[F_POS + 1]) * lx
 	# 1-2. the torso: J + root + R(rot.torso) * diag(scale.torso) * (p - J)
-	var sc: Vector2 = scale.get("torso", Vector2.ONE)
-	var r_t: Transform2D = rot_m(rt)
-	var m_torso: Transform2D = about(Transform2D(r_t.x * sc.x, r_t.y * sc.y, Vector2.ZERO), p.jt, p.jt + root_px)
-	out["torso"] = m_torso
-	var arm_scale: Dictionary = s.get("arm_scale", {})
+	var a: float = deg_to_rad(rt)
+	var c: float = cos(a)
+	var sn: float = sin(a)
+	var jt: Vector2 = p.jt
+	var m_torso: Transform2D = Transform2D(Vector2(c, sn) * s[F_SCALE], Vector2(-sn, c) * s[F_SCALE + 1], Vector2.ZERO)
+	m_torso.origin = jt + root_px - m_torso.basis_xform(jt)
+	out[X_TORSO] = m_torso
 	for i: int in 2:
 		if p.arm[i] == 0:
 			continue
-		var nu: String = _N_UPPER[i]
-		var nf: String = _N_FORE[i]
-		var nh: String = _N_HAND[i]
+		var b: int = X_SIDE + X_PER_SIDE * i
+		var r: int = 3 * i
+		var e: int = F_ELEV + 2 * i
 		var ju: Vector2 = p.ju[i]
 		var jf: Vector2 = p.jf[i]
-		var jh: Vector2 = p.jh[i]
 		# 3. cumulative angles
-		var th_u: float = rt + float(rot.get(nu, 0.0))
-		var th_f: float = th_u + float(rot.get(nf, 0.0))
-		var th_h: float = th_f + float(rot.get(nh, 0.0))
-		# 4. linear parts
-		var k_arm: float = float(arm_scale.get(SIDES[i], 1.0))
-		var l_u: Transform2D = rot_m(th_u) * _foreshorten_cs(p.au[i], float(elev.get(nu, 0.0)), k_arm)
-		var l_f: Transform2D = rot_m(th_f) * _foreshorten_cs(p.af[i], float(elev.get(nf, 0.0)), k_arm)
-		var l_h: Transform2D = rot_m(th_h)
-		# 5. posed joints
+		var th_u: float = rt + s[r]
+		var th_f: float = th_u + s[r + 1]
+		var k_arm: float = s[F_ARM + i]
+		# 4-6. the upper arm: R(th_u) * foreshorten, about the shoulder
+		var k: float = maxf(cos(deg_to_rad(s[e])), K_FLOOR)
+		var off: float = (k - 1.0) * p.au_cs[i]
+		a = deg_to_rad(th_u)
+		c = cos(a)
+		sn = sin(a)
+		var l: Transform2D = Transform2D(Vector2(c, sn), Vector2(-sn, c), Vector2.ZERO) * Transform2D(
+			Vector2(k * p.au_cc[i] + p.au_ss[i], off) * k_arm, Vector2(off, k * p.au_ss[i] + p.au_cc[i]) * k_arm, Vector2.ZERO)
 		var p_u: Vector2 = m_torso * ju
-		var p_f: Vector2 = p_u + l_u.basis_xform(jf - ju)
-		var p_h: Vector2 = p_f + l_f.basis_xform(jh - jf)
-		# 6. part transforms
-		out[nu] = about(l_u, ju, p_u)
-		out[nf] = about(l_f, jf, p_f)
-		out[nh] = about(l_h, jh, p_h)
+		var p_f: Vector2 = p_u + l.basis_xform(jf - ju)
+		l.origin = p_u - l.basis_xform(ju)
+		out[b] = l
+		# the forearm, about the elbow
+		k = maxf(cos(deg_to_rad(s[e + 1])), K_FLOOR)
+		off = (k - 1.0) * p.af_cs[i]
+		a = deg_to_rad(th_f)
+		c = cos(a)
+		sn = sin(a)
+		l = Transform2D(Vector2(c, sn), Vector2(-sn, c), Vector2.ZERO) * Transform2D(
+			Vector2(k * p.af_cc[i] + p.af_ss[i], off) * k_arm, Vector2(off, k * p.af_ss[i] + p.af_cc[i]) * k_arm, Vector2.ZERO)
+		var jh: Vector2 = p.jh[i]
+		var p_h: Vector2 = p_f + l.basis_xform(jh - jf)
+		l.origin = p_f - l.basis_xform(jf)
+		out[b + 1] = l
+		# the hand: never squashed
+		a = deg_to_rad(th_f + s[r + 2])
+		c = cos(a)
+		sn = sin(a)
+		l = Transform2D(Vector2(c, sn), Vector2(-sn, c), Vector2.ZERO)
+		l.origin = p_h - l.basis_xform(jh)
+		out[b + 2] = l
 		# 7. joint patches: at the joint, turned by the mean angle, never squashed
-		out[_N_SHOULDER[i]] = about(rot_m((rt + th_u) * 0.5), ju, p_u)
-		out[_N_ELBOW[i]] = about(rot_m((th_u + th_f) * 0.5), jf, p_f)
+		a = deg_to_rad((rt + th_u) * 0.5)
+		c = cos(a)
+		sn = sin(a)
+		l = Transform2D(Vector2(c, sn), Vector2(-sn, c), Vector2.ZERO)
+		l.origin = p_u - l.basis_xform(ju)
+		out[b + 3] = l
+		a = deg_to_rad((th_u + th_f) * 0.5)
+		c = cos(a)
+		sn = sin(a)
+		l = Transform2D(Vector2(c, sn), Vector2(-sn, c), Vector2.ZERO)
+		l.origin = p_f - l.basis_xform(jf)
+		out[b + 4] = l
 	# 8. head
 	if p.has_head:
-		var hp: Vector2 = pos.get("head", Vector2.ZERO)
-		out["head"] = about(rot_m(rt + float(rot.get("head", 0.0))), p.jhd, m_torso * p.jhd + hp * lx)
+		var jhd: Vector2 = p.jhd
+		a = deg_to_rad(rt + s[F_ROT_HEAD])
+		c = cos(a)
+		sn = sin(a)
+		var m_head: Transform2D = Transform2D(Vector2(c, sn), Vector2(-sn, c), Vector2.ZERO)
+		m_head.origin = m_torso * jhd + Vector2(s[F_POS + 2], s[F_POS + 3]) * lx - m_head.basis_xform(jhd)
+		out[X_HEAD] = m_head
 	# 9. feet: translate only
-	for i: int in 2:
-		if p.foot[i] == 1:
-			var fp: Vector2 = pos.get(_N_FOOT[i], Vector2.ZERO)
-			out[_N_FOOT[i]] = Transform2D(Vector2(1.0, 0.0), Vector2(0.0, 1.0), root_px + fp * lx)
-	return out
+	if p.foot[0] == 1:
+		out[X_SIDE + 5] = Transform2D(Vector2.RIGHT, Vector2.DOWN, root_px + Vector2(s[F_POS + 4], s[F_POS + 5]) * lx)
+	if p.foot[1] == 1:
+		out[X_SIDE + X_PER_SIDE + 5] = Transform2D(Vector2.RIGHT, Vector2.DOWN, root_px + Vector2(s[F_POS + 6], s[F_POS + 7]) * lx)
 
 
 ## Bind length shoulder -> elbow -> wrist, pack px.

@@ -25,6 +25,7 @@
   "wrist_l": "hand rig: wrist seam, forearm axis; lx = ly = half the wrist's width (glove cuffs)",
   "wrist_r": "",
   "head": "largest circle inside the head label (ears, horns, beards stick out of it); lx = ly = radius",
+  "skull": "optional: the skull under the hair, a circle like head (lx = ly = radius), on packs whose hair makes the head frame much bigger than the skull (build_race reads it off the face width at the eye line, or --skull pins it). Rigid head items are fitted between the two (core.head_fit / RigFit.head_fit): the head frame's radius, but at most 1.15 skull radii, the skull taken as at least 0.50 half shoulder spans unless pinned; the centre moves from the skull's to the head's with the radius. An item with \"over_hair\": true (a hood) keeps head. Absent = the head frame is the skull",
   "head_full": "bounding box of the whole head label",
   "foot_l": "bounding box of the foot label; lx/ly = half width/height",
   "foot_r": "",
@@ -33,7 +34,7 @@
  },
  "required_frames": ["torso", "back", "upperarm_l", "upperarm_r", "forearm_l", "forearm_r",
                      "hand_l", "hand_r", "grip_l", "grip_r", "head"],
- "optional_frames": ["palm_l", "palm_r", "wrist_l", "wrist_r"],
+ "optional_frames": ["palm_l", "palm_r", "wrist_l", "wrist_r", "skull"],
  "bones": {
   "torso": null,
   "head": "torso",
@@ -63,7 +64,7 @@
            "angles": {"sword": 60, "dagger": 75, "spear": 60, "two_handed": 60, "shield": 0},
            "_doc_scale": "Held items (scale 'world') are drawn at their authored world size (Items.json total_length) times the race's held scale: data/races.json body.body_size_mod of the pack's `race`, read at load time (core.held_scale / RigFit.held_scale), never copied here. It is the factor the game scales the weapon holder (ProceduralCharacter._update_holder_scale) and melee reach (MeleeReach.reach_px) by. Runtime override: RigCharacter.set_held_scale."}
  },
- "body_layers": {"_doc": "trunk_over_feet: the trunk round the feet (race overlay `trunk`), drawn again above feet items (z 4) and below torso items (z 6+), so a boot never covers the belly. An item pack with \"encloses\": true hides the head layer and swaps the head's box of the body for the race overlay `bare`.",
+ "body_layers": {"_doc": "trunk_over_feet: the trunk round the feet (race overlay `trunk`), drawn again above feet items (z 4) and below torso items (z 6+), so a boot never covers the belly. A head item pack with \"encloses\": true hides the head layer and swaps the head's box of the body for the race overlay `bare`; the race overlay `hair` (the head overlay's hair alone) is drawn on the head layer in its place, so the hair a helm does not cover spills out from under it.",
                  "body": 0, "trunk_over_feet": 5, "arms_over_garments": 10, "head": 20},
  "item_slot_aliases": {
   "Torso": "torso", "Head": "head", "Feet": "feet", "Legs": "legs", "Hands": "hands",

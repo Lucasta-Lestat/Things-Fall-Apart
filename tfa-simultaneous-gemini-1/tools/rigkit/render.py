@@ -114,6 +114,13 @@ def overlay_layer(canvas, name):
     return out
 
 
+def hair_layer(canvas):
+    """The `hair` overlay as a layer (drawn in the head's place under enclosing headwear), or
+    None when the pack has none. core.FIT_MODE other than "clamp" (helm_size_sheet's older fits)
+    leaves it out, as the rig did then."""
+    return overlay_layer(canvas, "hair") if core.FIT_MODE == "clamp" else None
+
+
 def bare_body(canvas, body):
     """The body layer with the head's box swapped for the `bare` overlay (enclosing headwear,
     core.py). Returns the layer unchanged when the pack has no such overlay."""
@@ -124,6 +131,16 @@ def bare_body(canvas, body):
     x0, y0, x1, y1 = [int(v) + canvas.pad for v in box]
     body = body.copy()
     body[y0:y1, x0:x1] = bare[y0:y1, x0:x1]
+    if core.FIT_MODE != "clamp":
+        # helm_size_sheet's older fits: the patch as it was then, skin only over the trunk's own
+        # footprint (build_race.bare_patch now also closes gaps between the body and the kept hair)
+        import cv2
+        head = cv2.dilate(canvas.mask("face", "hair").astype(np.uint8), np.ones((7, 7), np.uint8)) > 0
+        yy, xx = np.nonzero(head)
+        U, V = core.frame_local(canvas.data["frames"]["torso"],
+                                np.stack([xx - canvas.pad, yy - canvas.pad], 1).astype(float))
+        off = (np.abs(U) ** 3 + np.abs(V) ** 3) > 1.0
+        body[yy[off], xx[off]] = 0
     return body
 
 
@@ -248,9 +265,12 @@ def compose(race, item_ids, variant="default", skel=None, background=None, poses
     if head is None:
         head = body * canvas.mask("face", "hair")[:, :, None]
     enclosed = core.encloses(items)
+    hair = None
     if enclosed:
-        # enclosing headwear: the head is not drawn; its box of the body shows the trunk under it
+        # enclosing headwear: the head is not drawn; its box of the body shows the trunk under
+        # it. The hair is (the `hair` overlay): what the helm does not cover spills out from under it
         body = bare_body(canvas, body)
+        hair = hair_layer(canvas)
     shod = core.encloses(items, "feet")
     feet = np.zeros(canvas.size, bool)
     for name, _ in core.foot_parts(canvas.data):
@@ -273,6 +293,8 @@ def compose(race, item_ids, variant="default", skel=None, background=None, poses
     layers.append((skel["body_layers"]["body"], body))
     if not enclosed:
         layers.append((skel["body_layers"]["head"], head))
+    elif hair is not None:
+        layers.append((skel["body_layers"]["head"], hair))
     trunk = overlay_layer(canvas, "trunk")
     if trunk is not None:
         # the trunk round the feet, again, above feet items: a boot never covers the belly

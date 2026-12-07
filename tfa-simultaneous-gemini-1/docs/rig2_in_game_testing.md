@@ -2,7 +2,110 @@
 
 Written 2026-12-05. Companion to `docs/rigging_rewrite.md`.
 
-**Short version.** The new rig (`Characters/rig2`, `Rigs/`) cannot be played yet. The game still draws every character with the old rig (`RigCharacters/CharacterRig.gd` through `Characters/ProceduralCharacter.gd`), and the new rig has no animation: it only exists in its bind pose, a T-pose facing south. What you can do today is look at it in the engine, at game size, in a standalone scene. Getting it walking around in the real game behind an opt-in flag is a separate piece of work, sized in section 3.
+**Short version (updated 2026-12-06).** The new rig (`Characters/rig2`, `Rigs/`) can now be switched on in the real game behind an opt-in flag. It is off by default and the game is unchanged with it off. With it on, every character whose race has a pack and whose worn items all have packs is drawn by the new rig, idling, walking, swinging and thrusting; everyone else keeps the old rig. Fights resolve identically either way (measured, section 0.4). **Nobody has seen it on screen yet**: all checks so far are headless, and headless Godot does not render. Section 0.5 has the one command that takes engine pictures.
+
+Sections 2 and 3 below were written before the animation work and the flag existed. They are kept for the reasoning; where they say "missing" or "cannot", section 0 is the current state.
+
+## 0. In the game, behind the flag
+
+### 0.1 Turning it on
+
+Either of these. Nothing is saved, so switching never touches a save file.
+
+- **Command line**, for one run: add `-- --rig2` after everything else.
+  `Godot_v4.6-stable_win64_console.exe --path . -- --rig2`
+  (`--rig2=1` and `--rig2=0` also work; `-- --no-rig2` beats every other switch.)
+- **`override.cfg`**, for every run from this folder: create `override.cfg` next to `project.godot` with
+
+  ```
+  [rig2]
+  enabled=true
+  ```
+
+  The file is git-excluded (`.git/info/exclude`). `project.godot` is not edited. Delete the file, or pass `-- --no-rig2`, to go back.
+
+For runs started from the editor, use `override.cfg`.
+
+Two more switches exist for tests only: `Rig2Bridge.force_enabled = true`, and `Rig2Bridge.strict_items` (default `true`; see 0.3).
+
+### 0.2 How it is wired
+
+`Characters/ProceduralCharacter.gd` has 84 added lines, all behind the flag (`_rig2` stays `null` with it off):
+
+1. **Build.** After the old rig is built as always, `_rig2_attach()` asks `Rig2Bridge.create(self)` for a bridge. A race with no pack gets none and nothing changes for that character.
+2. **Every frame.** `_rig2_tick()` decides which rig is on screen. When the new rig can draw everything the character wears, the old rig is **hidden, not freed** (its clips are stopped), the bridge is shown, and the weapon holders follow the new rig's hands (`grip_anchor`), with holder z 18 so the fist closes over the weapon. Otherwise the old rig is shown exactly as before. The bridge reads movement, the attack phase, equipment and death from the character by itself.
+3. **Death and rebuild.** `_hide_living_visuals` hides the bridge with the old rig; `rebuild_visuals` drops it and builds a new one.
+
+The old rig still receives every call it always did (`set_moving`, `play_action`, wearables, arm IK), so switching back at run time is only a visibility change. Gameplay nodes, hit areas, held-item logic and signals are untouched.
+
+### 0.3 What works, what does not
+
+Works (headless-verified; see 0.4):
+
+- Idle, walk, `swing_right`, `swing_left`, `thrust`, phase-locked to the game's attack timing, with the hit mark on the game's hit frame.
+- Worn head, torso, back, legs and feet items that have a pack (21 packs; section 1 lists them).
+- The game's own weapon picture and hit area (`WeaponShape`) riding the new hand. The rig draws no weapons itself in the game.
+- Death (both rigs hidden, death marker drawn as before), equipment changes, rebuilding the visuals, the flag changing between rebuilds.
+- Falling back per character and switching back when the offending item comes off.
+
+Wired but not covered by any test: cast and firearm aiming (arm IK is forwarded to the new rig each frame), and revive.
+
+Does not work, or is different:
+
+- **Any worn item without a pack sends that character back to the old rig** (`strict_items`). In the real opening scene, headless, two runs: 10 characters, 8 and 7 on the new rig, the rest fell back (the protagonist for `full_face_helmet`, Jacana for `purple_hood` and `venonan_vestments`, and whichever townsfolk rolled an item with no pack). Setting `Rig2Bridge.strict_items = false` draws them on the new rig with that item invisible instead.
+- **Bows.** There is no `bow_draw` clip; an archer on the new rig stands in its idle pose while shooting.
+- **No death or hit-flinch clip** (planned as M2). No gloves or gauntlets (the game has no hands slot).
+- **Two-handed weapons** are held in one hand.
+- **The weapon follows a different hand**, so anything that reads the weapon's position moves by some pixels: the blade's hit area against doors, crates and structures, and the muzzle point projectiles start from. Character melee does not read it (0.4).
+- **The orc's drawn weapon reaches past its melee reach** (section 0.4, weapon tip). Race body size and the new orc painting disagree.
+- While a character is hidden (not visible in the tree) its arms are not posed, so its weapon keeps the last pose until it is seen again.
+- Cost: the hidden old rig still exists in memory for every character. Its animation is stopped.
+- Idle breathing keeps running during the tactical pause (the old rig's clips do the same).
+
+### 0.4 What was measured (2026-12-06, all headless)
+
+| Check | Result |
+|---|---|
+| `tests/rig2_ab_fight_test` | One seeded fight (human longsword, orc spear, dwarf dagger; 6 rounds, 17 attacks, 15 hits, one death) run flag off, on, off. The gameplay log (attack start / hit frame / finish with frame numbers, every hit with contact point, limb, damage and health, hit-area arm and disarm frames, positions and facing to 0.01) is **identical** in all three runs: 178 lines. The same test then checks the wiring on one character: holder on the new hand's anchor (under 0.5 px) at z 18, fallback to the old rig on `full_face_helmet` and back when it comes off, one bridge after two rebuilds, flag off then on between rebuilds, death hiding both rigs. `PASS checks=73` |
+| same test, rig-dependent part | Weapon tip at the hit frame, old rig against new: mean 13.95 px apart, max 19.88 px. The blade-clash sample (`Game.check_weapon_weapon_collision`, which nothing calls today) fires on 0 frames with the old rig and 42 with the new. Reported, not asserted. |
+| `melee_geometry_check`, `melee_arc_check`, `melee_reach_check`, `melee_bands_check`, `melee_repeat_check` | Output lines identical before the edit, after it with the flag off, and with `-- --rig2`. |
+| `spawn_clothing_check`, `wearable_strip_check`, `orc_rig_check` | Pass with the flag off (they assert old-rig node names; not run with it on). |
+| `tests/rig2_weapon_tip_test` | Drawn tip at the hit frame against `MeleeReach` (below). **FAIL**: 3 orc rows over tolerance. |
+| `tests/rig2_capture -- --game --dry` | The real game scene boots headless with the flag on, runs 3 s, no script error. |
+
+Weapon tip at the hit frame, flag on, world px. `dr` = distance of the drawn tip from the character's centre minus `MeleeReach.reach_px`; bearing = angle off the facing. Tolerance: `|dr| <= 12` and the bearing inside the weapon's half arc. Nothing in gameplay was tuned to these numbers.
+
+| Race | Weapon | Clip | Reach | Tip r | dr | Bearing | Old rig dr | Verdict |
+|---|---|---|---|---|---|---|---|---|
+| human | longsword | swing_right | 85.5 | 86.6 | +1.1 | -6.2 | -5.2 | ok |
+| human | spear | thrust | 119.3 | 117.1 | -2.2 | -8.4 | +1.8 | ok |
+| human | dagger | thrust | 64.3 | 72.6 | +8.4 | -11.0 | +8.5 | ok |
+| dwarf_male | longsword | swing_right | 59.8 | 63.3 | +3.5 | -12.9 | -7.1 | ok |
+| dwarf_male | spear | thrust | 83.5 | 85.3 | +1.8 | -14.5 | +1.0 | ok |
+| dwarf_male | dagger | thrust | 45.0 | 56.3 | +11.3 | -20.5 | +6.4 | ok |
+| orc | longsword | swing_right | 85.5 | 104.6 | +19.1 | -12.3 | -9.4 | **over** |
+| orc | spear | thrust | 119.3 | 134.8 | +15.6 | -12.6 | +1.7 | **over** |
+| orc | dagger | thrust | 64.3 | 92.9 | +28.7 | -16.8 | +9.9 | **over** |
+
+The orc has the same melee reach as a human (same `body_size_mod`) but the new orc painting has longer arms, so its weapon is drawn 16 to 29 px past where it can hit. That needs a decision (clip, hold, pack scale or the race's size), not a quiet fix.
+
+Run any of them with
+`Godot_v4.6-stable_win64_console.exe --headless --audio-driver Dummy --path . res://tests/<name>.tscn`.
+The two new tests need steady frame timing and re-run themselves with `--fixed-fps 60`.
+
+### 0.5 Engine pictures (not run yet: needs a real renderer)
+
+`tests/rig2_capture.tscn` draws into a SubViewport and saves PNGs. Its window is 64x64, borderless, unfocusable and parked off-screen, audio is muted, and it quits by itself (hard timeout 90 s). It has only been dry-run headless.
+
+- **Rig sheets** (15 PNGs: human, orc, dwarf_male, half_elf_female, mephistkin_female in shirt, robes and breastplate; rest, two walk frames, swing windup / hit / end, thrust hit; `bones` skinning on the top row and `cpu` on the bottom), into `tools/rigkit/out/anim/engine/`:
+
+  `Godot_v4.6-stable_win64_console.exe --audio-driver Dummy --windowed --resolution 64x64 --position -20000,-20000 --path . res://tests/rig2_capture.tscn`
+- **The real game with the flag on**, 3 seconds, two frames (`game_0.png`, `game_1.png`) plus a printed count of who drew the new rig:
+
+  `Godot_v4.6-stable_win64_console.exe --audio-driver Dummy --windowed --resolution 64x64 --position -20000,-20000 --path . res://tests/rig2_capture.tscn -- --game`
+
+  The frames come from a second viewport that shares the game's 2D world with its own camera, so the game's UI layers are not in them, and whether fog and lights look the same through that viewport is unknown until it is run.
+- `-- --out=<folder>` changes the folder; `-- --dry` (with `--headless`) walks the same code and saves nothing.
 
 ## 1. The showcase (available now)
 

@@ -42,7 +42,9 @@ extends Node2D
 ##
 ## HEAD ENCLOSURE and TRUNK OVER FEET (tools/rigkit/core.py has the rules). An item
 ## pack with "encloses": true (great helm, deep hood) hides the whole head while it
-## is worn: the "Head" overlay is hidden and the head's box of the body ("HeadBox")
+## is worn: the "Head" overlay is hidden ("Hair", the same overlay's hair alone, is
+## shown in its place: what the helm does not cover spills out from under it) and the
+## head's box of the body ("HeadBox")
 ## is swapped for "Bare", the same box with the head painted out. "TrunkOverFeet"
 ## is the trunk round the feet drawn again above feet items, so a boot never covers
 ## the belly. The same flag on a feet item (boots, sabatons) hides the bare feet:
@@ -84,6 +86,7 @@ var _forced: Dictionary = {}                               # side -> pose set by
 var _open_hand: Dictionary = {}                            # side -> Polygon2D (cut-out of the body)
 var _fist: Dictionary = {}                                 # side -> Polygon2D (built on first use)
 var _head: Sprite2D = null                                 # the head overlay (above collars and capes)
+var _hair: Sprite2D = null                                 # the head overlay's hair alone: shown under enclosing headwear
 var _head_box: Polygon2D = null                            # the head's box of the body painting
 var _bare: Node2D = null                                   # the same box with the head painted out (animated: a Polygon2D without the arms)
 var _enclosed: bool = false
@@ -104,6 +107,13 @@ var _b_nodes: Array[Node2D] = []
 var _b_frame: PackedInt32Array = PackedInt32Array()        # index into RigPose.POSED, POSED.size() = a frame no pose carries
 var _b_bind: Array[Transform2D] = []
 var _b_plain: PackedByteArray = PackedByteArray()          # 1 = the bind transform is the identity
+var _b_n_plain: int = 0                                    # the lists are sorted: this many plain nodes come first
+var _node_plan: RigPose.FkPlan = null                      # RigPose.fk_into's constants in this node's space
+var _posed_stale: bool = false                             # _px is newer than _posed (pose_flat / pose_xforms)
+## Goes up whenever a pose is applied or lost (apply_pose, pose_flat, pose_xforms,
+## setup, clear). RigAnimator reads it to know its last pose is still the one shown.
+var pose_serial: int = 0
+var _px_loose: bool = true                                 # _px may hold frames _node_plan does not write (apply_pose)
 var _bone_nodes: Array[Bone2D] = []
 var _bone_frame: PackedInt32Array = PackedInt32Array()
 var _px: Array[Transform2D] = []                           # the pose per POSED index, node space (+ one identity)
@@ -141,6 +151,12 @@ func setup(p_race: String, p_variant: String = "default") -> bool:
 		var head: Dictionary = overlays["head"]
 		_head = _sprite("Head", str(head["file"]), RigFit._v(head["offset"]), int(layers["head"]))
 		_bind(_head, "head")
+	if overlays.has("hair"):
+		var hair: Dictionary = overlays["hair"]
+		_hair = _sprite("Hair", str(hair["file"]), RigFit._v(hair["offset"]), int(layers["head"]))
+		_bind(_hair, "head")
+		if _hair != null:
+			_hair.visible = false
 	if overlays.has("trunk") and layers.has("trunk_over_feet"):
 		var trunk: Dictionary = overlays["trunk"]
 		_bind(_sprite("TrunkOverFeet", str(trunk["file"]), RigFit._v(trunk["offset"]), int(layers["trunk_over_feet"])), "torso")
@@ -272,6 +288,7 @@ func _build_skin(body_tex: Texture2D, z: int) -> void:
 			bone.rest = Transform2D.IDENTITY
 			_skel.add_child(bone)
 			_bones[bone_name] = bone
+			_sync_posed()
 			if _posed.has(bone_name):
 				var x: Transform2D = _posed[bone_name]
 				bone.transform = x
@@ -387,6 +404,7 @@ func _skin_polygon(node_name: String, tex: Texture2D, data: Dictionary, tris: Pa
 	plan["src"] = psrc
 	_skinned[poly] = plan
 	if _skin_cpu:
+		_sync_posed()
 		if not _posed.is_empty():
 			poly.polygon = RigSkin.deform_plan(plan, _posed)
 	else:
@@ -487,6 +505,7 @@ func clear() -> void:
 	_open_hand = {}
 	_fist = {}
 	_head = null
+	_hair = null
 	_head_box = null
 	_bare = null
 	_enclosed = false
@@ -499,6 +518,10 @@ func clear() -> void:
 	_under = {"l": false, "r": false}
 	_seq = 0
 	_fk_plan = null
+	_node_plan = null
+	pose_serial += 1
+	_posed_stale = false
+	_px_loose = true
 	_b_dirty = true
 	_bound.clear()
 	_posed.clear()
@@ -546,6 +569,7 @@ func _bind(node: Node2D, frame_name: String) -> void:
 		return
 	var frame: String = RigPose.resolve_frame(RigLibrary.skeleton(), frame_name)
 	var bind: Transform2D = node.transform
+	_sync_posed()
 	_bound[node] = [frame, bind]
 	_b_dirty = true
 	if _posed.has(frame):
@@ -572,14 +596,20 @@ func _flatten_bound() -> void:
 	_b_frame.resize(_bound.size())
 	_b_plain.resize(_bound.size())
 	var i: int = 0
-	for node: Node2D in _bound.keys():
-		var entry: Array = _bound[node]
-		var bind: Transform2D = entry[1]
-		_b_nodes.append(node)
-		_b_bind.append(bind)
-		_b_frame[i] = int(_frame_index.get(str(entry[0]), none))
-		_b_plain[i] = 1 if bind == Transform2D.IDENTITY else 0
-		i += 1
+	# the nodes whose bind transform is the identity first (apply: no multiply)
+	for plain: int in [1, 0]:
+		for node: Node2D in _bound.keys():
+			var entry: Array = _bound[node]
+			var bind: Transform2D = entry[1]
+			if (1 if bind == Transform2D.IDENTITY else 0) != plain:
+				continue
+			_b_nodes.append(node)
+			_b_bind.append(bind)
+			_b_frame[i] = int(_frame_index.get(str(entry[0]), none))
+			_b_plain[i] = plain
+			i += 1
+		if plain == 1:
+			_b_n_plain = i
 	_ab_frames.clear()
 	for frame_name: String in ["torso", "upperarm_l", "forearm_l", "upperarm_r", "forearm_r"]:
 		_ab_frames.append(int(_frame_index.get(frame_name, none)))
@@ -642,25 +672,109 @@ func apply_pose(xforms: Dictionary) -> void:
 		var fi: int = _frame_index.get(key, none)
 		if fi != none:
 			_px[fi] = xn
-	for i: int in _b_nodes.size():
-		if _b_plain[i] == 1:
-			_b_nodes[i].transform = _px[_b_frame[i]]
-		else:
-			_b_nodes[i].transform = _px[_b_frame[i]] * _b_bind[i]
+	_posed_stale = false
+	_px_loose = true
+	_apply_px()
+
+
+## RigPose.fk + apply_pose in one step for a FLAT sample (RigPose FLAT;
+## RigClips.sample_flat, RigPose.flat_of): the same pose, with no dictionary read or
+## made. This is the call for a character posed every frame. Does nothing in static mode.
+func pose_flat(sample: PackedFloat64Array) -> void:
+	if not _animated or _race.is_empty():
+		return
+	if _b_dirty:
+		_flatten_bound()
+	if _node_plan == null:
+		_node_plan = RigLibrary.fk_plan_node(_race)
+	if _px_loose:
+		_px_loose = false
+		for i: int in _px.size():
+			_px[i] = Transform2D.IDENTITY
+	RigPose.fk_into(_node_plan, sample, _px)
+	_posed_stale = true
+	_apply_px()
+
+
+## Pose from transforms that are already in THIS NODE's space, one per RigPose.POSED
+## index (what posed_xforms returns; a frame the pack lacks: the identity). For a pose
+## computed once and shared by every character of a pack (RigAnimator's loop cache).
+func pose_xforms(xforms: Array[Transform2D]) -> void:
+	if not _animated or _race.is_empty():
+		return
+	if _b_dirty:
+		_flatten_bound()
+	if _node_plan == null:
+		_node_plan = RigLibrary.fk_plan_node(_race)
+	var none: int = RigPose.POSED.size()
+	_px.assign(xforms)
+	if _px.size() != none + 1:
+		_px.resize(none + 1)
+	_px[none] = Transform2D.IDENTITY
+	_px_loose = true
+	_posed_stale = true
+	_apply_px()
+
+
+## The pose last applied as pose_xforms takes it: a copy, one transform per
+## RigPose.POSED index, in this node's space.
+func posed_xforms() -> Array[Transform2D]:
+	if _b_dirty:
+		_flatten_bound()
+	var out: Array[Transform2D] = _px.duplicate()
+	out.resize(RigPose.POSED.size())
+	return out
+
+
+## The pose a FLAT sample gives this character's pack, as pose_xforms takes it, without
+## applying it.
+func fk_flat(sample: PackedFloat64Array) -> Array[Transform2D]:
+	var out: Array[Transform2D] = []
+	out.resize(RigPose.POSED.size() + 1)
+	if _race.is_empty():
+		return out
+	if _node_plan == null:
+		_node_plan = RigLibrary.fk_plan_node(_race)
+	RigPose.fk_into(_node_plan, sample, out)
+	return out
+
+
+## _posed brought up to date with _px after pose_flat / pose_xforms (they do not fill
+## the dictionary: only _bind, posed_xform and the cpu skin read it).
+func _sync_posed() -> void:
+	if not _posed_stale:
+		return
+	_posed_stale = false
+	_posed.clear()
+	if _node_plan == null:
+		return
+	for fi: int in _node_plan.frames:
+		_posed[RigPose.POSED[fi]] = _px[fi]
+
+
+## _px onto the bound nodes, the bones and the arm draw order.
+func _apply_px() -> void:
+	pose_serial += 1
+	var px: Array[Transform2D] = _px
+	for i: int in _b_n_plain:
+		_b_nodes[i].transform = px[_b_frame[i]]
+	for i: int in range(_b_n_plain, _b_nodes.size()):
+		_b_nodes[i].transform = px[_b_frame[i]] * _b_bind[i]
 	if not _skin_ok:
 		return
 	for i: int in _bone_nodes.size():
-		_bone_nodes[i].transform = _px[_bone_frame[i]]
+		_bone_nodes[i].transform = px[_bone_frame[i]]
 	if _skin_cpu:
+		_sync_posed()
 		for poly: Polygon2D in _skinned.keys():
 			var plan: Dictionary = _skinned[poly]
 			poly.polygon = RigSkin.deform_plan(plan, _posed)
 	# an arm whose elbow is behind the shoulder line goes under the trunk's garments
 	# (RigSkin.arms_behind, on this pack's constants)
-	var front: Vector2 = _px[_ab_frames[0]].basis_xform(_ab_front)
+	var front: Vector2 = px[_ab_frames[0]].basis_xform(_ab_front)
 	var changed: bool = false
 	for si: int in 2:
-		var d: Vector2 = _px[_ab_frames[2 + si * 2]] * _ab_elbow[si] - _px[_ab_frames[1 + si * 2]] * _ab_shoulder[si]
+		var d: Vector2 = px[_ab_frames[2 + si * 2]] * _ab_elbow[si] - px[_ab_frames[1 + si * 2]] * _ab_shoulder[si]
 		var behind: bool = d.dot(front) / _ab_len[si] < RigSkin.ARM_BEHIND
 		if behind != bool(_under[SIDES[si]]):
 			_under[SIDES[si]] = behind
@@ -701,6 +815,7 @@ func arm_under(side: String) -> bool:
 ## non-posed one answers for the posed frame it follows (grip_r -> hand_r).
 func posed_xform(frame: String) -> Transform2D:
 	var f: String = RigPose.resolve_frame(RigLibrary.skeleton(), frame)
+	_sync_posed()
 	if _posed.has(f):
 		var x: Transform2D = _posed[f]
 		return x
@@ -906,7 +1021,8 @@ func remove(item_id: String) -> void:
 
 
 ## True while something worn encloses the head (item.json "encloses"): the head is
-## then not drawn, so nothing of it can stick out of a great helm or a deep hood.
+## then not drawn, so nothing of it can stick out of a great helm or a deep hood. Its
+## hair is (the `hair` overlay, node "Hair").
 func head_enclosed() -> bool:
 	return _enclosed
 
@@ -931,6 +1047,8 @@ func _refresh_enclosed() -> void:
 		piece.visible = not _feet_enclosed
 	if _head != null:
 		_head.visible = not enc
+	if _hair != null:
+		_hair.visible = enc
 	# without a `bare` overlay the body keeps its head pixels: the helm still covers the skull
 	# animated mode: always the bare patch, so the head can turn with no stale head under it
 	if _head_box != null and _bare != null:

@@ -22,7 +22,8 @@ import numpy as np
 
 from . import core
 
-RACES = ["human", "orc", "halfling_male", "goblin_male", "naga_male", "dwarf_female"]
+RACES = ["human", "orc", "halfling_male", "goblin_male", "naga_male", "dwarf_female",
+         "elf", "mephistkin_female", "gnome_female"]      # the last three: head_fit's floor and pinned skulls
 HAND_RACES = [("orc", "default"), ("orc", "ashen"), ("orc", "legacy"), ("human", "default"),
               ("goblin_male", "default"), ("naga_male", "default"), ("kobold_female", "default")]
 GLOVES = ["plate_gauntlet", "leather_glove"]
@@ -105,7 +106,8 @@ def body(skel):
                              "head_box": [round(v, 2) for v in box] if box else None,
                              "head_box_quads": _quads(box_quads) if box_quads else None,
                              "feet": {n: _quads(core.part_quads(part)) for n, part in feet},
-                             "trunk": "trunk" in race.get("overlays", {})})
+                             "trunk": "trunk" in race.get("overlays", {}),
+                             "hair": "hair" in race.get("overlays", {})})
     return out
 
 

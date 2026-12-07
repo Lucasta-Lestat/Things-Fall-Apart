@@ -1291,6 +1291,7 @@
   ["wrist_l","forearm_l"],
   ["wrist_r","forearm_r"],
   ["head","head"],
+  ["skull","torso"],
   ["head_full","head"],
   ["foot_l","foot_l"],
   ["foot_r","foot_r"],

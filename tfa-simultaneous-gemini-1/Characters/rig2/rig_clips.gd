@@ -8,6 +8,7 @@ const PATH: String = "res://Rigs/clips/clips.json"
 
 static var _data: Dictionary = {}
 static var _loaded: bool = false
+static var _plans: Dictionary = {}   # clip name -> RigPose.ClipPlan
 
 
 ## The parsed clips.json: {"version", "rest", "clips"}. Empty if the file is missing.
@@ -30,6 +31,7 @@ static func data() -> Dictionary:
 static func clear_cache() -> void:
 	_data = {}
 	_loaded = false
+	_plans = {}
 
 
 static func _clips() -> Dictionary:
@@ -77,3 +79,19 @@ static func sample(clip_name: String, t: float) -> Dictionary:
 ## The rest pose as a full sample: arms at clips.json `rest`, everything else zero.
 static func rest() -> Dictionary:
 	return RigPose.rest_sample(data())
+
+
+## A clip compiled for RigPose.sample_flat, built once per clip (an unknown clip: a plan
+## that always gives the rest sample).
+static func plan(clip_name: String) -> RigPose.ClipPlan:
+	var cp: RigPose.ClipPlan = _plans.get(clip_name)
+	if cp == null:
+		cp = RigPose.compile_clip(data(), clip_name)
+		_plans[clip_name] = cp
+	return cp
+
+
+## sample() as a flat sample (RigPose FLAT): the same numbers, a fraction of the cost.
+## Use this one every frame, with RigCharacter.pose_flat.
+static func sample_flat(clip_name: String, t: float) -> PackedFloat64Array:
+	return RigPose.sample_flat(plan(clip_name), t)

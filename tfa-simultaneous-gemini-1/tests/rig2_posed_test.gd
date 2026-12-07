@@ -203,7 +203,7 @@ func _want_frame(node: Node) -> String:
 	var n: String = str(node.name)
 	if TORSO_NODES.has(n):
 		return "torso"
-	if n == "Head":
+	if n == "Head" or n == "Hair":
 		return "head"
 	for prefix: String in RIGID_FRAMES.keys():
 		if n.begins_with(prefix):
@@ -632,6 +632,8 @@ func _case(race: String, variant: String) -> void:
 	if overlays.has("bare"):
 		expect.append("HeadBox")
 		expect.append("Bare")
+	if overlays.has("hair"):
+		expect.append("Hair")
 	if overlays.has("trunk"):
 		expect.append("TrunkOverFeet")
 	if overlays.has("over"):
