@@ -1,7 +1,7 @@
 {
  "counts": {
-  "ok": 2818,
-  "WARN": 209,
+  "ok": 2817,
+  "WARN": 210,
   "FAIL": 18
  },
  "rows": [
@@ -2263,8 +2263,8 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.994,
-   "spill": 0.0,
+   "cover": 0.997,
+   "spill": 0.012,
    "stretch": 1.07
   },
   {
@@ -2300,8 +2300,8 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.934,
-   "spill": 0.051,
+   "cover": 0.956,
+   "spill": 0.088,
    "stretch": 1.07
   },
   {
@@ -2443,7 +2443,7 @@
    "status": "ok",
    "why": "",
    "cover": 1.0,
-   "spill": 0.042,
+   "spill": 0.065,
    "stretch": 1.07
   },
   {
@@ -2469,8 +2469,8 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.992,
-   "spill": 0.01,
+   "cover": 0.997,
+   "spill": 0.057,
    "stretch": 1.07
   },
   {
@@ -2481,8 +2481,8 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.998,
-   "spill": 0.004,
+   "cover": 1.0,
+   "spill": 0.026,
    "stretch": 1.07
   },
   {
@@ -2493,8 +2493,8 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.998,
-   "spill": 0.0,
+   "cover": 1.0,
+   "spill": 0.022,
    "stretch": 1.07
   },
   {
@@ -8197,7 +8197,7 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.999,
+   "cover": 1.0,
    "spill": 0.002,
    "stretch": 1.27
   },
@@ -8234,8 +8234,8 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.989,
-   "spill": 0.067,
+   "cover": 0.99,
+   "spill": 0.068,
    "stretch": 1.27
   },
   {
@@ -8376,7 +8376,7 @@
    "status": "ok",
    "why": "",
    "cover": 1.0,
-   "spill": 0.071,
+   "spill": 0.07,
    "stretch": 1.27
   },
   {
@@ -8403,7 +8403,7 @@
    "status": "ok",
    "why": "",
    "cover": 1.0,
-   "spill": 0.001,
+   "spill": 0.008,
    "stretch": 1.27
   },
   {
@@ -8426,8 +8426,8 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.993,
-   "spill": 0.006,
+   "cover": 0.994,
+   "spill": 0.007,
    "stretch": 1.27
   },
   {
@@ -11164,8 +11164,8 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.997,
-   "spill": 0.033,
+   "cover": 1.0,
+   "spill": 0.038,
    "stretch": 1.27
   },
   {
@@ -11199,10 +11199,10 @@
    "item": "dark_robes",
    "slot": "torso",
    "side": "",
-   "status": "ok",
-   "why": "",
-   "cover": 0.992,
-   "spill": 0.096,
+   "status": "WARN",
+   "why": "10% off the body",
+   "cover": 0.993,
+   "spill": 0.109,
    "stretch": 1.27
   },
   {
@@ -11342,9 +11342,9 @@
    "slot": "torso",
    "side": "",
    "status": "WARN",
-   "why": "10% off the body",
-   "cover": 0.999,
-   "spill": 0.109,
+   "why": "11% off the body",
+   "cover": 1.0,
+   "spill": 0.116,
    "stretch": 1.27
   },
   {
@@ -11370,8 +11370,8 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.997,
-   "spill": 0.029,
+   "cover": 1.0,
+   "spill": 0.05,
    "stretch": 1.27
   },
   {
@@ -11382,8 +11382,8 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.999,
-   "spill": 0.037,
+   "cover": 1.0,
+   "spill": 0.046,
    "stretch": 1.27
   },
   {
@@ -11394,8 +11394,8 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.998,
-   "spill": 0.035,
+   "cover": 1.0,
+   "spill": 0.045,
    "stretch": 1.27
   },
   {
@@ -23216,7 +23216,7 @@
    "status": "ok",
    "why": "",
    "cover": 0.999,
-   "spill": 0.054,
+   "spill": 0.055,
    "stretch": 1.31
   },
   {
@@ -23243,7 +23243,7 @@
    "status": "ok",
    "why": "",
    "cover": 1.0,
-   "spill": 0.0,
+   "spill": 0.001,
    "stretch": 1.31
   },
   {
@@ -25260,7 +25260,7 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.941,
+   "cover": 0.95,
    "spill": 0.0,
    "stretch": 1.02
   },
@@ -25297,8 +25297,8 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.892,
-   "spill": 0.04,
+   "cover": 0.902,
+   "spill": 0.037,
    "stretch": 1.02
   },
   {
@@ -25439,8 +25439,8 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.985,
-   "spill": 0.018,
+   "cover": 0.991,
+   "spill": 0.017,
    "stretch": 1.02
   },
   {
@@ -25466,7 +25466,7 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.937,
+   "cover": 0.947,
    "spill": 0.003,
    "stretch": 1.02
   },
@@ -25478,7 +25478,7 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.952,
+   "cover": 0.962,
    "spill": 0.0,
    "stretch": 1.02
   },
@@ -25490,7 +25490,7 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.961,
+   "cover": 0.97,
    "spill": 0.0,
    "stretch": 1.02
   },
@@ -28435,7 +28435,7 @@
    "status": "ok",
    "why": "",
    "cover": 0.995,
-   "spill": 0.002,
+   "spill": 0.003,
    "stretch": 1.07
   },
   {
@@ -31604,8 +31604,8 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.958,
-   "spill": 0.06,
+   "cover": 0.961,
+   "spill": 0.063,
    "stretch": 1.21
   },
   {
@@ -31747,7 +31747,7 @@
    "status": "ok",
    "why": "",
    "cover": 1.0,
-   "spill": 0.053,
+   "spill": 0.054,
    "stretch": 1.21
   },
   {
@@ -31774,7 +31774,7 @@
    "status": "ok",
    "why": "",
    "cover": 0.995,
-   "spill": 0.002,
+   "spill": 0.007,
    "stretch": 1.21
   },
   {
@@ -37536,7 +37536,7 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.955,
+   "cover": 0.956,
    "spill": 0.053,
    "stretch": 1.11
   },
@@ -37706,7 +37706,7 @@
    "status": "ok",
    "why": "",
    "cover": 0.994,
-   "spill": 0.001,
+   "spill": 0.002,
    "stretch": 1.11
   },
   {

@@ -1,6 +1,6 @@
 # Rig2 animation: how it is built
 
-Status, 2026-12-07: **built, behind an opt-in flag that defaults off.** Idle, walk, `swing_right`, `swing_left` and `thrust` play on the new rig in the real game. The headless tests in section 9 pass. The engine picture has been captured in a real renderer (section 10). What is missing is listed in section 11.
+Status, 2026-12-07 (HEAD a6429a5e, animation wave 5, plus the bridge pass of the same day): **built, behind an opt-in flag that defaults off.** Idle, walk, `swing_right`, `swing_left` and `thrust` play on the new rig in the real game. The headless tests in section 9 pass. The engine picture has been captured in a real renderer (section 10). What is missing is listed in section 11.
 
 This page describes the code as it is. Where code and page disagree, the code is right and the page gets fixed in the same change.
 
@@ -156,7 +156,7 @@ Authoring rules, the rest policy and what each clip looks like: `Rigs/clips/READ
 | ground speed, world px/s | `set_speed(v)`; walk above `walk_speed_min` (6) |
 | attack | `set_attack(clip, state, progress)` every frame while it lasts; `clear_action()` |
 | arm aim | `set_arm_ik(side, target_pack_or_null)`, `clear_arm_ik()` |
-| level of detail | `set_lod(n)`: pose every n-th update, deltas summed |
+| level of detail | `set_lod(n, phase)`: pose every n-th update, deltas summed; `due()` says whether the next update poses; `defer(delta)` lets time pass with no pose and no step counted (a character nobody can see); `resting()` is true while nothing but the idle clip shows (no walk, no idle <-> walk blend, no action driven or blending out, no arm aimed) |
 | new rig | `setup(rig)`: forgets the last rig's grid step, pose serial and pack |
 
 Layers, in order:
@@ -189,17 +189,17 @@ Layers, in order:
 
 The bridge is a **sibling of the old rig**, not a replacement for it.
 
-1. **Build.** After the old rig is built as always, `PC._rig2_attach()` calls `Rig2Bridge.create(self)`. `create` returns a bridge that is not yet in the tree, or null when the race has no pack. PC names it `Rig2Bridge`, adds it as a child straight after `character_rig`, hidden and on stand-by.
-2. **Every frame.** `PC._rig2_tick()` calls `poll(self)` (death and an equipment signature). The answer decides which rig is on screen. Switching is a visibility change plus `set_active(on)`.
+1. **Build.** After the old rig is built as always, `PC._rig2_attach()` loads `rig2_bridge.gd` by path (PC names no rig2 class, so with the flag off none of these scripts is loaded) and calls its `create(self)`. `create` returns a bridge that is not yet in the tree, or null when the race has no pack. PC names it `Rig2Bridge`, adds it as a child straight after `character_rig`, hidden and on stand-by. On a `rebuild_visuals` the bridge is parked (hidden, not processing, no weapon sprite) and, if the rebuilt character needs the same pack, taken over again and re-dressed by `refit(host)` (about 0.3 ms against about 9 ms for a new one); otherwise it is freed and a new one built. A rebuild that ends with no old rig at all drops the parked bridge.
+2. **Every frame.** `PC._rig2_tick()` calls `poll(self)` (death and an equipment signature). The answer decides which rig is on screen. Switching is a visibility change plus `set_active(on)`. For a character that is out of view `poll` does less (section 6.3).
 3. **The old rig is hidden, never freed, and keeps posing.** `character_rig` still points at it and still receives every call it always did. Gameplay reads its grips.
-4. **Posing.** An active bridge runs `_process`, which calls `sync(host, delta)`: speed from how far the host moved (and its `is_moving`), the attack phase from `host.attack_animator` (`attack_phase` rebuilds the progress from `attack_timer` and the phase duration), IK targets from world to pack space, then `RigAnimator.update` and the grip anchors. A character that is not visible in the tree is not posed.
+4. **Posing.** An active bridge runs `_process`, which calls `sync(host, delta)`: speed from how far the host moved (and its `is_moving`), the attack phase from `host.attack_animator` (`attack_phase` rebuilds the progress from `attack_timer` and the phase duration; the clip is chosen when an attack begins and again if its damage type or hand changes), IK targets from world to pack space, then `RigAnimator.update`. How often it poses: section 6.3. A character that is not visible in the tree is not posed and its clocks keep time; the moment it is shown (`NOTIFICATION_VISIBILITY_CHANGED`, the bridge's own flag or an ancestor's) the bridge poses it in full and lays the weapon picture (`_shown`), so the first frame anybody sees is right whenever in the frame the owner showed it.
 5. **Stand-by and corpses.** A stand-by bridge (the character wears an item with no pack, `strict_items`) and a dead character's bridge run no `_process` and pose nothing. `poll` is their only per-frame work.
 6. **End of frame.** `PC._rig_sync_holders()` places the weapon holders on the old grips as always, then calls `draw_weapons(self)` (section 8).
 7. **Arm IK** is forwarded by PC only when the new rig has no clip for the attack (`attack_clip(host) == ""`); a cast always aims.
 
 The old rig's duck-typed calls exist on the bridge (`set_moving`, `actions`, `play_action`, `garments`, `set_garment`, `equipment`, `set_equipment`) and are no-ops: `sync` reads everything from the host. `set_arm_ik` / `clear_arm_ik` work. Signal `action_finished` is emitted when an attack ends.
 
-Other calls: `build(host)` (rebuild in place), `rig()`, `animator()`, `grip_anchor(side)`, `holder_z()` (18), `set_active`, `is_active`, `poll`, `sync`, `attack_clip`, `draw_weapons`, `release_weapons`, `drawn_holder_xform`, `unsupported()`, `set_lod(n)`, `describe(host)`, `pack_id(host)`, `rig_item_id(item)`.
+Other calls: `build(host)` (rebuild in place), `refit(host)` (keep the rig for another build of the same pack), `rig()`, `animator()`, `grip_anchor(side)`, `holder_z()` (18), `set_active`, `is_active`, `poll`, `sync`, `in_view()`, `attack_clip`, `draw_weapons`, `release_weapons`, `drawn_holder_xform`, `unsupported()`, `set_lod(n)`, `describe(host)`, `pack_id(host)`, `rig_item_id(item)`.
 
 The host is duck-typed: a `ProceduralCharacter` or a `Dictionary` with the same keys (tests, bench).
 
@@ -212,9 +212,29 @@ The host is duck-typed: a `ProceduralCharacter` or a `Dictionary` with the same 
 3. `ProjectSettings` `rig2/enabled` (a git-excluded `override.cfg`; `project.godot` is not edited): on.
 4. `-- --rig2` (or `--rig2=1`): on.
 
-Default off. Nothing is saved. With the flag off no rig2 line in PC runs (`_rig2` stays null).
+Default off. Nothing is saved. With the flag off no rig2 line in PC runs (`_rig2` stays null) and no script under `Characters/rig2` is loaded: PC reads the flag itself (`_rig2_enabled()`, the same rule; `force_enabled` is mirrored into `Engine` meta `rig2_force_enabled`) and names no rig2 class. `tests/rig2_flag_off_test` holds that.
 
 `Rig2Bridge.strict_items` (default true): a worn item with no pack sends that character back to the old rig until it comes off. False draws the character on the new rig with that item invisible.
+
+### 6.3 Pose rate and view culling (`auto_lod`)
+
+`Rig2Bridge.auto_lod` is set by PC only (`_rig2_attach`). A bridge made directly (tests, showcase, bench part 1) poses on every `sync` at the animator's own `set_lod`.
+
+| Situation | What the bridge does |
+|---|---|
+| standing, `RigAnimator.resting()` | posed every `IDLE_LOD`-th frame (3); the frames between take a short path (`_rest_skip`) |
+| walking, the idle <-> walk blend (0.12 s each way), an attack and its blend-out, an aimed arm | posed every frame (`resting()` is false) |
+| turning on the spot | needs no pose: the bridge is the character's child, so the body turns with it, and `draw_weapons` lays the weapon picture every frame from local values |
+| camera zoomed out below `FAR_ZOOM` (canvas scale under 0.5; exactly 0.5 is not far) | every rate above is halved: standing 1 in 6, the rest 1 in 2 |
+| outside the camera rectangle grown by `VIEW_MARGIN` (256 px), `view_cull` on | not posed, the weapon sprite is not moved, the clocks keep time (`RigAnimator.defer`). `in_view()` is false |
+| out of view, and the owner calls `poll` every frame (the game) | `poll` still reads **death** every frame (the bridge hides and stops processing at once). The **equipment** signature waits. The view is tested every frame, so on the first frame back in view `poll` dresses the character and the bridge's `_process`, later in the same frame, poses it in full, before anything can draw it |
+| out of view, a bridge that drives itself (nobody calls `poll`) | looks at the view every `UNSEEN_EVERY`-th frame (4); death is still asked every frame |
+| hidden (not visible in the tree) | in view or not is settled first, so a hidden character that came back into view is not left counted as out of view; nothing is posed; posed in full the moment it is shown (6.1, step 4) |
+| switched on again (`set_active(true)`), revived | the next `sync` poses whatever the rate |
+
+`Rig2Bridge.view_cull` is static and applies to the viewport the character lives in. It is off by default in a headless run (the headless root viewport is 64 x 64). A tool that films the same world through a second viewport with its own camera must set it false, or characters outside the main camera stay frozen: `tests/rig2_capture.gd` game mode does. Culling has not been seen in a real renderer.
+
+Tests: `tests/rig2_animator_test` sections 14 to 16 (a fake host driven the way PC drives a bridge: `poll`, the engine's `_process`, `draw_weapons`) and the rates block of `tests/rig2_bench` part 2 (60 real characters).
 
 ## 7. Z rules
 
@@ -245,9 +265,9 @@ Two transforms, on purpose (`docs/rig2_in_game_testing.md` section 0.2 has the f
 - **Gameplay weapon.** The `WeaponShape` in its holder. The holder follows the old rig's grip, outward push and z exactly as with the flag off. Hit areas, the weapon tip and the projectile origin are therefore unchanged.
 - **Drawn weapon.** The same weapon's own `Sprite2D`. `Rig2Bridge.draw_weapons(host)` gives it the transform it would have if its holder sat on `grip_anchor(side)`, at z 15. `release_weapons()` puts it back.
 
-The grip anchor: `position = X_hand * (hold_point + blade_dir * hold_offset)`, `rotation = angle(X_hand's linear part * blade_dir)`, from `RigCharacter.hold_pose(side, item)`. The hand is never foreshortened, so the anchor is never sheared. The rig does not draw held item packs itself in the game.
+The grip anchor: `position = X_hand * (hold_point + blade_dir * hold_offset)`, `rotation = angle(X_hand's linear part * blade_dir)`, from `RigCharacter.hold_pose(side, item)`. The hand is never foreshortened, so the anchor is never sheared. The rig does not draw held item packs itself in the game. In the game (`auto_lod`) the two anchor NODES are not written on every pose: `draw_weapons` works out the one grip point it needs from the posed hand, and the nodes are written when somebody reads them, through `grip_anchor(side)` (which keeps both written on every pose from then on) or `drawn_holder_xform(side)`. So read an anchor through those calls, not by node path. A change of what is held moves the grip point at once, not at the next pose.
 
-The drawn weapon and the hit area therefore disagree (15.6 px mean, 23.2 px max at hit frames in the test fight). This is the interim answer to the block "FLAGGED FOR PHASE 3" in `docs/rigging_rewrite.md` 3.6; the user's decision there is still open.
+The drawn weapon and the hit area therefore disagree (14.6 px mean, 22.7 px max at hit frames in the test fight). This is the interim answer to the block "FLAGGED FOR PHASE 3" in `docs/rigging_rewrite.md` 3.6; the user's decision there is still open.
 
 ## 9. Tests (all headless)
 
@@ -261,15 +281,18 @@ Run with `Godot_v4.6-stable_win64_console.exe --headless --audio-driver Dummy --
 | `tests/rig2_pose_test` | `RigPose` against the Python fixture (`python -m tools.rigkit.pose export-fixture`); bind is identity; IK |
 | `tests/rig2_skin_test` | `RigSkin` against the Python fixture |
 | `tests/rig2_posed_test` | animated mode: node set, bindings, z and tree order, bones, skinned arrays against the fixture, `cpu` mode vertices, wear and remove mid-pose |
-| `tests/rig2_animator_test` | the animator's layers and phase lock; the flat sample and pose paths against the dictionary path; `setup()` forgetting the last rig; the bridge on a fake host (weapon picture, stand-by, corpse, `attack_clip`, holder z 18 against the fist's z) |
-| `tests/rig2_ab_fight_test` | one seeded fight run flag off, on, off: the gameplay log must be identical in all three |
+| `tests/rig2_animator_test` | the animator's layers and phase lock; the flat sample and pose paths against the dictionary path; `setup()` forgetting the last rig; the bridge on a fake host (weapon picture, stand-by, corpse, `attack_clip`, holder z 18 against the fist's z); the game's mode (6.3): death and equipment out of view, a hidden character shown, the pose rates standing / turning / walking / blending / attacking / zoomed out, a weapon swapped in while standing |
+| `tests/rig2_ab_fight_test` | one scripted fight (six fighters: three in melee among 566 pegs, an archer, one who walks the whole fight and swings in mid-stride, one who fires a pistol at the walker with the arm aimed by IK) run flag off, on, off, twice over: with the global RNG re-seeded every frame, and with it seeded once per fight and every frame paced by a 17 ms sleep. The gameplay log must be identical in each trio. Then the wiring on one character |
+| `tests/rig2_flag_off_test` | with the flag off a real character is built, armed, swings, is rebuilt, puts on a helm and dies with none of the scripts under `Characters/rig2` loaded and no bridge node; the control half turns the switch on and finds them all loaded |
 | `tests/rig2_weapon_tip_test` | where the weapon is drawn at the hit frame against `MeleeReach`, per race and weapon; carries the orc rows as `KNOWN_GAPS` |
-| `tests/rig2_bench` | script cost of 60 dressed characters; its `check:` line compares the flat path with the dictionary path |
+| `tests/rig2_bench` | part 1: script cost of 60 dressed characters, with a `check:` line comparing the flat path with the dictionary path. Part 2: the real bridge in 60 real `ProceduralCharacter`s, flag off against on (numbers in `docs/rig2_in_game_testing.md` 0.3), asserting the pose rates of 6.3 |
 | `tests/rig2_showcase -- --smoke` | every race, variant, outfit and item builds |
 | `tests/rig2_capture -- --dry` (and `-- --game --dry`) | the capture code path, without saving pictures |
 | `melee_geometry_check`, `melee_arc_check`, `melee_reach_check`, `melee_bands_check`, `melee_repeat_check` | unchanged with and without `-- --rig2` |
 
-There is no `rig2_bridge_test`, `rig2_ingame_check`, `rig2_fight_ab_check` or `rig2_holder_ab_check`; the four tests above them in the table cover that ground.
+There is no `rig2_bridge_test`, `rig2_ingame_check`, `rig2_fight_ab_check` or `rig2_holder_ab_check`; `rig2_animator_test`, `rig2_ab_fight_test`, `rig2_flag_off_test` and `rig2_weapon_tip_test` cover that ground.
+
+**What the A/B identity does and does not say.** It is proven with the global RNG pinned. Real sessions at different frame times can roll differently, flag on or off, because the game's sound throttles go by the wall clock and a sound that plays draws from the global RNG; that is not rig2 and was not changed (`docs/rig2_in_game_testing.md` 0.2).
 
 **Bench** (`tests/rig2_bench`, 60 dressed characters: 1650 nodes, 550 skinned polygons, 108,840 skinned vertices; script time per frame, headless, default `bones` mode; the 2 ms target is reported, not enforced):
 
@@ -311,6 +334,8 @@ So the all-attacking case goes over 2 ms under CPU load. Renderer cost is not in
 - **The drawn weapon is not where the hit area is** (section 8). Needs the user's phase 3 decision.
 - **The orc's drawn weapon reaches 16 to 29 px past its melee reach** (`rig2_in_game_testing.md` section 0.6). A known gap; five options wait for the user.
 - **The hidden old rig keeps posing**: about 32 to 67 us per character per frame headless. No cheaper source for the gameplay weapon was built.
+- **An attacking character costs about 63 to 68 us of bridge script a frame.** The bridge pass cut what the bridge itself spends (the clip choice per frame, the anchor node writes, tree walks for visibility and parent); most of what is left is `RigAnimator.update` and `RigCharacter.pose_flat` (the sample, the layering, forward kinematics and about 18 node transforms), which that pass did not touch (`docs/rig2_in_game_testing.md` 0.3).
+- **While out of view a character's equipment is not read**; it is applied on the first frame back in view (6.3). Culling and the zoom rate have not been seen in a real renderer.
 - **`pose_check` still has 9 hard rows** (elf and orc_female in plate; `rig2_skinning.md` section 10).
 - No walk-speed tuning per race, no cape sway, no gloves in the game (it has no hands slot).
 - Old-rig tests (`spawn_clothing_check`, `wearable_strip_check`, `orc_rig_check`) still assert old node names and run flag-off only.

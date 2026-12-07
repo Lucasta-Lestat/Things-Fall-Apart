@@ -118,7 +118,7 @@ def shoulder_capsule(frames, masks, shape):
         if f is None:
             continue
         ox, oy, ax, ay = float(f["o"][0]), float(f["o"][1]), float(f["ax"][0]), float(f["ax"][1])
-        lx, ly = float(f["lx"]), float(f["ly"])
+        lx, ly = float(f["lx"]), core.half(f)
         dx, dy = xx + 0.5 - ox, yy + 0.5 - oy
         t, v = dx * ax + dy * ay, dy * ax - dx * ay
         lo = hi = ly
@@ -150,7 +150,7 @@ def _union(masks, names, shape):
 def _bands(frames, side, tune):
     """{joint: (b_in, b_out)} in pack px (design 4.2)."""
     fu, ff = frames["upperarm_" + side], frames["forearm_" + side]
-    lxu, lyu, lxf, lyf = float(fu["lx"]), float(fu["ly"]), float(ff["lx"]), float(ff["ly"])
+    lxu, lyu, lxf, lyf = float(fu["lx"]), core.half(fu), float(ff["lx"]), core.half(ff)
     # The wrist band lies wholly on the forearm and is complete WR_PAD px before the seam: the
     # open hand is a rigid cut-out that starts on the seam, so every mesh vertex at or beyond the
     # cut must be exactly on the hand's transform or a slit opens between the two when the wrist
@@ -274,9 +274,9 @@ def _field(lab, frames, tune):
         # middle, up to the arm's whole thickness from that seam.
         fj = frames["upperarm_" + side]
         ju = fj["o"]
-        info["seam_off"][side] = abs((xs.mean() + 0.5 - ju[0]) * float(fj["ax"][0]) + (ys.mean() + 0.5 - ju[1]) * float(fj["ax"][1])) / float(fj["ly"])
+        info["seam_off"][side] = abs((xs.mean() + 0.5 - ju[0]) * float(fj["ax"][0]) + (ys.mean() + 0.5 - ju[1]) * float(fj["ax"][1])) / core.half(fj)
         info["bands"][side] = {k: (round(v[0], 1), round(v[1], 1)) for k, v in bands.items()}
-        lyu.append(float(frames["upperarm_" + side]["ly"]))
+        lyu.append(core.half(frames["upperarm_" + side]))
     # the node grid
     x0 = y0 = -FIELD_MARGIN
     nx = int(math.ceil((w + 2 * FIELD_MARGIN) / float(FIELD_STEP))) + 1
@@ -305,6 +305,13 @@ def _field(lab, frames, tune):
     src = node_sil & (node_c > 0)
     d = cv2.distanceTransform((~src).astype(np.uint8), cv2.DIST_L2, 5).astype(np.float64) * FIELD_STEP
     r = max(R_EXT * float(np.mean(lyu)), FADE_MIN)
+    # A sleeve side that build_race.sleeve_reach has widened hangs that much further from the
+    # arm: the field must still be whole under its hem, or the hem's vertices stay on the trunk
+    # while the cloth next to them turns with the arm (edges stretched 150-fold on goblin_female).
+    wide = [max(float(f["ly"]), float(f.get("ly_neg", f["ly"]))) for f in (frames["upperarm_" + s] for s in SIDES)
+            if float(f.get("ly_neg", f["ly"])) != float(f["ly"])]
+    if wide:
+        r = max(r, R_EXT * max(wide))
     f = np.where(node_sil, f, f * (1.0 - core.smoothstep(0.5 * r, r, d)))
     q = np.clip(np.round(f * C_SCALE), 0, 65535).astype("<u2")
     grid = {"x0": x0, "y0": y0, "step": FIELD_STEP, "nx": nx, "ny": ny,

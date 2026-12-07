@@ -4,6 +4,8 @@ extends Node2D
 ## never loads or edits) and the new rig (docs/design/rig2_animation.md 6 to 8).
 ## One bridge per character. It owns one RigCharacter in animated mode ("Rig"), one
 ## RigAnimator and two plain Node2D grip anchors ("GripAnchor_r" / "GripAnchor_l").
+## Read an anchor through grip_anchor(side), not by node path: in the game (auto_lod)
+## the anchor NODES are only written once somebody has asked for one (_place_anchors).
 ##
 ## USE
 ##     if Rig2Bridge.enabled():
@@ -94,7 +96,10 @@ const IDLE_LOD: int = 3
 ## auto_lod: with the camera zoomed out below FAR_ZOOM every rate above is halved.
 const FAR_ZOOM: float = 0.5
 const VIEW_MARGIN: float = 256.0
-## auto_lod: a character out of view is looked at again every UNSEEN_EVERY-th frame.
+## auto_lod: a bridge that drives itself (nobody calls poll()) looks at a character out
+## of view again every UNSEEN_EVERY-th frame. An owner that calls poll() every frame
+## (the game) has the view tested there each frame, so the character is dressed and
+## posed on the first frame it is back in view. Death is noticed at once either way.
 const UNSEEN_EVERY: int = 4
 
 static var _race_scenes: Dictionary = {}   # race id -> races.json body.rig_scene (String or Dictionary)
@@ -136,8 +141,15 @@ var _w_rest: Array[Transform2D] = [Transform2D.IDENTITY, Transform2D.IDENTITY]
 var _w_set: Array[Transform2D] = [Transform2D.IDENTITY, Transform2D.IDENTITY]
 var _w_z: PackedInt32Array = PackedInt32Array([0, 0])
 var _in_tree: bool = false
+var _vis: bool = false               # in the tree and visible in it (kept by _notification)
+var _parent: Node = null             # get_parent(), kept by _notification
+var _tree: SceneTree = null          # get_tree() while in the tree
 var _vp: Viewport = null             # the viewport this bridge is in (auto_lod's view test)
+var _vp_id: int = 0                  # its instance id
 var _unseen: bool = false            # auto_lod skipped the last sync: out of view
+var _force: bool = false             # the next pose ignores the pose rate (back in view, shown, switched on)
+var _alive_frame: int = -1           # the frame an out-of-view host was last found alive
+var _hid: bool = false               # a sync() posed nothing because the bridge was hidden
 var _rest_skip: bool = false         # auto_lod: standing at the idle rate; sync() may return early
 var _hold_on: PackedByteArray = PackedByteArray([0, 0])                 # per side (l, r): _hold has a pose
 var _hold_point: PackedVector2Array = PackedVector2Array([Vector2.ZERO, Vector2.ZERO])   # bind: the gameplay grip point
@@ -145,6 +157,14 @@ var _hold_dir: PackedVector2Array = PackedVector2Array([Vector2.RIGHT, Vector2.R
 var _a_pos: PackedVector2Array = PackedVector2Array([Vector2.ZERO, Vector2.ZERO])        # the anchors' position / rotation
 var _a_rot: PackedFloat64Array = PackedFloat64Array([0.0, 0.0])
 var _anchor_list: Array[Node2D] = []                                     # per side (l, r)
+# per side (l, r): 0 = _a_pos / _a_rot and the anchor node are the last pose's; 1 = the
+# numbers are, the node is not written yet; 2 = neither (see _place_anchors)
+var _a_state: PackedByteArray = PackedByteArray([2, 2])
+var _anchors_live: bool = false      # somebody was handed an anchor node (grip_anchor): keep the nodes written
+# the attack under way, as last read (while it lasts the clip is not chosen again)
+var _att_dv: Variant = null
+var _att_hv: Variant = null
+var _att_action: String = ""
 # what the host object has, read once per host (sync / poll run on these, not on `in`)
 var _h_id: int = 0                   # the instance these were read from; 0 = none or a Dictionary
 var _h_alive: bool = false           # has is_alive()
@@ -192,10 +212,47 @@ func _ready() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_ENTER_TREE:
 		_in_tree = true
+		_tree = get_tree()
 		_vp = get_viewport()
+		_vp_id = _vp.get_instance_id() if _vp != null else 0
+		_vis = is_visible_in_tree()
 	elif what == NOTIFICATION_EXIT_TREE:
 		_in_tree = false
+		_tree = null
 		_vp = null
+		_vp_id = 0
+		_vis = false
+	elif what == NOTIFICATION_PARENTED:
+		_parent = get_parent()
+	elif what == NOTIFICATION_UNPARENTED:
+		_parent = null
+	elif what == NOTIFICATION_VISIBILITY_CHANGED:
+		# sent whenever this node's visibility IN THE TREE changes (its own flag or an
+		# ancestor's), so _vis is is_visible_in_tree() without the walk up the tree
+		_vis = _in_tree and is_visible_in_tree()
+		if _hid and _vis and _active and not _dead and _rig != null:
+			_shown()
+
+
+## The bridge (or an ancestor: the character) was just shown. A hidden character is
+## not posed, so what it shows may be old: pose it now, at once and in full, and lay
+## the weapon picture on the posed hand, so the first frame anybody sees is right
+## whenever in the frame the owner showed it. No time passes here: the frame's own
+## sync() still runs (or already ran) with the frame's delta.
+func _shown() -> void:
+	_hid = false
+	_force = true
+	_rest_skip = false
+	if _host == null:
+		return
+	var host: Variant = _host.get_ref()
+	if host == null:
+		return
+	var synced: int = _synced_frame
+	sync(host, 0.0)
+	_synced_frame = synced
+	if not _unseen and not _dead:
+		draw_weapons(host)
 
 
 # ------------------------------------------------------------------------ flag
@@ -492,6 +549,9 @@ func _adopt(character_data: Variant, info: Dictionary) -> void:
 	_polled_frame = -1
 	_synced_frame = -1
 	_unseen = false
+	_force = false
+	_hid = false
+	_alive_frame = -1
 	_rest_skip = false
 	_ik_world.clear()
 	_refresh_process()
@@ -581,8 +641,13 @@ func animator() -> RigAnimator:
 
 ## The Node2D a weapon holder follows for a hand ("r" = main, "l" = off): global
 ## position = the weapon's gameplay grip point, global rotation = blade direction (+X).
+## Asking for one keeps both anchor nodes written on every pose from then on.
 func grip_anchor(side: String) -> Node2D:
 	var a: Node2D = _anchors.get(side)
+	if a != null and not _anchors_live:
+		_anchors_live = true
+		_anchor(0, true)
+		_anchor(1, true)
 	return a
 
 
@@ -603,6 +668,7 @@ func set_active(on: bool) -> void:
 	_active = on
 	_unseen = false
 	_rest_skip = false
+	_force = on          # switched on: the first sync() poses, whatever the pose rate
 	_has_last_pos = false
 	if not on:
 		release_weapons()
@@ -626,10 +692,60 @@ func _refresh_process() -> void:
 func poll(host: Variant) -> bool:
 	if _rig == null or host == null:
 		return false
+	var frame: int = Engine.get_process_frames()
 	if _unseen and _active:
-		return _ok()     # out of view (auto_lod): asked again by sync() when it is seen
-	_polled_frame = Engine.get_process_frames()   # sync() later this frame need not ask again
+		# Out of view (auto_lod). DEATH is still noticed at once: one is_alive call.
+		# The EQUIPMENT waits until the character is back in view, which is looked for
+		# here every frame, so it is dressed below, and posed by sync() later this
+		# frame, before anybody can see it.
+		# (_host_alive and _out_of_view, written out: this runs every frame for every
+		# character that is out of view)
+		var alive: bool = true
+		var hn: Node2D = null
+		if typeof(host) == TYPE_OBJECT:
+			var o: Object = host
+			if o.get_instance_id() != _h_id:
+				_learn(host)
+			if _h_alive:
+				alive = bool(o.call(&"is_alive"))
+			if _h_node:
+				hn = o as Node2D
+		else:
+			alive = bool(_rd(host, "alive", true))
+		if alive:
+			_alive_frame = frame
+			if hn != null and auto_lod and view_cull and _in_tree:
+				if frame != _view_frame or _vp_id != _view_vp:
+					_read_view(frame, _vp)
+				if not _view_rect.has_point(hn.global_position):
+					return _ok()
+			_force = true
+			_rest_skip = false
+		_unseen = false
+	_polled_frame = frame   # sync() later this frame need not ask again
 	return _poll(host)
+
+
+func _host_alive(host: Variant) -> bool:
+	if typeof(host) == TYPE_OBJECT:
+		var o: Object = host
+		if o.get_instance_id() != _h_id:
+			_learn(host)
+		return bool(o.call(&"is_alive")) if _h_alive else true
+	return bool(_rd(host, "alive", true))
+
+
+## auto_lod's view test: true when `host` is a node this bridge knows, the test applies
+## (auto_lod, view_cull, in the tree) and the node is outside its viewport's rectangle.
+func _out_of_view(host: Variant, frame: int) -> bool:
+	if not (auto_lod and view_cull and _in_tree and _h_node) or typeof(host) != TYPE_OBJECT:
+		return false
+	var hn: Node2D = host as Node2D
+	if hn == null or hn.get_instance_id() != _h_id:
+		return false
+	if frame != _view_frame or _vp_id != _view_vp:
+		_read_view(frame, _vp)
+	return not _view_rect.has_point(hn.global_position)
 
 
 func _poll(host: Variant) -> bool:
@@ -645,6 +761,8 @@ func _poll(host: Variant) -> bool:
 		alive = bool(_rd(host, "alive", true))
 	if alive == _dead:
 		_dead = not alive
+		_unseen = false
+		_force = alive
 		visible = alive and _active
 		if _dead:
 			_anim.clear_action()
@@ -660,6 +778,7 @@ func _poll(host: Variant) -> bool:
 	if sig != _sig:
 		_sig = sig
 		_apply_equipment(host, describe(host))
+		_place_anchors()     # the hold may have changed: the grip point is the new item's at once
 	return _ok()
 
 
@@ -739,7 +858,9 @@ func draw_weapons(host: Variant) -> void:
 		var rest: Transform2D = _w_rest[si]
 		var out: Transform2D
 		var wl: Transform2D = item.transform
-		if _in_tree and holder.get_parent() == get_parent():
+		if _a_state[si] == 2:
+			_anchor(si, false)      # this pose's grip point, worked out now that it is needed
+		if _in_tree and holder.get_parent() == _parent:
 			# holder and bridge are siblings under a parent that is never sheared or
 			# unevenly scaled (the character): that parent cancels out of D * H^-1, so
 			# the same transform comes from local values alone, with no global
@@ -747,6 +868,7 @@ func draw_weapons(host: Variant) -> void:
 			var d_local: Transform2D = Transform2D(rotation + _a_rot[si] + PI / 2.0, holder.scale, 0.0, transform * _a_pos[si])
 			out = wl.affine_inverse() * holder.transform.affine_inverse() * d_local * wl * rest
 		else:
+			_anchor(si, true)
 			var a: Node2D = _anchor_list[si]
 			var gameplay: Transform2D = holder.global_transform
 			var drawn: Transform2D = Transform2D(a.global_rotation + PI / 2.0, holder.global_scale, 0.0, a.global_position)
@@ -782,6 +904,7 @@ func drawn_holder_xform(side: String, holder_scale: Vector2 = Vector2.ONE) -> Tr
 	var hold: Dictionary = _hold.get(side, {})
 	if hold.is_empty() or not _anchors.has(side):
 		return Transform2D.IDENTITY
+	_anchor(RigPose.SIDES.find(side), true)
 	var a: Node2D = _anchors[side]
 	return Transform2D(a.global_rotation + PI / 2.0, holder_scale, 0.0, a.global_position)
 
@@ -816,10 +939,10 @@ static func _signature_obj(o: Object) -> int:
 	var h: int = 17
 	for key: StringName in _SIG_KEYS:
 		var v: Variant = o.get(key)
-		if v == null:
-			h = h * 31
-		else:
-			h = h * 31 + (int(v.get_instance_id()) if is_instance_valid(v) else 0)
+		h = h * 31
+		if typeof(v) == TYPE_OBJECT and is_instance_valid(v):
+			var held: Object = v
+			h += held.get_instance_id()
 	var raw: Variant = o.get(&"body_size_mod")
 	if raw != null:
 		h = h * 31 + hash(float(raw))
@@ -902,9 +1025,12 @@ func _process(delta: float) -> void:
 	if _synced_frame == frame:
 		return
 	if _unseen and auto_lod and (frame + _h_id) % UNSEEN_EVERY != 0:
-		# out of view: look again only every UNSEEN_EVERY-th frame; the clocks keep time
-		_anim.defer(0.0 if get_tree().paused else delta)
-		return
+		# out of view: look again only every UNSEEN_EVERY-th frame (an owner's poll()
+		# looks every frame and clears _unseen before this runs); the clocks keep time.
+		# Death is not left waiting: asked here unless poll() already asked this frame.
+		if _alive_frame == frame or _host_alive(host):
+			_anim.defer(0.0 if _tree.paused else delta)
+			return
 	sync(host, delta)
 
 
@@ -931,17 +1057,13 @@ func sync(host: Variant, delta: float = -1.0) -> bool:
 	var dt: float = delta
 	if dt < 0.0:
 		dt = get_process_delta_time() if in_tree else 0.0
-	if in_tree and get_tree().paused:
+	if in_tree and _tree.paused:
 		dt = 0.0
-	if _unseen and auto_lod and view_cull and in_tree and _h_node and typeof(host) == TYPE_OBJECT:
-		# out of view a moment ago: if it still is, nothing else is read
-		var far: Node2D = host as Node2D
-		if far != null and far.get_instance_id() == _h_id:
-			if frame != _view_frame or _vp.get_instance_id() != _view_vp:
-				_read_view(frame, _vp)
-			if not _view_rect.has_point(far.global_position):
-				_anim.defer(dt)
-				return _ok()
+	if _unseen and _out_of_view(host, frame):
+		# out of view a moment ago and still: nothing else is read, but its death
+		if _alive_frame == frame or _host_alive(host):
+			_anim.defer(dt)
+			return _ok()
 	# death and equipment (already read this frame when the owner called poll)
 	if _polled_frame != frame or not in_tree:
 		_poll(host)
@@ -984,7 +1106,7 @@ func sync(host: Variant, delta: float = -1.0) -> bool:
 		var hn: Node2D = o as Node2D
 		pos = hn.global_position
 		has_pos = true
-		if get_parent() != hn:
+		if _parent != hn:
 			global_position = pos
 			global_rotation = hn.global_rotation + FACING_OFFSET
 	elif _hk(host, "position"):
@@ -1020,11 +1142,8 @@ func sync(host: Variant, delta: float = -1.0) -> bool:
 		for side: String in _ik_world:
 			var world: Vector2 = _ik_world[side]
 			_anim.set_arm_ik(side, inv * world + _rig.origin())
-	if in_tree and not is_visible_in_tree():
-		return _ok()
-	var force: bool = false
 	if auto_lod and in_tree:
-		if frame != _view_frame or _vp.get_instance_id() != _view_vp:
+		if frame != _view_frame or _vp_id != _view_vp:
 			_read_view(frame, _vp)
 		if view_cull and has_pos and not _view_rect.has_point(pos):
 			# nobody can see it: the clocks keep time, nothing is posed
@@ -1032,18 +1151,32 @@ func sync(host: Variant, delta: float = -1.0) -> bool:
 			_unseen = true
 			_has_last_pos = false     # the speed is measured afresh when it is seen again
 			return _ok()
+		if _unseen:
+			_unseen = false
+			_force = true
+	if in_tree and not _vis:
+		# hidden (the character, or something above it): in view or not was settled
+		# above, so a hidden character that came back into view is no longer _unseen.
+		# Nothing is posed; the clocks keep time; _shown() poses it in full the moment
+		# it is shown, and failing that the next sync() does.
+		_anim.defer(dt)
+		_hid = true
+		_force = true
+		_rest_skip = false
+		return _ok()
+	var force: bool = _force
+	_force = false
+	_hid = false
+	if auto_lod and in_tree:
 		var n: int = IDLE_LOD if _anim.resting() else 1
 		if _view_far:
 			n *= 2
 		if n != _anim.lod():
 			_anim.set_lod(n, get_instance_id())
-		if _unseen:
-			_unseen = false
-			force = true
 		if _anim.update(dt, force):
 			_place_anchors()
 		# (a host with no is_moving has its speed measured from its position each frame)
-		_rest_skip = n > 1 and o != null and _h_moving and _h_node and _anim.resting() and get_parent() == o
+		_rest_skip = n > 1 and o != null and _h_moving and _h_node and _anim.resting() and _parent == o
 		return _ok()
 	if _anim.update(dt, force):
 		_place_anchors()
@@ -1125,26 +1258,49 @@ func _sync_attack_obj(o: Object, ao: Object, state: int) -> void:
 	if hv == null:
 		hv = o.get(&"current_hand")
 	var dv: Variant = ao.get(&"current_damage_type")
-	var action: String = RigAnimator.action_for(str(dv) if dv != null else "slashing", str(hv) if hv != null else "Main")
-	var t: float = _anim.set_attack(action, state, clampf(progress, 0.0, 1.0))
+	# the clip is chosen when an attack begins and again if its type or hand changes
+	if not _attacking or typeof(dv) != typeof(_att_dv) or typeof(hv) != typeof(_att_hv) or dv != _att_dv or hv != _att_hv:
+		_att_dv = dv
+		_att_hv = hv
+		_att_action = RigAnimator.action_for(str(dv) if dv != null else "slashing", str(hv) if hv != null else "Main")
+	var t: float = _anim.set_attack(_att_action, state, clampf(progress, 0.0, 1.0))
 	var now: bool = t != RigPose.NO_PHASE
 	if _attacking and not now:
 		action_finished.emit()
 	_attacking = now
 
 
+## After every pose (and every change of what is held): the grip anchors are out of
+## date. A bridge the game drives (auto_lod) leaves it at that: draw_weapons works out
+## the one grip point it needs (_a_pos / _a_rot, no node written), and the anchor NODES
+## are written only for somebody who reads them (grip_anchor, drawn_holder_xform).
+## Otherwise, and once grip_anchor() has handed a node out, both nodes are written now.
 func _place_anchors() -> void:
 	if _rig == null:
 		return
-	for si: int in 2:
-		if _hold_on[si] == 0:
-			continue
+	_a_state[0] = 2
+	_a_state[1] = 2
+	if _anchors_live or not auto_lod:
+		_anchor(0, true)
+		_anchor(1, true)
+
+
+## Bring one side's grip point (and, with `node`, its anchor node) up to the rig's pose.
+func _anchor(si: int, node: bool) -> void:
+	if si < 0 or _rig == null or _hold_on[si] == 0:
+		return
+	var st: int = _a_state[si]
+	if st == 0:
+		return
+	if st == 2:
 		var x: Transform2D = _rig.posed_at(_hand_index[si])
-		var p: Vector2 = x * _hold_point[si]
-		var r: float = x.basis_xform(_hold_dir[si]).angle()
-		_a_pos[si] = p
-		_a_rot[si] = r
-		_anchor_list[si].transform = Transform2D(r, p)      # one write: position and rotation
+		_a_pos[si] = x * _hold_point[si]
+		_a_rot[si] = x.basis_xform(_hold_dir[si]).angle()
+		st = 1
+	if node:
+		_anchor_list[si].transform = Transform2D(_a_rot[si], _a_pos[si])      # one write: position and rotation
+		st = 0
+	_a_state[si] = st
 
 
 # ------------------------------------------- the old rig's duck-typed interface

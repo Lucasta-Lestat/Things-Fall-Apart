@@ -155,6 +155,15 @@ def _perp(f):
     return -p if f.get("flip") else p
 
 
+def half(f):
+    """A limb frame's mean half-thickness: the smaller of its two across scales. `ly` and `ly_neg`
+    are equal on most limbs; where build_race.sleeve_reach has widened the side a sleeve hangs on,
+    everything that measures the LIMB (joint bands, cut-out radii, gate reaches) reads this, and
+    only the garment fit reads the wider side."""
+    ly = float(f["ly"])
+    return min(ly, float(f.get("ly_neg", ly)))
+
+
 def frame_local(f, pts):
     """pts (N,2) -> normalised (U, V) in frame f."""
     p = np.asarray(pts, float) - np.asarray(f["o"], float)

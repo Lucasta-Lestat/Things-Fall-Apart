@@ -36,6 +36,7 @@ FEET_REACH = (2.0, 3.5)  # trunk-over-feet region, in foot half-widths either si
 SHOULDER_OFF = 0.85      # upper-arm half-thicknesses the shoulder joint may lie off the arm's midline
 CAPSULE_OPEN = 9        # px: hidden shoulder skin narrower than this is not painted (bare_patch)
 SHOULDER_FIT = (0.35, 0.95)  # the stretch of the upper arm (shares of its length) the midline is read on
+SLEEVE_FIT = 1.15       # front reach of the arm's root, in sleeve-side scales, a sleeve is cut for (sleeve_reach)
 
 
 def arm_midline(up, shoulder, elbow):
@@ -93,6 +94,54 @@ def shoulders_on_midline(frames, masks, notes):
         notes.append("shoulder %s: the joint lay %.2f upper-arm half-thicknesses off the arm's midline "
                      "(the head hides the back of the arm's root); moved onto it, %.1f px" % (s, off, float(np.hypot(*(sh - o)))))
     return moved
+
+
+def sleeve_reach(frames, masks, notes):
+    """A sleeve is fitted across the arm by the upper-arm frame's across scale, which derive.py
+    sets to the label's MEAN half-thickness. A sleeve is cut for an arm whose root reaches about
+    that far in front of the joint (the median pack: 0.99 of it; nine packs in ten: under 1.26;
+    the sleeves of Rigs/items reach 1.05 to 1.16). Where the painted root is much deeper in front
+    (an armpit web under a big head, a thick arm painted from above: 1.4 to 2.6 on
+    cerebrals_male, gnome_female, goblin_female, mephistkin_female, quadrelf_female), the sleeve
+    covers the back of the arm only, and the bare front of the root shows as a strip of skin
+    under the sleeve as soon as the arm swings out from under the head.
+
+    The front reach is the skin.shoulder_capsule measure (the CAPSULE_PCT percentile of the
+    label's reach across the axis on CAPSULE_SPAN of the arm). When it is more than SLEEVE_FIT
+    times the frame's across scale, the frame's FRONT side gets reach / SLEEVE_FIT (`ly` or
+    `ly_neg`, whichever faces the trunk's front); the back side and everything that measures the
+    limb itself (core.half: joint bands, cut-outs, gate reaches) keep the mean half-thickness.
+    Only the garment fit reads the wider side. Returns the widened sides."""
+    out = []
+    front = core._perp(frames["torso"])
+    for s in ("l", "r"):
+        f, up = frames.get("upperarm_" + s), masks.get("upperarm_" + s)
+        if f is None or up is None or not up.any():
+            continue
+        perp = core._perp(f)
+        sign = 1.0 if float(perp @ front) >= 0 else -1.0
+        ys, xs = np.nonzero(up)
+        px, py = xs + 0.5 - float(f["o"][0]), ys + 0.5 - float(f["o"][1])
+        t = px * float(f["ax"][0]) + py * float(f["ax"][1])
+        v = (px * perp[0] + py * perp[1]) * sign
+        sel = (t > skin.CAPSULE_SPAN[0] * float(f["lx"])) & (t < skin.CAPSULE_SPAN[1] * float(f["lx"]))
+        if not sel.any():
+            continue
+        col = np.round(t[sel]).astype(int)
+        vs = v[sel]
+        reach = float(np.percentile([vs[col == c].max() for c in np.unique(col)], skin.CAPSULE_PCT))
+        ly = core.half(f)
+        if reach <= SLEEVE_FIT * ly:
+            continue
+        wide = round(reach / SLEEVE_FIT, 3)
+        if sign > 0:
+            f["ly"], f["ly_neg"] = wide, round(ly, 3)
+        else:
+            f["ly_neg"] = wide
+        out.append(s)
+        notes.append("sleeve side %s: the arm's root reaches %.2f half-thicknesses in front of its axis; "
+                     "the frame's front scale is %.1f px (mean half-thickness %.1f)" % (s, reach / ly, wide, ly))
+    return out
 
 
 def bare_patch(body_rgba, masks, frames):
@@ -515,6 +564,8 @@ def build(race, variant):
         # puts it, and moving the joint took the cloth off the armpit (fit gate: cover fell
         # from 0.95 to 0.77 on mephistkin_female/legacy)
         shoulders_on_midline(frames, label_masks(lab), notes)
+        # ... and a sleeve is as deep in front as the arm's painted root (see sleeve_reach)
+        sleeve_reach(frames, label_masks(lab), notes)
     for name in own.get("pinned", []):
         frames[name] = own["frames"][name]
     own["overlays"] = write_overlays(d, rgba, lab, frames,

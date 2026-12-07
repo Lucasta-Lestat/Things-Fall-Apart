@@ -134,7 +134,7 @@ def joint_holes(rig, tags, aff, img=None, masks=False):
         for child in ("upperarm_", "forearm_"):
             f = rig.frames[child + side]
             p = rig.to_canvas(pose.apply(aff[child + side], (float(f["o"][0]), float(f["o"][1]))))
-            cv2.circle(near, (int(round(p[0])), int(round(p[1]))), int(round(HOLE_REACH * float(f["ly"]))), 1, -1)
+            cv2.circle(near, (int(round(p[0])), int(round(p[1]))), int(round(HOLE_REACH * core.half(f))), 1, -1)
     if masks:
         return enclosed & (near > 0), slit & ~enclosed & (near > 0)
     return int((enclosed & (near > 0)).sum()), int((slit & ~enclosed & (near > 0)).sum())

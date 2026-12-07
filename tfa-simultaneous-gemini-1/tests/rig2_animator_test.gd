@@ -20,6 +20,12 @@ extends Node2D
 #  7. IK         a world target moves the hand onto it; release ramps out.
 #  8. LOD        set_lod(n) poses every n-th update and keeps real time.
 #  9. LEAK       rebuild and free leave no node behind.
+# 14. VIEW       (auto_lod, the game's mode) out of view: death is noticed at once,
+#                equipment on the first frame back in view, before the pose.
+# 15. SHOWN      a hidden character is right the instant it is shown: pose, weapon.
+# 16. RATES      standing 1 in IDLE_LOD; every frame while walking, blending back to
+#                idle, attacking; a turning character's weapon turns every frame;
+#                zoomed out below FAR_ZOOM every rate is halved.
 # Run:  godot --headless --audio-driver Dummy --path . res://tests/rig2_animator_test.tscn
 # Prints `PASS rig2_animator_test checks=<n>` or `FAIL ...`; exit code 1 on failure.
 
@@ -33,7 +39,7 @@ const DURATIONS: Dictionary = {
 const METHODS: Array[String] = ["set_moving", "actions", "play_action", "set_arm_ik", "clear_arm_ik", "garments",
 	"set_garment", "equipment", "set_equipment", "grip_anchor", "holder_z", "rig", "animator", "sync", "build",
 	"set_lod", "unsupported"]
-const MIN_CHECKS: int = 620
+const MIN_CHECKS: int = 660
 const EPS: float = 1e-9
 
 var fails: int = 0
@@ -134,6 +140,9 @@ func _ready() -> void:
 	test_setup_reset()
 	test_weapon_picture()
 	test_standby_before_tree()
+	await test_view_death_equipment()
+	await test_hidden_then_shown()
+	await test_pose_rates()
 	await test_leak()
 	if checks < MIN_CHECKS:
 		fails += 1
@@ -1060,6 +1069,403 @@ func test_standby_before_tree() -> void:
 	corpse.poll(host)
 	check(corpse.visible and corpse.is_processing(), "before tree: revived, it is shown and processes")
 	host.free()
+
+
+# ------------------------------------------- 14 - 16: the game's mode (auto_lod)
+
+## A host as the game has it: a holder with a sword whose sprite the bridge moves, an
+## attack animator, and an auto_lod bridge that drives itself from _process. The test
+## plays the owner: poll() at the start of a frame (PC._rig2_tick), draw_weapons() at
+## its end (PC._rig_sync_holders). In view = inside the headless root viewport (64 x 64
+## grown by VIEW_MARGIN); FAR is well outside it.
+const NEAR: Vector2 = Vector2(20, 20)
+const FAR: Vector2 = Vector2(5000, 5000)
+
+func game_host() -> Dictionary:
+	var host: FakeHost = FakeHost.new()
+	host.position = NEAR
+	add_child(host)
+	var aa: FakeAA = FakeAA.new()
+	host.attack_animator = aa
+	host.add_child(aa)
+	var holder: Node2D = Node2D.new()
+	holder.position = Vector2(14, -9)
+	holder.rotation = 0.9
+	holder.scale = Vector2(0.7, 0.7)
+	holder.z_index = 21
+	host.add_child(holder)
+	host.main_hand_holder = holder
+	var w: FakeWeapon = FakeWeapon.new()
+	w.id = "longsword"
+	w.position = Vector2(1.5, -2.0)
+	w.z_index = -3
+	holder.add_child(w)
+	var spr: Sprite2D = Sprite2D.new()
+	spr.position = Vector2(0, -12.5)
+	spr.rotation = 0.25
+	spr.scale = Vector2(0.31, 0.31)
+	w.add_child(spr)
+	w.sprite = spr
+	host.current_main_hand_item = w
+	var bridge: Rig2Bridge = Rig2Bridge.create(host)
+	if bridge != null:
+		bridge.auto_lod = true
+		host.add_child(bridge)
+	return {"host": host, "aa": aa, "holder": holder, "w": w, "spr": spr, "rest": spr.transform, "bridge": bridge}
+
+
+## One frame of the game: the owner's poll, the engine's _process (the bridge syncs
+## itself), the owner's end-of-frame draw_weapons.
+func game_frame(host: FakeHost, bridge: Rig2Bridge, polled: bool = true) -> void:
+	if polled:
+		bridge.poll(host)
+	await get_tree().process_frame
+	bridge.draw_weapons(host)
+
+
+## Frames until the bridge reports the wanted in_view() (0 = already; -1 = never).
+func until_view(host: FakeHost, bridge: Rig2Bridge, want: bool, polled: bool = true) -> int:
+	for i: int in 12:
+		if bridge.in_view() == want:
+			return i
+		await game_frame(host, bridge, polled)
+	return 0 if bridge.in_view() == want else -1
+
+
+## Wait for a frame on which a self-driving bridge out of view does NOT look
+## (Rig2Bridge._process: (frame + host id) % UNSEEN_EVERY != 0).
+func until_no_look_frame(host: FakeHost) -> void:
+	for i: int in 8:
+		if (Engine.get_process_frames() + host.get_instance_id()) % Rig2Bridge.UNSEEN_EVERY != 0:
+			return
+		await get_tree().process_frame
+
+
+## Where a main-hand weapon's sprite must be, worked out here from the rig's posed hand
+## and the item's hold pose (none of the bridge's own anchor code is used): the holder
+## as if it sat on the grip point, turned 90 degrees, times the weapon, times the
+## sprite's own transform `rest`.
+func picture_want(bridge: Rig2Bridge, host: FakeHost, game_id: String, rest: Transform2D) -> Transform2D:
+	var holder: Node2D = host.main_hand_holder
+	var w: Node2D = host.current_main_hand_item
+	var rig: RigCharacter = bridge.rig()
+	var hp: Dictionary = rig.hold_pose("r", Rig2Bridge.rig_item_id(game_id))
+	var hp_pos: Vector2 = hp["position"]
+	var hp_dir: Vector2 = hp["direction"]
+	var x: Transform2D = rig.posed_xform("hand_r")
+	var at: Vector2 = bridge.global_transform * (x * (hp_pos + hp_dir * float(hp["hold_offset_px"])))
+	var rot: float = bridge.global_rotation + x.basis_xform(hp_dir).angle() + PI / 2.0
+	return Transform2D(rot, holder.global_scale, 0.0, at) * w.transform * rest
+
+
+func picture_ok(g: Dictionary) -> bool:
+	var bridge: Rig2Bridge = g["bridge"]
+	var holder: Node2D = g["holder"]
+	var w: FakeWeapon = g["w"]
+	var spr: Sprite2D = g["spr"]
+	var rest: Transform2D = g["rest"]
+	return xf_near(spr.get_global_transform(), bridge.drawn_holder_xform("r", holder.global_scale) * w.transform * rest, 1e-3)
+
+
+## True when the rig shows what a full pose made this instant would show: posing again
+## with no time passed moves neither grip anchor.
+func pose_is_current(bridge: Rig2Bridge) -> bool:
+	var a: Node2D = bridge.grip_anchor("r")
+	var was: Transform2D = a.transform
+	bridge.animator().update(0.0, true)
+	bridge._place_anchors()
+	return xf_near(a.transform, was, 1e-5)
+
+
+func test_view_death_equipment() -> void:
+	var was_cull: bool = Rig2Bridge.view_cull
+	Rig2Bridge.view_cull = true
+	var g: Dictionary = game_host()
+	var host: FakeHost = g["host"]
+	var bridge: Rig2Bridge = g["bridge"]
+	check(bridge != null, "view: bridge built")
+	if bridge == null:
+		host.free()
+		Rig2Bridge.view_cull = was_cull
+		return
+	var rig: RigCharacter = bridge.rig()
+	var an: RigAnimator = bridge.animator()
+	for i: int in 4:
+		await game_frame(host, bridge)
+	check(bridge.in_view() and an.updates > 0 and picture_ok(g), "view: in view it is posed and the weapon drawn")
+	# out of view: not posed
+	host.position = FAR
+	check(await until_view(host, bridge, false) >= 0, "view: moved away, it is out of view")
+	var posed: int = an.updates
+	for i: int in 8:
+		await game_frame(host, bridge)
+	check(an.updates == posed and not bridge.in_view(), "view: out of view nothing is posed (%d poses in 8 frames)" % (an.updates - posed))
+	# equipment changed out of view: it may wait ...
+	host.torso_equipment = shape(host, "leather_armor")
+	for i: int in 6:
+		await game_frame(host, bridge)
+	check(not rig.worn().has("leather_armor"), "view: an equipment change out of view waits")
+	# ... until the first frame back in view: dressed by the owner's poll, posed by the
+	# bridge's own _process in that same frame, on a frame the bridge would not have looked
+	await until_no_look_frame(host)
+	host.position = NEAR
+	posed = an.updates
+	bridge.poll(host)
+	check(rig.worn().has("leather_armor"), "view: back in view, the owner's poll dresses it at once")
+	check(bridge.in_view(), "view: and it is in view again at that poll")
+	await get_tree().process_frame
+	bridge.draw_weapons(host)
+	check(an.updates > posed, "view: and it is posed in that same frame (%d poses)" % (an.updates - posed))
+	check(pose_is_current(bridge) and picture_ok(g), "view: with the weapon on the posed hand")
+	# death out of view: the owner's poll sees it at once
+	host.position = FAR
+	check(await until_view(host, bridge, false) >= 0, "view: away again")
+	check(bridge.is_processing() and bridge.visible, "view: out of view the bridge still processes (it must look again)")
+	host.hp = 0
+	bridge.poll(host)
+	check(not bridge.visible and not bridge.is_processing(), "view: death out of view is noticed by the next poll: hidden, no _process")
+	posed = an.updates
+	for i: int in 6:
+		await game_frame(host, bridge)
+	check(an.updates == posed and not bridge.is_processing(), "view: a corpse out of view is not posed and does not process")
+	host.hp = 10
+	bridge.poll(host)
+	check(bridge.visible and bridge.is_processing(), "view: revived out of view, it processes again")
+	check(await until_view(host, bridge, false) >= 0, "view: and is out of view again")
+	# death out of view with NO owner polling (a bridge that drives itself): the very
+	# next frame, also on a frame it does not look at the view
+	await until_no_look_frame(host)
+	host.hp = 0
+	await get_tree().process_frame
+	check(not bridge.visible and not bridge.is_processing(), "view: death out of view is noticed by a self-driving bridge within the frame")
+	host.free()
+	Rig2Bridge.view_cull = was_cull
+
+
+func test_hidden_then_shown() -> void:
+	var was_cull: bool = Rig2Bridge.view_cull
+	Rig2Bridge.view_cull = true
+	# 1. hidden while OUT of view, back in view still hidden, then shown mid-attack
+	# 2. hidden IN view at the standing rate, then shown mid-attack
+	for case: String in ["out of view then back", "in view"]:
+		for polled: bool in [true, false]:
+			var tag: String = "shown (%s, %s)" % [case, "owner polls" if polled else "self-driving"]
+			var g: Dictionary = game_host()
+			var host: FakeHost = g["host"]
+			var bridge: Rig2Bridge = g["bridge"]
+			var aa: FakeAA = g["aa"]
+			check(bridge != null, tag + ": bridge built")
+			if bridge == null:
+				host.free()
+				continue
+			var an: RigAnimator = bridge.animator()
+			var anchor: Node2D = bridge.grip_anchor("r")
+			for i: int in 7:
+				await game_frame(host, bridge, polled)
+			var at_rest: Vector2 = anchor.position
+			if case == "in view":
+				host.visible = false
+			else:
+				host.position = FAR
+				check(await until_view(host, bridge, false, polled) >= 0, tag + ": out of view")
+				host.visible = false
+				for i: int in 3:
+					await game_frame(host, bridge, polled)
+				host.position = NEAR
+			var posed: int = an.updates
+			for i: int in 6:
+				await game_frame(host, bridge, polled)
+			check(an.updates == posed, tag + ": hidden, nothing is posed (%d)" % (an.updates - posed))
+			check(bridge.in_view(), tag + ": a hidden character that is in view does not count as out of view")
+			# the attack begins while it is hidden
+			aa.current_state = RigPose.PHASE_STRIKE
+			aa.attack_timer = aa.strike_duration * 0.5
+			aa.is_attacking = true
+			for i: int in 6:
+				await game_frame(host, bridge, polled)
+			if polled:
+				bridge.poll(host)
+			posed = an.updates
+			host.visible = true
+			# no frame has passed: this is what the first visible frame draws
+			check(an.updates == posed + 1, tag + ": shown, it is posed at once (%d poses)" % (an.updates - posed))
+			check(an.action() == "swing_right", tag + ": in the attack it is making ('%s')" % an.action())
+			check(anchor.position.distance_to(at_rest) > 2.0, tag + ": the hand is where the swing has it (%.1f px from rest)" % anchor.position.distance_to(at_rest))
+			check(picture_ok(g), tag + ": the weapon picture is on that hand")
+			check(pose_is_current(bridge), tag + ": and a fresh full pose changes nothing")
+			host.free()
+	Rig2Bridge.view_cull = was_cull
+
+
+## Poses applied while `frames` game frames pass; `each` is called before every frame.
+func count_poses(g: Dictionary, frames: int, each: Callable = Callable()) -> int:
+	var host: FakeHost = g["host"]
+	var bridge: Rig2Bridge = g["bridge"]
+	var p0: int = bridge.animator().updates
+	for i: int in frames:
+		if each.is_valid():
+			each.call()
+		await game_frame(host, bridge)
+	return bridge.animator().updates - p0
+
+
+func test_pose_rates() -> void:
+	var was_cull: bool = Rig2Bridge.view_cull
+	Rig2Bridge.view_cull = true
+	var g: Dictionary = game_host()
+	var host: FakeHost = g["host"]
+	var bridge: Rig2Bridge = g["bridge"]
+	var aa: FakeAA = g["aa"]
+	var spr: Sprite2D = g["spr"]
+	check(bridge != null, "rates: bridge built")
+	if bridge == null:
+		host.free()
+		Rig2Bridge.view_cull = was_cull
+		return
+	var an: RigAnimator = bridge.animator()
+	var lod: int = Rig2Bridge.IDLE_LOD
+	for i: int in 12:
+		await game_frame(host, bridge)
+	# standing: 1 pose in IDLE_LOD frames
+	var n: int = await count_poses(g, lod * 20)
+	check(an.resting() and n == 20, "rates: standing, 1 pose in %d frames (%d in %d)" % [lod, n, lod * 20])
+	# a weapon swapped in while standing, on a frame that is not posed: its picture is at
+	# ITS grip point at once (the spear's hold is not the sword's), not at the next pose
+	var guard0: int = 0
+	while an.due() and guard0 < 10:
+		await game_frame(host, bridge)
+		guard0 += 1
+	var sword: FakeWeapon = g["w"]
+	var holder: Node2D = g["holder"]
+	bridge.release_weapons()
+	var spear: FakeWeapon = FakeWeapon.new()
+	spear.id = "spear"
+	spear.position = sword.position
+	spear.z_index = -3
+	var spear_spr: Sprite2D = Sprite2D.new()
+	spear_spr.transform = sword.sprite.transform
+	spear.add_child(spear_spr)
+	spear.sprite = spear_spr
+	holder.remove_child(sword)
+	holder.add_child(spear)
+	host.current_main_hand_item = spear
+	var hold_sword: Dictionary = bridge.rig().hold_pose("r", "longsword")
+	var hold_spear: Dictionary = bridge.rig().hold_pose("r", "spear")
+	check(absf(float(hold_sword["hold_offset_px"]) - float(hold_spear["hold_offset_px"])) > 1.0, "rates: the spear's hold differs from the sword's")
+	var swap_poses: int = an.updates
+	bridge.poll(host)
+	var rest_spear: Transform2D = spear_spr.transform
+	bridge.draw_weapons(host)
+	var want_spear: Transform2D = picture_want(bridge, host, "spear", rest_spear)
+	check(an.updates == swap_poses, "rates: (the swap fell on a frame that is not posed)")
+	check(xf_near(spear_spr.get_global_transform(), want_spear, 1e-3), "rates: a weapon swapped in while standing is drawn at its own grip point at once (%.3f px off)" % spear_spr.get_global_transform().origin.distance_to(want_spear.origin))
+	bridge.release_weapons()
+	holder.remove_child(spear)
+	spear.free()
+	holder.add_child(sword)
+	host.current_main_hand_item = sword
+	for i: int in lod * 2:
+		await game_frame(host, bridge)
+	check(picture_ok(g), "rates: and the sword again when it is back")
+	# standing and TURNING to face something: the bridge is the character's child and
+	# the weapon picture is laid from local values every frame, so both turn with the
+	# character on every frame though the pose rate stays 1 in IDLE_LOD
+	var turn: float = 0.04
+	var steps: int = lod * 8
+	var worst_face: float = 0.0
+	var worst_step: float = 0.0       # on frames with no pose
+	var worst_posed: float = 0.0      # on frames with a pose: the idle clip moves the hand as well
+	var pictures: int = 0
+	var p0: int = an.updates
+	var last: float = spr.global_rotation
+	for i: int in steps:
+		host.rotation += turn
+		var before: int = an.updates
+		await game_frame(host, bridge)
+		worst_face = maxf(worst_face, absf(angle_difference(bridge.global_rotation, host.rotation + PI)))
+		var off: float = absf(angle_difference(last + turn, spr.global_rotation))
+		if an.updates == before:
+			worst_step = maxf(worst_step, off)
+		else:
+			worst_posed = maxf(worst_posed, off)
+		last = spr.global_rotation
+		if picture_ok(g):
+			pictures += 1
+	check(an.updates - p0 == steps / lod, "rates: turning on the spot is still posed 1 in %d (%d in %d)" % [lod, an.updates - p0, steps])
+	check(worst_face < 1e-5, "rates: the body faces with the character on every frame (worst %.6f rad)" % worst_face)
+	check(pictures == steps, "rates: the weapon picture is on the hand on every frame of the turn (%d of %d)" % [pictures, steps])
+	check(worst_step < 1e-5, "rates: between poses the drawn weapon turns by exactly the character's step each frame (worst %.6f rad off %.2f)" % [worst_step, turn])
+	check(worst_posed < turn * 0.125, "rates: on a pose frame it turns by that step plus the idle clip's own small move (worst %.5f rad off %.2f)" % [worst_posed, turn])
+	# walking: every frame
+	host.is_moving = true
+	var walk: Callable = func() -> void: host.position += Vector2(0.5, 0.0)
+	await count_poses(g, 3, walk)
+	n = await count_poses(g, 12, walk)
+	check(n == 12 and an.locomotion() == "walk", "rates: walking, a pose every frame (%d in 12)" % n)
+	var guard: int = 0
+	while an.walk_weight() < 1.0 and guard < 20000:
+		host.position.x = 20.0 + fmod(host.position.x, 30.0)
+		await count_poses(g, 1, walk)
+		guard += 1
+	check(an.walk_weight() >= 1.0, "rates: the walk blends in")
+	# stopping: every frame of the walk -> idle blend, then back to 1 in IDLE_LOD
+	host.is_moving = false
+	var blend_frames: int = 0
+	var blend_poses: int = 0
+	var weights: int = 0
+	var w_last: float = an.walk_weight()
+	guard = 0
+	while guard < 20000:
+		guard += 1
+		var got: int = await count_poses(g, 1)
+		if an.walk_weight() <= 0.0:
+			break
+		blend_frames += 1
+		blend_poses += got
+		if an.walk_weight() < w_last:
+			weights += 1
+		w_last = an.walk_weight()
+	check(blend_frames >= 3, "rates: the walk -> idle blend lasts several frames (%d)" % blend_frames)
+	check(blend_poses == blend_frames, "rates: every frame of the walk -> idle blend is posed (%d of %d)" % [blend_poses, blend_frames])
+	check(weights == blend_frames, "rates: and the blend moves on every one of them (%d of %d)" % [weights, blend_frames])
+	await count_poses(g, lod * 2)
+	n = await count_poses(g, lod * 10)
+	check(an.resting() and n == 10, "rates: standing again, 1 pose in %d (%d in %d)" % [lod, n, lod * 10])
+	# attacking: every frame
+	aa.current_state = RigPose.PHASE_STRIKE
+	aa.attack_timer = aa.strike_duration * 0.5
+	aa.is_attacking = true
+	await count_poses(g, 2)
+	n = await count_poses(g, 12)
+	check(n == 12, "rates: attacking, a pose every frame (%d in 12)" % n)
+	# zoomed out below FAR_ZOOM: every rate is halved
+	var vp: Viewport = get_viewport()
+	var ct: Transform2D = vp.canvas_transform
+	vp.canvas_transform = Transform2D.IDENTITY.scaled(Vector2.ONE * (Rig2Bridge.FAR_ZOOM * 0.8))
+	await count_poses(g, 4)
+	n = await count_poses(g, 24)
+	check(bridge.in_view() and n == 12, "rates: zoomed out below %.1f an attacker is posed every 2nd frame (%d in 24)" % [Rig2Bridge.FAR_ZOOM, n])
+	aa.current_state = RigPose.PHASE_IDLE
+	aa.is_attacking = false
+	guard = 0
+	while not an.resting() and guard < 20000:
+		await count_poses(g, 1)
+		guard += 1
+	await count_poses(g, lod * 4)
+	n = await count_poses(g, lod * 2 * 10)
+	check(an.resting() and n == 10, "rates: zoomed out, standing is posed 1 in %d (%d in %d)" % [lod * 2, n, lod * 2 * 10])
+	check(picture_ok(g), "rates: zoomed out, the weapon picture is still on the hand")
+	# exactly at FAR_ZOOM is not far; back at zoom 1 the rates are the plain ones
+	vp.canvas_transform = Transform2D.IDENTITY.scaled(Vector2.ONE * Rig2Bridge.FAR_ZOOM)
+	await count_poses(g, lod * 4)
+	n = await count_poses(g, lod * 10)
+	check(n == 10, "rates: at a zoom of exactly %.1f the rate is not halved (%d in %d)" % [Rig2Bridge.FAR_ZOOM, n, lod * 10])
+	vp.canvas_transform = ct
+	await count_poses(g, lod * 4)
+	n = await count_poses(g, lod * 10)
+	check(n == 10, "rates: zoom back at 1, standing is 1 in %d again (%d in %d)" % [lod, n, lod * 10])
+	host.free()
+	Rig2Bridge.view_cull = was_cull
 
 
 # ----------------------------------------------------------------------- 13 leak

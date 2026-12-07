@@ -3383,6 +3383,8 @@ func rebuild_visuals() -> void:
 		# 2026-07-31).
 		push_warning("[ProceduralCharacter] race '%s' has no rig_scene or body_sprites — rendering procedural body (%s)" % [race_id, Name])
 	if character_rig == null:
+		if _rig2 != null:
+			_rig2_drop()   # rig2: no old rig came of the rebuild, so nothing for a parked bridge to stand in for
 		# Rig -> legacy rebuild: restore the flat armor icons the rig had hidden.
 		_rig_worn.clear()
 		for shape in [head_equipment, torso_equipment, back_equipment, legs_equipment, feet_equipment]:
@@ -4427,18 +4429,23 @@ func _rig2_drop() -> void:
 	_rig2_on = false
 	_rig2_ik = false
 
-## rebuild_visuals: the old rig is being thrown away. The bridge is kept, switched off,
-## for _rig2_attach to take over again if the character still needs the same pack
-## (Rig2Bridge.refit); a bridge that stays parked is hidden, does not process and
-## holds no weapon sprite.
+## Switch the bridge off but keep it, for _rig2_attach to take over again if the
+## character still needs the same pack (Rig2Bridge.refit). Parked, it is hidden, does
+## not process and holds no weapon sprite.
+## Called by rebuild_visuals AFTER the old rig was freed and character_rig set to null:
+## there is then no old rig to hand the "is drawn" state back to, and none is needed
+## (the rebuilt old rig starts shown, and _rig2_tick hides it again if the new rig
+## takes over). The hand-back below only does something for a caller that parks with
+## the old rig still in place (tests/rig2_bench times park + attach that way). If the
+## rebuild ends with no character_rig at all, rebuild_visuals drops the parked bridge.
 func _rig2_park() -> void:
 	if not is_instance_valid(_rig2) or not _rig2_enabled():
 		_rig2_drop()
 		return
 	_rig2.release_weapons()
 	_rig2.clear_arm_ik()
-	if _rig2_on and is_instance_valid(character_rig):
-		character_rig.visible = _rig2.visible   # as _rig2_tick hands it back
+	if _rig2_on and character_rig != null and is_instance_valid(character_rig):
+		character_rig.visible = _rig2.visible   # not from rebuild_visuals (see above)
 	_rig2.visible = false
 	_rig2.set_active(false)
 	_rig2_on = false

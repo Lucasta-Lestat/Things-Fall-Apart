@@ -2,7 +2,7 @@
 
 Started 2026-11-26 on branch `claude/rigging-workflow-rewrite-bca442`. Nothing here is merged to main. A phone-readable version of this doc: https://claude.ai/artifact/E77oPLp4MwtCFhpDqehJvY
 
-**Status in one paragraph (2026-12-07).** The new system ("rig2") exists beside the old one: 52 race packs (each with a `default` repaint at the approved 15 degree standard and the old painting as `legacy`), 21 item packs of every kind, an offline previewer, an automated fit gate, and a Godot runtime that builds a dressed character from data with no per-race baking. It is animated: idle, walk, `swing_right`, `swing_left` and `thrust`, with arms and soft garments mesh-skinned. The game runs on the old rig by default. Behind an opt-in flag (`-- --rig2`) the new rig is drawn instead, per character, and only the picture changes: gameplay still reads the old rig, which stays alive but hidden. The engine picture has been captured in a real renderer. What is missing is listed in section 5 ("What is not done").
+**Status in one paragraph (2026-12-07).** The new system ("rig2") exists beside the old one: 52 race packs (each with a `default` repaint at the approved 15 degree standard and the old painting as `legacy`), 21 item packs of every kind, an offline previewer, an automated fit gate, and a Godot runtime that builds a dressed character from data with no per-race baking. It is animated: idle, walk, `swing_right`, `swing_left` and `thrust`, with arms and soft garments mesh-skinned. The game runs on the old rig by default. Behind an opt-in flag (`-- --rig2`) the new rig is drawn instead, per character, and only the picture changes: gameplay still reads the old rig, which stays alive but hidden; with the flag off no rig2 script is even loaded. That the flag changes no gameplay result is proven by a scripted fight run off, on and off with the random number generator pinned (what that does and does not say: `docs/rig2_in_game_testing.md` 0.2). The engine picture has been captured in a real renderer. State described: HEAD a6429a5e (animation wave 5) plus the bridge pass of 2026-12-07. What is missing is listed in section 5 ("What is not done").
 
 | For | Read |
 |---|---|
@@ -278,8 +278,8 @@ Added 2026-11-27 after the user asked for weapons that are "actually held in the
 >
 > - *Gameplay weapon.* The holder and its `WeaponShape` (hit area, tip, projectile origin) follow the old rig's grip, the outward push and the old z, exactly as with the flag off. The old rig is hidden but keeps posing for this.
 > - *Drawn weapon.* At the end of each frame `Rig2Bridge.draw_weapons(host)` moves the weapon's own `Sprite2D` to where it would be with its holder on the new rig's grip anchor (hold point plus `hold_offset`, no push), at z 15.
-> - *Proof.* `tests/rig2_ab_fight_test` logs every melee hit, every `WeaponShape` to `process_object_hit` call, each shot's origin and direction and the weapon tips, and gets the same 884 lines with the flag off, on and off again.
-> - *Price.* The drawn weapon is not where the hit area is: 15.6 px mean, 23.2 px max at the hit frames of that fight. A blade can be drawn through a crate without hitting it. Character melee is unaffected (it is `MeleeReach`).
+> - *Proof.* `tests/rig2_ab_fight_test` logs every melee hit, every `WeaponShape` to `process_object_hit` call, each shot's origin and direction and the weapon tips, and gets the same log with the flag off, on and off again: 1490 lines with the global RNG re-seeded every frame, and 1531 lines with it seeded once per fight and the frames paced (so a rig2 draw from the RNG would show). Six fighters: three in melee among 566 pegs, an archer, one who walks the whole fight and swings in mid-stride, and one who fires a pistol at the walker with the arm aimed by IK.
+> - *Price.* The drawn weapon is not where the hit area is: 14.6 px mean, 22.7 px max at the hit frames of that fight. A blade can be drawn through a crate without hitting it. Character melee is unaffected (it is `MeleeReach`).
 > - *Still open.* Option A or B below, and what to do with the push. The decision is needed before the old rig can be deleted, because then nothing is left for the gameplay weapon to follow.
 >
 > - **The hold point is not the grip point.** The new rig holds an item at its hold point (a sword: the back of the guard), which is 3 to 4 world px from Items.json `grip_position` (`item.json` `hold.offset`; `RigCharacter.held_frame()` returns it as `hold_offset`).
@@ -877,7 +877,7 @@ The game keeps running at every step. The old rig stays the default until phase 
 
 **Phase 3 checklist.**
 
-- [ ] **FLAGGED FOR PHASE 3: weapon hitbox placement** (full statement and the interim answer in section 3.6; wiring in `docs/rig2_in_game_testing.md` 0.2). Today the hit area stays on the old rig's hand and only the weapon's picture is moved, so the two disagree by 15.6 px on average. For the real switch the hit area must follow the drawn weapon: either add the offset back in rig2 when placing the `WeaponShape` holder, or change `grip_position` (which changes `MeleeReach` and the AI ranges), and decide what happens to the outward push. **The user decides before the switch.** Guard tests: `melee_geometry_check`, `melee_arc_check`, `melee_bands_check`, `melee_repeat_check`, `melee_reach_check`, `rig2_ab_fight_test`.
+- [ ] **FLAGGED FOR PHASE 3: weapon hitbox placement** (full statement and the interim answer in section 3.6; wiring in `docs/rig2_in_game_testing.md` 0.2). Today the hit area stays on the old rig's hand and only the weapon's picture is moved, so the two disagree by 14.6 px on average. For the real switch the hit area must follow the drawn weapon: either add the offset back in rig2 when placing the `WeaponShape` holder, or change `grip_position` (which changes `MeleeReach` and the AI ranges), and decide what happens to the outward push. **The user decides before the switch.** Guard tests: `melee_geometry_check`, `melee_arc_check`, `melee_bands_check`, `melee_repeat_check`, `melee_reach_check`, `rig2_ab_fight_test`, `rig2_flag_off_test`.
 - [x] Flag: `rig2/enabled` in `override.cfg` or `-- --rig2` (no `project.godot` edit).
 - [ ] A source for the gameplay weapon that does not need the old rig (baked grip tracks plus IK in code, or the new rig's grip anchors once the hitbox decision is made).
 - [ ] Route wearables and holders to the new rig alone; stop building the old rig.
@@ -895,6 +895,10 @@ Bones are driven from code (clip data sampled directly, one `Transform2D` per fr
 - **M2 clips**: `bow_draw`, `cast`, hit flinch, `death`, `thrust_left`.
 - **`legacy` packs are untuned**: helm size, eye line and posed shoulders were tuned by eye on `default` packs only.
 - **The drawn weapon is not where the hit area is** (the interim answer above).
+- **The orc's drawn weapon reaches 16 to 29 px past its melee reach** (`rig2_in_game_testing.md` 0.6; five options wait for the user).
+- **Cost with the flag on** (headless script and node cost, per 60 characters per frame; `rig2_in_game_testing.md` 0.3): standing about +2.1 ms, everyone attacking about +4.9 ms. The hidden old rig keeps posing (about 2.9 ms per 60, paid with the flag off too) because gameplay reads its grips; no cheaper source for the gameplay weapon was built. What an attacking character still costs is mostly the animator's layered sample and the rig's pose, not the bridge.
+- **Not seen in a real renderer:** view culling, the zoomed-out pose rate, the weapon as the moved sprite, the hair layer under the arms.
+- **Found while testing, not rig2, not fixed:** gameplay rolls depend on real frame time. The sound throttles go by the wall clock and a sound that plays draws from the global RNG, so two sessions at different frame times can roll differently with the flag on or off (`rig2_in_game_testing.md` 0.2).
 - **`pose_check` has 9 hard rows** (elf and orc_female in plate; `rig2_skinning.md` section 10).
 - Phases 3 to 5.
 
@@ -928,7 +932,7 @@ It exits 1 on any FAIL. Thresholds are one table in `check.py`.
 
 **Posed sheets** (`python -m tools.rigkit.anim_sheet`): strips, GIFs and dressed review sheets from the same arithmetic as the engine.
 
-**Engine tests, animated** (headless): `rig2_pose_test`, `rig2_skin_test`, `rig2_posed_test`, `rig2_animator_test`, `rig2_ab_fight_test`, `rig2_weapon_tip_test`, `rig2_bench`, `rig2_showcase -- --smoke`, `rig2_capture -- --dry` (`docs/design/rig2_animation.md` section 9).
+**Engine tests, animated** (headless): `rig2_pose_test`, `rig2_skin_test`, `rig2_posed_test`, `rig2_animator_test`, `rig2_ab_fight_test`, `rig2_flag_off_test`, `rig2_weapon_tip_test`, `rig2_bench`, `rig2_showcase -- --smoke`, `rig2_capture -- --dry` (`docs/design/rig2_animation.md` section 9).
 
 **Engine capture** (`tests/rig2_capture`, windowed and off-screen; only the lead runs it): pictures in `tools/rigkit/out/anim/engine/`. It showed GPU bone skinning equal to `cpu` mode.
 
@@ -944,12 +948,13 @@ It exits 1 on any FAIL. Thresholds are one table in `check.py`.
 | Posed gate (`pose_check`), 52 default races | 1040 rows: 9 hard failures (elf plate x4, orc_female plate x5), 3 warnings |
 | `rig2_parity_test` | 3437 checks, 0 failures |
 | `rig2_pose_test` | PASS checks=13137 |
-| `rig2_posed_test` | PASS checks=2562 |
+| `rig2_posed_test` | PASS checks=2626 (re-run after the bridge pass; other rows not marked so are the earlier 2026-12-07 run) |
 | `rig2_skin_test` | PASS checks=429 |
-| `rig2_animator_test` | PASS checks=614 |
-| `rig2_ab_fight_test` | PASS checks=144; 884 log lines identical flag off, on, off |
-| `rig2_weapon_tip_test` | PASS checks=63 known_gaps=3 (the orc rows) |
-| `rig2_bench` | `check: ok` |
+| `rig2_animator_test` | PASS checks=704 (after the bridge pass: death and equipment out of view, hidden then shown, the pose rates, the zoom rate) |
+| `rig2_ab_fight_test` | PASS checks=272; flag off, on, off identical twice: 1490 log lines with the RNG re-seeded every frame, 1531 with it seeded once and the frames paced |
+| `rig2_flag_off_test` | PASS checks=19 scripts=8: flag off loads no rig2 script |
+| `rig2_weapon_tip_test` | PASS checks=99 known_gaps=3 (the orc rows) |
+| `rig2_bench` | `check: ok`, exit 0, twice; part 2 asserts the game's pose rates (standing 1 in 3, attacking and walking every frame, out of view none, back in view posed in the first frame, turning on the spot with the body and weapon picture following every frame) |
 | `rig2_showcase -- --smoke` | 52 races, 2088 characters built, 0 failed |
 | `rig2_capture -- --dry`, `-- --game --dry` | PASS (601 checks; game mode 10 characters) |
 | `melee_geometry_check`, `melee_arc_check`, `melee_bands_check`, `melee_repeat_check` | PASS with and without `-- --rig2` |
@@ -1012,7 +1017,7 @@ python -m tools.rigkit.pose_check [--races a,b] [--outfits bare,shirt]   # posed
 python -m tools.rigkit.export_parity            # refresh tests/fixtures/rig2_parity.json
 python -m tools.rigkit.pose export-fixture      # refresh tests/fixtures/rig2_pose_fixture.json
 python -m tools.rigkit.skin export-fixture      # refresh tests/fixtures/rig2_skin_fixture.json
-godot --headless --audio-driver Dummy --path . res://tests/rig2_parity_test.tscn   # likewise rig2_pose_test, rig2_skin_test, rig2_posed_test, rig2_animator_test, rig2_ab_fight_test, rig2_weapon_tip_test, rig2_bench
+godot --headless --audio-driver Dummy --path . res://tests/rig2_parity_test.tscn   # likewise rig2_pose_test, rig2_skin_test, rig2_posed_test, rig2_animator_test, rig2_ab_fight_test (add `-- --no-paced` to skip its paced fights, `-- --paced-only` for those alone), rig2_flag_off_test, rig2_weapon_tip_test, rig2_bench (with --fixed-fps 60)
 ```
 
 Run them from `tfa-simultaneous-gemini-1/` with `PYTHONIOENCODING=utf-8`. Sheets default to `tools/rigkit/out/`, which Godot ignores. After changing a pack PNG run one `godot --headless --import` before the engine tests; a stale import gives a wrong texture size.

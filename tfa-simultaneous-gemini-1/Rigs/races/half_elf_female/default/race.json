@@ -2410,7 +2410,9 @@
   }
  },
  "notes": [
-  "legs not visible from above: leg items are hidden on this race"
+  "legs not visible from above: leg items are hidden on this race",
+  "sleeve side l: the arm's root reaches 1.16 half-thicknesses in front of its axis; the frame's front scale is 29.6 px (mean half-thickness 29.3)",
+  "sleeve side r: the arm's root reaches 1.17 half-thicknesses in front of its axis; the frame's front scale is 29.7 px (mean half-thickness 29.3)"
  ],
  "frames": {
   "upperarm_l": {
@@ -2423,7 +2425,8 @@
     0.07195
    ],
    "lx": 106.766,
-   "ly": 29.316
+   "ly": 29.316,
+   "ly_neg": 29.647
   },
   "forearm_l": {
    "o": [
@@ -2495,7 +2498,8 @@
     0.07504
    ],
    "lx": 107.306,
-   "ly": 29.253
+   "ly": 29.726,
+   "ly_neg": 29.253
   },
   "forearm_r": {
    "o": [

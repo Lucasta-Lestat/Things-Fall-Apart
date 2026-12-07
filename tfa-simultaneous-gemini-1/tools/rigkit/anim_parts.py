@@ -156,7 +156,7 @@ def arm_parts(labels_rgb, frames, cap=None):
     yy, xx = np.mgrid[0:shape[0], 0:shape[1]]
     for name, (child, key) in JOINTS.items():
         f = frames[child]
-        r = float(cap[key]) * float(f["ly"])
+        r = float(cap[key]) * core.half(f)
         disc = (xx + 0.5 - f["o"][0]) ** 2 + (yy + 0.5 - f["o"][1]) ** 2 <= r * r
         out[name] = {"step": PART_STEP, "runs": _runs(_cell_counts(disc & near) > 0)}
     return {n: out[n] for n in PART_NAMES}

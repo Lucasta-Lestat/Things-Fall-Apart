@@ -46,12 +46,27 @@
 # Frame timing must be the same in every run, so the test needs `--fixed-fps 60`.
 # Started without it, it re-runs itself headless with it and relays the result.
 #
+# THE RNG. In the three fights above the global RNG is re-seeded EVERY frame, so the
+# fight's own rolls are the same from run to run whatever else draws from it. That
+# also means a rig2 line that drew from the global RNG would go unnoticed: the next
+# frame's seed wipes the shift out. So the fight is run three more times (off, on,
+# off) PACED: the RNG is seeded ONCE, when the fight begins, and every frame sleeps
+# PACE_MSEC, so the game's wall-clock sound throttles (SFXManager.throttle_ok reads
+# Time.get_ticks_msec, and a sound that is let through draws from the global RNG)
+# fall the same way in every run. One extra draw anywhere in rig2 then shifts every
+# later gameplay roll and the logs differ. `-- --no-paced` skips these three fights;
+# `-- --paced-only` runs nothing else.
+#
 # Run:  godot --headless --audio-driver Dummy --path . res://tests/rig2_ab_fight_test.tscn
 extends Node2D
 
 const CHAR_SCENE: PackedScene = preload("res://Characters/ProceduralCharacter.tscn")
 const CHILD_ARG: String = "--ab-child"
 const SEED: int = 20261206
+## The paced fights: every frame sleeps this long (one 60 Hz frame, rounded up).
+const PACE_MSEC: int = 17
+const NO_PACED_ARG: String = "--no-paced"
+const PACED_ONLY_ARG: String = "--paced-only"
 const ROUNDS: int = 6
 ## Weapon damage is scaled down in this test's stub so the first death comes late.
 const DAMAGE_SCALE: float = 0.3
@@ -94,6 +109,7 @@ var _f0: int = 0
 var _armed: Dictionary = {}          # name -> bool
 var _hit_this_swing: Dictionary = {} # attacker id -> {target id: true}
 var _running: bool = false
+var _paced: bool = false             # this fight is seeded once and paced by wall clock
 var _leg: int = 0                    # the walker's legs ordered so far, this run
 var _st: Dictionary = {}             # this run's walker / gunner counters (see _track)
 
@@ -313,9 +329,14 @@ func _on_signal(what: String, c: ProceduralCharacter) -> void:
 func _process(_delta: float) -> void:
 	if not _running:
 		return
-	# The global RNG is shared with every autoload; re-seeding it each frame keeps
-	# the fight's own rolls (bleed chance, saves) the same from run to run.
-	seed(SEED + _frame())
+	if _paced:
+		# seeded once (in _fight); the frames are paced instead, so that whatever in
+		# the game goes by the wall clock goes the same way in every run
+		OS.delay_msec(PACE_MSEC)
+	else:
+		# The global RNG is shared with every autoload; re-seeding it each frame keeps
+		# the fight's own rolls (bleed chance, saves) the same from run to run.
+		seed(SEED + _frame())
 	_flush_obj()
 	_walk_and_track()
 	# hit-area arm / disarm edges (gameplay: the object channel's window)
@@ -404,8 +425,9 @@ func _wait(frames: int) -> void:
 
 ## One whole fight. Returns [gameplay log, picture log, how many fighters drew rig2,
 ## how many different pegs were struck, the walker / gunner counters].
-func _fight(rig2: bool) -> Array:
+func _fight(rig2: bool, paced: bool = false) -> Array:
 	Rig2Bridge.force_enabled = rig2
+	_paced = paced
 	_log = PackedStringArray()
 	_pic_log = PackedStringArray()
 	_peg_hits.clear()
@@ -692,6 +714,20 @@ func _wiring() -> void:
 	c.rebuild_visuals()
 	await _wait(3)
 	_check(c._rig2_on, "wiring: flag on + rebuild shows the new rig again")
+	# a rebuild that ends with NO old rig (its rig scene is gone): the bridge parked
+	# for the rebuild has nothing to stand in for and must not stay behind as a child
+	var scene_path: String = c.rig_scene_path
+	c.rig_scene_path = ""
+	c.rebuild_visuals()
+	_check(c.character_rig == null, "wiring: a rebuild without a rig scene builds no old rig")
+	_check(c._rig2 == null and not c._rig2_on, "wiring: such a rebuild leaves the character no bridge")
+	await _wait(2)
+	_check(_bridges(c) == 0 and c.get_node_or_null("Rig2Bridge") == null, "wiring: and no parked bridge stays behind as a child (%d)" % _bridges(c))
+	_check(w.sprite.transform == rest and w.sprite.z_index == 0, "wiring: and the weapon's sprite is as the WeaponShape lays it")
+	c.rig_scene_path = scene_path
+	c.rebuild_visuals()
+	await _wait(3)
+	_check(c._rig2_on and _bridges(c) == 1 and c.character_rig != null and not c.character_rig.visible, "wiring: with the rig scene back, a rebuild shows the new rig again (one bridge)")
 	bridge = c._rig2
 	# death hides both rigs and stops the bridge
 	c.take_damage({"slashing": 9999.0}, Vector2.ZERO, null)
@@ -769,6 +805,9 @@ func _relaunch() -> void:
 	var out: Array = []
 	var args: PackedStringArray = PackedStringArray(["--headless", "--audio-driver", "Dummy", "--fixed-fps", "60",
 		"--path", ProjectSettings.globalize_path("res://"), "res://tests/rig2_ab_fight_test.tscn", "--", CHILD_ARG])
+	for a: String in OS.get_cmdline_user_args():
+		if a != CHILD_ARG:
+			args.append(a)
 	var code: int = OS.execute(OS.get_executable_path(), args, out, true)
 	for chunk: Variant in out:
 		for line: String in str(chunk).split("\n"):
@@ -804,9 +843,18 @@ func _ready() -> void:
 			var tmp: ProceduralCharacter = await _spawn(row)
 			tmp.queue_free()
 		await _wait(5)
+	var user_args: PackedStringArray = OS.get_cmdline_user_args()
+	if user_args.has(PACED_ONLY_ARG):
+		await _paced_fights()
+		_finish(was)
+		return
 	var off1: Array = await _fight(false)
 	var on1: Array = await _fight(true)
 	var off2: Array = await _fight(false)
+	if not user_args.has(NO_PACED_ARG):
+		await _paced_fights()
+	else:
+		print("INFO paced fights skipped (%s)" % NO_PACED_ARG)
 	await _wiring()
 	var g_off: PackedStringArray = off1[0]
 	var g_on: PackedStringArray = on1[0]
@@ -873,7 +921,6 @@ func _ready() -> void:
 	print("INFO picture (flag on): drawn weapon tip to gameplay tip at the hit frames, n=%d mean=%.2f max=%.2f px" % [pic.size(), mean, worst])
 	_check(pic.size() > 0 and mean > 1.0, "the picture is not the gameplay weapon: the drawn tip is on the new rig's hand (mean %.2f px away)" % mean)
 	await _cost()
-	Rig2Bridge.force_enabled = was
 	if OS.get_cmdline_user_args().has("--dump"):
 		for l: String in g_on:
 			print("    on  | " + l)
@@ -881,7 +928,31 @@ func _ready() -> void:
 			print("    off | " + l)
 		for l: String in g_off2:
 			print("    of2 | " + l)
+	_finish(was)
 
+
+## The fight three more times, off / on / off, with the global RNG seeded ONCE per
+## fight and the frames paced by the wall clock (see THE RNG at the top).
+func _paced_fights() -> void:
+	var t0: int = Time.get_ticks_msec()
+	var off1: Array = await _fight(false, true)
+	var on1: Array = await _fight(true, true)
+	var off2: Array = await _fight(false, true)
+	var g_off: PackedStringArray = off1[0]
+	var g_on: PackedStringArray = on1[0]
+	var g_off2: PackedStringArray = off2[0]
+	print("INFO paced fights (RNG seeded once per fight, %d ms sleep a frame; %.1f s): off lines=%d melee hits=%d object hits=%d shots=%d | on lines=%d | off2 lines=%d" % [
+		PACE_MSEC, float(Time.get_ticks_msec() - t0) / 1000.0, g_off.size(), _count(g_off, "HIT"), _count(g_off, "OBJ"), _count(g_off, "SHOT"), g_on.size(), g_off2.size()])
+	_check(int(on1[2]) == FIGHTERS.size(), "paced: all %d fighters drew the new rig in the ON run (got %d)" % [FIGHTERS.size(), int(on1[2])])
+	_check(_count(g_off, "HIT") >= ROUNDS and _count(g_off, "STEP") >= 300, "paced: the fight is fought (%d melee hits, %d frames)" % [_count(g_off, "HIT"), _count(g_off, "STEP")])
+	var d_control: int = _diff("off", g_off, "off2", g_off2)
+	_check(d_control == 0, "paced control: flag off twice, RNG seeded once, gives the same gameplay log (%d lines differ)" % d_control)
+	var d_ab: int = _diff("off", g_off, "on", g_on)
+	_check(d_ab == 0, "paced A/B: flag on, RNG seeded once, gives the identical gameplay log: rig2 draws nothing from the global RNG (%d lines differ)" % d_ab)
+
+
+func _finish(was: bool) -> void:
+	Rig2Bridge.force_enabled = was
 	if _failures == 0:
 		print("PASS rig2_ab_fight_test checks=%d" % _checks)
 	else:

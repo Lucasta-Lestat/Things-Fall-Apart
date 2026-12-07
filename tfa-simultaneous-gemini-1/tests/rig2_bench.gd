@@ -785,19 +785,45 @@ func _g_rates() -> void:
 	for c: Node2D in _g_chars:
 		c.global_position -= shift
 	p0 = _g_poses()
-	await _g_wait(Rig2Bridge.UNSEEN_EVERY + 1)
+	# one frame: the owner's poll sees the character back in view and the bridge poses
+	# it in that same frame, before anything could draw it
+	await _g_wait(1)
 	var back_poses: int = _g_poses() - p0
 	var still_unseen: int = _g_unseen()
-	print("BENCH rig2 game rates, poses applied per character per frame: standing %.3f (1 / %d = %.3f), attacking %.3f, out of view %.3f (%d of %d out of view); back in view %d of %d posed within %d frames" % [
+	# standing and turning on the spot (to face a target): no pose is needed for it, the
+	# bridge and the weapon picture turn with the character every frame
+	await _g_wait(G_WARMUP)
+	const TURN_FRAMES: int = 30
+	p0 = _g_poses()
+	var turn_drift: float = 0.0
+	var turn_face: float = 0.0
+	for k: int in TURN_FRAMES:
+		for c: Node2D in _g_chars:
+			c.rotation += 0.03
+			c.set("target_rotation", c.rotation)
+		await get_tree().process_frame
+		turn_drift = maxf(turn_drift, _g_weapon_drift())
+		for c: Node2D in _g_chars:
+			var b: Node2D = c.get("_rig2")
+			turn_face = maxf(turn_face, absf(angle_difference(b.global_rotation, c.global_rotation + Rig2Bridge.FACING_OFFSET)))
+	var turning: float = float(_g_poses() - p0) / n / float(TURN_FRAMES)
+	for c: Node2D in _g_chars:
+		c.rotation = 0.0
+		c.set("target_rotation", 0.0)
+	print("BENCH rig2 game rates, poses applied per character per frame: standing %.3f (1 / %d = %.3f), attacking %.3f, out of view %.3f (%d of %d out of view); back in view %d of %d posed within 1 frame" % [
 		standing, Rig2Bridge.IDLE_LOD, 1.0 / float(Rig2Bridge.IDLE_LOD), attacking, away, unseen, _g_chars.size(),
-		_g_chars.size() - still_unseen, _g_chars.size(), Rig2Bridge.UNSEEN_EVERY + 1])
+		_g_chars.size() - still_unseen, _g_chars.size()])
+	print("BENCH rig2 game rates, standing and turning 0.03 rad a frame: %.3f poses per character per frame; the body is off the character's facing by at most %.6f rad and the weapon picture off the new rig's hand by at most %.3f world px on any frame" % [
+		turning, turn_face, turn_drift])
+	_g_rate(absf(turning - 1.0 / float(Rig2Bridge.IDLE_LOD)) < 0.05, "a character turning on the spot is still posed every %d-th frame (%.3f a frame)" % [Rig2Bridge.IDLE_LOD, turning])
+	_g_rate(turn_face < 1e-4 and turn_drift < 0.02, "a turning character's body and weapon picture turn with it every frame (%.6f rad, %.3f px off)" % [turn_face, turn_drift])
 	print("BENCH rig2 game rates, a standing character's weapon picture is off the new rig's hand by at most %.3f world px between frames" % drift)
 	_g_rate(drift < 0.02, "a standing character's weapon picture stays on the new rig's hand every frame (%.3f px off)" % drift)
 	_g_rate(absf(standing - 1.0 / float(Rig2Bridge.IDLE_LOD)) < 0.05, "a standing character is posed every %d-th frame (%.3f a frame)" % [Rig2Bridge.IDLE_LOD, standing])
 	_g_rate(attacking > 0.6, "an attacking character is posed (nearly) every frame (%.3f)" % attacking)
 	_g_rate(unseen == _g_chars.size() and away == 0.0, "a character out of view is not posed (%d out of view, %.3f poses a frame)" % [unseen, away])
-	_g_rate(still_unseen == 0 and back_poses >= _g_chars.size(), "back in view, every character is posed again within %d frames (%d still out, %d poses)" % [
-		Rig2Bridge.UNSEEN_EVERY + 1, still_unseen, back_poses])
+	_g_rate(still_unseen == 0 and back_poses >= _g_chars.size(), "back in view, every character is posed again in the first frame (%d still out, %d poses)" % [
+		still_unseen, back_poses])
 
 
 ## How far any main-hand weapon sprite is from where Rig2Bridge.draw_weapons would put
