@@ -1,0 +1,161 @@
+{
+ "race": "mephistkin_female",
+ "canvas": [
+  1376,
+  768
+ ],
+ "tilt_deg": 15.0,
+ "px_per_unit": 639.84,
+ "bbox": [
+  41,
+  150,
+  1334,
+  617
+ ],
+ "span_px": 1294,
+ "depth_px": 468,
+ "shoulder_line_y": 366.9,
+ "skull_centre": [
+  688.0,
+  338.49
+ ],
+ "skull_r_px": 131.58,
+ "depth_over_span": 0.3617,
+ "label_colours": {
+  "background": [
+   0,
+   0,
+   0
+  ],
+  "body": [
+   60,
+   180,
+   75
+  ],
+  "face": [
+   230,
+   25,
+   75
+  ],
+  "upperarm_l": [
+   0,
+   130,
+   200
+  ],
+  "upperarm_r": [
+   70,
+   190,
+   255
+  ],
+  "forearm_l": [
+   145,
+   30,
+   180
+  ],
+  "forearm_r": [
+   240,
+   50,
+   230
+  ],
+  "hand_l": [
+   255,
+   150,
+   200
+  ],
+  "hand_r": [
+   160,
+   20,
+   90
+  ],
+  "foot_l": [
+   255,
+   225,
+   25
+  ],
+  "foot_r": [
+   170,
+   180,
+   40
+  ],
+  "leg_l": [
+   0,
+   230,
+   230
+  ],
+  "leg_r": [
+   0,
+   100,
+   90
+  ],
+  "hair": [
+   245,
+   130,
+   48
+  ]
+ },
+ "note": "figure faces south (image bottom); _l/_r are IMAGE left/right, as derive.py expects",
+ "core_bbox": [
+  41,
+  236,
+  1334,
+  617
+ ],
+ "core_span_px": 1294,
+ "core_depth_px": 382,
+ "core_depth_over_span": 0.2952,
+ "depth_band": [
+  0.22,
+  0.3
+ ],
+ "arm_inner_x": {
+  "l": 541,
+  "r": 833
+ },
+ "derive": {
+  "ok": true,
+  "frames": [
+   "back",
+   "foot_l",
+   "foot_r",
+   "forearm_l",
+   "forearm_r",
+   "grip_l",
+   "grip_r",
+   "hand_l",
+   "hand_r",
+   "head",
+   "head_full",
+   "torso",
+   "upperarm_l",
+   "upperarm_r"
+  ],
+  "notes": [
+   "legs not visible from above: leg items are hidden on this race"
+  ],
+  "head": {
+   "o": [
+    687.54,
+    286.6
+   ],
+   "ax": [
+    1.0,
+    0.0
+   ],
+   "lx": 136.847,
+   "ly": 136.847
+  },
+  "torso": {
+   "o": [
+    687.36,
+    406.98
+   ],
+   "ax": [
+    1.0,
+    0.0
+   ],
+   "lx": 178.147,
+   "ly": 155.017,
+   "ly_neg": 13.983
+  }
+ }
+}

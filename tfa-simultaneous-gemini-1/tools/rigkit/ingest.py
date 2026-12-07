@@ -302,16 +302,27 @@ def measure_back(alpha, spread=1.0, peek=0.3):
 def measure_held(alpha, total_length, grip_position, hold=None):
     """Upright art, tip at the top. lx = art px per world px. The grip frame's origin is
     the HOLD point (the middle of the handle, see measure_hold), which is what lands in
-    the middle of the fist. `grip2` is where a second hand closes on a two-handed item."""
+    the middle of the fist. The second hand of a two-handed item is NOT a frame here:
+    see measure_grip2 (it lives in hold.grip2)."""
     x0, y0, x1, y1 = _bbox(alpha)
     k = (y1 - y0) / float(total_length)
     at = hold["at"] if hold else grip_position
     o = ((x0 + x1) / 2.0, y0 + at * (y1 - y0))
-    out = {"grip": make_frame(o, ax=(0.0, -1.0), lx=k, ly=k)}
-    if hold and hold.get("hands") == 2:
-        gap = max(9.0, 0.5 * float(hold.get("grip_length", 18.0)))
-        out["grip2"] = make_frame((o[0], min(o[1] + gap * k, y1 - 1)), ax=(0.0, -1.0), lx=k, ly=k)
-    return out
+    return {"grip": make_frame(o, ax=(0.0, -1.0), lx=k, ly=k)}
+
+
+def measure_grip2(alpha, total_length, hold):
+    """Where the second hand closes on a two-handed item: a frame-shaped dict stored as
+    hold.grip2 (the convention), NEVER in the pack's frames. core.missing_frames and
+    RigFit.missing_frames demand a race frame for every item frame, and no race has
+    one named grip2, so a grip2 frame would make the pack unwearable on every race.
+    Read by RigCharacter.grip_target. Half the grip length (at least a fist, 9 world px)
+    behind the hold point, clamped onto the art."""
+    x0, y0, x1, y1 = _bbox(alpha)
+    k = (y1 - y0) / float(total_length)
+    o = ((x0 + x1) / 2.0, y0 + hold["at"] * (y1 - y0))
+    gap = max(9.0, 0.5 * float(hold.get("grip_length", 18.0)))
+    return make_frame((o[0], min(o[1] + gap * k, y1 - 1)), ax=(0.0, -1.0), lx=k, ly=k)
 
 
 def ingest(item_id, art_path, slot, **opt):
@@ -371,6 +382,8 @@ def ingest(item_id, art_path, slot, **opt):
         hold["grip_length"] = float(opt.get("grip_length") or 12.0)
         if opt.get("hold"):
             hold.update(opt["hold"])
+        if hold.get("hands") == 2 and "grip2" not in hold:      # a hand-set hold.grip2 wins
+            hold["grip2"] = measure_grip2(alpha, float(opt["total_length"]), hold)
         frames = measure_held(alpha, float(opt["total_length"]), gp, hold)
         data["total_length"] = float(opt["total_length"])
         data["grip_position"] = gp
@@ -434,6 +447,36 @@ LEGACY = {
     # canvas, length and head as before. hold.style survives re-ingests through `hold`.
     "spear": dict(art="res://Items/spear.png", slot="main_hand", game_item="spear",
                   hold=dict(style="spear")),
+    # ---- item batch 1 (2026-12): held packs first made by direct ingest() calls. art is
+    # the pack's OWN art.png (the source sprites were repainted, rotated or upscaled on the
+    # way in), so "--legacy" rebuilds each pack as it is: verified JSON-equal to the
+    # installed item.json (key order and trailing newline aside). `hold` records every key
+    # set by hand over measure_hold; frames listed in a pack's "pinned" come back from its
+    # existing item.json, as for any pinned pack. Two-handed packs keep the second hand in
+    # hold.grip2 (measured when the entry does not set it). great_club, hammer, handaxe,
+    # iron_shield, pistol and shortbow have no entry yet: their art and item.json were being
+    # reworked when these were written, so an entry could not be checked against them.
+    # buckler: hand-set shield hold (the boss), see the pack's hold_note
+    "buckler": dict(art="res://Rigs/items/buckler/art.png", slot="off_hand", total_length=18.0, grip_position=0.7, grip_length=6.0, grip_style='', item_ids=["buckler"], hold={'at': 0.4541, 'handle': [0.4541, 0.4541], 'offset': -4.43, 'width': 0.0, 'guard': False, 'tail': 'over', 'layer': 'over', 'style': 'shield'}, meta={'hold_note': "shield hold: hand-set, not measured (ingest.measure_hold assumes an upright shaft). grip = the boss centre; offset puts the game's WeaponShape grip (grip_position 0.7 of total_length 18 = max(base_width, base_height)) where the game draws it"}),
+    "glaive": dict(art="res://Rigs/items/glaive/art.png", slot="main_hand", game_item="glaive", hold={'style': 'spear'}, meta={'notes': 'hold.grip2 = where the second hand closes (measured by ingest). Parked inside hold, not in frames: core.missing_frames / RigFit.missing_frames demand a race frame named grip2 for every item frame, so a grip2 frame makes the pack unwearable on every race.'}),
+    "great_axe": dict(art="res://Rigs/items/great_axe/art.png", slot="main_hand", game_item="great_axe", meta={'notes': 'hold.grip2 = where the second hand closes (measured by ingest). Parked inside hold, not in frames: core.missing_frames / RigFit.missing_frames demand a race frame named grip2 for every item frame, so a grip2 frame makes the pack unwearable on every race.'}),
+    # greatsword: hold.grip2 set by hand at the back end of the handle
+    "greatsword": dict(art="res://Rigs/items/greatsword/art.png", slot="main_hand", game_item="greatsword", hold={'style': 'two_handed', 'grip2': {'o': [134.0, 1145.0], 'ax': [0.0, -1.0], 'lx': 16.64, 'ly': 16.64}}, meta={'source': 'res://Items/greatsword.png (26x128) repainted at 2K by gemini-3-pro-image in the outlined held-gear register (longsword.png as register ref), round r1 pick 1, downscaled to 1250 px tall; the original is filed as tools/rigkit/out/items_td/greatsword/original.png', 'notes': 'hold.grip2 = where the second hand closes, set by hand at the back end of the handle (the painted handle is 10 world px, as on the original sprite; Items.json grip_length is 22). Parked inside hold, not in frames: core.missing_frames / RigFit.missing_frames demand a race frame named grip2 for every item frame, so a grip2 frame makes the pack unwearable on every race (same as glaive).'}),
+    "mace": dict(art="res://Rigs/items/mace/art.png", slot="main_hand", game_item="mace", hold={'style': 'sword'}),
+    "maul": dict(art="res://Rigs/items/maul/art.png", slot="main_hand", game_item="maul"),
+    # pensword: hand-set hold: the knuckle bow fools measure_hold
+    "pensword": dict(art="res://Rigs/items/pensword/art.png", slot="main_hand", total_length=46.0, grip_position=0.78, grip_length=11.0, grip_style='', item_ids=["pensword", "the_pensword"], hold={'at': 0.7525, 'handle': [0.746, 0.894], 'offset': -1.27, 'width': 2.52, 'style': 'sword'}, meta={'source': 'res://Items/pensword.png rotated 45 deg CCW upright (sprite_rotation_degrees -45); hold set by hand: the knuckle bow fools measure_hold'}),
+    "pike": dict(art="res://Rigs/items/pike/art.png", slot="main_hand", game_item="pike", hold={'style': 'spear'}, meta={'art_from': 'Items/pike.png with the shaft below the socket narrowed to 0.38x (9.2 -> 3.5 world px, like the slim spear) so a fist closes round it; head, crossbar, socket, colours, length and canvas unchanged'}),
+    "prod_of_justice": dict(art="res://Rigs/items/prod_of_justice/art.png", slot="main_hand", game_item="prod_of_justice", hold={'style': 'sword'}),
+    # rapier: hand-set hold (at/handle/offset/width/guard differ from measure_hold)
+    "rapier": dict(art="res://Rigs/items/rapier/art.png", slot="main_hand", game_item="rapier", hold={'at': 0.8425, 'handle': [0.8358, 0.9292], 'offset': -0.34, 'width': 3.3, 'guard': True, 'style': 'sword'}),
+    # sickle: hand-set hold (at/handle/offset/width); grip frame pinned
+    "sickle": dict(art="res://Rigs/items/sickle/art.png", slot="main_hand", game_item="sickle", hold={'at': 0.78, 'handle': [0.7, 0.99], 'offset': -0.5, 'width': 3.5}),
+    "staff": dict(art="res://Rigs/items/staff/art.png", slot="main_hand", game_item="staff", hold={'style': 'spear'}),
+    # stilleto: handle end set by hand
+    "stilleto": dict(art="res://Rigs/items/stilleto/art.png", slot="main_hand", game_item="stilleto", hold={'handle': [0.7053, 0.928], 'style': 'dagger'}),
+    # winters_grip: hand-set hold behind the guard; grip frame pinned
+    "winters_grip": dict(art="res://Rigs/items/winters_grip/art.png", slot="main_hand", game_item="winters_grip", hold={'at': 0.7664, 'handle': [0.7584, 0.9114], 'offset': 0.82, 'width': 2.56, 'style': 'sword'}, meta={'source': "res://Items/winters_grip.png rotated 45 deg CCW upright (sprite_rotation_degrees -45), cropped in x only: canvas height 1366 = the game's rotated span, so lx = 1366/50 = 27.32 px per world px matches WeaponShape._auto_scale_sprite and Items.json grip_position lands at y 1024.5; grip frame pinned (origin on the handle centre line x 176, behind the guard as measure_hold put it; the frost-fog bbox would put x at 189)"}),
 }
 
 
@@ -479,7 +522,7 @@ def main(argv=None):
     ap.add_argument("--total-length", type=float, dest="total_length")
     ap.add_argument("--grip-position", type=float, dest="grip_position")
     ap.add_argument("--grip-length", type=float, dest="grip_length")
-    ap.add_argument("--grip-style", dest="grip_style", help="two_handed adds the grip2 frame")
+    ap.add_argument("--grip-style", dest="grip_style", help="two_handed adds hold.grip2 (where the second hand closes)")
     ap.add_argument("--wrist", type=float, help="hands: wrist line, fraction of the art's length from the cuff end")
     ap.add_argument("--knuckle", type=float, help="hands: knuckle line, same units")
     ap.add_argument("--pieces", help="hands: rigid pieces to cut from the art: cuff,back (default) or none")

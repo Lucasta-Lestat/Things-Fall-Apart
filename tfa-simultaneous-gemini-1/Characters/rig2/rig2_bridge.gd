@@ -25,18 +25,27 @@ extends Node2D
 ## character's own rotation turns it. Without a parent that is the host, sync() copies
 ## the host's position and rotation instead.
 ##
-## WEAPONS: GAMEPLAY AND PICTURE ARE SEPARATE. The rig never draws a weapon of its own
-## and never moves a gameplay node. The game's weapon holders, and with them every
-## WeaponShape's hit area, tip and projectile origin, keep following whatever they
-## follow without the new rig (the old rig's grips and outward push), so every
-## gameplay result is the same with the flag on. Only the weapon's PICTURE is moved:
-## draw_weapons(host), called by the host once its holders are placed, gives each held
-## weapon's own Sprite2D (`sprite`, a child with no collision and no script) the
-## transform it would have if its holder sat on grip_anchor(side): the gameplay grip
-## point under the new rig's posed hand, +X = blade direction (design 8), at holder z
-## 18 (holder_z(); the weapon is at -3 inside its holder, so it draws at 15, over the
-## body and arms and always UNDER the fist at 16). release_weapons() puts every sprite
-## back exactly as its WeaponShape set it. A held item with no `sprite` is left alone.
+## WEAPONS. The rig never draws a weapon of its own. Two ways to put the game's weapon
+## on the new rig's hand:
+##   drives_holders (the game: ProceduralCharacter sets it; docs/rigging_rewrite.md 3.6,
+##     Option A): place_holders(host), called by the host at the end of the frame
+##     instead of placing its holders on the old rig's grips, puts each weapon HOLDER on
+##     grip_anchor(side) turned 90 degrees, at holder z 18. The holder carries the
+##     WeaponShape with its hit area, tip and projectile origin, so what is drawn IS the
+##     gameplay weapon. grip_anchor is the hold point shifted along the blade by the
+##     pack's hold_offset, i.e. Items.json grip_position: grip_position, MeleeReach and
+##     every reach number are unchanged. The old rig's outward push for short blades
+##     (ProceduralCharacter._held_item_clearance) is NOT applied: the new hand already
+##     places the item. While drives_holders is set, a character that is attacking or
+##     aiming is posed every frame whatever auto_lod would skip (out of view, hidden,
+##     zoomed out): its hit area is gameplay and must not depend on the camera.
+##   picture only (drives_holders false: tests, tools): draw_weapons(host), called by the
+##     host once its holders are placed, gives each held weapon's own Sprite2D (`sprite`,
+##     a child with no collision and no script) the transform it would have if its holder
+##     sat on grip_anchor(side), at holder z 18 (holder_z(); the weapon is at -3 inside its
+##     holder, so it draws at 15, over the body and arms and always UNDER the fist at 16).
+##     release_weapons() puts every sprite back exactly as its WeaponShape set it. A held
+##     item with no `sprite` is left alone.
 ##
 ## The old rig's duck-typed calls exist too (set_moving, actions, play_action,
 ## set_arm_ik, clear_arm_ik, garments, set_garment, equipment, set_equipment), so a
@@ -113,6 +122,10 @@ var auto_sync: bool = true
 ## (ProceduralCharacter._rig2_attach). false (the default): every sync() poses, at the
 ## animator's own set_lod().
 var auto_lod: bool = false
+## true: the host's weapon holders follow this rig's hands (place_holders; see WEAPONS).
+## Set by ProceduralCharacter._rig2_attach. Characters attacking or aiming are then
+## posed every frame, in view or not, shown or not, at any zoom.
+var drives_holders: bool = false
 
 var _rig: RigCharacter = null
 var _anim: RigAnimator = RigAnimator.new()
@@ -256,7 +269,10 @@ func _shown() -> void:
 	sync(host, 0.0)
 	_synced_frame = synced
 	if not _unseen and not _dead:
-		draw_weapons(host)
+		if drives_holders:
+			place_holders(host)
+		else:
+			draw_weapons(host)
 
 
 # ------------------------------------------------------------------------ flag
@@ -721,7 +737,7 @@ func poll(host: Variant) -> bool:
 			if hn != null and auto_lod and view_cull and _in_tree:
 				if frame != _view_frame or _vp_id != _view_vp:
 					_read_view(frame, _vp)
-				if not _view_rect.has_point(hn.global_position):
+				if not _view_rect.has_point(hn.global_position) and not (drives_holders and _busy(hn)):
 					return _ok()
 			_force = true
 			_rest_skip = false
@@ -811,7 +827,9 @@ func attack_clip(host: Variant) -> String:
 ## weapon left the hand, and every sprite when the bridge is on stand-by or its
 ## character dead, gets rest and its z back.
 func draw_weapons(host: Variant) -> void:
-	if _rig == null or not _active or _dead or host == null:
+	if drives_holders or _rig == null or not _active or _dead or host == null:
+		# drives_holders: the holder itself is on the new hand (place_holders), so the
+		# sprite stays as its WeaponShape lays it
 		release_weapons()
 		return
 	if _unseen:
@@ -883,6 +901,73 @@ func draw_weapons(host: Variant) -> void:
 		var z: int = _w_z[si] + HOLDER_Z - holder.z_index
 		if spr.z_index != z:
 			spr.z_index = z
+
+
+## drives_holders: put the host's weapon HOLDERS on this rig's hands (see WEAPONS), at
+## the end of the frame, after this bridge posed. Each hand that has a hold gets its
+## holder at grip_anchor(side) (the Items.json grip point under the posed hand), turned
+## 90 degrees (the weapon art points -Y, the grip's +X is the blade direction), at z
+## HOLDER_Z; the holder's scale (body_size_mod) is left alone. No outward push. Returns
+## a bit per placed side (1 = "l" / off hand, 2 = "r" / main hand): the host places the
+## other holders itself. Out of view (auto_lod) the last pose is used.
+func place_holders(host: Variant) -> int:
+	if not drives_holders or _rig == null or not _active or typeof(host) != TYPE_OBJECT:
+		return 0
+	var o: Object = host
+	if not is_instance_valid(o):
+		return 0
+	if o.get_instance_id() != _h_id:
+		_learn(host)
+	var placed: int = 0
+	for si: int in 2:
+		if _hold_on[si] == 0 or _h_holders[si] == &"":
+			continue
+		var holder: Node2D = o.get(_h_holders[si]) as Node2D
+		if holder == null:
+			continue
+		if _a_state[si] == 2:
+			_anchor(si, false)
+		if _in_tree and holder.get_parent() == _parent:
+			# siblings under the character: local values, no global transform fetched
+			holder.position = transform * _a_pos[si]
+			holder.rotation = rotation + _a_rot[si] + PI / 2.0
+		else:
+			_anchor(si, true)
+			var a: Node2D = _anchor_list[si]
+			holder.global_position = a.global_position
+			holder.global_rotation = a.global_rotation + PI / 2.0
+		if holder.z_index != HOLDER_Z:
+			holder.z_index = HOLDER_Z
+		placed |= 1 << si
+	return placed
+
+
+## Both hands have a hold, so place_holders places both holders and nothing needs the
+## old rig's grips.
+func holds_both() -> bool:
+	return _rig != null and _hold_on[0] != 0 and _hold_on[1] != 0
+
+
+## The host is attacking, or an arm is aimed: the pose is gameplay this frame.
+func _busy(host: Variant) -> bool:
+	if not _ik_world.is_empty():
+		return true
+	if typeof(host) != TYPE_OBJECT or not is_instance_valid(host):
+		return false
+	var o: Object = host
+	if o.get_instance_id() != _h_id:
+		_learn(host)
+	if not _h_aa:
+		return false
+	var aa: Variant = o.get(&"attack_animator")
+	if typeof(aa) != TYPE_OBJECT or not is_instance_valid(aa):
+		return false
+	var ao: Object = aa
+	var st: Variant = ao.get(&"current_state")
+	if st == null:
+		return false
+	var state: int = int(st)
+	return state >= RigPose.PHASE_WINDUP and state <= RigPose.PHASE_RECOVERY
 
 
 ## Give every weapon sprite draw_weapons moved its own transform and z back.
@@ -1028,7 +1113,7 @@ func _process(delta: float) -> void:
 	var frame: int = Engine.get_process_frames()
 	if _synced_frame == frame:
 		return
-	if _unseen and auto_lod and (frame + _h_id) % UNSEEN_EVERY != 0:
+	if _unseen and auto_lod and (frame + _h_id) % UNSEEN_EVERY != 0 and not (drives_holders and _busy(host)):
 		# out of view: look again only every UNSEEN_EVERY-th frame (an owner's poll()
 		# looks every frame and clears _unseen before this runs); the clocks keep time.
 		# Death is not left waiting: asked here unless poll() already asked this frame.
@@ -1063,7 +1148,7 @@ func sync(host: Variant, delta: float = -1.0) -> bool:
 		dt = get_process_delta_time() if in_tree else 0.0
 	if in_tree and _tree.paused:
 		dt = 0.0
-	if _unseen and _out_of_view(host, frame):
+	if _unseen and _out_of_view(host, frame) and not (drives_holders and _busy(host)):
 		# out of view a moment ago and still: nothing else is read, but its death
 		if _alive_frame == frame or _host_alive(host):
 			_anim.defer(dt)
@@ -1095,6 +1180,9 @@ func sync(host: Variant, delta: float = -1.0) -> bool:
 		no_attack = state < RigPose.PHASE_WINDUP or state > RigPose.PHASE_RECOVERY
 	elif aa == null:
 		no_attack = true
+	# drives_holders: an attack or an aim makes this pose gameplay (the hit area, tip and
+	# projectile origin ride the hand), so none of auto_lod's savings below applies
+	var gp: bool = drives_holders and (not no_attack or not _ik_world.is_empty())
 	if _rest_skip:
 		# auto_lod, and the last full sync left the character standing, in view, at
 		# the idle rate. While the host still neither moves nor attacks nor aims, a
@@ -1149,7 +1237,7 @@ func sync(host: Variant, delta: float = -1.0) -> bool:
 	if auto_lod and in_tree:
 		if frame != _view_frame or _vp_id != _view_vp:
 			_read_view(frame, _vp)
-		if view_cull and has_pos and not _view_rect.has_point(pos):
+		if view_cull and has_pos and not gp and not _view_rect.has_point(pos):
 			# nobody can see it: the clocks keep time, nothing is posed
 			_anim.defer(dt)
 			_unseen = true
@@ -1158,7 +1246,7 @@ func sync(host: Variant, delta: float = -1.0) -> bool:
 		if _unseen:
 			_unseen = false
 			_force = true
-	if in_tree and not _vis:
+	if in_tree and not _vis and not gp:
 		# hidden (the character, or something above it): in view or not was settled
 		# above, so a hidden character that came back into view is no longer _unseen.
 		# Nothing is posed; the clocks keep time; _shown() poses it in full the moment
@@ -1172,8 +1260,8 @@ func sync(host: Variant, delta: float = -1.0) -> bool:
 	_force = false
 	_hid = false
 	if auto_lod and in_tree:
-		var n: int = IDLE_LOD if _anim.resting() else 1
-		if _view_far:
+		var n: int = IDLE_LOD if (_anim.resting() and not gp) else 1
+		if _view_far and not gp:
 			n *= 2
 		if n != _anim.lod():
 			_anim.set_lod(n, get_instance_id())

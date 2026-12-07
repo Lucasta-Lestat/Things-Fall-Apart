@@ -1485,10 +1485,11 @@ func grip(side: String) -> Dictionary:
 ## ProceduralCharacter._update_holder_scale does, so the drawn item, its hit area and
 ## MeleeReach agree. `hold_offset` is item.json hold.offset (authored world px between
 ## the hold point and Items.json grip_position) times `scale`, in game world px.
-# RIG2-PHASE3 FLAG: the hold point returned here is 3-4 px from Items.json grip_position
-# (`hold_offset`) and nothing here repeats ProceduralCharacter._held_item_clearance's outward
-# push for short weapons. The hit area must follow the drawn weapon; how is the user's call:
-# docs/rigging_rewrite.md, "FLAGGED FOR PHASE 3: weapon hitbox placement".
+# Hit areas (Option A, docs/rigging_rewrite.md 3.6, done 2026-12-07): the game's weapon
+# holder is put at `position` shifted along `rotation` by `hold_offset` (the Items.json
+# grip_position point; Rig2Bridge._hold_point / place_holders), so the WeaponShape's hit area
+# is under the drawn weapon and grip_position and every reach number stay as they are. The
+# old rig's outward push (ProceduralCharacter._held_item_clearance) is not repeated.
 func held_frame(item_id: String, side: String) -> Dictionary:
 	var item: Dictionary = RigLibrary.item(item_id)
 	if item.is_empty() or not RigFit.is_held(item):
@@ -1511,13 +1512,18 @@ func held_frame(item_id: String, side: String) -> Dictionary:
 
 
 ## Where the SECOND hand closes on a two-handed item held in `side`'s hand, in this
-## node's space ({} when the item has no grip2 frame). Phase 2's arm IK reaches the
-## other hand's grip frame to it; nothing moves in bind pose.
+## node's space ({} when the item has no grip2). The point lives in hold.grip2 (ingest
+## writes it there; a grip2 FRAME would ask every race for a grip2 frame); a legacy
+## frames.grip2 is still read. Phase 2's arm IK reaches the other hand's grip frame
+## to it; nothing moves in bind pose.
 func grip_target(item_id: String, side: String) -> Dictionary:
 	var item: Dictionary = RigLibrary.item(item_id)
+	var hold: Dictionary = item.get("hold", {})
 	var iframes: Dictionary = item.get("frames", {})
-	if not iframes.has("grip2") or not _race.get("frames", {}).has("grip_" + side):
+	var g2: Variant = hold.get("grip2", iframes.get("grip2"))
+	if not (g2 is Dictionary) or not _race.get("frames", {}).has("grip_" + side):
 		return {}
-	var pts: PackedVector2Array = PackedVector2Array([RigFit._v(iframes["grip2"]["o"])])
+	var g2d: Dictionary = g2
+	var pts: PackedVector2Array = PackedVector2Array([RigFit._v(g2d["o"])])
 	var fitted: PackedVector2Array = RigFit.fit_points(item, RigLibrary.skeleton(), _race, pts, side)
 	return {"position": fitted[0] - _origin}

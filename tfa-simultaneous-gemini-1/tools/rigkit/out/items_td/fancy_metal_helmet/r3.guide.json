@@ -1,0 +1,41 @@
+{
+ "item": "fancy_metal_helmet",
+ "proxy": "orc",
+ "tilt_deg": 15.0,
+ "zoom": 2.627,
+ "slot": "head",
+ "frames": {
+  "head": {
+   "o": [
+    686.16,
+    345.61
+   ],
+   "ax": [
+    1.0,
+    0.0
+   ],
+   "lx": 250.818,
+   "ly": 250.818
+  }
+ },
+ "ground": [
+  40,
+  190,
+  70
+ ],
+ "px_per_unit": 1680.86,
+ "proxy_head_scale": 1.362,
+ "shell": "open",
+ "build": "proxy",
+ "ground_name": "green",
+ "ground_why": "colourless swatch (weight 0.062)",
+ "one_sided": false,
+ "face": {
+  "eye": 0.895,
+  "slide": [
+   -0.45,
+   0.15
+  ]
+ },
+ "camera_iou_vs_gen_plan": 1.0
+}

@@ -446,12 +446,20 @@ def mesh_from_cells(mesh):
     return np.array(verts, float), np.array(tris, int)
 
 
+# Item frame names that are not anchored to a race frame, so a race need not have them.
+# grip2 (where a second hand closes on a two-handed item) belongs in hold.grip2; an
+# older or hand-edited pack that still carries it as a frame must stay wearable.
+ITEM_ONLY_FRAMES = ("grip2",)
+
+
 def missing_frames(item, skel, race):
     """Race frames this item needs and the race does not have (empty = wearable)."""
     root = root_frame_name(item, skel)
     out = []
     for side in slot_sides(item, skel):
         for name in item["frames"]:
+            if name in ITEM_ONLY_FRAMES:
+                continue
             t = name + "_" + side if (side and name == root) else name
             if t not in race["frames"]:
                 out.append(t)

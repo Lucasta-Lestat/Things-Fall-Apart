@@ -13,20 +13,28 @@
   ]
  },
  "what": "a single helmet, an engraved silver steel armet: a closed knight's helm with a visor",
- "reads": "The large round dome that fills most of the block-out is the top of the helmet seen from above, with a raised ridge running over it from the back to the front. The curved raised band across the lower part of the dome is the brow of the visor. Everything under the brow band, at the bottom of the picture, is the visor of the helm seen from steeply above and squeezed very short by the view: a short raised bar coming forward from the middle of the brow band, a narrow curved visor plate each side that follows the bottom edge of the outline in to that bar, and between the brow band and each visor plate one narrow dark eye slit, the black shadow inside the helm. ",
- "look": "an ornate knight's armet of polished pale silver steel, seen from above: a big smooth dome with a raised central ridge, its surface engraved with fine swirling scrollwork and a pair of rampant griffins facing each other across the ridge, an engraved brow band of scrolls across the front of the dome, and under it a short silver visor of two curved plates and a central ridge bar pierced with a few small round breathing holes, framing two narrow eye slits filled with black shadow",
- "paint": "Turn the simple forms into believable polished silver-grey steel with a cool sheen: the domed skull with soft pale highlights and blue-grey shading, a crisp dark outline around the whole helm, the raised ridge running from the back to the brow as a bright sharp crease, the whole dome covered with delicate engraved line work drawn in fine dark grey lines: curling scrolls and a pair of mirrored rampant griffins, one each side of the ridge. The brow band is a raised steel band carrying a row of engraved curls. The two visor plates are narrow curved plates of smooth steel with a raised rolled border and a few small round black breathing holes, each exactly as thin as the block-out has it. Paint the two eye slits, exactly where and as large as the dark shapes of the block-out, as flat deep black shadow, the dark inside of the helm, each with a crisp steel rim",
+ "reads": "The large round dome that fills most of the block-out is the top of the helmet seen from above, with a raised ridge running over it from the back to the front. The broad raised band curving across the lower part of the dome is the engraved brow band of the visor. Everything under the brow band, at the bottom of the picture, is the closed visor of the helm seen from steeply above and squeezed very short by the view: directly under the brow band one narrow horizontal eye slit, a thin dark line that follows the curve of the band, the shadow inside the helm; under that thin line the solid visor plate, a curved strip of steel each side that follows the bottom edge of the outline, meeting a short raised bar at the centre. ",
+ "look": "an ornate knight's armet of polished pale silver steel, seen from above: a big smooth dome with a raised central ridge, its surface engraved with fine swirling scrollwork and a pair of rampant griffins facing each other across the ridge, a broad engraved brow band of scrolls across the front of the dome, and tucked right under it a narrow horizontal eye slit, a thin dark line across the visor, then the solid silver visor plate, two curved plates meeting at a central ridge bar, pierced with a neat row of small round breathing holes",
+ "paint": "Turn the simple forms into believable polished silver-grey steel with a cool sheen: the domed skull with soft pale highlights and blue-grey shading, a crisp dark outline around the whole helm, the raised ridge running from the back to the brow as a bright sharp crease, the whole dome covered with delicate engraved line work drawn in fine dark grey lines: curling scrolls and a pair of mirrored rampant griffins, one each side of the ridge. The brow band is a broad raised steel band carrying a row of engraved curls, with a rolled lower edge. The eye slit is a single thin dark line, exactly as thin as the dark line of the block-out, running along the lower edge of the brow band like a narrow cut in the steel. The visor plate below it is smooth bright steel that fills the rest of the front up to the bottom edge, with a raised rolled border along that edge and a neat row of small round black breathing holes along each side, the two halves meeting at a short raised centre bar",
  "material": "polished pale silver-grey steel with soft cool highlights and blue-grey shadows, engraved all over with fine dark grey scrollwork and mirrored rampant griffins",
  "hole_words": "",
  "visor": {
+  "brow": 0.895,
+  "brow_u": 0.87,
+  "band": 0.1,
   "plate": 0.17,
   "gap": 0.06,
-  "nasal": 0.12
+  "nasal": 0.12,
+  "slot_u": 0.64
  },
  "slide": [
   -0.45,
   0.15
  ],
- "note": "The dome keeps the full size it has in the block-out and the brow band, eye slits and visor plates stay the same short strip beneath it, every edge of the painting lying on the block-out's own outline, the bottom edge of the helm exactly on the block-out's bottom edge.",
- "tone_match": 0.8
+ "note": "The dome keeps the full size it has in the block-out; the brow band, the thin eye slit and the visor plate stay the same short strip beneath it, every edge of the painting lying on the block-out's own outline, the bottom edge of the helm exactly on the block-out's bottom edge. The eye slit stays a thin dark line, and the visor plate below it is mostly bright steel.",
+ "tone_match": 0.8,
+ "face": {
+  "eye": null
+ },
+ "face_note": "No eye line on purpose: face.eye null keeps the helm on the skull (core.face_slide = 0). With the guide's eye line (0.895) the slide limits leave 4 eye-slot FAILs (aedelf_female/legacy, dwarf_male/legacy, elf/legacy, saurian_female/default) whose race eye lines lie outside any usable slide range; full_face_helmet fails the same four."
 }

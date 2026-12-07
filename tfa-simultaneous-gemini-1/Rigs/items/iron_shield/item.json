@@ -4,7 +4,7 @@
  "art": "art.png",
  "size": [
   228,
-  512
+  511
  ],
  "total_length": 36.0,
  "grip_position": 0.7,
@@ -44,7 +44,7 @@
  "mesh": {
   "x0": 0,
   "y0": 0,
-  "step": 18.286,
+  "step": 18.25,
   "cells": [
    [
     4,
@@ -71,10 +71,6 @@
     0
    ],
    [
-    3,
-    1
-   ],
-   [
     4,
     1
    ],
@@ -1099,18 +1095,6 @@
     24
    ],
    [
-    2,
-    25
-   ],
-   [
-    3,
-    25
-   ],
-   [
-    4,
-    25
-   ],
-   [
     5,
     25
    ],
@@ -1131,22 +1115,6 @@
     25
    ],
    [
-    1,
-    26
-   ],
-   [
-    2,
-    26
-   ],
-   [
-    3,
-    26
-   ],
-   [
-    4,
-    26
-   ],
-   [
     5,
     26
    ],
@@ -1161,26 +1129,6 @@
    [
     8,
     26
-   ],
-   [
-    1,
-    27
-   ],
-   [
-    2,
-    27
-   ],
-   [
-    3,
-    27
-   ],
-   [
-    4,
-    27
-   ],
-   [
-    5,
-    27
    ],
    [
     6,
@@ -1195,5 +1143,6 @@
     27
    ]
   ]
- }
+ },
+ "notes": "2026-12-07: the source art's baked ground shadow (art rows 466-511, left of the point) trimmed to the shield's own outline (sub-pixel edge, outline-coloured antialias). Canvas origin kept, so frames.grip (o, lx/ly) and hold are unchanged: in-game scale and grip identical; the measured 512 px art length that set lx = 512/36 is kept on purpose."
 }

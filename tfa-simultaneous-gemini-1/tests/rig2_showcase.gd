@@ -17,9 +17,10 @@ extends Node2D
 const RACES_DIR: String = "res://Rigs/races"
 const ITEMS_DIR: String = "res://Rigs/items"
 const TILE: float = 64.0
-## Display copy of MeleeReach.HAND_REACH_PX (Global/MeleeReach.gd). Only the
-## markers use it; nothing here feeds gameplay.
-const HAND_REACH_PX: float = 48.0
+## The reach ring uses MeleeReach.hand_reach_px (per race, races.json body.hand_reach)
+## through a ReachProbe, so it matches the game; the pack -> race table comes from
+## races.json body.rig_scene (the same link Rig2Bridge and tools/rigkit/hand_reach use).
+const RACES_JSON: String = "res://data/races.json"
 const CELL: Vector2 = Vector2(300.0, 270.0)
 const CAST_COLUMNS: int = 9
 const ZOOM_MIN: float = 0.2
@@ -85,6 +86,15 @@ var _cam: Camera2D = null
 var _status: Label = null
 var _help: Label = null
 var _dragging: bool = false
+var _pack_reach: Dictionary = {}                # race pack -> races.json body.hand_reach (built once)
+var _pack_reach_loaded: bool = false
+
+
+## Stands in for a game character when asking MeleeReach.hand_reach_px: it reads a
+## `hand_reach` property (ProceduralCharacter.hand_reach in the game); 0 = the race has
+## none, so MeleeReach falls back to its HAND_REACH_PX.
+class ReachProbe extends Node2D:
+	var hand_reach: float = 0.0
 
 
 ## Draws where the game would put a held weapon: the gameplay grip point, the
@@ -323,8 +333,39 @@ func _add_markers(pose: Node2D, rig: RigCharacter, ws: float) -> void:
 	m.hold = pos * ws
 	m.grip = m.hold + dir * float(hf.get("hold_offset", 0.0))
 	m.tip = m.grip + dir * forward * s
-	m.reach = (HAND_REACH_PX + forward) * s
+	m.reach = (_hand_reach_for(rig.race_id) + forward) * s
 	pose.add_child(m)
+
+
+## MeleeReach.hand_reach_px for a character drawn with race pack `pack`.
+func _hand_reach_for(pack: String) -> float:
+	if not _pack_reach_loaded:
+		_pack_reach_loaded = true
+		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(RACES_JSON)) 			if FileAccess.file_exists(RACES_JSON) else null
+		if parsed is Dictionary:
+			var root: Dictionary = parsed
+			var races: Array = root.get("races", [])
+			for r: Variant in races:
+				if not (r is Dictionary):
+					continue
+				var rd: Dictionary = r
+				var body: Dictionary = rd.get("body", {})
+				var scenes: Variant = body.get("rig_scene", "")
+				var paths: Array = []
+				if scenes is Dictionary:
+					var by_gender: Dictionary = scenes
+					paths = by_gender.values()
+				else:
+					paths = [scenes]
+				for path: Variant in paths:
+					var pk: String = Rig2Bridge._pack_of_scene(str(path))
+					if pk != "" and not _pack_reach.has(pk):
+						_pack_reach[pk] = float(body.get("hand_reach", 0.0))
+	var probe: ReachProbe = ReachProbe.new()
+	probe.hand_reach = float(_pack_reach.get(pack, 0.0))
+	var v: float = MeleeReach.hand_reach_px(probe)
+	probe.free()
+	return v
 
 
 # ---------------------------------------------------------------- view

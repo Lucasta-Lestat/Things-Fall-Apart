@@ -199,10 +199,24 @@ func set_attack(action_name: String, state: int, progress: float) -> float:
 	if t == RigPose.NO_PHASE:
 		_action_on = false
 		return t
+	if not _action_on:
+		_settle()
 	_action = action_name
 	_action_t = t
 	_action_on = true
 	return t
+
+
+## A ramp is about to start (an action or an arm aim switched on): time held back by
+## the LOD or by defer() (a character posed less often, or not at all out of view)
+## belongs to BEFORE it, so it is spent on the clocks now. Otherwise the first pose
+## after the hold-back would push the new ramp by all of it at once, and where the
+## weapon is at the start of an attack (with Rig2Bridge.drives_holders: where its hit
+## area is) would depend on the pose rate, i.e. on the camera.
+func _settle() -> void:
+	if _lod_dt > 0.0:
+		_advance(_lod_dt)
+		_lod_dt = 0.0
 
 
 ## What set_attack and the action layer need of a clip, read once per change of clip.
@@ -250,6 +264,8 @@ func set_arm_ik(side: String, target: Variant) -> void:
 		return
 	var p: Vector2 = target
 	_ik_target[i] = p
+	if _ik_on[i] != 1:
+		_settle()
 	_ik_on[i] = 1
 	_ik_any = true
 

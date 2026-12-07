@@ -1,0 +1,314 @@
+{
+ "r3_1": {
+  "view": "edge-on",
+  "hold": {
+   "at": 0.5,
+   "handle": [
+    0.45,
+    0.55
+   ],
+   "offset": 0.0,
+   "width": 0.0,
+   "guard": false,
+   "tail": "over",
+   "layer": "over",
+   "pose": "grip",
+   "hands": 1,
+   "grip_length": 6.0,
+   "style": "shield",
+   "angle": 30.0
+  },
+  "frames": {
+   "grip": {
+    "o": [
+     14.0,
+     256.0
+    ],
+    "ax": [
+     0.0,
+     -1.0
+    ],
+    "lx": 16.0,
+    "ly": 16.0
+   }
+  },
+  "size": [
+   264,
+   512
+  ],
+  "long_axis_world_px": 32
+ },
+ "r3_2": {
+  "view": "edge-on (double rim)",
+  "hold": {
+   "at": 0.5,
+   "handle": [
+    0.45,
+    0.55
+   ],
+   "offset": 0.0,
+   "width": 0.0,
+   "guard": false,
+   "tail": "over",
+   "layer": "over",
+   "pose": "grip",
+   "hands": 1,
+   "grip_length": 6.0,
+   "style": "shield",
+   "angle": 30.0
+  },
+  "frames": {
+   "grip": {
+    "o": [
+     24.0,
+     256.0
+    ],
+    "ax": [
+     0.0,
+     -1.0
+    ],
+    "lx": 15.059,
+    "ly": 15.059
+   }
+  },
+  "size": [
+   280,
+   512
+  ],
+  "long_axis_world_px": 34
+ },
+ "r3_3": {
+  "view": "lemon shell (reverted to r2_4)",
+  "hold": {
+   "at": 0.5,
+   "handle": [
+    0.45,
+    0.55
+   ],
+   "offset": 0.0,
+   "width": 0.0,
+   "guard": false,
+   "tail": "over",
+   "layer": "over",
+   "pose": "grip",
+   "hands": 1,
+   "grip_length": 6.0,
+   "style": "shield",
+   "angle": 30.0
+  },
+  "frames": {
+   "grip": {
+    "o": [
+     72.0,
+     256.0
+    ],
+    "ax": [
+     0.0,
+     -1.0
+    ],
+    "lx": 16.0,
+    "ly": 16.0
+   }
+  },
+  "size": [
+   264,
+   512
+  ],
+  "long_axis_world_px": 32
+ },
+ "r3_4": {
+  "view": "three-quarter",
+  "hold": {
+   "at": 0.5,
+   "handle": [
+    0.45,
+    0.55
+   ],
+   "offset": 0.0,
+   "width": 0.0,
+   "guard": false,
+   "tail": "over",
+   "layer": "over",
+   "pose": "grip",
+   "hands": 1,
+   "grip_length": 6.0,
+   "style": "shield",
+   "angle": 30.0
+  },
+  "frames": {
+   "grip": {
+    "o": [
+     13.0,
+     256.0
+    ],
+    "ax": [
+     0.0,
+     -1.0
+    ],
+    "lx": 17.067,
+    "ly": 17.067
+   }
+  },
+  "size": [
+   333,
+   512
+  ],
+  "long_axis_world_px": 30
+ },
+ "r3_5": {
+  "view": "edge-on",
+  "hold": {
+   "at": 0.5,
+   "handle": [
+    0.45,
+    0.55
+   ],
+   "offset": 0.0,
+   "width": 0.0,
+   "guard": false,
+   "tail": "over",
+   "layer": "over",
+   "pose": "grip",
+   "hands": 1,
+   "grip_length": 6.0,
+   "style": "shield",
+   "angle": 30.0
+  },
+  "frames": {
+   "grip": {
+    "o": [
+     14.0,
+     256.0
+    ],
+    "ax": [
+     0.0,
+     -1.0
+    ],
+    "lx": 16.0,
+    "ly": 16.0
+   }
+  },
+  "size": [
+   264,
+   512
+  ],
+  "long_axis_world_px": 32
+ },
+ "r3_6": {
+  "view": "edge-on",
+  "hold": {
+   "at": 0.5,
+   "handle": [
+    0.45,
+    0.55
+   ],
+   "offset": 0.0,
+   "width": 0.0,
+   "guard": false,
+   "tail": "over",
+   "layer": "over",
+   "pose": "grip",
+   "hands": 1,
+   "grip_length": 6.0,
+   "style": "shield",
+   "angle": 30.0
+  },
+  "frames": {
+   "grip": {
+    "o": [
+     14.0,
+     256.0
+    ],
+    "ax": [
+     0.0,
+     -1.0
+    ],
+    "lx": 16.0,
+    "ly": 16.0
+   }
+  },
+  "size": [
+   264,
+   512
+  ],
+  "long_axis_world_px": 32
+ },
+ "r3_7": {
+  "view": "three-quarter",
+  "hold": {
+   "at": 0.5,
+   "handle": [
+    0.45,
+    0.55
+   ],
+   "offset": 0.0,
+   "width": 0.0,
+   "guard": false,
+   "tail": "over",
+   "layer": "over",
+   "pose": "grip",
+   "hands": 1,
+   "grip_length": 6.0,
+   "style": "shield",
+   "angle": 30.0
+  },
+  "frames": {
+   "grip": {
+    "o": [
+     13.0,
+     256.0
+    ],
+    "ax": [
+     0.0,
+     -1.0
+    ],
+    "lx": 17.067,
+    "ly": 17.067
+   }
+  },
+  "size": [
+   324,
+   512
+  ],
+  "long_axis_world_px": 30
+ },
+ "r3_8": {
+  "view": "three-quarter",
+  "hold": {
+   "at": 0.5,
+   "handle": [
+    0.45,
+    0.55
+   ],
+   "offset": 0.0,
+   "width": 0.0,
+   "guard": false,
+   "tail": "over",
+   "layer": "over",
+   "pose": "grip",
+   "hands": 1,
+   "grip_length": 6.0,
+   "style": "shield",
+   "angle": 30.0
+  },
+  "frames": {
+   "grip": {
+    "o": [
+     12.0,
+     256.0
+    ],
+    "ax": [
+     0.0,
+     -1.0
+    ],
+    "lx": 17.067,
+    "ly": 17.067
+   }
+  },
+  "size": [
+   314,
+   512
+  ],
+  "long_axis_world_px": 30
+ }
+}

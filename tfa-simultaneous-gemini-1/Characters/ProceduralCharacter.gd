@@ -274,9 +274,11 @@ var _rig_finger_reach: float = 0.0
 ## longer than that (longswords, axes, greatswords, polearms) gets exactly 0 and
 ## keeps its current, correct grip. Capped at HAND_CLEARANCE_MAX of the reach so
 ## the grip stays under the fingers -- the weapon reads as HELD, just further out.
-# RIG2-PHASE3 FLAG: this push moves the weapon AND its hit area, and the new rig
-# (RigCharacter.held_frame) has no counterpart. The user must decide before the
-# gameplay switch: docs/rigging_rewrite.md, "FLAGGED FOR PHASE 3: weapon hitbox placement".
+## OLD RIG ONLY. With the rig2 flag on and the new rig on screen the holders ride the
+## new rig's hands (Rig2Bridge.place_holders, Option A of docs/rigging_rewrite.md 3.6)
+## and this push is NOT applied: the new hand already places the item (its fist is
+## drawn over the hilt and the pack's hold point puts Items.json grip_position under
+## it), so the hit area stays exactly under the drawn blade.
 func _held_item_clearance(item: Node2D, holder: Node2D) -> float:
 	# is_instance_valid, not '== null': a freed Object does NOT compare equal to
 	# null in Godot 4, and this runs deferred, a frame after a disarm/queue_free.
@@ -306,20 +308,27 @@ func _rig_sync_holders() -> void:
 	# flips the held items behind the body (see RIG_HOLDER_Z_FRONT/BACK).
 	var hz: int = RIG_HOLDER_Z_FRONT if absf(wrapf(rotation, -PI, PI)) < PI * 0.5 \
 		else RIG_HOLDER_Z_BACK
-	if _rig_grip_r != null and is_instance_valid(_rig_grip_r) and main_hand_holder != null:
+	# rig2 on screen: the holders (and with them the hit areas, tip and projectile
+	# origin) ride the NEW rig's hands, no push (Option A, docs/rigging_rewrite.md 3.6).
+	# Bit 1 = off hand placed, bit 2 = main hand; a hand it did not place follows the
+	# old rig as below.
+	var placed: int = 0
+	if _rig2_on:
+		placed = int(_rig2.place_holders(self))
+	if (placed & 2) == 0 and _rig_grip_r != null and is_instance_valid(_rig_grip_r) and main_hand_holder != null:
 		var push_r: float = _held_item_clearance(current_main_hand_item, main_hand_holder)
 		var out_r: Vector2 = Vector2.RIGHT.rotated(_rig_grip_r.global_rotation)
 		main_hand_holder.global_position = _rig_grip_r.global_position + out_r * push_r
 		main_hand_holder.global_rotation = _rig_grip_r.global_rotation + PI / 2.0
 		main_hand_holder.z_index = hz
-	if _rig_grip_l != null and is_instance_valid(_rig_grip_l) and off_hand_holder != null:
+	if (placed & 1) == 0 and _rig_grip_l != null and is_instance_valid(_rig_grip_l) and off_hand_holder != null:
 		var push_l: float = _held_item_clearance(current_off_hand_item, off_hand_holder)
 		var out_l: Vector2 = Vector2.RIGHT.rotated(_rig_grip_l.global_rotation)
 		off_hand_holder.global_position = _rig_grip_l.global_position + out_l * push_l
 		off_hand_holder.global_rotation = _rig_grip_l.global_rotation + PI / 2.0
 		off_hand_holder.z_index = hz
 	if _rig2_on:
-		_rig2.draw_weapons(self)   # picture only: slides each weapon's sprite onto the new rig's hand
+		_rig2.draw_weapons(self)   # with place_holders this only keeps each weapon's sprite as its WeaponShape lays it
 
 ## Defer a holder sync to end-of-frame. The rig is a CHILD, so it animates its
 ## bones after this node's _process; copying the grip transforms inline would
@@ -4382,20 +4391,24 @@ func _sync_character_rig() -> void:
 	_queue_rig_holder_sync()
 
 # --- rig2: the new rig, drawn INSTEAD of character_rig while the rig2 flag is on ---
-# Opt-in (docs/rig2_in_game_testing.md 0.2). ONLY THE PICTURE changes. The old rig is
-# still built, still gets every call it always got and still advances its clips while
-# hidden, because GAMEPLAY keeps reading it: the weapon holders (hit areas, weapon
-# tip, projectile origin) follow its grips and its outward push exactly as with the
-# flag off. The bridge is a sibling that draws the body and, at the end of each
-# frame (_rig_sync_holders), slides each held weapon's Sprite2D from the gameplay
-# holder onto the new rig's hand. Nothing below runs with the flag off: _rig2 stays
-# null and _rig2_on false.
+# Opt-in (docs/rig2_in_game_testing.md 0.2). The bridge is a sibling that draws the
+# body. While it is the picture, the weapon HOLDERS ride its hands (_rig_sync_holders
+# -> Rig2Bridge.place_holders; Option A of docs/rigging_rewrite.md 3.6): the hit areas,
+# weapon tip and projectile origin are where the weapon is drawn, at Items.json
+# grip_position, with no outward push. Character melee is MeleeReach and does not read
+# the hands. The old rig is still built and still gets every call it always got; it is
+# stopped (process DISABLED) while the new rig is the picture and places both holders,
+# and runs again, advanced by the time it stood, when the picture flips back to it (an
+# item with no pack). Nothing below runs with the flag off: _rig2 stays null and
+# _rig2_on false.
 # NOTHING HERE NAMES A rig2 CLASS: with the flag off no script under Characters/rig2 is
 # ever loaded, so an error in one of them cannot break a character. The bridge script
 # is load()ed on first use with the flag on; if it does not load, the old rig stays.
 var _rig2: Node2D = null         # a Rig2Bridge (Characters/rig2/rig2_bridge.gd), untyped on purpose
 var _rig2_on: bool = false       # the new rig is the one on screen
 var _rig2_ik: bool = false       # an arm aim was forwarded to it
+var _rig2_old_still: float = 0.0  # game seconds the hidden old rig has been stopped
+var _rig2_old_frame: int = -1     # the frame _rig2_old_still was last counted
 const _RIG2_SCRIPT: String = "res://Characters/rig2/rig2_bridge.gd"
 static var _rig2_gd: GDScript = null
 static var _rig2_gd_tried: bool = false
@@ -4439,6 +4452,7 @@ static func _rig2_script() -> GDScript:
 	return _rig2_gd
 
 func _rig2_drop() -> void:
+	_rig2_old_run(true)
 	if is_instance_valid(_rig2):
 		_rig2.release_weapons()
 		if _rig2.get_parent() == self:
@@ -4461,6 +4475,7 @@ func _rig2_park() -> void:
 	if not is_instance_valid(_rig2) or not _rig2_enabled():
 		_rig2_drop()
 		return
+	_rig2_old_run(true)
 	_rig2.release_weapons()
 	_rig2.clear_arm_ik()
 	if _rig2_on and character_rig != null and is_instance_valid(character_rig):
@@ -4498,6 +4513,7 @@ func _rig2_attach() -> void:
 	_rig2.visible = false
 	_rig2.set_active(false)          # not the picture until _rig2_tick says so
 	_rig2.set("auto_lod", true)      # in the game: idle at a lower rate, nothing out of view
+	_rig2.set("drives_holders", true)  # the weapon holders ride the new rig's hands (Option A)
 	move_child(_rig2, character_rig.get_index() + 1)
 	_rig2_tick()
 
@@ -4523,6 +4539,35 @@ func _rig2_tick() -> void:
 	elif _rig2_ik:
 		_rig2.clear_arm_ik()
 		_rig2_ik = false
+	# nothing reads the hidden old rig's pose while the new rig is the picture and
+	# places both holders: stop it (cost), and run it again when it is needed
+	_rig2_old_run(not (on and bool(_rig2.holds_both())))
+
+## Run (true) or stop (false) the old rig while the new rig stands in for it. Stopped,
+## its AnimationPlayer and IK stand still (it is hidden; the new rig places the
+## holders). Run again, it is first advanced by the game time it stood still, so a
+## picture that flips back to it in the middle of an attack shows the swing in phase.
+func _rig2_old_run(run: bool) -> void:
+	if character_rig == null or not is_instance_valid(character_rig):
+		_rig2_old_still = 0.0
+		return
+	var stopped: bool = character_rig.process_mode == Node.PROCESS_MODE_DISABLED
+	if not run:
+		if not stopped:
+			character_rig.process_mode = Node.PROCESS_MODE_DISABLED
+			_rig2_old_still = 0.0
+			_rig2_old_frame = Engine.get_process_frames()
+		elif _rig2_old_frame != Engine.get_process_frames():
+			_rig2_old_frame = Engine.get_process_frames()
+			if not get_tree().paused:
+				_rig2_old_still += get_process_delta_time()
+		return
+	if stopped:
+		character_rig.process_mode = Node.PROCESS_MODE_INHERIT
+		var ap: AnimationPlayer = character_rig.get_node_or_null("AnimationPlayer") as AnimationPlayer
+		if ap != null and ap.is_playing() and _rig2_old_still > 0.0:
+			ap.advance(_rig2_old_still)
+		_rig2_old_still = 0.0
 
 # --- Attack aim target (world) -----------------------------------------------
 # Set by callers right before attack()/cast — mirrors the target_rotation
@@ -4615,6 +4660,7 @@ func _rig_play_attack(damage_type: String, hand: String) -> void:
 	if attack_animator:
 		dur = attack_animator.windup_duration + attack_animator.strike_duration 			+ attack_animator.recovery_duration
 	character_rig.play_action(action, dur)
+	_rig2_old_still = 0.0   # rig2: a stopped old rig's clip starts now; _rig2_old_run advances it from here
 
 func rig_aim(side: String, target_global) -> void:
 	# Drive the CharacterRig's 2-bone arm IK toward a WORLD target (Vector2), or

@@ -1,10 +1,22 @@
 # res://tests/rig2_ab_fight_test.gd
 #
-# Gameplay-identity guard for the rig2 switch (docs/rig2_in_game_testing.md 0.2, 0.4;
+# A/B guard for the rig2 switch (docs/rig2_in_game_testing.md 0.2, 0.4;
 # docs/design/rig2_animation.md 8, 10). The same seeded, scripted fight is run three
 # times in one process: flag OFF, flag ON, flag OFF again. Fresh characters and the
-# same seed each time. With the flag on ONLY THE PICTURE may differ, so the whole
-# log below must be IDENTICAL off / on / off:
+# same seed each time. The log is in two channels:
+#
+#   CHARACTER channel  attacks, melee resolutions and hits, hit-area arm / disarm
+#                      frames, positions, facing, health, equipment, the walker's and the
+#                      gunner's state, conditions. MUST be identical off / on / off:
+#                      character melee is MeleeReach (centre, facing, reach, arc) and never
+#                      reads a hand, and rig2 draws nothing from the global RNG.
+#   WEAPON channel     every object hit, shot origin and direction, weapon tip and blade
+#                      clash. Must be identical off / off2 (control). With the flag ON the
+#                      weapon holders ride the NEW rig's hands (Option A,
+#                      docs/rigging_rewrite.md 3.6), so this channel differs by design: the
+#                      differences (object hits, pegs, shot origins, tips) are REPORTED.
+#
+# What is logged:
 #
 #   attacks      attack_started, attack_hit_frame, attack_finished with their frame
 #   melee        every resolution (who hit whom, contact point, limb, damage, health)
@@ -28,9 +40,9 @@
 #                no clip, so the arm is aimed by IK at a moving target; its weapon tip
 #                is logged every frame, and each shot's origin and direction
 #
-#   PICTURE log (flag on, reported): how far the DRAWN weapon tip is from the
-#   gameplay tip, measured on the weapon's own Sprite2D (the node draw_weapons
-#   moves). It must not be zero: the picture really is on the new rig's hand.
+#   PICTURE log (flag on): how far the DRAWN weapon tip is from the gameplay tip,
+#   measured on the weapon's own Sprite2D. Option A: they coincide (asserted <= 2 px;
+#   tests/rig2_hit_area_test covers more races, the off hand and ranged weapons).
 #
 # The stage is the one the melee_* guards use: this node is the "game" (group and
 # current_scene) and stands in for the combat manager. resolve_melee_swing below is a
@@ -38,10 +50,12 @@
 # DAMAGE_SCALE straight into take_damage (no attacker mods, no penetration, no procs:
 # those never read a rig). process_object_hit and spawn_projectile only log.
 #
-# Then one character checks the wiring (gameplay holder on the old rig's grip, the
-# weapon's sprite on the new rig's hand at z 15 under the fist, stand-by and corpse
-# bridges not processing, arm IK only where the new rig has no clip, rebuilds), and
-# the cost of the hidden old rig is timed (INFO only).
+# Then one character checks the wiring (gameplay holder on the new rig's grip anchor at
+# z 18, no push, the weapon's sprite at its own rest so it draws at 15 under the fist; on
+# stand-by the holder back on the old rig's grip + push; stand-by and corpse bridges not
+# processing; the hidden old rig stopped while the new rig places both holders and
+# running again in phase when the picture flips back; arm IK only where the new rig has
+# no clip; rebuilds), and the cost of the old rig is timed (INFO only).
 #
 # Frame timing must be the same in every run, so the test needs `--fixed-fps 60`.
 # Started without it, it re-runs itself headless with it and relays the result.
@@ -54,7 +68,8 @@
 # PACE_MSEC, so the game's wall-clock sound throttles (SFXManager.throttle_ok reads
 # Time.get_ticks_msec, and a sound that is let through draws from the global RNG)
 # fall the same way in every run. One extra draw anywhere in rig2 then shifts every
-# later gameplay roll and the logs differ. `-- --no-paced` skips these three fights;
+# later gameplay roll and the CHARACTER channels differ (an object hit draws nothing
+# here: process_object_hit only logs). `-- --no-paced` skips these three fights;
 # `-- --paced-only` runs nothing else.
 #
 # Run:  godot --headless --audio-driver Dummy --path . res://tests/rig2_ab_fight_test.tscn
@@ -98,7 +113,8 @@ const PEG_KEEP_OUT: Array[Vector2] = [Vector2(0, 0), Vector2(0, -78), Vector2(52
 
 var _failures: int = 0
 var _checks: int = 0
-var _log: PackedStringArray = PackedStringArray()       # gameplay
+var _log: PackedStringArray = PackedStringArray()       # gameplay, character channel
+var _wlog: PackedStringArray = PackedStringArray()      # gameplay, weapon channel (object hits, shots, tips, clash)
 var _pic_log: PackedStringArray = PackedStringArray()   # picture (flag on): gameplay tip to drawn tip, px
 var _pegs: Array[StaticBody2D] = []
 var _peg_hits: Dictionary = {}       # peg name -> true, this run
@@ -165,14 +181,15 @@ func _flush_obj() -> void:
 	if _obj_buf.is_empty():
 		return
 	_obj_buf.sort()
-	_log.append_array(_obj_buf)
+	_wlog.append_array(_obj_buf)
 	_obj_buf = PackedStringArray()
 
 
 ## What Game.spawn_projectile is given, and the origin it reads.
 func spawn_projectile(shooter: ProceduralCharacter, direction: Vector2, weapon: WeaponShape) -> Node2D:
-	_log.append("f=%d SHOT %s origin=%s dir=(%.4f,%.4f) weapon=%s" % [_frame(), str(_names[shooter.get_instance_id()]),
+	_wlog.append("f=%d SHOT %s origin=%s dir=(%.4f,%.4f) weapon=%s" % [_frame(), str(_names[shooter.get_instance_id()]),
 		_v(shooter.get_weapon_tip_world_position()), direction.x, direction.y, weapon.id])
+	_log.append("f=%d SHOT %s weapon=%s" % [_frame(), str(_names[shooter.get_instance_id()]), weapon.id])
 	return null
 
 
@@ -252,7 +269,7 @@ func _tip_later(a: ProceduralCharacter) -> void:
 	if not is_instance_valid(a):
 		return
 	var tip: Vector2 = a.get_weapon_tip_world_position()
-	_log.append("f=%d TIP %s %s" % [_frame(), str(_names[a.get_instance_id()]), _v(a.to_local(tip))])
+	_wlog.append("f=%d TIP %s %s" % [_frame(), str(_names[a.get_instance_id()]), _v(a.to_local(tip))])
 	if a._rig2_on:
 		_pic_log.append("%.3f" % tip.distance_to(_drawn(a, tip)))
 
@@ -351,15 +368,18 @@ func _process(_delta: float) -> void:
 			_log.append("f=%d HITBOX %s %s" % [_frame(), nm, "armed" if armed else "off"])
 	if _frame() % 10 == 0:
 		var row: String = "f=%d POS" % _frame()
+		var wrow: String = "f=%d WTIP" % _frame()
 		for c: ProceduralCharacter in _chars:
 			if is_instance_valid(c):
-				row += " %s %s rot=%.2f hp=%d tip=%s" % [str(_names[c.get_instance_id()]), _v(c.global_position), c.rotation,
-					int(c.current_health), _v(c.get_weapon_tip_world_position())]
+				row += " %s %s rot=%.2f hp=%d" % [str(_names[c.get_instance_id()]), _v(c.global_position), c.rotation,
+					int(c.current_health)]
+				wrow += " %s %s" % [str(_names[c.get_instance_id()]), _v(c.get_weapon_tip_world_position())]
 		_log.append(row)
+		_wlog.append(wrow)
 	for i: int in _chars.size():
 		for j: int in range(i + 1, _chars.size()):
 			if is_instance_valid(_chars[i]) and is_instance_valid(_chars[j]) and _clash(_chars[i], _chars[j]):
-				_log.append("f=%d CLASH %s %s" % [_frame(),
+				_wlog.append("f=%d CLASH %s %s" % [_frame(),
 					str(_names[_chars[i].get_instance_id()]), str(_names[_chars[j].get_instance_id()])])
 
 
@@ -378,10 +398,12 @@ func _walk_and_track() -> void:
 		e.target_position = to
 		e.target_rotation = (to - e.global_position).angle() + PI / 2
 		e.is_moving = true
-	_log.append("f=%d STEP E pos=(%.3f,%.3f) rot=%.3f moving=%s attacking=%s tip=(%.3f,%.3f) | F rot=%.3f attacking=%s tip=(%.3f,%.3f)" % [_frame(),
+	_log.append("f=%d STEP E pos=(%.3f,%.3f) rot=%.3f moving=%s attacking=%s | F rot=%.3f attacking=%s" % [_frame(),
 		e.global_position.x, e.global_position.y, e.rotation, str(e.is_moving), str(e.attack_animator.is_attacking),
+		f.rotation, str(f.attack_animator.is_attacking)])
+	_wlog.append("f=%d STEPTIP E tip=(%.3f,%.3f) | F tip=(%.3f,%.3f)" % [_frame(),
 		e.get_weapon_tip_world_position().x, e.get_weapon_tip_world_position().y,
-		f.rotation, str(f.attack_animator.is_attacking), f.get_weapon_tip_world_position().x, f.get_weapon_tip_world_position().y])
+		f.get_weapon_tip_world_position().x, f.get_weapon_tip_world_position().y])
 	# counters (not part of the log: some read the picture)
 	if e.is_moving:
 		_bump("e_moving")
@@ -423,12 +445,13 @@ func _wait(frames: int) -> void:
 		await get_tree().process_frame
 
 
-## One whole fight. Returns [gameplay log, picture log, how many fighters drew rig2,
-## how many different pegs were struck, the walker / gunner counters].
+## One whole fight. Returns [character log, picture log, how many fighters drew rig2,
+## how many different pegs were struck, the walker / gunner counters, weapon log].
 func _fight(rig2: bool, paced: bool = false) -> Array:
 	Rig2Bridge.force_enabled = rig2
 	_paced = paced
 	_log = PackedStringArray()
+	_wlog = PackedStringArray()
 	_pic_log = PackedStringArray()
 	_peg_hits.clear()
 	_obj_buf = PackedStringArray()
@@ -456,8 +479,8 @@ func _fight(rig2: bool, paced: bool = false) -> Array:
 			_check(c.character_rig != null and not c.character_rig.visible, "%s: the old rig is hidden, not freed" % nm)
 			if c._rig2_on:
 				on_count += 1
-				_check(c._rig_grip_r != null and c.character_rig.is_ancestor_of(c._rig_grip_r),
-					"%s: the gameplay holder still follows the OLD rig's grip" % nm)
+				_check(bool(c._rig2.get("drives_holders")) and c.main_hand_holder.z_index == Rig2Bridge.HOLDER_Z,
+					"%s: the gameplay holder rides the NEW rig's hand (drives_holders, z %d)" % [nm, c.main_hand_holder.z_index])
 		else:
 			_check(c._rig2 == null and not c._rig2_on, "%s: flag off builds no bridge" % nm)
 			_check(c.character_rig != null and c.character_rig.visible, "%s: flag off shows the old rig" % nm)
@@ -535,7 +558,7 @@ func _fight(rig2: bool, paced: bool = false) -> Array:
 		_log.append("FINAL %s pos=%s rot=%.2f hp=%.2f conditions=%s alive=%s" % [str(_names[c.get_instance_id()]),
 			_v(c.global_position), c.rotation, float(c.current_health), str(conds), str(c.is_alive())])
 	_running = false
-	var out: Array = [_log.duplicate(), _pic_log.duplicate(), on_count, _peg_hits.size(), _st.duplicate()]
+	var out: Array = [_log.duplicate(), _pic_log.duplicate(), on_count, _peg_hits.size(), _st.duplicate(), _wlog.duplicate()]
 	for c: ProceduralCharacter in _chars:
 		c.queue_free()
 	_chars.clear()
@@ -563,8 +586,9 @@ func _z_under(n: Node, root: Node) -> int:
 	return z
 
 
-## The gameplay holder is where the flag-off code puts it: on the OLD rig's grip,
-## pushed out by _held_item_clearance, turned 90 degrees, at the old z.
+## The gameplay holder is where the OLD-rig code puts it: on the old rig's grip, pushed
+## out by _held_item_clearance, turned 90 degrees, at the old z (flag off, and flag on
+## while the old rig is the picture).
 func _check_gameplay_holder(c: ProceduralCharacter, tag: String) -> void:
 	var grip: Node2D = c._rig_grip_r
 	_check(grip != null and c.character_rig.is_ancestor_of(grip), "%s: _rig_grip_r is the old rig's grip node" % tag)
@@ -580,11 +604,39 @@ func _check_gameplay_holder(c: ProceduralCharacter, tag: String) -> void:
 	var hz: int = c.RIG_HOLDER_Z_FRONT if absf(wrapf(c.rotation, -PI, PI)) < PI * 0.5 else c.RIG_HOLDER_Z_BACK
 	_check(holder.z_index == hz, "%s: the gameplay holder keeps the old z (%d, got %d)" % [tag, hz, holder.z_index])
 	_check(c._rig_finger_reach > 0.0, "%s: the old outward push is in force (finger reach %.2f)" % [tag, c._rig_finger_reach])
+	_check(c.character_rig.process_mode != Node.PROCESS_MODE_DISABLED, "%s: the old rig runs" % tag)
 
 
-## The host's touch points, one character: gameplay holder and picture, fallback and
-## return on an item with no pack, arm IK, rebuild, flag off and on again at run
-## time, death.
+## Option A: with the new rig the picture, the gameplay holder sits on the new rig's grip
+## anchor (Items.json grip point under the posed hand), turned 90 degrees, at z 18, with
+## no push and its scale still body_size_mod; the weapon's sprite is at its own rest.
+## Asked at the start of a frame (what the last frame's end placed).
+func _check_rig2_holder(c: ProceduralCharacter, tag: String) -> void:
+	var bridge: Rig2Bridge = c._rig2 as Rig2Bridge
+	var holder: Node2D = c.main_hand_holder
+	var anchor: Node2D = bridge.grip_anchor("r")
+	_check(holder.global_position.distance_to(anchor.global_position) < 0.01,
+		"%s: the gameplay holder sits on the rig2 grip anchor, no push (%.3f px off)" % [tag, holder.global_position.distance_to(anchor.global_position)])
+	_check(absf(angle_difference(holder.global_rotation, anchor.global_rotation + PI / 2.0)) < 0.0001,
+		"%s: the gameplay holder is turned to the rig2 anchor + 90 degrees" % tag)
+	_check(holder.z_index == Rig2Bridge.HOLDER_Z, "%s: the gameplay holder is at z %d (got %d)" % [tag, Rig2Bridge.HOLDER_Z, holder.z_index])
+	_check(absf(holder.scale.x - float(c.body_size_mod)) < 0.0001, "%s: the holder's scale is body_size_mod (%.3f)" % [tag, holder.scale.x])
+	var w: WeaponShape = c.current_main_hand_item as WeaponShape
+	if w != null and w.sprite != null:
+		_check(w.sprite.transform.is_equal_approx(_rest_of(w)) and w.sprite.z_index == 0,
+			"%s: the weapon's sprite is at its own rest transform (the holder is on the hand)" % tag)
+		_check(_z_under(w.sprite, c) == 15, "%s: the weapon draws at z 15, under the fist (got %d)" % [tag, _z_under(w.sprite, c)])
+	_check(c.character_rig.process_mode == Node.PROCESS_MODE_DISABLED, "%s: the hidden old rig is stopped" % tag)
+
+
+static func _rest_of(w: WeaponShape) -> Transform2D:
+	return Transform2D(w.sprite_rotation, w._calculated_sprite_scale * w.sprite_scale, 0.0,
+		w._calculated_sprite_offset + w.sprite_offset)
+
+
+## The host's touch points, one character: gameplay holder on the new hand, fallback and
+## return on an item with no pack (the old rig running again, in phase), arm IK,
+## rebuild, flag off and on again at run time, death.
 func _wiring() -> void:
 	Rig2Bridge.force_enabled = true
 	var c: ProceduralCharacter = await _spawn(FIGHTERS[0])
@@ -593,59 +645,39 @@ func _wiring() -> void:
 	var bridge: Rig2Bridge = c._rig2
 	_check(c._rig2_on and bridge.visible and not c.character_rig.visible, "wiring: new rig shown, old hidden")
 	_check(bridge.is_active() and bridge.is_processing(), "wiring: the bridge that is the picture processes")
-	# the old rig keeps animating while hidden: gameplay reads its grips
+	_check(bool(bridge.drives_holders) and bridge.holds_both(), "wiring: the bridge drives the holders and has a hold for both hands")
+	# nothing reads the hidden old rig: it is stopped, and its grip stands still
 	var ap: AnimationPlayer = c.character_rig.get_node_or_null("AnimationPlayer") as AnimationPlayer
-	_check(c.character_rig.process_mode == Node.PROCESS_MODE_INHERIT and c.character_rig.can_process(), "wiring: the hidden old rig still processes")
-	_check(ap != null and ap.is_playing(), "wiring: the hidden old rig's clip is playing")
+	_check(ap != null and not c.character_rig.can_process(), "wiring: the hidden old rig does not process")
 	var grip_before: Vector2 = c.to_local(c._rig_grip_r.global_position)
 	var moved: float = 0.0
+	var holder_moved: float = 0.0
+	var holder_before: Vector2 = c.to_local(c.main_hand_holder.global_position)
 	for i: int in 40:
 		await get_tree().process_frame
 		moved = maxf(moved, c.to_local(c._rig_grip_r.global_position).distance_to(grip_before))
-	_check(moved > 0.01, "wiring: the hidden old rig's grip moves with its idle clip (%.3f px)" % moved)
-	_check_gameplay_holder(c, "wiring")
-	# the picture: the weapon's own sprite, moved onto the new rig's hand
-	var anchor: Node2D = bridge.grip_anchor("r")
+		holder_moved = maxf(holder_moved, c.to_local(c.main_hand_holder.global_position).distance_to(holder_before))
+	_check(moved == 0.0, "wiring: the stopped old rig's grip stands still (%.3f px)" % moved)
+	_check(holder_moved > 0.01, "wiring: the gameplay holder breathes with the NEW rig's idle (%.3f px)" % holder_moved)
+	_check_rig2_holder(c, "wiring")
 	var w: WeaponShape = c.current_main_hand_item as WeaponShape
 	var holder: Node2D = c.main_hand_holder
+	var rest: Transform2D = _rest_of(w)
+	_check(w.get_parent() == holder and w.hitbox != null and w.hitbox.get_parent() == w, "wiring: the WeaponShape and its hit area are in the holder")
 	var drawn: Transform2D = bridge.drawn_holder_xform("r", holder.global_scale)
-	_check(drawn.origin.distance_to(anchor.global_position) < 0.001 and absf(angle_difference(drawn.get_rotation(), anchor.global_rotation + PI / 2.0)) < 0.0001,
-		"wiring: the drawn holder is the rig2 anchor turned 90 degrees")
-	var shown: Transform2D = w.sprite.get_global_transform()
-	bridge.release_weapons()
-	var rest: Transform2D = w.sprite.transform
-	var rest_z: int = w.sprite.z_index
-	w._update_sprite_transform()
-	_check(w.sprite.transform == rest and w.sprite.skew == 0.0 and rest_z == 0, "wiring: release_weapons puts the sprite back exactly as the WeaponShape lays it")
-	var want: Transform2D = drawn * w.transform * rest
-	_check(shown.origin.distance_to(want.origin) < 0.01 and shown.x.distance_to(want.x) < 0.001 and shown.y.distance_to(want.y) < 0.001,
-		"wiring: the weapon's sprite is drawn as if its holder sat on the rig2 anchor (%.3f px off)" % shown.origin.distance_to(want.origin))
-	var apart: float = shown.origin.distance_to((holder.global_transform * w.transform * rest).origin)
-	_check(apart > 1.0, "wiring: that is somewhere else than the gameplay weapon (%.2f px apart)" % apart)
-	_check(w.global_transform == holder.global_transform * w.transform and w.get_parent() == holder,
-		"wiring: the WeaponShape and its hit area stay in the gameplay holder")
-	await _wait(2)
-	_check(w.sprite.transform != rest, "wiring: the next frame draws the weapon on the new hand again")
-	# z: the holder z of the picture is the literal 18, so the weapon (at -3) draws at 15, under the fist
-	_check(Rig2Bridge.HOLDER_Z == 18 and bridge.holder_z() == 18, "wiring: the drawn holder z is 18 (got %d)" % bridge.holder_z())
-	var weapon_z: int = _z_under(w.sprite, c)
+	_check(drawn.origin.distance_to(holder.global_position) < 0.01 and absf(angle_difference(drawn.get_rotation(), holder.global_rotation)) < 0.0001,
+		"wiring: the holder is where the picture-only rule would draw it (drawn_holder_xform)")
+	# z: holder 18, weapon -3 inside it, the fist above
+	_check(Rig2Bridge.HOLDER_Z == 18 and bridge.holder_z() == 18, "wiring: the holder z is 18 (got %d)" % bridge.holder_z())
 	var fist: Node = bridge.rig().find_child("Fist_r", true, false)
 	_check(fist != null, "wiring: the sword hand has a fist")
 	var fist_z: int = _z_under(fist, c) if fist != null else -999
-	_check(weapon_z == 15, "wiring: the weapon's picture draws at z 15 (got %d)" % weapon_z)
-	_check(weapon_z < fist_z, "wiring: the weapon draws below the fist (weapon %d, fist %d)" % [weapon_z, fist_z])
-	_check(18 < fist_z + 3, "wiring: holder z 18 is below the fist z + 3 (fist %d)" % fist_z)
-	# facing away: the gameplay holder drops to the back z, the picture stays at 15
-	c.rotation = 0.0
-	c.target_rotation = 0.0
-	await _wait(2)
-	var z_front: int = holder.z_index
+	_check(_z_under(w.sprite, c) < fist_z, "wiring: the weapon draws below the fist (weapon %d, fist %d)" % [_z_under(w.sprite, c), fist_z])
+	# facing away: the holder stays at 18 (the new rig's fist is drawn at every facing)
 	c.rotation = PI
 	c.target_rotation = PI
 	await _wait(2)
-	_check(holder.z_index != z_front, "wiring: the gameplay holder's z flips with the facing (%d / %d)" % [z_front, holder.z_index])
-	_check(_z_under(w.sprite, c) == 15, "wiring: the picture stays at z 15 at the other facing (got %d)" % _z_under(w.sprite, c))
-	_check_gameplay_holder(c, "wiring, facing south")
+	_check_rig2_holder(c, "wiring, facing away")
 	c.rotation = 0.0
 	c.target_rotation = 0.0
 	await _wait(2)
@@ -653,6 +685,7 @@ func _wiring() -> void:
 	c.attack("Main", c.global_position + Vector2(0, -80), null)
 	await _wait(3)
 	_check(c.attack_animator.is_attacking and bridge.attack_clip(c) == "swing_right", "wiring: mid-attack the new rig's clip is swing_right ('%s')" % bridge.attack_clip(c))
+	_check_rig2_holder(c, "wiring, mid-attack")
 	c._rig_ik_hand = "r"
 	c._rig_ik_owner = "attack"       # what a race whose OLD rig lacks the clip would set
 	await _wait(3)
@@ -669,31 +702,58 @@ func _wiring() -> void:
 		guard += 1
 	await _wait(12)
 	_check(not c._rig2_ik and bridge.animator().arm_ik_weight("r") == 0.0, "wiring: released, the aim ramps out")
-	# an item with no pack: the old rig is shown, the bridge stands by
+	# an item with no pack, put on mid-attack: the old rig is shown, running and in phase
 	var helm: Dictionary = ItemDatabase.get_item_data(NO_PACK)
 	_check(not helm.is_empty() and Rig2Bridge.rig_item_id(helm) == "", "wiring: %s is an item with no rig2 pack" % NO_PACK)
+	c.attack("Main", c.global_position + Vector2(0, -80), null)
+	await _wait(8)
+	var t_attack: float = c.attack_animator.attack_timer
 	c.equip_equipment(helm.duplicate(true))
-	await _wait(4)
+	await _wait(2)
 	_check(not c._rig2_on and not bridge.visible and c.character_rig.visible,
 		"wiring: an item with no pack shows the old rig (unsupported=%s)" % str(bridge.unsupported()))
+	_check(c.character_rig.can_process(), "wiring: the old rig runs again once it is the picture")
+	if ap != null:
+		var aa: Node = c.attack_animator
+		var dur: float = aa.windup_duration + aa.strike_duration + aa.recovery_duration
+		var st: int = int(aa.current_state)
+		var t: float = aa.attack_timer
+		if st >= 2:
+			t += aa.windup_duration
+		if st >= 3:
+			t += aa.strike_duration
+		var elapsed: float = t / dur if dur > 0.0 else -1.0
+		var anim: Animation = ap.get_animation(ap.current_animation) if ap.current_animation != &"" else null
+		var phase_old: float = ap.current_animation_position / anim.length if anim != null and anim.length > 0.0 else -1.0
+		print("INFO wiring: flipped to the old rig mid-attack: its clip '%s' at %.2f of its length, the attack at %.2f of its time (attack timer %.3f before the flip)" % [
+			String(ap.current_animation), phase_old, elapsed, t_attack])
+		_check(String(ap.current_animation) == "swing_right" and absf(phase_old - elapsed) < 0.1,
+			"wiring: the old rig, shown mid-attack, is in phase with the attack (clip %.2f, attack %.2f)" % [phase_old, elapsed])
+	guard = 0
+	while c.attack_animator.is_attacking and guard < 400:
+		await get_tree().process_frame
+		guard += 1
+	await _wait(4)
 	_check(not bridge.is_active() and not bridge.is_processing(), "wiring: the stand-by bridge does not process")
 	var posed: int = bridge.animator().updates
 	await _wait(10)
 	_check(bridge.animator().updates == posed, "wiring: the stand-by bridge poses nothing (%d poses in 10 frames)" % (bridge.animator().updates - posed))
-	_check(w.sprite.transform == rest and w.sprite.z_index == 0, "wiring: on stand-by the weapon's sprite is back in the gameplay holder")
+	_check(w.sprite.transform.is_equal_approx(rest) and w.sprite.z_index == 0, "wiring: on stand-by the weapon's sprite is as its WeaponShape lays it")
 	_check_gameplay_holder(c, "wiring, old rig shown")
 	c.unequip_slot(EquipmentShape.EquipmentSlot.BACK)
 	await _wait(4)
 	_check(c._rig2_on and bridge.visible and not c.character_rig.visible, "wiring: taking it off brings the new rig back")
-	_check(bridge.is_processing() and w.sprite.transform != rest, "wiring: and the bridge processes and draws the weapon again")
-	# a weapon swap hands the outgoing weapon its sprite back at once
+	_check(bridge.is_processing(), "wiring: and the bridge processes again")
+	_check_rig2_holder(c, "wiring, new rig back")
+	# a weapon swap: the outgoing weapon keeps its own sprite transform
 	c.inventory.unequip_hand("Main")
-	_check(w.sprite.transform == rest and w.sprite.z_index == 0, "wiring: a weapon leaving the hand has its own sprite transform back at once")
+	_check(w.sprite.transform.is_equal_approx(rest) and w.sprite.z_index == 0, "wiring: a weapon leaving the hand has its own sprite transform")
 	await _wait(2)
 	c.inventory.equip_item(w, "Main")
 	await _wait(3)
-	_check(c.current_main_hand_item == w and w.sprite.transform != rest, "wiring: drawn on the new hand again when it is back")
-	# rebuilds leave exactly one bridge and never touch the old grips
+	_check(c.current_main_hand_item == w, "wiring: the weapon is back in the hand")
+	_check_rig2_holder(c, "wiring, weapon back")
+	# rebuilds leave exactly one bridge
 	c.rebuild_visuals()
 	_check(c._rig_grip_r != null and c.character_rig.is_ancestor_of(c._rig_grip_r), "wiring: straight after a rebuild the grips are the new old-rig's (not nulled)")
 	await _wait(2)
@@ -701,19 +761,20 @@ func _wiring() -> void:
 	await _wait(3)
 	_check(_bridges(c) == 1 and c._rig2_on, "wiring: two rebuilds leave one bridge (%d)" % _bridges(c))
 	_check(c.character_rig != null and not c.character_rig.visible, "wiring: old rig hidden after the rebuilds")
-	_check_gameplay_holder(c, "wiring, after rebuilds")
+	_check_rig2_holder(c, "wiring, after rebuilds")
 	# flag off at run time: the next rebuild is the plain old rig
 	Rig2Bridge.force_enabled = false
 	c.rebuild_visuals()
 	await _wait(3)
 	_check(c._rig2 == null and not c._rig2_on and _bridges(c) == 0, "wiring: flag off + rebuild leaves no bridge")
 	_check(c.character_rig != null and c.character_rig.visible, "wiring: flag off + rebuild shows the old rig")
-	_check(w.sprite.transform == rest and w.sprite.z_index == 0, "wiring: flag off + rebuild leaves the weapon's sprite as the WeaponShape lays it")
+	_check(w.sprite.transform.is_equal_approx(rest) and w.sprite.z_index == 0, "wiring: flag off + rebuild leaves the weapon's sprite as the WeaponShape lays it")
 	_check_gameplay_holder(c, "wiring, flag off")
 	Rig2Bridge.force_enabled = true
 	c.rebuild_visuals()
 	await _wait(3)
 	_check(c._rig2_on, "wiring: flag on + rebuild shows the new rig again")
+	_check_rig2_holder(c, "wiring, flag on again")
 	# a rebuild that ends with NO old rig (its rig scene is gone): the bridge parked
 	# for the rebuild has nothing to stand in for and must not stay behind as a child
 	var scene_path: String = c.rig_scene_path
@@ -723,7 +784,7 @@ func _wiring() -> void:
 	_check(c._rig2 == null and not c._rig2_on, "wiring: such a rebuild leaves the character no bridge")
 	await _wait(2)
 	_check(_bridges(c) == 0 and c.get_node_or_null("Rig2Bridge") == null, "wiring: and no parked bridge stays behind as a child (%d)" % _bridges(c))
-	_check(w.sprite.transform == rest and w.sprite.z_index == 0, "wiring: and the weapon's sprite is as the WeaponShape lays it")
+	_check(w.sprite.transform.is_equal_approx(rest) and w.sprite.z_index == 0, "wiring: and the weapon's sprite is as the WeaponShape lays it")
 	c.rig_scene_path = scene_path
 	c.rebuild_visuals()
 	await _wait(3)
@@ -739,28 +800,24 @@ func _wiring() -> void:
 	await _wait(10)
 	_check(bridge.animator().updates == posed, "wiring: a corpse's bridge poses nothing")
 	if is_instance_valid(w) and w.sprite != null:
-		_check(w.sprite.transform == rest and w.sprite.z_index == 0, "wiring: a corpse's weapon has its own sprite transform")
+		_check(w.sprite.transform.is_equal_approx(rest) and w.sprite.z_index == 0, "wiring: a corpse's weapon has its own sprite transform")
 	c.queue_free()
 	await _wait(3)
 
 
-## What the hidden old rig costs: wall time of a frame with N standing characters,
-## flag off, flag on, and flag on with the old rigs' processing switched off (the
-## previous wiring; gameplay then reads frozen grips, so it is only a yardstick).
+## Wall time of a frame with N standing characters, flag off and flag on (the hidden old
+## rig stopped by ProceduralCharacter). tests/rig2_bench measures the old rig's share.
 func _cost() -> void:
 	const N: int = 12
 	const FRAMES: int = 240
 	var res: Dictionary = {}
-	for mode: String in ["off", "on", "on_frozen"]:
+	for mode: String in ["off", "on"]:
 		Rig2Bridge.force_enabled = mode != "off"
 		var cs: Array[ProceduralCharacter] = []
 		for i: int in N:
 			var row: Array = FIGHTERS[0].duplicate()
 			row[4] = Vector2(400 + 60 * (i % 4), 400 + 70 * int(i / 4.0))
 			cs.append(await _spawn(row))
-		if mode == "on_frozen":
-			for c: ProceduralCharacter in cs:
-				c.character_rig.process_mode = Node.PROCESS_MODE_DISABLED
 		await _wait(20)
 		var t0: int = Time.get_ticks_usec()
 		await _wait(FRAMES)
@@ -768,9 +825,78 @@ func _cost() -> void:
 		for c: ProceduralCharacter in cs:
 			c.queue_free()
 		await _wait(5)
-	print("INFO cost, %d standing characters, us per character per frame (headless, no drawing): flag off %.1f | flag on %.1f | flag on with the old rig frozen %.1f" % [
-		N, float(res["off"]), float(res["on"]), float(res["on_frozen"])])
-	print("INFO cost of keeping the old rig posing under the new one: %.1f us per character per frame" % (float(res["on"]) - float(res["on_frozen"])))
+	print("INFO cost, %d standing characters, us per character per frame (headless, no drawing): flag off %.1f | flag on (old rig stopped) %.1f" % [
+		N, float(res["off"]), float(res["on"])])
+
+
+## The weapon channel, flag off against flag on: REPORTED, not asserted (Option A moves
+## the hit areas, tips and projectile origins onto the new rig's hands).
+func _weapon_report(name_a: String, a: PackedStringArray, name_b: String, b: PackedStringArray) -> void:
+	var lines: int = 0
+	for i: int in maxi(a.size(), b.size()):
+		if (a[i] if i < a.size() else "") != (b[i] if i < b.size() else ""):
+			lines += 1
+	var oa: Dictionary = _obj_pairs(a)
+	var ob: Dictionary = _obj_pairs(b)
+	var both: int = 0
+	for k: String in oa:
+		if ob.has(k):
+			both += 1
+	var by: Dictionary = {}
+	for pair: Array in [[oa, 0], [ob, 1]]:
+		var d: Dictionary = pair[0]
+		for k: String in d:
+			var who: String = k.split("->")[0]
+			if not by.has(who):
+				by[who] = [0, 0]
+			by[who][int(pair[1])] += int(d[k])
+	print("INFO weapon channel %s vs %s: %d of %d lines differ | object hits %d vs %d (structures %d vs %d, items %d vs %d) | distinct attacker->peg pairs %d vs %d, %d in both, %d only %s, %d only %s" % [
+		name_a, name_b, lines, maxi(a.size(), b.size()), _count(a, "OBJ"), _count(b, "OBJ"), _count_has(a, "->S_"), _count_has(b, "->S_"),
+		_count_has(a, "->I_"), _count_has(b, "->I_"), oa.size(), ob.size(), both, oa.size() - both, name_a, ob.size() - both, name_b])
+	var keys: Array = by.keys()
+	keys.sort()
+	var row: String = ""
+	for k: String in keys:
+		row += " %s %d/%d" % [k, int(by[k][0]), int(by[k][1])]
+	print("INFO   object hits per attacker (%s/%s):%s" % [name_a, name_b, row])
+	for word: String in ["SHOT", "TIP"]:
+		var pa: Array = _points(a, word)
+		var pb: Array = _points(b, word)
+		var n: int = mini(pa.size(), pb.size())
+		var tot: float = 0.0
+		var mx: float = 0.0
+		for i: int in n:
+			var dd: float = (pa[i] as Vector2).distance_to(pb[i])
+			tot += dd
+			mx = maxf(mx, dd)
+		print("INFO   %s %s vs %s: %d vs %d, moved mean %.1f px, max %.1f px" % ["shot origins" if word == "SHOT" else "weapon tips at the hit frames",
+			name_a, name_b, pa.size(), pb.size(), tot / float(maxi(n, 1)), mx])
+
+
+## OBJ lines -> {"attacker->peg": count}
+func _obj_pairs(log: PackedStringArray) -> Dictionary:
+	var out: Dictionary = {}
+	for l: String in log:
+		var parts: PackedStringArray = l.split(" ")
+		if parts.size() > 2 and parts[1] == "OBJ":
+			out[parts[2]] = int(out.get(parts[2], 0)) + 1
+	return out
+
+
+## The first "(x,y)" of each line with ` word `, in order.
+func _points(log: PackedStringArray, word: String) -> Array:
+	var out: Array = []
+	for l: String in log:
+		if not l.contains(" " + word + " "):
+			continue
+		var i: int = l.find("(")
+		var j: int = l.find(")", i)
+		if i < 0 or j < 0:
+			continue
+		var xy: PackedStringArray = l.substr(i + 1, j - i - 1).split(",")
+		if xy.size() == 2:
+			out.append(Vector2(float(xy[0]), float(xy[1])))
+	return out
 
 
 func _diff(name_a: String, a: PackedStringArray, name_b: String, b: PackedStringArray, limit: int = 12) -> int:
@@ -860,15 +986,19 @@ func _ready() -> void:
 	var g_on: PackedStringArray = on1[0]
 	var g_off2: PackedStringArray = off2[0]
 	var pic: PackedStringArray = on1[1]
+	var w_off: PackedStringArray = off1[5]
+	var w_on: PackedStringArray = on1[5]
+	var w_off2: PackedStringArray = off2[5]
 
-	print("INFO gameplay log: %d lines (melee hits=%d resolves=%d hit frames=%d finished=%d | object hits=%d on %d pegs of %d | shots=%d | tips=%d | clash frames=%d)" % [
-		g_off.size(), _count(g_off, "HIT"), _count(g_off, "RESOLVE"), _count(g_off, "HITFRAME"), _count(g_off, "FINISHED"),
-		_count(g_off, "OBJ"), int(off1[3]), _pegs.size(), _count(g_off, "SHOT"), _count(g_off, "TIP"), _count(g_off, "CLASH")])
+	print("INFO character log: %d lines (melee hits=%d resolves=%d hit frames=%d finished=%d shots=%d) | weapon log: %d lines (object hits=%d on %d pegs of %d | shots=%d | tips=%d | clash frames=%d)" % [
+		g_off.size(), _count(g_off, "HIT"), _count(g_off, "RESOLVE"), _count(g_off, "HITFRAME"), _count(g_off, "FINISHED"), _count(g_off, "SHOT"),
+		w_off.size(), _count(w_off, "OBJ"), int(off1[3]), _pegs.size(), _count(w_off, "SHOT"), _count(w_off, "TIP"), _count(w_off, "CLASH")])
 	for run: Array in [["off", g_off, off1], ["on", g_on, on1], ["off2", g_off2, off2]]:
 		var lg: PackedStringArray = run[1]
 		var stats: Array = run[2]
-		print("INFO   %-4s lines=%d melee hits=%d object hits=%d pegs=%d (structures=%d items=%d) shots=%d clash=%d" % [str(run[0]), lg.size(),
-			_count(lg, "HIT"), _count(lg, "OBJ"), int(stats[3]), _count_has(lg, "->S_"), _count_has(lg, "->I_"), _count(lg, "SHOT"), _count(lg, "CLASH")])
+		var wl: PackedStringArray = stats[5]
+		print("INFO   %-4s lines=%d+%d melee hits=%d object hits=%d pegs=%d (structures=%d items=%d) shots=%d clash=%d" % [str(run[0]), lg.size(), wl.size(),
+			_count(lg, "HIT"), _count(wl, "OBJ"), int(stats[3]), _count_has(wl, "->S_"), _count_has(wl, "->I_"), _count(wl, "SHOT"), _count(wl, "CLASH")])
 	_check(int(on1[2]) == FIGHTERS.size(), "all %d fighters drew the new rig in the ON run (got %d)" % [FIGHTERS.size(), int(on1[2])])
 	_check(_count(g_off, "HIT") >= ROUNDS, "the fight lands hits (%d)" % _count(g_off, "HIT"))
 	var deaths: int = 0
@@ -877,8 +1007,10 @@ func _ready() -> void:
 			deaths += 1
 	_check(deaths >= 1, "somebody dies during the fight (%d)" % deaths)
 	_check(_count(g_off, "HITFRAME") >= ROUNDS * 2, "hit frames fire (%d)" % _count(g_off, "HITFRAME"))
-	_check(_count_has(g_off, "->S_") >= 20 and _count_has(g_off, "->I_") >= 20,
-		"the blades' hit areas strike STRUCTURES and ITEMS pegs (%d and %d)" % [_count_has(g_off, "->S_"), _count_has(g_off, "->I_")])
+	_check(_count_has(w_off, "->S_") >= 20 and _count_has(w_off, "->I_") >= 20,
+		"the blades' hit areas strike STRUCTURES and ITEMS pegs (%d and %d)" % [_count_has(w_off, "->S_"), _count_has(w_off, "->I_")])
+	_check(_count_has(w_on, "->S_") >= 20 and _count_has(w_on, "->I_") >= 20,
+		"flag on: the blades' hit areas strike STRUCTURES and ITEMS pegs (%d and %d)" % [_count_has(w_on, "->S_"), _count_has(w_on, "->I_")])
 	_check(_count(g_off, "SHOT") >= 1, "the bow shoots (%d)" % _count(g_off, "SHOT"))
 	# the walker and the gunner really did what the log is meant to compare
 	var st_off: Dictionary = off1[4]
@@ -902,15 +1034,18 @@ func _ready() -> void:
 	_check(int(st_on.get("e_new_walk", 0)) >= 200, "flag on: the new rig plays the walk under the walker (%d frames at full walk)" % int(st_on.get("e_new_walk", 0)))
 	_check(int(st_on.get("e_new_walk_swing", 0)) >= ROUNDS * 5, "flag on: the new rig swings over the walk (%d frames)" % int(st_on.get("e_new_walk_swing", 0)))
 	_check(int(st_on.get("f_new_ik", 0)) >= ROUNDS * 5, "flag on: the pistol aim is forwarded to the new rig's arm IK, no clip (%d frames)" % int(st_on.get("f_new_ik", 0)))
-	_check(float(st_on.get("f_pic_max", 0.0)) > 1.0, "flag on: the pistol's picture is on the new rig's hand, not on the gameplay holder (up to %.2f px apart)" % float(st_on.get("f_pic_max", 0.0)))
+	_check(float(st_on.get("f_pic_max", 0.0)) <= 2.0, "flag on: the pistol's picture IS the gameplay pistol, every frame (up to %.3f px apart)" % float(st_on.get("f_pic_max", 0.0)))
 	_check(_count(g_off, "EQUIP") == 1 and _count(g_off, "UNEQUIP") == 1 and _count_has(g_off, "EQUIP A %s attacking=true" % NO_PACK) == 1
 		and _count_has(g_off, "UNEQUIP A back attacking=true") == 1,
 		"the backpack goes on and comes off in the middle of an attack")
 
 	var d_control: int = _diff("off", g_off, "off2", g_off2)
-	_check(d_control == 0, "control: flag off twice gives the same gameplay log (%d lines differ)" % d_control)
+	_check(d_control == 0, "control: flag off twice gives the same character log (%d lines differ)" % d_control)
+	var dw_control: int = _diff("off", w_off, "off2", w_off2)
+	_check(dw_control == 0, "control: flag off twice gives the same weapon log (%d lines differ)" % dw_control)
 	var d_ab: int = _diff("off", g_off, "on", g_on)
-	_check(d_ab == 0, "A/B: flag on gives the identical gameplay log, object hits, shots, tips, clash, the walker's every frame and the pistol shots included (%d lines differ)" % d_ab)
+	_check(d_ab == 0, "A/B: flag on gives the identical CHARACTER log: melee resolutions and hits (MeleeReach), damage, health, hit-area arm frames, shot frames, the walker's every frame (%d lines differ)" % d_ab)
+	_weapon_report("off", w_off, "on", w_on)
 
 	var worst: float = 0.0
 	var total: float = 0.0
@@ -918,8 +1053,8 @@ func _ready() -> void:
 		worst = maxf(worst, float(l))
 		total += float(l)
 	var mean: float = total / float(maxi(pic.size(), 1))
-	print("INFO picture (flag on): drawn weapon tip to gameplay tip at the hit frames, n=%d mean=%.2f max=%.2f px" % [pic.size(), mean, worst])
-	_check(pic.size() > 0 and mean > 1.0, "the picture is not the gameplay weapon: the drawn tip is on the new rig's hand (mean %.2f px away)" % mean)
+	print("INFO picture (flag on): drawn weapon tip to gameplay tip at the hit frames, n=%d mean=%.3f max=%.3f px" % [pic.size(), mean, worst])
+	_check(pic.size() > 0 and worst <= 2.0, "Option A: the drawn weapon IS the gameplay weapon at the hit frames (max %.3f px apart)" % worst)
 	await _cost()
 	if OS.get_cmdline_user_args().has("--dump"):
 		for l: String in g_on:
@@ -942,13 +1077,19 @@ func _paced_fights() -> void:
 	var g_on: PackedStringArray = on1[0]
 	var g_off2: PackedStringArray = off2[0]
 	print("INFO paced fights (RNG seeded once per fight, %d ms sleep a frame; %.1f s): off lines=%d melee hits=%d object hits=%d shots=%d | on lines=%d | off2 lines=%d" % [
-		PACE_MSEC, float(Time.get_ticks_msec() - t0) / 1000.0, g_off.size(), _count(g_off, "HIT"), _count(g_off, "OBJ"), _count(g_off, "SHOT"), g_on.size(), g_off2.size()])
+		PACE_MSEC, float(Time.get_ticks_msec() - t0) / 1000.0, g_off.size(), _count(g_off, "HIT"), _count(off1[5] as PackedStringArray, "OBJ"), _count(g_off, "SHOT"), g_on.size(), g_off2.size()])
 	_check(int(on1[2]) == FIGHTERS.size(), "paced: all %d fighters drew the new rig in the ON run (got %d)" % [FIGHTERS.size(), int(on1[2])])
 	_check(_count(g_off, "HIT") >= ROUNDS and _count(g_off, "STEP") >= 300, "paced: the fight is fought (%d melee hits, %d frames)" % [_count(g_off, "HIT"), _count(g_off, "STEP")])
+	var w_off: PackedStringArray = off1[5]
+	var w_on: PackedStringArray = on1[5]
+	var w_off2: PackedStringArray = off2[5]
 	var d_control: int = _diff("off", g_off, "off2", g_off2)
-	_check(d_control == 0, "paced control: flag off twice, RNG seeded once, gives the same gameplay log (%d lines differ)" % d_control)
+	_check(d_control == 0, "paced control: flag off twice, RNG seeded once, gives the same character log (%d lines differ)" % d_control)
+	var dw_control: int = _diff("off", w_off, "off2", w_off2)
+	_check(dw_control == 0, "paced control: and the same weapon log (%d lines differ)" % dw_control)
 	var d_ab: int = _diff("off", g_off, "on", g_on)
-	_check(d_ab == 0, "paced A/B: flag on, RNG seeded once, gives the identical gameplay log: rig2 draws nothing from the global RNG (%d lines differ)" % d_ab)
+	_check(d_ab == 0, "paced A/B: flag on, RNG seeded once, gives the identical character log: rig2 draws nothing from the global RNG (%d lines differ)" % d_ab)
+	_weapon_report("paced off", w_off, "paced on", w_on)
 
 
 func _finish(was: bool) -> void:

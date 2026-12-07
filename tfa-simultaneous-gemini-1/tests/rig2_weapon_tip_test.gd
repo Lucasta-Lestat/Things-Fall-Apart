@@ -3,13 +3,14 @@
 # Does the picture agree with the rule? (docs/rig2_in_game_testing.md 0.4, 0.6;
 # docs/design/rig2_animation.md 8.) Character melee is decided by MeleeReach: a hit
 # lands when the target is within reach_px of the attacker's centre and inside the
-# weapon's arc about its facing. The new rig only draws, and with the flag on the
-# gameplay weapon (hit area, tip, projectile origin) stays where the flag-off code
-# puts it. This test measures where the DRAWN weapon tip is at the attack's hit
-# frame (the picture Rig2Bridge.draw_weapons puts on the new rig's hand) and
-# compares it with where MeleeReach says the reach ends: centre + facing * reach_px.
-# The drawn tip is read off the weapon's own Sprite2D (the node draw_weapons moves),
-# not off a second copy of the formula; the formula is only checked against it.
+# weapon's arc about its facing. With the flag on the gameplay weapon (hit area, tip,
+# projectile origin) rides the new rig's hand (Option A, docs/rigging_rewrite.md 3.6,
+# 2026-12-07), so the drawn tip IS the gameplay tip: asserted within TOL_SPRITE_PX, with
+# the weapon's sprite at its own rest transform. This test measures where the DRAWN
+# weapon tip is at the attack's hit frame and compares it with where MeleeReach says
+# the reach ends: centre + facing * reach_px. The drawn tip is read off the weapon's own
+# Sprite2D, not off a second copy of the formula; the formula (the holder on
+# grip_anchor turned 90 degrees, Rig2Bridge.drawn_holder_xform) is only checked against it.
 #
 # Per row (race x weapon), in world px and degrees:
 #   reach     MeleeReach.reach_px
@@ -264,10 +265,10 @@ func _ready() -> void:
 			# the measured sprite, the rule and the gameplay weapon
 			var rule_tip: Vector2 = on["rule_tip"]
 			var game_tip: Vector2 = on["gameplay_tip"]
-			_check(bool(on["moved"]), "%s: at the hit frame the weapon's sprite is moved off its own transform" % label)
+			_check(not bool(on["moved"]), "%s: at the hit frame the weapon's sprite is at its own rest transform (Option A: the holder is on the new hand)" % label)
 			_check(tip.distance_to(rule_tip) <= TOL_SPRITE_PX, "%s: the weapon's sprite is where the rule puts it (tip %.3f px off; holder on the grip anchor, turned 90 degrees)" % [
 				label, tip.distance_to(rule_tip)])
-			_check(tip.distance_to(game_tip) > 1.0, "%s: the drawn tip is not the gameplay tip (%.2f px apart)" % [label, tip.distance_to(game_tip)])
+			_check(tip.distance_to(game_tip) <= TOL_SPRITE_PX, "%s: the drawn tip IS the gameplay tip (%.3f px apart)" % [label, tip.distance_to(game_tip)])
 			_check((off["tip"] as Vector2).distance_to(off["gameplay_tip"] as Vector2) < 0.001, "%s: flag off, the tip measured is the gameplay tip" % label)
 			var r: float = tip.length()
 			var dr: float = r - reach

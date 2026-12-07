@@ -15,7 +15,7 @@
    0.9857
   ],
   "offset": -4.0,
-  "width": 6.65,
+  "width": 3.8,
   "guard": false,
   "tail": "under",
   "layer": "through",
@@ -27,6 +27,7 @@
  "item_ids": [
   "prod_of_justice"
  ],
+ "art_from": "Items/prod_of_justice.png with the wooden grip between the lower two gold bands narrowed to 0.44x (6.6 -> 3.6 world px with its outline) so a fist closes round it; the bottom ring's top face repainted round the slimmer pole; tines, bands, upper shaft, colours, length and canvas unchanged",
  "frames": {
   "grip": {
    "o": [
@@ -579,10 +580,6 @@
     20
    ],
    [
-    6,
-    20
-   ],
-   [
     1,
     21
    ],
@@ -623,10 +620,6 @@
     22
    ],
    [
-    1,
-    23
-   ],
-   [
     2,
     23
    ],
@@ -636,10 +629,6 @@
    ],
    [
     4,
-    23
-   ],
-   [
-    5,
     23
    ],
    [

@@ -12,13 +12,21 @@
 #     flag ON with view_cull = false     the picture reference ("ref")
 #     flag OFF, flag ON, flag OFF        the RNG seeded once, the frames paced by the wall clock
 #
-# GAMEPLAY LOG (must be identical in every run of a variant). At the END of every
-# frame, after the weapon holders are placed, one line per character: position, facing,
-# health, alive, visible, in / out of the camera rectangle, moving, attack state and
-# progress, weapon id, weapon tip, hit area (monitoring, position, rotation). Plus
-# every attack signal, melee resolution and hit, every REAL WeaponShape ->
-# process_object_hit call against STRUCTURES / ITEMS pegs, every shot (origin,
-# direction) and every step of the script.
+# GAMEPLAY LOG, two channels. At the END of every frame, after the weapon holders are
+# placed, one line per character in each.
+#   CHARACTER channel: position, facing, health, alive, visible, in / out of the camera
+#     rectangle, moving, attack state and progress, weapon id; every attack signal,
+#     melee resolution and hit, every shot's frame, every step of the script. MUST be
+#     identical off / on / off and in the never-culling run (character melee is
+#     MeleeReach; rig2 draws nothing from the global RNG).
+#   WEAPON channel: weapon tip, hit area (monitoring, position, rotation); every REAL
+#     WeaponShape -> process_object_hit call against STRUCTURES / ITEMS pegs; every
+#     shot's origin and direction. Identical off / off2. With the flag on the holders
+#     ride the new rig's hands (Option A, docs/rigging_rewrite.md 3.6), so off / on
+#     differ by design (REPORTED). Culled against never culled (both flag on): every
+#     object hit and shot must be the same (the camera must not change what a blade
+#     strikes: an attacking or aiming character is posed in or out of view), and the
+#     weapon rows of a character that is attacking are compared and reported.
 #
 # THE SCENARIO (camera rectangle = the viewport's world rectangle grown by 256 px)
 #   S1  K is killed OUT OF VIEW by L's spear while K is attacking back
@@ -94,6 +102,7 @@ const FAR: float = 0.4
 const DAMAGE_SCALE: float = 0.3
 const LETHAL_SCALE: float = 80.0          # L -> K: the hit that lands kills
 const PIC_TOL: float = 0.05               # px: the weapon sprite on the rig2 hand
+const CULL_TOL_PX: float = 0.05           # px: object-hit contact / shot origin, culled vs never culled
 const LEVER: float = 100.0                # px: the sprite's angle is judged at this lever
 ## [name, overrides, weapon ("" = unarmed), position, facing]
 const FIGHTERS: Array = [
@@ -128,6 +137,8 @@ var _failures: int = 0
 var _checks: int = 0
 var _fail_seen: Dictionary = {}      # label -> times (a per-frame check prints once)
 var _log: PackedStringArray = PackedStringArray()
+var _wlog: PackedStringArray = PackedStringArray()      # weapon channel
+var _p_busy: Dictionary = {}         # name -> attacking or aiming at the last frame end
 var _pegs: Array[StaticBody2D] = []
 var _obj_buf: PackedStringArray = PackedStringArray()
 var _chars: Array[ProceduralCharacter] = []
@@ -238,13 +249,14 @@ func _flush_obj() -> void:
 	if _obj_buf.is_empty():
 		return
 	_obj_buf.sort()
-	_log.append_array(_obj_buf)
+	_wlog.append_array(_obj_buf)
 	_obj_buf = PackedStringArray()
 
 
 func spawn_projectile(shooter: ProceduralCharacter, direction: Vector2, weapon: WeaponShape) -> Node2D:
-	_log.append("f=%d SHOT %s origin=%s dir=(%.4f,%.4f) weapon=%s" % [_frame(), _nm(shooter),
+	_wlog.append("f=%d SHOT %s origin=%s dir=(%.4f,%.4f) weapon=%s" % [_frame(), _nm(shooter),
 		_v(shooter.get_weapon_tip_world_position()), direction.x, direction.y, weapon.id])
+	_log.append("f=%d SHOT %s weapon=%s" % [_frame(), _nm(shooter), weapon.id])
 	return null
 
 
@@ -496,10 +508,11 @@ func _eof() -> void:
 		if w != null and w.hitbox != null:
 			hb = "%s %s r=%.4f" % ["armed" if w.hitbox.monitoring else "off", _v(w.hitbox.global_position), w.hitbox.global_rotation]
 		var in_view: bool = rect.has_point(c.global_position)
-		_log.append("f=%d C %s pos=%s rot=%.4f hp=%d alive=%s vis=%s view=%s moving=%s att=%d/%s prog=%.4f weapon=%s tip=%s hit=%s" % [
+		_log.append("f=%d C %s pos=%s rot=%.4f hp=%d alive=%s vis=%s view=%s moving=%s att=%d/%s prog=%.4f weapon=%s" % [
 			_frame(), n, _v(c.global_position), c.rotation, int(c.current_health), str(c.is_alive()), str(c.is_visible_in_tree()),
 			"in" if in_view else "out", str(c.is_moving), int(aa.current_state), str(aa.is_attacking), float(aa.attack_progress),
-			w.id if w != null else "-", _v(tip), hb])
+			w.id if w != null else "-"])
+		_wlog.append("f=%d W %s %s tip=%s hit=%s" % [_frame(), n, "busy" if (aa.is_attacking or c._rig2_ik) else "rest", _v(tip), hb])
 		if _rig2:
 			_picture(c, n, in_view)
 		_p_in[n] = in_view
@@ -569,23 +582,37 @@ func _picture(c: ProceduralCharacter, n: String, in_view: bool) -> void:
 	_frame_check(c._rig2_on, "%s is drawn by the new rig" % n, "unsupported=%s" % str(bridge.unsupported()))
 	if not c._rig2_on:
 		return
+	# Option A: an attacking or aiming character's pose is gameplay (its hit area rides
+	# the hand), so it is posed every frame, in view or not, shown or not. Judged on
+	# frames that were busy at this frame's end and the last one's.
+	var busy_now: bool = c.attack_animator.is_attacking or c._rig2_ik
+	var was_busy: bool = bool(_p_busy.get(n, false))
+	var busy: bool = busy_now and was_busy
+	_p_busy[n] = busy_now
 	if not in_view:
 		_bump("out_frames")
 		_out_for[n] = int(_out_for.get(n, 0)) + 1
 		if _culled:
+			if busy:
+				_bump("out_busy_frames")
+				_frame_check(posed >= 1, "out of view, attacking: posed every frame (%s)" % n, "%d poses" % posed)
+				return
 			# a character that stands is looked at on the frames it is due to pose
 			# (every IDLE_LOD-th, half as often zoomed out), so the bridge may learn it
 			# left the view that many frames late; it poses nothing meanwhile
-			if int(_out_for[n]) >= Rig2Bridge.IDLE_LOD * 2:
+			if int(_out_for[n]) >= Rig2Bridge.IDLE_LOD * 2 and not busy_now:
 				_bump("out_known_frames")
 				_frame_check(not bridge.in_view(), "out of view: the bridge says so (%s)" % n)
-			if not just_rebuilt:
+			if not just_rebuilt and not busy_now and not was_busy:
 				_frame_check(posed == 0, "out of view: nothing is posed (%s)" % n, "%d poses" % posed)
 		return
 	_out_for[n] = 0
 	if not vis:
 		_bump("hidden_frames")
-		if not just_rebuilt and _culled:
+		if busy and _culled:
+			_bump("hidden_busy_frames")
+			_frame_check(posed >= 1, "hidden, attacking: posed every frame (%s)" % n, "%d poses" % posed)
+		elif not just_rebuilt and _culled and not busy_now and not was_busy:
 			_frame_check(posed == 0, "hidden: nothing is posed (%s)" % n, "%d poses" % posed)
 		return
 	# in view and visible: what is on screen
@@ -649,7 +676,8 @@ func _shown_now(c: ProceduralCharacter, label: String, updates_before: int) -> v
 	if bridge == null or not c._rig2_on:
 		_check(false, "%s: the character is on the new rig" % label)
 		return
-	if _culled:
+	# (an ATTACKING character is posed while hidden, Option A: nothing is stale to re-pose)
+	if _culled and not c.attack_animator.is_attacking:
 		_check(bridge.animator().updates > updates_before, "[%s] %s: shown, the bridge posed at once (%d poses)" % [_tag, label, bridge.animator().updates - updates_before])
 	_check(int(bridge.animator().get("_last_serial")) == bridge.rig().pose_serial, "[%s] %s: shown, the animator's pose serial is the rig's" % [_tag, label])
 	var w: WeaponShape = c.current_main_hand_item as WeaponShape
@@ -684,6 +712,8 @@ func _run(rig2: bool, paced: bool, cull: bool) -> Array:
 	_out_for.clear()
 	_paced = paced
 	_log = PackedStringArray()
+	_wlog = PackedStringArray()
+	_p_busy.clear()
 	_obj_buf = PackedStringArray()
 	_chars.clear()
 	_by.clear()
@@ -924,7 +954,7 @@ func _run(rig2: bool, paced: bool, cull: bool) -> Array:
 		_log.append("FINAL %s pos=%s rot=%.4f hp=%.2f conditions=%s alive=%s" % [_nm(c), _v(c.global_position), c.rotation,
 			float(c.current_health), str(conds), str(c.is_alive())])
 	_running = false
-	var out: Array = [_log.duplicate(), _st.duplicate(), _first.duplicate(), _worst, _late]
+	var out: Array = [_log.duplicate(), _st.duplicate(), _first.duplicate(), _worst, _late, _wlog.duplicate()]
 	for c: ProceduralCharacter in _chars:
 		c.queue_free()
 	_chars.clear()
@@ -977,13 +1007,13 @@ func _row(log: PackedStringArray, f: int, n: String) -> String:
 
 ## The scenario really did what its header says (read from the flag-off log, so it holds
 ## for every run that has the same log).
-func _scenario_checks(g: PackedStringArray) -> void:
+func _scenario_checks(g: PackedStringArray, w: PackedStringArray) -> void:
 	# S1
 	_check(_has(g, "HIT L->K") >= 1 and _has(g, "alive=false target_attacking=true target_view=out") == 1,
 		"S1: K is killed out of view while its own attack is under way (%d killing hits)" % _has(g, "alive=false target_attacking=true target_view=out"))
 	var f_dead: int = _frame_of(g, "alive=false target_attacking=true")
 	_check(f_dead >= 0 and _row(g, f_dead, "K").contains("alive=false") and _row(g, f_dead, "K").contains("view=out"), "S1: K is dead and out of view at the end of that frame")
-	_check(_has(g, "OBJ L->") >= 1 and _has(g, "OBJ K->") >= 1, "S1: both blades strike pegs out of view (L %d, K %d)" % [_has(g, "OBJ L->"), _has(g, "OBJ K->")])
+	_check(_has(w, "OBJ L->") >= 1 and _has(w, "OBJ K->") >= 1, "S1: both blades strike pegs out of view (L %d, K %d)" % [_has(w, "OBJ L->"), _has(w, "OBJ K->")])
 	# S2
 	_check(_has(g, "SHOT G ") == 2, "S2: the gunner's two shots are fired (%d)" % _has(g, "SHOT G "))
 	var f_g1: int = _frame_of(g, "EV S2 G fires at W, both")
@@ -1058,7 +1088,7 @@ func _scenario_checks(g: PackedStringArray) -> void:
 		and _row(g, f_away + 7, "T").contains("view=in"),
 		"S7: zoomed out, the camera leaves and returns while L attacks")
 	_check(_has(g, "RESOLVE T ") == 1, "S7: T's attack, zoomed out, reaches its hit frame")
-	_check(_has(g, "->S_") >= 20 and _has(g, "->I_") >= 20, "blades strike STRUCTURES and ITEMS pegs (%d and %d)" % [_has(g, "->S_"), _has(g, "->I_")])
+	_check(_has(w, "->S_") >= 20 and _has(w, "->I_") >= 20, "blades strike STRUCTURES and ITEMS pegs (%d and %d)" % [_has(w, "->S_"), _has(w, "->I_")])
 	var turned: int = 0
 	var last: String = ""
 	for l: String in g:
@@ -1158,15 +1188,51 @@ func _ready() -> void:
 	var g_on: PackedStringArray = on1[0]
 	var g_off2: PackedStringArray = off2[0]
 	var g_ref: PackedStringArray = ref[0]
-	print("INFO gameplay log: %d lines (%d character rows, melee hits=%d, object hits=%d, shots=%d, script steps=%d)" % [
-		g_off.size(), _has(g_off, " C "), _has(g_off, " HIT "), _has(g_off, " OBJ "), _has(g_off, " SHOT "), _has(g_off, " EV ")])
-	_scenario_checks(g_off)
+	var w_off: PackedStringArray = off1[5]
+	var w_on: PackedStringArray = on1[5]
+	var w_off2: PackedStringArray = off2[5]
+	var w_ref: PackedStringArray = ref[5]
+	print("INFO character log: %d lines (%d character rows, melee hits=%d, shots=%d, script steps=%d); weapon log: %d lines (object hits=%d, shots=%d)" % [
+		g_off.size(), _has(g_off, " C "), _has(g_off, " HIT "), _has(g_off, " SHOT "), _has(g_off, " EV "), w_off.size(), _has(w_off, " OBJ "), _has(w_off, " SHOT ")])
+	_scenario_checks(g_off, w_off)
 	var d_control: int = _diff("off", g_off, "off2", g_off2)
-	_check(d_control == 0, "control: flag off twice gives the same gameplay log (%d lines differ)" % d_control)
+	_check(d_control == 0, "control: flag off twice gives the same character log (%d lines differ)" % d_control)
+	var dw_control: int = _diff("off", w_off, "off2", w_off2)
+	_check(dw_control == 0, "control: flag off twice gives the same weapon log (%d lines differ)" % dw_control)
 	var d_ab: int = _diff("off", g_off, "on", g_on)
-	_check(d_ab == 0, "A/B: flag on with view culling gives the identical gameplay log, every character's every frame included (%d lines differ)" % d_ab)
+	_check(d_ab == 0, "A/B: flag on with view culling gives the identical character log, every character's every frame included (%d lines differ)" % d_ab)
 	var d_ref: int = _diff("off", g_off, "ref", g_ref)
-	_check(d_ref == 0, "A/B: flag on without view culling gives the identical gameplay log (%d lines differ)" % d_ref)
+	_check(d_ref == 0, "A/B: flag on without view culling gives the identical character log (%d lines differ)" % d_ref)
+	# the weapon channel: off against on is reported (Option A moves the hit areas);
+	# culled against never culled must agree on every object hit and shot
+	_report_weapon("off", w_off, "on", w_on)
+	_report_weapon("on (culled)", w_on, "ref (never culled)", w_ref)
+	# (which peg, which frame, which attacker, velocity; contact points and shot origins
+	# within CULL_TOL_PX: a pose sampled at another idle-rate phase before the attack
+	# moves them by about 1e-2 px)
+	var raw_on: PackedStringArray = _only(w_on, [" OBJ ", " SHOT "])
+	var raw_ref: PackedStringArray = _only(w_ref, [" OBJ ", " SHOT "])
+	var oc_on: PackedStringArray = _obj_keys(raw_on)
+	var oc_ref: PackedStringArray = _obj_keys(raw_ref)
+	var d_cull: int = _diff("on", oc_on, "ref", oc_ref)
+	var pt_max: float = 0.0
+	if d_cull == 0:
+		for i: int in raw_on.size():
+			pt_max = maxf(pt_max, _tip_of(raw_on[i].replace(" at (", " tip=(").replace("origin=(", "tip=(")).distance_to(
+				_tip_of(raw_ref[i].replace(" at (", " tip=(").replace("origin=(", "tip=("))))
+	print("INFO culled vs never culled: contact points and shot origins up to %.4f px apart" % pt_max)
+	_check(pt_max <= CULL_TOL_PX, "flag on: culled and never culled put every object hit and shot within %.2f px (%.4f)" % [CULL_TOL_PX, pt_max])
+	if d_cull > 0:
+		var shown: int = 0
+		for i: int in maxi(oc_on.size(), oc_ref.size()):
+			var la: String = oc_on[i] if i < oc_on.size() else "-"
+			var lb: String = oc_ref[i] if i < oc_ref.size() else "-"
+			if la != lb and shown < 6:
+				shown += 1
+				print("INFO cull diff %d
+INFO   on  %s
+INFO   ref %s" % [i, la, lb])
+	_check(d_cull == 0 and oc_on.size() > 0, "flag on: culled and never culled give the same object hits and shots: the camera does not change what a blade strikes (%d of %d lines differ)" % [d_cull, oc_on.size()])
 
 	var st_on: Dictionary = on1[1]
 	var st_ref: Dictionary = ref[1]
@@ -1225,8 +1291,10 @@ func _ready() -> void:
 			float(p_off1[4]) / 1000.0, float(p_on1[4]) / 1000.0, float(p_off2[4]) / 1000.0])
 		var pd_control: int = _diff("off", pg_off, "off2", pg_off2)
 		_check(pd_control == 0, "paced control: flag off twice, RNG seeded once, gives the same gameplay log (%d lines differ)" % pd_control)
+		var pd_wc: int = _diff("off", p_off1[5] as PackedStringArray, "off2", p_off2[5] as PackedStringArray)
+		_check(pd_wc == 0, "paced control: and the same weapon log (%d lines differ)" % pd_wc)
 		var pd_ab: int = _diff("off", pg_off, "on", pg_on)
-		_check(pd_ab == 0, "paced A/B: flag on with view culling, RNG seeded once, gives the identical gameplay log: the out-of-view path draws nothing from the global RNG (%d lines differ)" % pd_ab)
+		_check(pd_ab == 0, "paced A/B: flag on with view culling, RNG seeded once, gives the identical character log: the out-of-view path draws nothing from the global RNG (%d lines differ)" % pd_ab)
 		_picture_checks(p_on1[1], true, "paced, culled")
 	else:
 		print("INFO paced runs skipped (%s)" % NO_PACED_ARG)
@@ -1240,6 +1308,81 @@ func _ready() -> void:
 	else:
 		print("FAIL rig2_ab_cull_test failures=%d checks=%d" % [_failures, _checks])
 	get_tree().quit(1 if _failures > 0 else 0)
+
+
+## OBJ / SHOT lines with every "(x,y)" left out (compared separately).
+func _obj_keys(lines: PackedStringArray) -> PackedStringArray:
+	var out: PackedStringArray = PackedStringArray()
+	for l: String in lines:
+		var r: String = ""
+		var at: int = 0
+		while true:
+			var i: int = l.find("(", at)
+			if i < 0:
+				break
+			var j: int = l.find(")", i)
+			var xy: PackedStringArray = l.substr(i + 1, j - i - 1).split(",")
+			r += l.substr(at, i - at)
+			if xy.size() == 2 and not l.substr(maxi(i - 4, 0), 4).begins_with("dir"):
+				r += "(.)"
+			else:
+				r += l.substr(i, j - i + 1)
+			at = j + 1
+		out.append(r + l.substr(at))
+	return out
+
+
+## The lines of `log` holding any of `parts`.
+func _only(log: PackedStringArray, parts: Array) -> PackedStringArray:
+	var out: PackedStringArray = PackedStringArray()
+	for l: String in log:
+		for p: String in parts:
+			if l.contains(p):
+				out.append(l)
+				break
+	return out
+
+
+## Weapon channel, run a against run b: reported. Object hits and shots counted; the
+## per-frame weapon rows compared for characters that are attacking (busy) and standing.
+func _report_weapon(name_a: String, a: PackedStringArray, name_b: String, b: PackedStringArray) -> void:
+	var rows: Dictionary = {"busy": [0, 0, 0.0], "rest": [0, 0, 0.0]}     # kind -> [rows, differing, max tip shift]
+	var lines_diff: int = 0
+	for i: int in mini(a.size(), b.size()):
+		if a[i] != b[i]:
+			lines_diff += 1
+	var wb: Dictionary = {}       # "f=N W name" -> line
+	for lb: String in b:
+		var k: int = lb.find(" W ")
+		if k >= 0:
+			wb[lb.substr(0, lb.find(" ", k + 3))] = lb
+	for la: String in a:
+		var k: int = la.find(" W ")
+		if k < 0:
+			continue
+		var key: String = la.substr(0, la.find(" ", k + 3))
+		if not wb.has(key):
+			continue
+		var lb: String = wb[key]
+		var kind: String = "busy" if la.contains(" busy ") else "rest"
+		var r: Array = rows[kind]
+		r[0] = int(r[0]) + 1
+		if la != lb:
+			r[1] = int(r[1]) + 1
+			r[2] = maxf(float(r[2]), _tip_of(la).distance_to(_tip_of(lb)))
+	print("INFO weapon channel %s vs %s: %d / %d lines, %d differ | object hits %d vs %d (structures %d vs %d, items %d vs %d) | shots %d vs %d | per-frame weapon rows: attacking %d (%d differ, tip up to %.1f px), standing %d (%d differ, tip up to %.1f px)" % [
+		name_a, name_b, a.size(), b.size(), lines_diff + absi(a.size() - b.size()), _has(a, " OBJ "), _has(b, " OBJ "), _has(a, "->S_"), _has(b, "->S_"),
+		_has(a, "->I_"), _has(b, "->I_"), _has(a, " SHOT "), _has(b, " SHOT "),
+		int(rows["busy"][0]), int(rows["busy"][1]), float(rows["busy"][2]), int(rows["rest"][0]), int(rows["rest"][1]), float(rows["rest"][2])])
+
+
+func _tip_of(l: String) -> Vector2:
+	var i: int = l.find("tip=(")
+	if i < 0:
+		return Vector2.ZERO
+	var j: int = l.find(")", i)
+	var xy: PackedStringArray = l.substr(i + 5, j - i - 5).split(",")
+	return Vector2(float(xy[0]), float(xy[1])) if xy.size() == 2 else Vector2.ZERO
 
 
 func st_off_count(run: Array) -> int:

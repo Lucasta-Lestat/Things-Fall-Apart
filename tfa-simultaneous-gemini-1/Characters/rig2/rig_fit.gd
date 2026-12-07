@@ -15,6 +15,10 @@ const CHAINS: Dictionary = {
 	"torso": [["upperarm_l", "forearm_l"], ["upperarm_r", "forearm_r"]],
 	"legs": [["leg_l"], ["leg_r"]],
 }
+## Item frame names not anchored to a race frame, so a race need not have them
+## (mirror of core.ITEM_ONLY_FRAMES). grip2 belongs in hold.grip2; an older or
+## hand-edited pack that still carries it as a frame must stay wearable.
+const ITEM_ONLY_FRAMES: Array[String] = ["grip2"]
 
 
 static func _v(a: Variant) -> Vector2:
@@ -109,6 +113,8 @@ static func missing_frames(item: Dictionary, skel: Dictionary, race: Dictionary)
 	var iframes: Dictionary = item["frames"]
 	for side: String in slot_sides(item, skel):
 		for frame_name: String in iframes.keys():
+			if frame_name in ITEM_ONLY_FRAMES:
+				continue
 			var t: String = _target_name(item, skel, frame_name, side)
 			if not rframes.has(t):
 				out.append(t)
