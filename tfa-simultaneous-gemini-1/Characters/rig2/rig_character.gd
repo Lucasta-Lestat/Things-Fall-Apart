@@ -85,8 +85,8 @@ var _pose: Dictionary = {"l": "open", "r": "open"}      # what is shown
 var _forced: Dictionary = {}                               # side -> pose set by set_hand_pose
 var _open_hand: Dictionary = {}                            # side -> Polygon2D (cut-out of the body)
 var _fist: Dictionary = {}                                 # side -> Polygon2D (built on first use)
-var _head: Sprite2D = null                                 # the head overlay (above collars and capes)
-var _hair: Sprite2D = null                                 # the head overlay's hair alone: shown under enclosing headwear
+var _head: Node2D = null                                   # the head overlay (above collars and capes); a Polygon2D when the pack has low hair
+var _hair: Node2D = null                                   # the head overlay's hair alone: shown under enclosing headwear
 var _head_box: Polygon2D = null                            # the head's box of the body painting
 var _bare: Node2D = null                                   # the same box with the head painted out (animated: a Polygon2D without the arms)
 var _enclosed: bool = false
@@ -147,13 +147,33 @@ func setup(p_race: String, p_variant: String = "default") -> bool:
 	var layers: Dictionary = RigLibrary.skeleton()["body_layers"]
 	_body = _build_body(int(layers["body"]))
 	var overlays: Dictionary = _race.get("overlays", {})
+	# animated: hair lying loose beside an arm leaves the head and is drawn low (RigSkin.low_hair)
+	var low: Dictionary = {}
+	if _skin_ok:
+		low = RigSkin.low_hair(_race)
 	if overlays.has("head"):
 		var head: Dictionary = overlays["head"]
-		_head = _sprite("Head", str(head["file"]), RigFit._v(head["offset"]), int(layers["head"]))
+		if low.is_empty():
+			_head = _sprite("Head", str(head["file"]), RigFit._v(head["offset"]), int(layers["head"]))
+		else:
+			_head = _overlay_cut("Head", str(head["file"]), RigFit._v(head["offset"]), int(layers["head"]), low, false)
+			var hair_low: Polygon2D = _overlay_cut("HairLow", str(head["file"]), RigFit._v(head["offset"]), int(layers["body"]), low, true)
+			if hair_low != null:
+				_bind(hair_low, "torso")
+				# straight after Body and Bare, before the skin mesh and the feet
+				var at: int = _body.get_index() + 1 if _body != null else 0
+				for nm: String in ["HeadBox", "Bare"]:
+					var prev: Node = get_node_or_null(nm)
+					if prev != null:
+						at = maxi(at, prev.get_index() + 1)
+				move_child(hair_low, at)
 		_bind(_head, "head")
 	if overlays.has("hair"):
 		var hair: Dictionary = overlays["hair"]
-		_hair = _sprite("Hair", str(hair["file"]), RigFit._v(hair["offset"]), int(layers["head"]))
+		if low.is_empty():
+			_hair = _sprite("Hair", str(hair["file"]), RigFit._v(hair["offset"]), int(layers["head"]))
+		else:
+			_hair = _overlay_cut("Hair", str(hair["file"]), RigFit._v(hair["offset"]), int(layers["head"]), low, false)
 		_bind(_hair, "head")
 		if _hair != null:
 			_hair.visible = false
@@ -469,6 +489,31 @@ func _quad_polygon(node_name: String, tex: Texture2D, quads: Array[Rect2], z: in
 	poly.z_as_relative = true
 	add_child(poly)
 	return poly
+
+
+## An overlay drawn as a polygon with the cells of the cut-out `part` (pack px) taken
+## out of it (`keep` false: "Head", "Hair") or as those cells alone (`keep` true:
+## "HairLow"). The two abut exactly and never reach outside the texture. Null when the
+## file is missing or nothing is left.
+func _overlay_cut(node_name: String, file_name: String, offset: Vector2, z: int, part: Dictionary, keep: bool) -> Polygon2D:
+	var path: String = RigLibrary.race_file(_race, file_name)
+	if path == "":
+		push_warning("RigCharacter: %s/%s has no %s" % [race_id, variant, file_name])
+		return null
+	var tex: Texture2D = load(path)
+	var box: Rect2 = Rect2(offset, tex.get_size())
+	var quads: Array[Rect2] = []
+	if keep:
+		for q: Rect2 in RigFit.part_quads(part, 0.0):
+			var c: Rect2 = q.intersection(box)
+			if c.has_area():
+				quads.append(c)
+	else:
+		var whole: Array[Rect2] = [box]
+		quads = RigFit.cut_part(whole, part, 0.0)
+	if quads.is_empty():
+		return null
+	return _quad_polygon(node_name, tex, quads, z, offset)
 
 
 func _sprite(node_name: String, file_name: String, offset: Vector2, z: int) -> Sprite2D:

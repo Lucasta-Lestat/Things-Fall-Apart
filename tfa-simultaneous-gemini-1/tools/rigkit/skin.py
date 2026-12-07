@@ -26,6 +26,11 @@ Adds ONE key to a pack's race.json and touches nothing else in it:
             runs, the rectangles cut out of Body and Bare in animated mode.
     lift    {side: {"upper": t, "fore": t}}: the two straight lines per arm (distance along the
             limb axis from its joint) where a mesh is split into draw tiers.
+    low_hair  only on a pack that has any (see _low_hair): {"step", "runs"}, a cut-out in
+            race.json "parts" form (pack px). The cells of the `head` overlay that hold hair
+            lying loose beside an arm, apart from the head. In animated mode they leave the Head
+            (and the Hair under a helm) and are drawn as "HairLow": on the torso, at the body's
+            z after the trunk skin, under every garment and under the arms.
 
 SPACE   pack pixels, +Y down, as pose.py.
 """
@@ -79,6 +84,10 @@ WR_PAD = 4.0              # px: the wrist ramp is complete this far BEFORE the w
 HAND_RIM = 3              # px of the hand cut-out, next to the forearm, that the body mesh keeps
 WRIST_LOOK = 6            # px of forearm before the hand cut-out that give the wrist's width
 SKIN_MODES = ("soft", "rigid", "pieces")
+LOW_HAIR_STEP = 2         # px: the cell grid of the low_hair cut-out
+LOW_HAIR_MIN = 400        # px: a loose lock smaller than this stays with the head
+LOW_HAIR_TOUCH = 40       # px of the lock that must lie against an arm label (7 px dilation)
+LOW_HAIR_GROW = 3         # px the lock is grown by, so the overlay's feathered edge goes with it
 
 
 class SkinError(Exception):
@@ -252,6 +261,70 @@ def _field(lab, frames, tune):
     grid = {"x0": x0, "y0": y0, "step": FIELD_STEP, "nx": nx, "ny": ny,
             "data": base64.b64encode(q.tobytes()).decode("ascii")}
     return grid, lift, info
+
+
+def _low_hair(lab, frames):
+    """The low_hair cut-out, or None. The Head sprite is static art drawn over everything. Hair
+    that the painter laid out sideways under the T-posed arms, as a blob of its own that does not
+    touch the head (mephistkin_female's two hair wings), then lies ON TOP of the arm as soon as
+    the arm swings over it, and a sleeve reads as cut off where it runs under the hair. Such a
+    blob is hair on the back: head-label pixels in a connected piece that does not hold the head
+    frame's centre, of at least LOW_HAIR_MIN px, with at least LOW_HAIR_TOUCH px against an arm
+    label. Cells (LOW_HAIR_STEP px) that hold a pixel within LOW_HAIR_GROW px of such a blob and
+    no nearer to the rest of the head."""
+    masks = label_masks(lab)
+    h, w = lab.shape[:2]
+    low = loose_hair(masks, frames, (h, w))
+    if not low.any():
+        return None
+    head = _union(masks, ("face", "hair"), (h, w))
+    d_low = cv2.distanceTransform((~low).astype(np.uint8), cv2.DIST_L2, 5)
+    rest = head & ~low
+    d_rest = cv2.distanceTransform((~rest).astype(np.uint8), cv2.DIST_L2, 5) if rest.any() else np.full((h, w), 1e9, np.float32)
+    reg = (d_low <= LOW_HAIR_GROW) & (d_low < d_rest)
+    # never outside the `head` overlay's rectangle (the head label's box): nothing is painted there
+    ys, xs = np.nonzero(head)
+    box = np.zeros((h, w), bool)
+    box[int(ys.min()):int(ys.max()) + 1, int(xs.min()):int(xs.max()) + 1] = True
+    reg &= box
+    st = LOW_HAIR_STEP
+    ny, nx = -(-h // st), -(-w // st)
+    pad = np.zeros((ny * st, nx * st), bool)
+    pad[:h, :w] = reg
+    return {"step": st, "runs": anim_parts._runs(pad.reshape(ny, st, nx, st).any(axis=(1, 3)))}
+
+
+def loose_hair(masks, frames, shape):
+    """Bool mask (h, w) of the loose locks (see _low_hair); all False when the pack has none."""
+    h, w = shape
+    low = np.zeros((h, w), bool)
+    head = _union(masks, ("face", "hair"), (h, w))
+    if not head.any() or "head" not in frames or "hair" not in masks:
+        return low
+    n, cc = cv2.connectedComponents(head.astype(np.uint8), connectivity=8)
+    hx = int(min(max(round(float(frames["head"]["o"][0])), 0), w - 1))
+    hy = int(min(max(round(float(frames["head"]["o"][1])), 0), h - 1))
+    main = int(cc[hy, hx])
+    if main == 0:
+        main = 1 + int(np.argmax(np.bincount(cc.ravel())[1:]))
+    arm = _union(masks, [m for m in masks if m.startswith(("upperarm_", "forearm_", "hand_"))], (h, w))
+    near = cv2.dilate(arm.astype(np.uint8), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (7, 7))) > 0
+    for i in range(1, n):
+        blob = cc == i
+        if i != main and int(blob.sum()) >= LOW_HAIR_MIN and int((blob & near).sum()) >= LOW_HAIR_TOUCH \
+                and not (blob & masks.get("face", np.zeros((h, w), bool))).any():
+            low |= blob
+    return low
+
+
+def low_hair_mask(block, shape):
+    """The low_hair cells as a bool mask of `shape` (h, w) pack px; all False without the key."""
+    m = np.zeros(shape, bool)
+    part = (block or {}).get("low_hair")
+    if part:
+        for x0, y0, x1, y1 in core.part_quads(part, 0.0):
+            m[max(int(y0), 0):max(int(y1), 0), max(int(x0), 0):max(int(x1), 0)] = True
+    return m
 
 
 _FIELD_CACHE = {}
@@ -636,6 +709,9 @@ def bake(lab, body_rgba, race, tune=None, sha=""):
     xs, ys, cells, runs = _body_cells(body_rgba, race, grid, lab)
     block = {"version": VERSION, "labels_sha": sha, "tune": tune, "field": grid,
              "mesh": {"xs": xs, "ys": ys, "cells": cells, "core": runs}, "lift": lift}
+    low = _low_hair(lab, race["frames"])
+    if low:
+        block["low_hair"] = low
     return block, info
 
 
@@ -789,7 +865,9 @@ def build_fixture():
                  "verts": _rl(bt["verts"]), "c_verts": _rl(bt["c"], 6), "side": [int(x) for x in bt["side"]],
                  "W": _rl(bt["W"], 6), "tiers": [[int(x) for x in t.ravel()] for t in bt["tiers"]],
                  "bare": [[int(x) for x in f] for f in bt["bare"]],
-                 "core_rects": [[float(v) for v in r] for r in core_rects(blk)], "deform": {}, "behind": {}}
+                 "core_rects": [[float(v) for v in r] for r in core_rects(blk)], "deform": {}, "behind": {},
+                 # the low_hair cells as quads (x0, y0, x1, y1), [] on a pack without loose locks
+                 "low_hair": [[float(v) for v in q] for q in (core.part_quads(blk["low_hair"], 0.0) if blk.get("low_hair") else [])]}
         rig = types.SimpleNamespace(frames=data["frames"])
         for name, s in poses:
             aff = pose.fk(data["frames"], s)

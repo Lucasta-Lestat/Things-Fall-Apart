@@ -3318,6 +3318,9 @@
   "eye": 1.15,
   "by": "pinned"
  },
+ "pinned": [
+  "skull"
+ ],
  "anim": {
   "version": 1,
   "labels_sha": "92360c2e341436f00185cb93633962edd6dd4da9",
@@ -3326,9 +3329,6 @@
    "elbow": 1.0
   }
  },
- "pinned": [
-  "skull"
- ],
  "skinning": {
   "version": 1,
   "labels_sha": "92360c2e341436f00185cb93633962edd6dd4da9",

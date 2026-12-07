@@ -44,7 +44,7 @@ const SOFT: Array[String] = ["peasants_stained_shirt", "chain_shirt"]
 const WAVE1_NODES: Array[String] = ["Joint_shoulder_l", "Joint_shoulder_r", "Joint_elbow_l", "Joint_elbow_r",
 	"Arm_upper_l", "Arm_upper_r", "Arm_fore_l", "Arm_fore_r"]
 const RIGID_FRAMES: Dictionary = {"Hand_": "hand_", "Foot_": "foot_", "Fist_": "hand_"}
-const TORSO_NODES: Array[String] = ["Body", "HeadBox", "Bare", "TrunkOverFeet", "OverGarment"]
+const TORSO_NODES: Array[String] = ["Body", "HeadBox", "Bare", "TrunkOverFeet", "OverGarment", "HairLow"]
 const SKIN_TIERS: Array[String] = ["SkinTrunk", "SkinUpper", "SkinFore"]
 const FIXTURE: String = "res://tests/fixtures/rig2_skin_fixture.json"
 const TOL: float = 0.002
@@ -638,6 +638,8 @@ func _case(race: String, variant: String) -> void:
 		expect.append("TrunkOverFeet")
 	if overlays.has("over"):
 		expect.append("OverGarment")
+	if overlays.has("head") and not RigSkin.low_hair(data).is_empty():
+		expect.append("HairLow")        # hair lying loose beside an arm (skin.py low_hair)
 	for n: String in expect:
 		_check(tag + " has " + n, rc.get_node_or_null(n) != null)
 	_check(tag + " node count (bare)", rc.get_child_count() == expect.size(), "%d vs %d: %s" % [rc.get_child_count(), expect.size(), _names(rc)])
@@ -974,11 +976,18 @@ func _pose_checks(rc: RigCharacter, tag: String, fk: Dictionary, pose_name: Stri
 	# the open hand (a rigid cut-out) and the skin under it move as one
 	_check(tag + ": Hand_r rides the hand bone", (rc.get_node("Hand_r") as Node2D).transform.is_equal_approx(hand_bone.transform))
 	# a sprite composes with its own offset: the head's pivot stays on the posed head joint
-	var head: Sprite2D = rc.get_node("Head") as Sprite2D
+	var head: Node2D = rc.get_node("Head") as Node2D
 	var x_head: Transform2D = fk["head"]
 	var head_px: Vector2 = Vector2(7.0, 11.0)                      # a texel of head.png
-	var head_pack: Vector2 = rc.bind_xform(head).origin + origin + head_px
-	_check(tag + ": Head sprite texel", _close(head.transform * head_px, x_head * head_pack - origin))
+	if head is Sprite2D:
+		var head_pack: Vector2 = rc.bind_xform(head).origin + origin + head_px
+		_check(tag + ": Head sprite texel", _close(head.transform * head_px, x_head * head_pack - origin))
+	else:
+		# a pack with low hair (skin.py low_hair): the head is a polygon in node space, cut round HairLow
+		var head_at: Vector2 = origin + Vector2(40.0, -60.0)          # a pack point
+		_check(tag + ": Head polygon follows the head frame", head is Polygon2D and _close(head.transform * (head_at - origin), x_head * head_at - origin))
+		var low_node: Node2D = rc.get_node_or_null("HairLow") as Node2D
+		_check(tag + ": HairLow follows the torso", low_node != null and _close(low_node.transform * (head_at - origin), (fk["torso"] as Transform2D) * head_at - origin))
 	var x_torso: Transform2D = fk["torso"]
 	_check(tag + ": Body follows the torso", _close((rc.get_node("Body") as Node2D).transform.origin, x_torso * origin - origin))
 	# accessors

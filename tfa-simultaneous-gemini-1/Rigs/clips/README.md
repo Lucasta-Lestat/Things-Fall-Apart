@@ -1,6 +1,10 @@
 # Rig2 animation clips
 
-Contract: `docs/design/rig2_animation.md` section 4.
+How the engine uses them: `docs/design/rig2_animation.md` sections 4 and 5.
+
+Built today (`clips.json`): `idle`, `walk`, `swing_right`, `swing_left`, `thrust`.
+Not built: `bow_draw`, `death`, `hit_react`, `shield_guard`, `drink`, `cheer`, `laugh`
+(drafts in `src/`); `cast` and `thrust_left` do not exist.
 
 | File | What | Edit by hand? |
 |---|---|---|
@@ -18,6 +22,37 @@ python -m tools.rigkit.clips check     # schema + invariants; prints the clip li
 Run both from the project folder after any edit in `src/`. `check` fails if
 `clips.json` does not match what `build` would write, so never edit
 `clips.json` itself. Neither command needs anything outside `Rigs/clips`.
+
+After a rebuild, refresh the fixtures that hold clip samples and run their tests:
+
+```
+python -m tools.rigkit.pose export-fixture     # tests/fixtures/rig2_pose_fixture.json -> tests/rig2_pose_test
+python -m tools.rigkit.skin export-fixture     # tests/fixtures/rig2_skin_fixture.json -> tests/rig2_skin_test, rig2_posed_test
+```
+
+`tests/rig2_weapon_tip_test` records where the weapon is drawn at each `hit`
+mark, so a change to an attack clip moves its numbers.
+
+## How the game plays them
+
+- `Characters/rig2/rig_clips.gd` (`RigClips`) loads `clips.json` once.
+  `RigAnimator` samples it.
+- **idle / walk**: picked by ground speed (walk above 6 world px/s). The walk
+  clock advances with distance: one cycle per 60 world px
+  (`RigAnimator.stride_world`). Both loops are sampled on a 60 Hz grid and
+  cached, so a key that lasts under 1/60 s can be missed.
+- **Attacks are phase-locked to gameplay, not played by time.** The marks map
+  the game's attack phases onto the clip: WINDUP runs 0 to `windup_end`, the
+  first half of STRIKE `windup_end` to `hit`, the second half `hit` to
+  `strike_end`, RECOVERY `strike_end` to `length`. The melee hit frame is the
+  middle of STRIKE, so the pose at `hit` is what is on screen when damage is
+  dealt, whatever the weapon's speed. A clip's own `length` only sets the
+  proportions.
+- **Which clip**: slashing and bludgeoning play `swing_right` (main hand) or
+  `swing_left` (off hand); piercing plays `thrust` (main hand) or `swing_left`
+  (off hand). Ranged attacks and spells have no clip: the arm is aimed by IK.
+- An attack clip overrides only the channels it lists; the other arm, and the
+  feet if the clip leaves them out, keep idling or walking.
 
 ## A source clip
 
@@ -56,7 +91,8 @@ Run both from the project folder after any edit in `src/`. `check` fails if
   rotation negated, position x negated. It uses the source clip's policy unless
   `_rig.json` names its own.
 - **`"draft": true`** keeps a clip out of `clips.json`. The M2 clips (bow_draw,
-  death, hit_react and the others) are raw imports parked this way.
+  death, hit_react and the others) are raw imports parked this way; `check`
+  lists them.
 
 ## Rest policy (`_rig.json` `policy`)
 
@@ -78,11 +114,10 @@ channel a clip does not mention stays at rest when the clip plays.
 the rest numbers is an edit to `_rig.json` and a rebuild. Note that idle and
 walk are `absolute`, so their arm keys must be edited to match.
 
-## Second pass (2026-12-06): what the sources look like now and why
+## What the sources look like and why
 
-The first pass (the import below) was rejected on sight. `src/` was re-authored
-by hand and by looking at `tools/rigkit/anim_sheet.py` renders; `check` now
-enforces the shape, not the old curve.
+`src/` is authored by hand, by looking at `tools/rigkit/anim_sheet.py` renders
+(`python -m tools.rigkit.anim_sheet --race human --clip thrust --gif`).
 
 - **Rest** (`_rig.json`): rot 78 / 12 / -32, elev 78 / 70. The upper arm is a
   short stub at the shoulder (cos 78 = 0.21), the forearm points along the
@@ -112,10 +147,14 @@ enforces the shape, not the old curve.
   foreshortened so the fist runs straight forward (0.23), HIT at full length,
   blade exactly along the facing (0.3). The right foot steps into it and the
   left stays planted.
-- `check` invariants added: at `hit` the blade is within 12 degrees (thrust) or
+- `check` invariants: at `hit` the blade is within 12 degrees (thrust) or
   30 degrees (swing) of the facing; no sample of the wind-up puts the hand
-  forward of rest; `strike_end` is not the end pose. The old pin on
-  swing_right's upper arm (60 / -42 / 90 / 60 / 60) is gone.
+  forward of rest; `strike_end` is not the end pose; the rest hand is 0 to 1.25
+  `torso.lx` ahead of the shoulder line; `swing_left` is the exact mirror of
+  `swing_right`.
+- **Tuned on the human.** The attack clips extend the arm at `hit`. On a race
+  drawn larger than its `body_size_mod` says (the orc) the weapon is drawn 16 to
+  29 px past its melee reach (`docs/rig2_in_game_testing.md` section 0.6).
 
 ## Where the sources came from
 

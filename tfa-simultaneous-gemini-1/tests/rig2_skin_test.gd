@@ -229,6 +229,46 @@ func _field(race_id: String, e: Dictionary) -> void:
 			if not (rects[i].position.is_equal_approx(Vector2(float(r[0]), float(r[1]))) and rects[i].end.is_equal_approx(Vector2(float(r[2]), float(r[3])))):
 				same = false
 	_check(race_id + " core rectangles", same and rects.size() > 0, "%d vs %d" % [rects.size(), want_rects.size()])
+	# loose hair (skin.py low_hair): the same cells, and the animated character draws them as
+	# "HairLow" straight after Body / Bare, before the skin mesh; a pack without any has no such node
+	var low: Dictionary = RigSkin.low_hair(race)
+	var want_low: Array = e.get("low_hair", [])
+	var low_quads: Array[Rect2] = []
+	if not low.is_empty():
+		low_quads = RigFit.part_quads(low, 0.0)
+	var low_same: bool = low_quads.size() == want_low.size()
+	if low_same:
+		for i: int in low_quads.size():
+			var lr: Array = want_low[i]
+			if not (low_quads[i].position.is_equal_approx(Vector2(float(lr[0]), float(lr[1]))) and low_quads[i].end.is_equal_approx(Vector2(float(lr[2]), float(lr[3])))):
+				low_same = false
+	_check(race_id + " low hair cells", low_same, "%d vs %d" % [low_quads.size(), want_low.size()])
+	if race_id == "mephistkin_female":
+		_check(race_id + " has loose locks", want_low.size() > 50, str(want_low.size()))
+	var rc: RigCharacter = RigCharacter.new()
+	add_child(rc)
+	rc.set_animated(true)
+	rc.setup(race_id)
+	var hl: Node = rc.get_node_or_null("HairLow")
+	var skin_at: int = -1
+	var last_rigid: int = -1
+	for child: Node in rc.get_children():
+		if skin_at < 0 and str(child.name).begins_with("Skin"):
+			skin_at = child.get_index()
+		if str(child.name) in ["Body", "HeadBox", "Bare"]:
+			last_rigid = child.get_index()
+	if want_low.is_empty():
+		_check(race_id + " no HairLow node", hl == null and rc.get_node_or_null("Head") is Sprite2D)
+	else:
+		var ok_low: bool = hl is Polygon2D and rc.get_node_or_null("Head") is Polygon2D
+		if ok_low:
+			var hp: Polygon2D = hl
+			var layers: Dictionary = RigLibrary.skeleton()["body_layers"]
+			ok_low = hp.polygons.size() == want_low.size() and hp.z_index == int(layers["body"]) and hp.get_index() > last_rigid and (skin_at < 0 or hp.get_index() < skin_at) and rc.bound_frame(hp) == "torso"
+		_check(race_id + " HairLow: the cells, at the body's z, after Body / Bare and before the skin mesh, on the torso", ok_low, "index %d, rigid %d, skin %d, %d polygons of %d, frame %s" % [hl.get_index() if hl != null else -1, last_rigid, skin_at, (hl as Polygon2D).polygons.size() if hl is Polygon2D else -1, want_low.size(), rc.bound_frame(hl) if hl != null else "-"])
+	rc.set_animated(false)
+	_check(race_id + " static mode keeps the whole head", rc.get_node_or_null("HairLow") == null and rc.get_node_or_null("Head") is Sprite2D)
+	rc.queue_free()
 
 
 # ------------------------------------------------------------------------ 2, 3. body

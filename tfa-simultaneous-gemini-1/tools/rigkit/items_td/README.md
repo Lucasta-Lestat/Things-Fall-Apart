@@ -17,6 +17,8 @@ python -m tools.rigkit.gen_item promote <item>                 # <item>_td becom
 Outputs go to `tools/rigkit/out/items_td/<item>/`. `install` writes `Rigs/items/<item>_td/`
 (`art.png`, `item.json`); a new `art.png` needs a Godot `--import` pass before the engine can load it.
 
+Gate after an install or a promote: `python -m tools.rigkit.check --items <item> --list` (fit, helm size, eye line, toes). Posed look, dressed: `python -m tools.rigkit.anim_sheet --race human --clip swing_right --outfit <item> --gif`.
+
 `promote` moves the `_td` art, frames and mesh into `Rigs/items/<item>/`, which keeps its id, layer
 and `item_ids`, deletes the `_td` pack, and files the old art as
 `tools/rigkit/out/items_td/<item>/original.png`. From then on that file is "the ORIGINAL art" for the
@@ -36,7 +38,9 @@ there, never what is absent.
 | `tint_pct` | Luminance percentile of the original art the guide's flat tint is read above (default 65). Lower = a darker guide |
 | `tone_match` | 0..1 (default 0). At install, pull the painting's mean colour and contrast (Lab) toward the swatch. Use it when a repaint drifts lighter, darker or tinted |
 | `face`, `slide` | Head items with eye slots or a face opening. `slide`: `[back, forward]`, how far the item may move along the head's front-back line to bring its eye line onto the wearer's (`core.face_slide`), in head radii. The eye line itself comes from the guide (`visor`, below) and lands in `item.json` as `"face": {"eye": v, "slide": [...]}`; a spec `"face": {"eye": v}` overrides it for a shell without a visor |
-| `encloses` | `true` = while worn, the wearer's whole head is hidden (ears, jaw, tusks, nose). For helms and hoods that cover the face. Default false |
+| `encloses` | `true` = while worn, the anatomy of the item's slot is hidden. Head (`great_helm`): the wearer's whole head is hidden (ears, jaw, tusks, nose) and the race's `hair` overlay is drawn in its place, so hair the helm does not cover spills out from under it. Feet (`leather_boot`, `plate_sabaton`): the bare feet are hidden, so no toe shows past the boot. Copied to `item.json` by `install`. Default false |
+| `over_hair` | Head items. `true` = cloth that goes over all the hair (`dark_hood`): fitted to the race's hair-inclusive `head` frame. Without it a head item is sized by the helm rule (`core.head_fit`: the head frame clamped to 1.15 x the skull, the skull not under 0.50 half shoulder spans; `docs/rigging_rewrite.md` 3.7). Copied to `item.json` by `install`. Default false |
+| `skin` | Torso items, animated mode: `soft` (skinned with the arms; the default for a torso item), `rigid` (stays on the torso; the part past the shoulder is drawn over the arm: `breastplate`) or `pieces` (`docs/design/rig2_skinning.md` 5.1). `install` does NOT copy this field: it is a record of what `Rigs/items/<item>/item.json` holds; put `"skin"` back in `item.json` by hand after a re-install |
 | `what`, `reads`, `look`, `paint`, `material` | The prompt's words: what the block-out is; how to read its forms; the finished item; how to paint it; the swatch's material. A string or a list of strings (joined). `{ground}` becomes the key colour's name |
 | `hole_words` | Appended where the prompt names what the ground fills, e.g. `" and the round neck opening"` |
 | `note` | Extra positive sentence(s) appended to the prompt (`gen --note` adds one more for a single run) |

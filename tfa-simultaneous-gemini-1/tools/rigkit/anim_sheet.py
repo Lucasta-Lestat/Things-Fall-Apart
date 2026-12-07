@@ -16,8 +16,9 @@ MESH SKINNING is the default (docs/design/rig2_skinning.md, tools/rigkit/skin.py
 shoulder bands of the trunk and soft garments are meshes whose vertices blend between the posed
 frames. Draw order in that mode:
 
-    z 0    Body, Bare (minus the deforming cells, hands, feet), SkinTrunk, [arm tiers of a side
-           whose elbow is behind the shoulder line: ORD_UNDER], Foot_s
+    z 0    Body, Bare (minus the deforming cells, hands, feet), SkinTrunk, [HairLow: hair lying
+           loose beside an arm, skin.py low_hair], [arm tiers of a side whose elbow is behind the
+           shoulder line: ORD_UNDER], Foot_s
     z 5    TrunkOverFeet
     z 6-9  each torso garment's trunk tier (item.json "skin": soft = skinned, rigid = on the torso)
     z 10   OverGarment; upper-arm tier: skin, then garments by layer; forearm tier: the same;
@@ -54,7 +55,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 from . import anim_parts, core, pose, skin
-from .render import (RaceCanvas, _image, _item_art, _premul, compose, hand_layer, held_reach,
+from .render import (RaceCanvas, _image, _item_art, _premul, compose, hair_layer, hand_layer, held_reach,
                      item_layers, overlay_layer, part_mask, warp_mesh)
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "out", "anim")
@@ -76,6 +77,7 @@ ORD_T1_SKIN, ORD_T1_GARMENT, ORD_T2_SKIN, ORD_T2_GARMENT = 10, 20, 50, 60
 # sleeve lies on top of the sleeve's root and the shirt reads as torn open at the shoulder.
 ARM_BEHIND = -0.03        # (elbow - shoulder) . front, in upper-arm lengths, below which the arm is "behind"
 ORD_UNDER = 3             # at the body's z: after Body, Bare and SkinTrunk, before the feet
+ORD_LOW_HAIR = 1.5        # at the body's z: HairLow (skin.py low_hair), after Body and Bare, before SkinTrunk
 HALF = 0.5                # see _draw_tris
 SQUASHED = 10.0            # texture area per picture area above which a triangle is drawn centre-exact
 
@@ -438,11 +440,28 @@ class PosedRig:
             else:
                 self._add(self.skel["hands"]["z_fist"], 0, "hand_" + s, "Fist_" + s, "arm_" + s,
                           hand_layer(c, self.skel, s, self.hand_poses[s]))
+        # hair that lies loose beside an arm (skin.py, low_hair) leaves the head: it is drawn on
+        # the torso after the trunk skin, under every garment and under the arms
+        high = 1.0
+        if skinned_mode and self.block.get("low_hair"):
+            low = np.zeros(c.size, bool)
+            h, w = c.body.shape[:2]
+            low[c.pad:c.pad + h, c.pad:c.pad + w] = skin.low_hair_mask(self.block, (h, w))
+            high = (~low)[:, :, None]
+            src_head = overlay_layer(c, "head")
+            if src_head is not None:
+                self._add(bl["body"], ORD_LOW_HAIR, "torso", "HairLow", "hair_low", src_head * low[:, :, None])
         if not self.enclosed:
             head = overlay_layer(c, "head")
             if head is None:
                 head = painting * c.mask("face", "hair")[:, :, None]
-            self._add(bl["head"], 0, "head", "Head", "head", head)
+            self._add(bl["head"], 0, "head", "Head", "head", head * high)
+        else:
+            # enclosing headwear: the head is not drawn, its hair is (the `hair` overlay, in the
+            # head's place and on the head's frame), exactly as render.compose and the engine do
+            hair = hair_layer(c)
+            if hair is not None:
+                self._add(bl["head"], 0, "head", "Hair", "head", hair * high)
 
     def _build_items(self):
         c = self.canvas

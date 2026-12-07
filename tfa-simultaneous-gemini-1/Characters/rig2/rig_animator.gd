@@ -98,8 +98,16 @@ func _init(p_rig: RigCharacter = null) -> void:
 
 
 ## The character to pose. It must be in animated mode (RigCharacter.set_animated(true)).
+## Whatever this animator remembered about the last rig's pose and pack is dropped, so
+## the first update() poses the new one even at an unchanged grid step.
 func setup(p_rig: RigCharacter) -> void:
 	_rig = p_rig
+	_last_step = -1
+	_last_serial = -1
+	_seen_pack = ""
+	_seen_gen = 0
+	_idle_poses = []
+	_walk_poses = []
 
 
 func rig() -> RigCharacter:

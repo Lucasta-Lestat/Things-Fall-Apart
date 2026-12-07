@@ -18,11 +18,19 @@ Adds to a pack's race.json, and touches nothing else in it:
 
 Same {"step", "runs"} format and PART_STEP grid as the hand and foot cut-outs (derive.hand_parts).
 Variants without their own labels.png are skipped: they inherit `parts` and `anim` from their
-parent. build_race.py calls `apply` at the end of a pack rebuild, so a rebuild keeps these keys.
+parent. build_race.py calls `apply` at the end of a pack rebuild (then skin.apply), so a rebuild
+keeps these keys; `anim` and the "skinning" block stay the file's last two keys, in that order
+(build_race.tail_last), which is what --check compares bytes against.
 
-SUPERSEDED for drawing by mesh skinning (docs/design/rig2_skinning.md, tools/rigkit/skin.py): the
-arm cut-outs and joint patches are now only read by anim_sheet's `--cutout` before/after mode and
-by RigCharacter until its skinned twin lands. They are kept one wave, then deleted together.
+SUPERSEDED for drawing by mesh skinning (docs/design/rig2_skinning.md, tools/rigkit/skin.py).
+Who still reads what:
+    the arm cut-outs and joint patches   only anim_sheet's `--cutout` mode (the before picture).
+                                         The engine does not: RigCharacter builds no Arm_* or
+                                         Joint_* node any more (tests/rig2_posed_test asserts it).
+    this module's helpers                skin.py: _nearest_label, _runs, labels_path, labels_sha,
+                                         _read_labels, _dump. They stay when the cut-outs go.
+    anim.labels_sha                      --check here; the skinning block carries its own copy.
+The parts.* arm keys, anim.cap and the --cutout path can be deleted together in one change.
 """
 import hashlib
 import os

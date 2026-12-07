@@ -71,6 +71,24 @@ static func usable(race: Dictionary) -> bool:
 	return true
 
 
+## The pack's low_hair cut-out ({"step", "runs"}, race.json "parts" form, pack px), or
+## empty when it has none (skin.py, _low_hair): the cells of the `head` overlay that
+## hold hair lying loose beside an arm, apart from the head. In animated mode they leave
+## "Head" and "Hair" and are drawn as "HairLow" on the torso, at the body's z before the
+## trunk skin: under every garment and under the arms.
+static func low_hair(race: Dictionary) -> Dictionary:
+	var blk: Dictionary = block(race)
+	var v: Variant = blk.get("low_hair")
+	if v is Dictionary:
+		var d: Dictionary = v
+		var runs: Variant = d.get("runs")
+		if runs is Array and d.has("step"):
+			var arr: Array = runs
+			if not arr.is_empty():
+				return d
+	return {}
+
+
 ## The stored field as c values, row-major (ny rows of nx). Decoded once and kept in
 ## the block under "_grid" (a private key, like "_dirs").
 static func grid(blk: Dictionary) -> PackedFloat64Array:

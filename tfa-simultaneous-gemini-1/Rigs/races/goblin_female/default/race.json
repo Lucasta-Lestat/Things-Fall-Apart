@@ -2481,7 +2481,7 @@
    ],
    "lx": 142.71,
    "ly": 111.442,
-   "ly_neg": 3.379
+   "ly_neg": 22.552
   },
   "back": {
    "o": [
@@ -2550,6 +2550,9 @@
   "by": "auto",
   "conf": 12.56
  },
+ "pinned": [
+  "torso"
+ ],
  "anim": {
   "version": 1,
   "labels_sha": "9e4d9500e03f1d596f9e57fe5cd91c66f56632d5",

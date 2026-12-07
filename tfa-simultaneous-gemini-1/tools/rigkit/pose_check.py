@@ -18,6 +18,20 @@ writes one row to tools/rigkit/out/anim/pose_check.json (and .csv):
                           torn seam, a crack between the rigid core and the mesh, a pinhole.
                           Only pixels that are see-through in the finished picture count (a
                           gap that lies under the head is not seen).
+                          PRESENT AT BIND (version 3 of this file): a gap pixel does not count
+                          when the body's skin mesh covers it with a texel that is BACKGROUND IN
+                          THE BIND PAINTING (body.png see-through there). Mesh cells straddle the
+                          painted outline, so every arm carries a rim of the bind picture's own
+                          background with it; where a hanging arm lies against the flank or a
+                          forearm against the trunk, the sliver left between them is that rim:
+                          the armpit of the T-pose folded shut, an opening the painting has,
+                          not a torn surface. What still counts: a pixel no skin triangle covers
+                          (a crack between pieces) and a pixel whose texel the painting HAD paint
+                          on but the mesh's texture has not (the head's box of bare.png, where
+                          nothing is painted under hair: unpainted skin coming out from under
+                          the head). The limit HOLE_MAX is unchanged.
+    hole_bind_bg_px       the gap pixels left out by that rule (reported, never gated)
+    hole_all_px           hole_px as it was measured before the rule (minus its own bind count)
     slit_px               the same for slits and notches open to the outside that a 5 px closing
                           fills. Reported only: a sharp armpit or a folded elbow counts too.
     skin_through_px       visible skin-mesh pixels that a SOFT garment covered in the bind pose
@@ -83,7 +97,7 @@ BODY_TAGS = ("body", "bare", "skin", "arm", "arm_l", "arm_r", "garment", "sleeve
 MESH_TAGS = ("skin", "arm", "sleeve")
 
 
-def joint_holes(rig, tags, aff, img=None):
+def joint_holes(rig, tags, aff, img=None, masks=False):
     """(thin enclosed px, slit px) round the posed shoulders and elbows. The silhouette is the
     body and its garments only (a gap between an ear or a pommel and the arm is no tear), and a
     pixel only counts next to something a skinned mesh drew. With `img` (the finished picture)
@@ -121,7 +135,27 @@ def joint_holes(rig, tags, aff, img=None):
             f = rig.frames[child + side]
             p = rig.to_canvas(pose.apply(aff[child + side], (float(f["o"][0]), float(f["o"][1]))))
             cv2.circle(near, (int(round(p[0])), int(round(p[1]))), int(round(HOLE_REACH * float(f["ly"]))), 1, -1)
+    if masks:
+        return enclosed & (near > 0), slit & ~enclosed & (near > 0)
     return int((enclosed & (near > 0)).sum()), int((slit & ~enclosed & (near > 0)).sum())
+
+
+def bind_bg_texture(rig):
+    """The texture hole provenance is read from (see hole_px): opaque everywhere, R = 255 where
+    body.png is see-through (the bind picture's own background), premultiplied, pack px."""
+    a = rig.canvas.body[:, :, 3]
+    tex = np.zeros(a.shape + (4,), np.float32)
+    tex[:, :, 0] = np.where(a < OPAQUE, 255.0, 0.0)
+    tex[:, :, 3] = 255.0
+    return tex
+
+
+def hole_numbers(rig, tags, aff, img, bg_tex):
+    """(counted hole px, slit px, hole px left out as bind background, all hole px)."""
+    enclosed, slit = joint_holes(rig, tags, aff, img, masks=True)
+    b = rig.render_skin_attr(aff, bg_tex)
+    carried = enclosed & (b[:, :, 3] >= OPAQUE) & (b[:, :, 0] >= OPAQUE)
+    return int((enclosed & ~carried).sum()), int(slit.sum()), int(carried.sum()), int(enclosed.sum())
 
 
 def attr_texture(rig):
@@ -169,7 +203,7 @@ def mesh_numbers(rig, aff, only_body=False):
     return flipped, hi
 
 
-def measure(rig, sample, attr, base_holes):
+def measure(rig, sample, attr, base_holes, bg_tex):
     H, W = rig.canvas.size
     top = np.full((H, W), -1, np.int32)
     img, tags, aff = rig.render(sample, want_tags=True, top=top)
@@ -178,9 +212,11 @@ def measure(rig, sample, attr, base_holes):
     row["flipped_tris"], st = mesh_numbers(rig, aff)
     row["flipped_body_tris"], _ = mesh_numbers(rig, aff, only_body=True)
     row["max_stretch"] = round(st, 2)
-    holes, slits = joint_holes(rig, tags, aff, img)
+    holes, slits, carried, every = hole_numbers(rig, tags, aff, img, bg_tex)
     row["hole_px"] = max(holes - base_holes[0], 0)
     row["slit_px"] = max(slits - base_holes[1], 0)
+    row["hole_bind_bg_px"] = carried
+    row["hole_all_px"] = max(every - base_holes[3], 0)
     a = rig.render_skin_attr(aff, attr)
     visible = np.isin(top, rig.skin_pieces()) & (a[:, :, 3] >= OPAQUE)
     row["skin_through_px"] = int((visible & (a[:, :, 0] >= OPAQUE)).sum())
@@ -205,7 +241,7 @@ def measure(rig, sample, attr, base_holes):
 def head_numbers(rig):
     """(uncovered px, head label px) at bind: body + Bare + Head against the painting."""
     label = rig.canvas.mask("face", "hair")
-    img = rig.render(pose.zero_sample(), only=("body", "bare", "head", "skin", "arm", "arm_l", "arm_r"))
+    img = rig.render(pose.zero_sample(), only=("body", "bare", "head", "hair_low", "skin", "arm", "arm_l", "arm_r"))
     paint = rig.painting[:, :, 3]
     inside = label & (paint >= OPAQUE)
     return int((inside & (img[:, :, 3] < OPAQUE)).sum()), int(label.sum())
@@ -231,6 +267,7 @@ def main(argv=None):
     rows = []
     per_race = {}
     hard = []
+    reclass = []            # rows the present-at-bind rule takes out of the hard failures
     warn = 0
     t0 = time.time()
     for race in races:
@@ -266,14 +303,15 @@ def main(argv=None):
             zero = pose.zero_sample()
             ztop = np.full(rig.canvas.size, -1, np.int32)
             zimg, ztags, zaff = rig.render(zero, want_tags=True, top=ztop)
-            base_holes = joint_holes(rig, ztags, zaff, zimg)
+            bg_tex = bind_bg_texture(rig)
+            base_holes = hole_numbers(rig, ztags, zaff, zimg, bg_tex)
             za = rig.render_skin_attr(zaff, attr)
             through0 = int((np.isin(ztop, rig.skin_pieces()) & (za[:, :, 3] >= OPAQUE) & (za[:, :, 0] >= OPAQUE)).sum())
             mine = []
             for pname, s in poses:
                 row = {"race": race, "variant": a.variant, "pose": pname, "outfit": oname,
                        "items": "+".join(i["id"] for i in rig.items)}
-                row.update(measure(rig, s, attr, base_holes))
+                row.update(measure(rig, s, attr, base_holes, bg_tex))
                 row["skin_through_bind_px"] = through0
                 row["head_uncovered_px"] = info.get("head_uncovered_px", 0)
                 rows.append(row)
@@ -282,6 +320,10 @@ def main(argv=None):
                 probs = []
                 if row["hole_px"] > HOLE_MAX:
                     probs.append((True, "%d hole px at the joints" % row["hole_px"]))
+                elif row["hole_all_px"] > HOLE_MAX:
+                    reclass.append("%s: %s/%s: %d hole px, of which %d are the bind picture's own background "
+                                   "(present at bind), %d count" % (race, oname, pname, row["hole_all_px"],
+                                                                    row["hole_all_px"] - row["hole_px"], row["hole_px"]))
                 if row["skin_through_px"] > SKIN_MAX:
                     probs.append((gated, "%d skin px through a soft garment" % row["skin_through_px"]))
                 if row["flipped_body_tris"] > FLIP_WARN:
@@ -314,17 +356,19 @@ def main(argv=None):
                "rows_with_hand_outside": sum(1 for r in rows if r["hand_outside"]),
                "max_stretch": max([r["max_stretch"] for r in rows] or [1.0])}
     with open(a.out, "w", encoding="utf-8", newline="\n") as f:
-        json.dump({"version": 2, "renderer": "skin", "poses": [p for p, _ in poses], "outfits": {n: i for n, i in outfits},
+        json.dump({"version": 3, "renderer": "skin", "poses": [p for p, _ in poses], "outfits": {n: i for n, i in outfits},
                    "thresholds": {"hole_max": HOLE_MAX, "skin_max": SKIN_MAX, "flip_warn": FLIP_WARN, "hole_reach": HOLE_REACH,
                                   "hole_kernel": HOLE_KERNEL, "cover_erode": COVER_ERODE,
                                   "head_max_share": HEAD_MAX_SHARE, "gated_poses": list(GATED)},
-                   "summary": summary, "hard": hard, "races": per_race, "rows": rows}, f, indent=1)
+                   "summary": summary, "hard": hard, "present_at_bind": reclass, "races": per_race, "rows": rows}, f, indent=1)
         f.write("\n")
     if rows:
         with open(os.path.splitext(a.out)[0] + ".csv", "w", encoding="utf-8", newline="") as f:
             w = csv.DictWriter(f, fieldnames=list(rows[0]))
             w.writeheader()
             w.writerows(rows)
+    for line in reclass:
+        print("present at bind (not a failure): " + line)
     print("pose_check: %s" % json.dumps(summary))
     print("%s pose_check: %d races, %d rows, %d hard failures, %d warnings, %.0f s; wrote %s" % (
         "FAIL" if hard else "PASS", len(races), len(rows), len(hard), warn, time.time() - t0,

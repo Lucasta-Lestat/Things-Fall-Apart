@@ -3194,6 +3194,9 @@
   "eye": 1.2,
   "by": "pinned"
  },
+ "pinned": [
+  "skull"
+ ],
  "anim": {
   "version": 1,
   "labels_sha": "0ea7bcc3eaaab87d7534d73a0e893b79ea0f7004",
@@ -5122,8 +5125,5 @@
     "fore": 51.99
    }
   }
- },
- "pinned": [
-  "skull"
- ]
+ }
 }

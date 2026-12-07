@@ -33,7 +33,7 @@ const DURATIONS: Dictionary = {
 const METHODS: Array[String] = ["set_moving", "actions", "play_action", "set_arm_ik", "clear_arm_ik", "garments",
 	"set_garment", "equipment", "set_equipment", "grip_anchor", "holder_z", "rig", "animator", "sync", "build",
 	"set_lod", "unsupported"]
-const MIN_CHECKS: int = 300
+const MIN_CHECKS: int = 430
 const EPS: float = 1e-9
 
 var fails: int = 0
@@ -50,6 +50,7 @@ class FakeAA:
 	var strike_duration: float = 0.10
 	var recovery_duration: float = 0.22
 	var current_damage_type: String = "slashing"
+	var is_attacking: bool = false
 
 
 class FakeAAOld:   # an animator that only publishes state + progress
@@ -63,6 +64,7 @@ class FakeWeapon:
 	extends Node2D
 	var id: String = ""
 	var two: bool = false
+	var sprite: Sprite2D = null      # the picture, as WeaponShape has it
 	func is_two_handed() -> bool:
 		return two
 
@@ -80,6 +82,8 @@ class FakeHost:
 	var feet_equipment: Node = null
 	var current_main_hand_item: Node2D = null
 	var current_off_hand_item: Node2D = null
+	var main_hand_holder: Node2D = null
+	var off_hand_holder: Node2D = null
 	var current_hand: String = "Main"
 	var is_moving: bool = false
 	var attack_animator: Node = null
@@ -126,6 +130,9 @@ func _ready() -> void:
 	test_bridge()
 	test_ik()
 	test_lod()
+	test_flat()
+	test_setup_reset()
+	test_weapon_picture()
 	await test_leak()
 	if checks < MIN_CHECKS:
 		fails += 1
@@ -539,6 +546,20 @@ func test_bridge() -> void:
 	check(worn == ["leather_armor", "leather_boot"], "bridge: equipment follows the host (%s)" % str(worn))
 	check(not rig.worn().has("longsword"), "bridge: the rig never draws the held weapon")
 	check(rig.hand_pose("r") == "grip" and rig.hand_pose("l") == "open", "bridge: the sword hand closes")
+	# z: a weapon sits at -3 inside a holder at the literal 18, so it draws at 15, below the fist
+	var fist: Node2D = rig.find_child("Fist_r", true, false) as Node2D
+	check(fist != null, "bridge: the closed hand has a Fist_r node")
+	if fist != null:
+		var fist_z: int = 0
+		var at: Node = fist
+		while at != null and at != host:
+			if at is CanvasItem:
+				var ci: CanvasItem = at
+				fist_z += ci.z_index
+			at = at.get_parent()
+		check(Rig2Bridge.HOLDER_Z == 18, "bridge: HOLDER_Z is the literal 18 (%d)" % Rig2Bridge.HOLDER_Z)
+		check(18 - 3 < fist_z, "bridge: holder z 18 puts the weapon (15) below the fist (%d)" % fist_z)
+		check(18 - 3 > 0, "bridge: and above the body at z 0")
 	# the anchor: the hold pose under the posed hand, no scale, no skew
 	var a: Node2D = bridge.grip_anchor("r")
 	var hp: Dictionary = rig.hold_pose("r", "longsword")
@@ -711,7 +732,245 @@ func test_lod() -> void:
 	rig.free()
 
 
-# ------------------------------------------------------------------------ 9 leak
+# ------------------------------------------------- 9 flat path == dictionary path
+
+func xf_near(a: Transform2D, b: Transform2D, tol: float = 1e-4) -> bool:
+	return a.x.distance_to(b.x) < tol and a.y.distance_to(b.y) < tol and a.origin.distance_to(b.origin) < tol * 10.0
+
+
+func nodes_match(a: Node, b: Node, tol: float = 1e-3) -> int:
+	# how many Node2D under two rigs built alike differ in transform (or polygon)
+	var bad: int = 0
+	if a.get_child_count() != b.get_child_count():
+		return 1000
+	for i: int in a.get_child_count():
+		var ca: Node = a.get_child(i)
+		var cb: Node = b.get_child(i)
+		if ca is Node2D and cb is Node2D:
+			var na: Node2D = ca
+			var nb: Node2D = cb
+			if not xf_near(na.transform, nb.transform, tol):
+				bad += 1
+		bad += nodes_match(ca, cb, tol)
+	return bad
+
+
+## RigPose.sample_flat and RigCharacter.pose_flat / fk_flat / pose_xforms (the paths the
+## game runs every frame) against the dictionary path (RigClips.sample, RigPose.fk,
+## apply_pose) they were written from.
+func test_flat() -> void:
+	var by_dict: RigCharacter = new_rig("orc")
+	var by_flat: RigCharacter = new_rig("orc")
+	var by_xf: RigCharacter = new_rig("orc")
+	for r: RigCharacter in [by_dict, by_flat, by_xf]:
+		r.wear("leather_armor")
+		r.set_hand_pose("r", "grip")
+	var frames: Dictionary = by_dict.race_frames()
+	var worst_sample: float = 0.0
+	var worst_frame: float = 0.0
+	var bad_nodes: int = 0
+	var cases: int = 0
+	for clip: String in RigClips.names():
+		var length: float = RigClips.length(clip)
+		for k: int in 7:
+			var t: float = length * float(k) / 6.0 * 0.999 + 0.0007 * float(k)
+			var s: Dictionary = RigClips.sample(clip, t)
+			var want: PackedFloat64Array = RigPose.flat_of(s)
+			var got: PackedFloat64Array = RigPose.sample_flat(RigClips.plan(clip), t)
+			var same_size: bool = got.size() == want.size() and got.size() == RigPose.F_SIZE
+			check(same_size, "flat: %s t=%.3f sample has %d slots" % [clip, t, RigPose.F_SIZE])
+			if not same_size:
+				continue
+			for i: int in got.size():
+				worst_sample = maxf(worst_sample, absf(got[i] - want[i]))
+			var back: PackedFloat64Array = RigPose.flat_of(RigPose.sample_of(got))
+			var trip: float = 0.0
+			for i: int in got.size():
+				trip = maxf(trip, absf(back[i] - got[i]))
+			check(trip < 1e-4, "flat: %s t=%.3f round-trips through sample_of / flat_of (worst %.7f)" % [clip, t, trip])
+			# pose three rigs: dictionary, flat, shared transforms
+			by_dict.apply_pose(RigPose.fk(frames, s))
+			by_flat.pose_flat(got)
+			var xs: Array[Transform2D] = by_xf.fk_flat(got)
+			check(xs.size() >= RigPose.POSED.size(), "flat: %s fk_flat answers one transform per posed frame" % clip)
+			by_xf.pose_xforms(xs)
+			for f: String in RigPose.POSED:
+				var a: Transform2D = by_dict.posed_xform(f)
+				for other: RigCharacter in [by_flat, by_xf]:
+					var b: Transform2D = other.posed_xform(f)
+					worst_frame = maxf(worst_frame, maxf(a.origin.distance_to(b.origin), maxf(a.x.distance_to(b.x), a.y.distance_to(b.y))))
+			bad_nodes += nodes_match(by_dict, by_flat) + nodes_match(by_dict, by_xf)
+			cases += 1
+	check(cases >= 5 * 7, "flat: every clip at 7 times (%d cases)" % cases)
+	print("INFO flat path vs dictionary path, %d cases: worst sample slot %.9f, worst posed frame %.9f, nodes that differ %d" % [cases, worst_sample, worst_frame, bad_nodes])
+	# positions and scales pass through Vector2 (32-bit) on the dictionary path
+	check(worst_sample < 1e-4, "flat: RigPose.sample_flat equals flat_of(sample) (worst %.9f)" % worst_sample)
+	check(worst_frame < 1e-3, "flat: pose_flat and pose_xforms give apply_pose(fk)'s frames (worst %.9f)" % worst_frame)
+	check(bad_nodes == 0, "flat: every node sits where the dictionary path puts it (%d differ)" % bad_nodes)
+	# pose_xforms after pose_flat after apply_pose on ONE rig: no path leaves a stale frame behind
+	var s2: Dictionary = RigClips.sample("thrust", RigClips.length("thrust") * 0.5)
+	by_xf.apply_pose(RigPose.fk(frames, RigClips.sample("walk", 0.2)))
+	by_xf.pose_flat(RigPose.flat_of(RigClips.sample("swing_left", 0.1)))
+	by_xf.pose_xforms(by_xf.fk_flat(RigPose.flat_of(s2)))
+	by_dict.apply_pose(RigPose.fk(frames, s2))
+	check(nodes_match(by_dict, by_xf) == 0 and xf_near(by_dict.posed_xform("hand_r"), by_xf.posed_xform("hand_r")),
+		"flat: the three calls mixed on one rig end on the last pose")
+	by_dict.free()
+	by_flat.free()
+	by_xf.free()
+
+
+# ------------------------------------------------------------- 10 setup() resets
+
+func test_setup_reset() -> void:
+	var a: RigCharacter = new_rig("human")
+	var b: RigCharacter = new_rig("human")
+	var an: RigAnimator = RigAnimator.new(a)
+	check(an.update(0.7) and a.pose_serial > 0, "setup: the first rig is posed (idle at 0.7 s)")
+	# The trap: b's pose_serial equals the serial the animator remembers and the grid
+	# step has not moved, so without the reset in setup() the animator believes b
+	# already shows the pose and leaves it in bind.
+	var bind_hand: Transform2D = b.posed_xform("hand_r")
+	while b.pose_serial < a.pose_serial:
+		b.apply_pose({})
+	check(b.pose_serial == a.pose_serial, "setup: the second rig has the serial the animator remembers (%d)" % b.pose_serial)
+	check(not xf_near(a.posed_xform("hand_r"), bind_hand, 1e-6), "setup: idle at 0.7 s is not the bind pose")
+	var serial_b: int = b.pose_serial
+	an.setup(b)
+	check(an.rig() == b, "setup: takes the new rig")
+	check(an.update(0.0), "setup: update after setup answers true")
+	check(b.pose_serial > serial_b, "setup: the new rig really is posed (serial %d -> %d)" % [serial_b, b.pose_serial])
+	check(xf_near(b.posed_xform("hand_r"), a.posed_xform("hand_r")), "setup: at the pose the first rig shows")
+	# another pack, same trap: the cached loop poses of the old pack must not be reused
+	var orc: RigCharacter = new_rig("orc")
+	var orc_ref: RigCharacter = new_rig("orc")
+	var fresh: RigAnimator = RigAnimator.new(orc_ref)
+	fresh.update(0.7)
+	while orc.pose_serial < b.pose_serial:
+		orc.apply_pose({})
+	check(orc.pose_serial == b.pose_serial, "setup: the orc has the remembered serial too")
+	an.setup(orc)
+	an.update(0.0)
+	check(nodes_match(orc, orc_ref) == 0 and xf_near(orc.posed_xform("hand_r"), orc_ref.posed_xform("hand_r")),
+		"setup: a rig of another pack gets ITS pose, not the last pack's and not none")
+	an.setup(null)
+	check(not an.update(0.0), "setup(null): nothing to pose")
+	for r: RigCharacter in [a, b, orc, orc_ref]:
+		r.free()
+
+
+# ------------------------------------------------------- 11 the weapon's picture
+
+## Rig2Bridge.draw_weapons / release_weapons / set_active / poll on a fake host: the
+## gameplay holder and weapon are never moved, only the weapon's sprite.
+func test_weapon_picture() -> void:
+	var host: FakeHost = FakeHost.new()
+	host.position = Vector2(120, 80)
+	host.rotation = -0.4
+	add_child(host)
+	var holder: Node2D = Node2D.new()
+	holder.position = Vector2(14, -9)
+	holder.rotation = 0.9
+	holder.scale = Vector2(0.7, 0.7)
+	holder.z_index = 21
+	host.add_child(holder)
+	host.main_hand_holder = holder
+	var w: FakeWeapon = FakeWeapon.new()
+	w.id = "longsword"
+	w.position = Vector2(1.5, -2.0)
+	w.z_index = -3
+	holder.add_child(w)
+	var spr: Sprite2D = Sprite2D.new()
+	spr.position = Vector2(0, -12.5)
+	spr.rotation = 0.25
+	spr.scale = Vector2(0.31, 0.31)
+	w.add_child(spr)
+	w.sprite = spr
+	host.current_main_hand_item = w
+	var bridge: Rig2Bridge = Rig2Bridge.create(host)
+	check(bridge != null, "picture: bridge built")
+	if bridge == null:
+		host.free()
+		return
+	bridge.auto_sync = false
+	host.add_child(bridge)
+	bridge.sync(host, 0.016)
+	var rest: Transform2D = spr.transform
+	var holder_g: Transform2D = holder.global_transform
+	var weapon_g: Transform2D = w.global_transform
+	bridge.draw_weapons(host)
+	var anchor: Node2D = bridge.grip_anchor("r")
+	var drawn: Transform2D = bridge.drawn_holder_xform("r", holder.global_scale)
+	check(drawn.origin.distance_to(anchor.global_position) < 1e-3, "picture: the drawn holder sits on the anchor")
+	check(near(wrapf(drawn.get_rotation() - (anchor.global_rotation + PI / 2.0), -PI, PI), 0.0, 1e-4), "picture: turned 90 degrees from the blade direction")
+	check(drawn.get_scale().distance_to(holder.global_scale) < 1e-4, "picture: at the gameplay holder's scale")
+	check(xf_near(spr.get_global_transform(), drawn * w.transform * rest, 1e-3), "picture: the sprite is where it would be with its holder on the anchor")
+	check(holder.global_transform == holder_g and w.global_transform == weapon_g, "picture: the holder and the weapon did not move")
+	check(holder.z_index + w.z_index + spr.z_index == 15, "picture: drawn at z 18 - 3 = 15 (%d)" % (holder.z_index + w.z_index + spr.z_index))
+	holder.z_index = -7      # the gameplay holder behind the body (facing away)
+	bridge.draw_weapons(host)
+	check(holder.z_index + w.z_index + spr.z_index == 15, "picture: still z 15 when the gameplay holder's z flips")
+	# the weapon re-lays its own sprite (a new texture): that becomes the rest
+	spr.position = Vector2(0, -20)
+	spr.rotation = 0.0
+	spr.scale = Vector2(0.5, 0.5)
+	var rest2: Transform2D = spr.transform
+	bridge.draw_weapons(host)
+	check(xf_near(spr.get_global_transform(), drawn * w.transform * rest2, 1e-3), "picture: follows a sprite the weapon laid out again")
+	bridge.release_weapons()
+	check(xf_near(spr.transform, rest2, 1e-6) and spr.z_index == 0, "picture: release gives the sprite its own transform and z back")
+	bridge.release_weapons()
+	check(xf_near(spr.transform, rest2, 1e-6), "picture: releasing twice is harmless")
+	# the weapon leaves the hand
+	bridge.draw_weapons(host)
+	check(not xf_near(spr.transform, rest2, 1e-6), "picture: taken again")
+	host.current_main_hand_item = null
+	bridge.draw_weapons(host)
+	check(xf_near(spr.transform, rest2, 1e-6) and spr.z_index == 0, "picture: a weapon that left the hand is put back")
+	host.current_main_hand_item = w
+	# stand-by: nothing posed, nothing processed, sprite back
+	bridge.sync(host, 0.016)
+	bridge.draw_weapons(host)
+	var posed: int = bridge.animator().updates
+	bridge.set_active(false)
+	check(not bridge.is_active() and not bridge.is_processing(), "stand-by: no _process")
+	check(xf_near(spr.transform, rest2, 1e-6) and spr.z_index == 0, "stand-by: the sprite is back")
+	bridge.sync(host, 0.016)
+	bridge.draw_weapons(host)
+	check(bridge.animator().updates == posed, "stand-by: sync poses nothing")
+	check(xf_near(spr.transform, rest2, 1e-6), "stand-by: draw_weapons moves nothing")
+	host.head_equipment = shape(host, "full_face_helmet")
+	check(not bridge.poll(host), "stand-by: poll still reads the equipment (an item with no pack)")
+	host.head_equipment = null
+	check(bridge.poll(host), "stand-by: and its removal")
+	bridge.set_active(true)
+	check(bridge.is_processing(), "active again: _process on")
+	bridge.sync(host, 0.016)
+	bridge.draw_weapons(host)
+	check(bridge.animator().updates > posed and not xf_near(spr.transform, rest2, 1e-6), "active again: posed and drawn")
+	# death: one poll releases the sprite and stops the bridge; a corpse is not posed
+	host.hp = 0
+	bridge.poll(host)
+	check(not bridge.visible and not bridge.is_processing(), "corpse: hidden, no _process")
+	check(xf_near(spr.transform, rest2, 1e-6) and spr.z_index == 0, "corpse: the sprite is back")
+	posed = bridge.animator().updates
+	bridge.sync(host, 0.016)
+	bridge.draw_weapons(host)
+	check(bridge.animator().updates == posed and xf_near(spr.transform, rest2, 1e-6), "corpse: sync and draw_weapons do nothing")
+	host.hp = 10
+	bridge.poll(host)
+	check(bridge.visible and bridge.is_processing(), "revived: shown and processing again")
+	# the attack clip the host is in (what decides whether an arm aim is forwarded)
+	var aa: FakeAA = FakeAA.new()
+	host.attack_animator = aa
+	host.add_child(aa)
+	check(bridge.attack_clip(host) == "", "attack_clip: none while not attacking")
+	aa.set("is_attacking", true)
+	check(bridge.attack_clip(host) == ("swing_right" if "is_attacking" in aa else ""), "attack_clip: swing_right for a main-hand slash")
+	host.free()
+
+
+# ----------------------------------------------------------------------- 12 leak
 
 func node_count() -> int:
 	return int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))

@@ -3211,6 +3211,9 @@
   "by": "auto",
   "conf": 19.96
  },
+ "pinned": [
+  "skull"
+ ],
  "anim": {
   "version": 1,
   "labels_sha": "dc87831e829a4ef012c59d1105de1a53e1238aa8",
@@ -4891,8 +4894,5 @@
     "fore": 41.01
    }
   }
- },
- "pinned": [
-  "skull"
- ]
+ }
 }

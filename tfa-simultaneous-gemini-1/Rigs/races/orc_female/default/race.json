@@ -3694,6 +3694,9 @@
   "by": "auto",
   "conf": 20.0
  },
+ "pinned": [
+  "skull"
+ ],
  "anim": {
   "version": 1,
   "labels_sha": "46cd61029965d8e9b79a567af61c4ba3eaab1089",
@@ -3702,9 +3705,6 @@
    "elbow": 1.0
   }
  },
- "pinned": [
-  "skull"
- ],
  "skinning": {
   "version": 1,
   "labels_sha": "46cd61029965d8e9b79a567af61c4ba3eaab1089",

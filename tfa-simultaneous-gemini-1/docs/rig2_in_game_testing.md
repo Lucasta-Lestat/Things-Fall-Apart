@@ -2,9 +2,9 @@
 
 Written 2026-12-05. Companion to `docs/rigging_rewrite.md`.
 
-**Short version (updated 2026-12-06).** The new rig (`Characters/rig2`, `Rigs/`) can now be switched on in the real game behind an opt-in flag. It is off by default and the game is unchanged with it off. With it on, every character whose race has a pack and whose worn items all have packs is drawn by the new rig, idling, walking, swinging and thrusting; everyone else keeps the old rig. Fights resolve identically either way (measured, section 0.4). **Nobody has seen it on screen yet**: all checks so far are headless, and headless Godot does not render. Section 0.5 has the one command that takes engine pictures.
+**Short version (updated 2026-12-07).** The new rig (`Characters/rig2`, `Rigs/`) can be switched on in the real game behind an opt-in flag. It is off by default and the game is unchanged with it off. With it on, every character whose race has a pack and whose worn items all have packs is drawn by the new rig, idling, walking, swinging and thrusting; everyone else keeps the old rig. **With the flag on only the picture differs.** Gameplay reads the same weapon transform it reads with the flag off (hit areas against doors, crates and items, weapon tip, projectile origin and direction, melee, timing), and a test that can see all of those channels gets the same log off, on and off again (section 0.4). The price is that the old rig keeps posing while hidden (section 0.3, cost). The lead has captured engine pictures in a real renderer (section 0.5): GPU bone skinning draws correctly and equals `cpu` mode. The weapon as the moved sprite has not been seen in a renderer yet.
 
-Sections 2 and 3 below were written before the animation work and the flag existed. They are kept for the reasoning; where they say "missing" or "cannot", section 0 is the current state.
+Sections 2 and 3 below were written on 2026-12-05, before the animation work and the flag existed. They are kept for the reasoning only; where they say "missing", "cannot" or describe a bridge that replaces the grips, section 0 is the current state. How the animation is built: `docs/design/rig2_animation.md` and `docs/design/rig2_skinning.md`.
 
 ## 0. In the game, behind the flag
 
@@ -28,15 +28,27 @@ For runs started from the editor, use `override.cfg`.
 
 Two more switches exist for tests only: `Rig2Bridge.force_enabled = true`, and `Rig2Bridge.strict_items` (default `true`; see 0.3).
 
-### 0.2 How it is wired
+### 0.2 How it is wired: gameplay weapon and drawn weapon are separate
 
-`Characters/ProceduralCharacter.gd` has 84 added lines, all behind the flag (`_rig2` stays `null` with it off):
+**The rule.** With the flag on, nothing gameplay reads may move. So there are two weapon transforms:
 
-1. **Build.** After the old rig is built as always, `_rig2_attach()` asks `Rig2Bridge.create(self)` for a bridge. A race with no pack gets none and nothing changes for that character.
-2. **Every frame.** `_rig2_tick()` decides which rig is on screen. When the new rig can draw everything the character wears, the old rig is **hidden, not freed** (its clips are stopped), the bridge is shown, and the weapon holders follow the new rig's hands (`grip_anchor`), with holder z 18 so the fist closes over the weapon. Otherwise the old rig is shown exactly as before. The bridge reads movement, the attack phase, equipment and death from the character by itself.
-3. **Death and rebuild.** `_hide_living_visuals` hides the bridge with the old rig; `rebuild_visuals` drops it and builds a new one.
+- **The gameplay weapon** is the `WeaponShape` in its holder, as always. The holder still follows the OLD rig's grip node and the old outward push (`_held_item_clearance`), at the old z, exactly as with the flag off. The blade's `Area2D`, `get_weapon_tip_world_position()`, the projectile origin, the blade-clash sample and anything else that asks the weapon where it is get the flag-off answer. For that to be true the old rig must keep moving, so it is **hidden but keeps advancing its clips and its arm IK**; it still receives every call it always did (`set_moving`, `play_action`, wearables, `set_arm_ik`).
+- **The drawn weapon** is the same weapon's own `Sprite2D` (`WeaponShape.sprite`: a child with no collision and no script). At the end of every frame, after the holders are placed, `Rig2Bridge.draw_weapons(host)` gives that sprite the transform it would have if its holder sat on the new rig's hand (`grip_anchor(side)`, turned 90 degrees, same scale, no push), and a z that puts it at 15: holder z 18 minus the weapon's 3, over the body and under the fist at 16, at every facing. `release_weapons()` puts the sprite back exactly as the `WeaponShape` laid it.
 
-The old rig still receives every call it always did (`set_moving`, `play_action`, wearables, arm IK), so switching back at run time is only a visibility change. Gameplay nodes, hit areas, held-item logic and signals are untouched.
+Why the sprite itself and not a copy: a copy would have to mirror texture swaps, modulate flashes, materials and visibility every frame, and would need its own teardown. Moving the one sprite needs none of that, and what gameplay could read from it is nothing (checked: nothing outside `weapon_shape.gd` reads the sprite's transform). The weapon's light and its F12 debug lines stay with the gameplay weapon, which is where the debug lines should be: they show the real hit area.
+
+**This is the interim answer to the block "FLAGGED FOR PHASE 3: weapon hitbox placement" in `docs/rigging_rewrite.md` 3.6.** That block asks where the hit area goes when the new rig holds the weapon somewhere else. For as long as the flag is an opt-in picture switch the answer is: the hit area does not move at all, the picture does. The picture and the hit area therefore disagree by the distance between the two hands (measured below: 15.6 px mean, 23.2 px max at the hit frame in the test fight). That is acceptable for looking at the new rig; it is not the final answer. The user's decision in that block (Option A or B, and what to do with the push) is still open and is needed before the old rig can be deleted, because then nothing is left for the gameplay weapon to follow.
+
+`Characters/ProceduralCharacter.gd`: every rig2 line is behind `_rig2 != null` or `_rig2_on`, which stay `null` / `false` with the flag off.
+
+1. **Build.** After the old rig is built as always, `_rig2_attach()` asks `Rig2Bridge.create(self)` for a bridge and puts it on stand-by. A race with no pack gets none. The old rig's grips are never replaced or cleared.
+2. **Every frame.** `_rig2_tick()` calls `Rig2Bridge.poll(self)` (death and an equipment signature: a corpse costs one `is_alive()` call) and decides which rig is on screen. Switching is a visibility change plus `set_active(on)`. A stand-by bridge (the character wears an item with no pack) and a corpse's bridge do not run `_process`, pose nothing and hold no sprite. Arm IK is forwarded to the new rig only where it has no clip of its own for the attack (`Rig2Bridge.attack_clip`); a cast always aims.
+3. **End of frame.** `_rig_sync_holders()` places the holders on the old grips as always, then calls `_rig2.draw_weapons(self)`.
+4. **Weapon swap, death, rebuild.** `_on_active_weapon_changed` and `_hide_living_visuals` call `release_weapons()` first, so a weapon going back to the inventory or onto a corpse has its own sprite transform. `rebuild_visuals` drops the bridge and builds a new one.
+
+Because the old rig never stops, an equipment change in the middle of an attack that flips the picture to the old rig shows it already mid-swing, and a flip the other way shows the new rig at the attack's phase (it is phase-locked to the game's attack timer). Nothing is deferred or replayed.
+
+A held item without a `sprite` field (nothing today among weapons; the rule is duck-typed) is left where gameplay puts it.
 
 ### 0.3 What works, what does not
 
@@ -44,58 +56,73 @@ Works (headless-verified; see 0.4):
 
 - Idle, walk, `swing_right`, `swing_left`, `thrust`, phase-locked to the game's attack timing, with the hit mark on the game's hit frame.
 - Worn head, torso, back, legs and feet items that have a pack (21 packs; section 1 lists them).
-- The game's own weapon picture and hit area (`WeaponShape`) riding the new hand. The rig draws no weapons itself in the game.
-- Death (both rigs hidden, death marker drawn as before), equipment changes, rebuilding the visuals, the flag changing between rebuilds.
+- The game's own weapon picture drawn on the new hand; the weapon's hit area, tip and projectile origin where they are with the flag off.
+- Death (both rigs hidden, death marker drawn as before, the bridge stops), equipment changes including mid-attack, weapon swaps, rebuilding the visuals, the flag changing between rebuilds.
 - Falling back per character and switching back when the offending item comes off.
+- Arm IK for casts forwarded to the new rig; not forwarded for an attack the new rig has a clip for.
 
-Wired but not covered by any test: cast and firearm aiming (arm IK is forwarded to the new rig each frame), and revive.
+Wired but not covered by any test: firearm aiming (same IK path as a cast), and revive (the game has no revive path today; the bridge supports one and the unit test covers it).
 
 Does not work, or is different:
 
-- **Any worn item without a pack sends that character back to the old rig** (`strict_items`). In the real opening scene, headless, two runs: 10 characters, 8 and 7 on the new rig, the rest fell back (the protagonist for `full_face_helmet`, Jacana for `purple_hood` and `venonan_vestments`, and whichever townsfolk rolled an item with no pack). Setting `Rig2Bridge.strict_items = false` draws them on the new rig with that item invisible instead.
-- **Bows.** There is no `bow_draw` clip; an archer on the new rig stands in its idle pose while shooting.
+- **Any worn item without a pack sends that character back to the old rig** (`strict_items`). In the real opening scene, 10 characters: the lead's windowed capture had 7 on the new rig and 3 on the old (`full_face_helmet`; `purple_hood` + `venonan_vestments`; `fancy_metal_helmet`); headless runs gave 8, 7 and 6 on the new rig. The protagonist (`full_face_helmet`) and Jacana (`purple_hood`, `venonan_vestments`) always fall back; the rest depends on what the townsfolk and guards rolled. Setting `Rig2Bridge.strict_items = false` draws them on the new rig with that item invisible instead.
+- **Bows.** There is no `bow_draw` clip; an archer on the new rig stands in its idle pose while shooting. The arrow leaves from the gameplay bow tip (the hidden old rig's `bow_draw`), which is not where the drawn bow is.
+- **The drawn weapon is not where the hit area is.** By design (0.2). Measured at the hit frames of the test fight: mean 15.6 px, max 23.2 px. A blade can be drawn through a crate without breaking it, or break one it is drawn beside. Character melee never used the hit area (it is `MeleeReach`: centre, facing, reach, arc).
 - **No death or hit-flinch clip** (planned as M2). No gloves or gauntlets (the game has no hands slot).
 - **Two-handed weapons** are held in one hand.
-- **The weapon follows a different hand**, so anything that reads the weapon's position moves by some pixels: the blade's hit area against doors, crates and structures, and the muzzle point projectiles start from. Character melee does not read it (0.4).
-- **The orc's drawn weapon reaches past its melee reach** (section 0.4, weapon tip). Race body size and the new orc painting disagree.
-- While a character is hidden (not visible in the tree) its arms are not posed, so its weapon keeps the last pose until it is seen again.
-- Cost: the hidden old rig still exists in memory for every character. Its animation is stopped.
+- **The orc's drawn weapon reaches past its melee reach** (section 0.6). A documented gap waiting for a decision; the tip test reports it and does not fail on it.
+- While a character is hidden (not visible in the tree) its new-rig arms are not posed, so its drawn weapon keeps the last pose until it is seen again. Its gameplay weapon is unaffected.
+- **Cost.** The old rig exists in memory for every character and now also keeps posing. Timed headless (no drawing, 12 standing humans, 240 frames, wall time per character per frame; three runs): flag off 96 / 102 / 95 us, flag on 175 / 198 / 189 us, flag on with the old rig's processing switched off 127 / 131 / 157 us. So keeping the old rig posing costs about 32 to 67 us per character per frame (the timing is noisy), a third to two thirds of what a whole character costs with the flag off, and 100 characters would pay 3 to 7 ms a frame for it. The test prints the numbers on every run (`INFO cost`). Not measured: any renderer-side cost of a hidden skeleton, and frame time on screen. A cheaper source for the gameplay weapon (grip tracks baked per race and clip, read by time, with the arm IK redone in code) would remove this cost; it was not built because it has to reproduce the old rig's blending, IK and bone-track repair exactly, and the identity test would be its judge. It is the natural first step of phase 3 if the user picks "keep today's hit areas".
 - Idle breathing keeps running during the tactical pause (the old rig's clips do the same).
 
-### 0.4 What was measured (2026-12-06, all headless)
+### 0.4 What was measured (all headless; re-run 2026-12-07 with the same results)
 
 | Check | Result |
 |---|---|
-| `tests/rig2_ab_fight_test` | One seeded fight (human longsword, orc spear, dwarf dagger; 6 rounds, 17 attacks, 15 hits, one death) run flag off, on, off. The gameplay log (attack start / hit frame / finish with frame numbers, every hit with contact point, limb, damage and health, hit-area arm and disarm frames, positions and facing to 0.01) is **identical** in all three runs: 178 lines. The same test then checks the wiring on one character: holder on the new hand's anchor (under 0.5 px) at z 18, fallback to the old rig on `full_face_helmet` and back when it comes off, one bridge after two rebuilds, flag off then on between rebuilds, death hiding both rigs. `PASS checks=73` |
-| same test, rig-dependent part | Weapon tip at the hit frame, old rig against new: mean 13.95 px apart, max 19.88 px. The blade-clash sample (`Game.check_weapon_weapon_collision`, which nothing calls today) fires on 0 frames with the old rig and 42 with the new. Reported, not asserted. |
-| `melee_geometry_check`, `melee_arc_check`, `melee_reach_check`, `melee_bands_check`, `melee_repeat_check` | Output lines identical before the edit, after it with the flag off, and with `-- --rig2`. |
-| `spawn_clothing_check`, `wearable_strip_check`, `orc_rig_check` | Pass with the flag off (they assert old-rig node names; not run with it on). |
-| `tests/rig2_weapon_tip_test` | Drawn tip at the hit frame against `MeleeReach` (below). **FAIL**: 3 orc rows over tolerance. |
-| `tests/rig2_capture -- --game --dry` | The real game scene boots headless with the flag on, runs 3 s, no script error. |
+| `tests/rig2_ab_fight_test` | One seeded fight run flag off, on, off: human longsword, orc spear, dwarf dagger and a human archer, 6 rounds, standing in a grid of 566 pegs (STRUCTURES and ITEMS bodies, 12 px apart). The log holds attack start / hit frame / finish with frame numbers, every melee hit (contact point, limb, damage, health), hit-area arm and disarm frames, **every real `WeaponShape` to `process_object_hit` call** (peg, contact point, velocity), **each bow shot's spawn origin and direction**, the weapon tip at every hit frame and every 10th frame, the blade-clash sample, positions, facing and health. One fighter puts on `full_face_helmet` in the middle of an attack and takes it off in the middle of a later one, so with the flag on the picture flips rigs mid-swing twice. Result: **884 lines, identical in all three runs** (15 melee hits, 650 object hits on 156 pegs: 340 structure and 310 item, 6 shots, 23 tips, 0 clash frames). Then the wiring on one character (gameplay holder on the old grip plus push at the old z in five situations, the sprite on the new hand at z 15 under the fist, stand-by and corpse bridges not processing, IK forwarding, weapon swap, rebuilds, flag off and on, death). `PASS checks=144` |
+| same test, mutation 1 | The gameplay holder pinned back onto the rig2 anchor (the previous wiring): **FAIL**, 10 failures; the on run has 350 object hits on 102 pegs instead of 650 on 156, 17 clash frames instead of 0, 881 of 884 lines differ. |
+| same test, mutation 2 | The hidden old rig's processing switched off: **FAIL**, 4 failures; 43 object hits instead of 650. |
+| same test, notes | Object hits of one frame are sorted before they are compared: the physics server reports the bodies one blade entered in the same step in no fixed order (flag off twice differs in that order and in nothing else). Each fighter is spawned once and thrown away before the three runs: the first character of a race ever spawned starts its idle clip on another frame than later ones (a load-time effect that exists with the flag off). The clash sample fires on no frame in this fight, so that channel is compared at 0 = 0 = 0; the tip rows cover the weapon transform it reads. |
+| `tests/rig2_animator_test` | `PASS checks=614`. New: the flat sample and pose paths the game runs every frame (`RigPose.sample_flat`, `RigCharacter.pose_flat`, `fk_flat` + `pose_xforms`) against the dictionary path, every clip at 7 times on a dressed orc (worst sample slot 4.5e-8, worst posed frame 1.3e-4 px, 0 nodes differ); `RigAnimator.setup()` forgetting the last rig's step, serial and pack (fails without the fix); the weapon picture, stand-by, corpse and `attack_clip` on a fake host; holder z pinned to the literal 18 and checked against the fist's z. |
+| `melee_geometry_check`, `melee_arc_check`, `melee_bands_check`, `melee_repeat_check` | `=== PASS ===` with the flag off and with `-- --rig2`. |
+| `melee_reach_check` | A report with no PASS line. Exit 0 and no script error both ways; the report is identical with and without `-- --rig2`. |
+| `rig2_parity_test`, `rig2_pose_test`, `rig2_posed_test`, `rig2_skin_test` | 3437 checks 0 failures; `PASS checks=13137`; `PASS checks=2562`; `PASS checks=429`. |
+| `rig2_bench` | `check: ok`. 60 characters: direct about 1.45 ms, through the animator about 1.25 ms, all attacking about 1.8 ms on a quiet machine; the all-attacking case goes over 2 ms under CPU load (`docs/design/rig2_animation.md` section 9). |
+| `rig2_showcase -- --smoke` | 52 races, 2088 characters built, 0 failed, 0 item refusals. |
+| `rig2_capture -- --dry`, `-- --game --dry` | `PASS checks=601` (210 figures on 15 sheets); game mode PASS, 10 characters. |
+| `tests/rig2_weapon_tip_test` | Drawn tip at the hit frame against `MeleeReach` (below). `PASS checks=63 known_gaps=3`: human and dwarf inside the tolerance, the three orc rows reported as a documented gap (0.6). |
 
-Weapon tip at the hit frame, flag on, world px. `dr` = distance of the drawn tip from the character's centre minus `MeleeReach.reach_px`; bearing = angle off the facing. Tolerance: `|dr| <= 12` and the bearing inside the weapon's half arc. Nothing in gameplay was tuned to these numbers.
+Weapon tip at the hit frame, flag on, world px: where the weapon is DRAWN. `dr` = distance of the drawn tip from the character's centre minus `MeleeReach.reach_px`; bearing = angle off the facing. Tolerance: `|dr| <= 12` and the bearing inside the weapon's half arc. `arm` = the painting's own reach, centre to grip point in the rest pose; `rule` = what `MeleeReach` gives the hand, 48 x `body_size_mod`. Nothing in gameplay was tuned to these numbers.
 
-| Race | Weapon | Clip | Reach | Tip r | dr | Bearing | Old rig dr | Verdict |
-|---|---|---|---|---|---|---|---|---|
-| human | longsword | swing_right | 85.5 | 86.6 | +1.1 | -6.2 | -5.2 | ok |
-| human | spear | thrust | 119.3 | 117.1 | -2.2 | -8.4 | +1.8 | ok |
-| human | dagger | thrust | 64.3 | 72.6 | +8.4 | -11.0 | +8.5 | ok |
-| dwarf_male | longsword | swing_right | 59.8 | 63.3 | +3.5 | -12.9 | -7.1 | ok |
-| dwarf_male | spear | thrust | 83.5 | 85.3 | +1.8 | -14.5 | +1.0 | ok |
-| dwarf_male | dagger | thrust | 45.0 | 56.3 | +11.3 | -20.5 | +6.4 | ok |
-| orc | longsword | swing_right | 85.5 | 104.6 | +19.1 | -12.3 | -9.4 | **over** |
-| orc | spear | thrust | 119.3 | 134.8 | +15.6 | -12.6 | +1.7 | **over** |
-| orc | dagger | thrust | 64.3 | 92.9 | +28.7 | -16.8 | +9.9 | **over** |
-
-The orc has the same melee reach as a human (same `body_size_mod`) but the new orc painting has longer arms, so its weapon is drawn 16 to 29 px past where it can hit. That needs a decision (clip, hold, pack scale or the race's size), not a quiet fix.
+| Race | Weapon | Clip | Reach | Tip r | dr | Bearing | Old rig dr | arm | rule | Verdict |
+|---|---|---|---|---|---|---|---|---|---|---|
+| human | longsword | swing_right | 85.5 | 86.6 | +1.1 | -6.2 | -5.2 | 64.3 | 48.0 | ok |
+| human | spear | thrust | 119.3 | 117.1 | -2.2 | -8.4 | +1.8 | 64.3 | 48.0 | ok |
+| human | dagger | thrust | 64.3 | 72.6 | +8.4 | -11.0 | +8.5 | 64.3 | 48.0 | ok |
+| dwarf_male | longsword | swing_right | 59.8 | 63.3 | +3.5 | -12.9 | -7.1 | 52.4 | 33.6 | ok |
+| dwarf_male | spear | thrust | 83.5 | 85.3 | +1.8 | -14.5 | +1.0 | 52.4 | 33.6 | ok |
+| dwarf_male | dagger | thrust | 45.0 | 56.3 | +11.3 | -20.5 | +6.4 | 52.4 | 33.6 | ok |
+| orc | longsword | swing_right | 85.5 | 104.6 | +19.1 | -12.3 | -9.4 | 89.2 | 48.0 | **known gap** |
+| orc | spear | thrust | 119.3 | 134.8 | +15.6 | -12.6 | +1.7 | 89.2 | 48.0 | **known gap** |
+| orc | dagger | thrust | 64.3 | 92.9 | +28.7 | -16.8 | +9.9 | 89.2 | 48.0 | **known gap** |
 
 Run any of them with
 `Godot_v4.6-stable_win64_console.exe --headless --audio-driver Dummy --path . res://tests/<name>.tscn`.
-The two new tests need steady frame timing and re-run themselves with `--fixed-fps 60`.
+The fight and tip tests need steady frame timing and re-run themselves with `--fixed-fps 60`.
 
-### 0.5 Engine pictures (not run yet: needs a real renderer)
+### 0.5 Engine pictures (needs a real renderer; only the lead runs it windowed)
 
-`tests/rig2_capture.tscn` draws into a SubViewport and saves PNGs. Its window is 64x64, borderless, unfocusable and parked off-screen, audio is muted, and it quits by itself (hard timeout 90 s). It has only been dry-run headless.
+`tests/rig2_capture.tscn` draws into a SubViewport and saves PNGs. Its window is 64x64, borderless, unfocusable and parked off-screen, audio is muted, and it quits by itself (hard timeout 90 s). The lead's captures are in `tools/rigkit/out/anim/engine/` (`rig_*.png`, `game_0.png`, `game_1.png`).
+
+What they show:
+
+- **GPU bone skinning draws correctly and equals `cpu` mode.** Each rig sheet has `bones` on the top row and `cpu` on the bottom; over the three weapon-free columns of all 15 sheets, 1 pixel of 2.8 million differs by more than 8 of 255 between the rows.
+- **Game mode:** 10 characters, 7 on the new rig, 3 fell back for items with no pack (`full_face_helmet`; `purple_hood` + `venonan_vestments`; `fancy_metal_helmet`).
+
+What they do not show, because they were taken before two later changes:
+
+- **The weapon as the moved sprite.** In the captures the weapon rides the holder. The picture should be the same (the sprite is put exactly where that holder was: the tip test's flag-on numbers did not change by 0.1 px), but that is a calculation, not a look. One new capture is needed.
+- **mephistkin_female's hair wings under her arms** (`HairLow`, `docs/design/rig2_skinning.md` 4.4). In the captures they still lie over the swung arm.
 
 - **Rig sheets** (15 PNGs: human, orc, dwarf_male, half_elf_female, mephistkin_female in shirt, robes and breastplate; rest, two walk frames, swing windup / hit / end, thrust hit; `bones` skinning on the top row and `cpu` on the bottom), into `tools/rigkit/out/anim/engine/`:
 
@@ -106,6 +133,35 @@ The two new tests need steady frame timing and re-run themselves with `--fixed-f
 
   The frames come from a second viewport that shares the game's 2D world with its own camera, so the game's UI layers are not in them, and whether fog and lights look the same through that viewport is unknown until it is run.
 - `-- --out=<folder>` changes the folder; `-- --dry` (with `--headless`) walks the same code and saves nothing.
+
+### 0.6 The orc's weapon is drawn past its reach: cause and options
+
+**Cause, with numbers.** Not a hold error and not a pack-scale error. The orc is simply drawn bigger than a human at the same `body_size_mod`.
+
+| | human | orc | dwarf_male |
+|---|---|---|---|
+| `body_size_mod` (races.json) | 1.0 | 1.0 | 0.7 |
+| `body_width` (races.json) | 48 | 62 | 48 |
+| pack `world_scale` | 0.1400 | 0.1920 | 0.1165 |
+| painting width at game scale, world px | 143.3 | 196.6 | 119.3 |
+| the same for the old art (`legacy` pack) | 143.5 | 197.6 | 122.9 |
+| centre to shoulder, world px | 17.1 | 27.6 | 19.0 |
+| shoulder to grip point, rest pose | 47.2 | 61.6 | 33.4 |
+| centre to grip point, rest pose (`arm`) | 64.3 | 89.2 | 52.4 |
+| the same for the old art | 57.6 | 80.8 | 49.3 |
+| hand reach `MeleeReach` allows (48 x size mod) | 48.0 | 48.0 | 33.6 |
+
+The orc pack's scale was matched to the old orc art by span (197.6 against 196.6 px), so the new orc is the size the game has always drawn orcs: 1.37 times a human across, which is also what `body_width` 62 against 48 says. Its painted hand is 24.9 px further from its centre than a human's, while `MeleeReach` gives both the same 48 px. The held item packs and hold offsets are the same for every race. The new clips stretch the arm toward the target at the hit mark, and they were tuned on the human, so the human lands on its reach and the orc overshoots by most of that 24.9 px (15.6 to 28.7 px by weapon). The old rig did not show it because its clips keep the hand near the body: old orc dr is -9.4 / +1.7 / +9.9, the human's -5.2 / +1.8 / +8.5. The dwarf has the same effect in small (+7.4 px of hand beyond 0.7 x the human's) and stays inside the tolerance, with the dagger row at +11.3 of 12.
+
+Gameplay reach was not changed. The options, for the user:
+
+1. **Fit the clips per race (picture only).** At the hit mark, bring the hand to the point the rule implies (centre + 48 x `body_size_mod` along the clip's line) with the arm IK the rig already has, blended in around the mark, so a long-armed race bends its elbow more instead of reaching further. No gameplay change, fixes every race at once (it would also pull the dwarf dagger in). Cost: a new pose step and its Python twin, new fixtures, a look at 52 races for elbows that fold badly.
+2. **Give the orc its size in gameplay.** Raise the orc's `body_size_mod` toward 1.3. Reach, weapon size, AI ranges and leg animation all change with it (a balance change), and orcs would out-reach humans, which matches the picture.
+3. **Make the hand reach a race number.** A per-race arm reach in races.json replacing the constant 48 in `MeleeReach`. The same balance change as 2 without touching weapon size.
+4. **Draw the orc smaller.** Lower the pack's `world_scale` until its hand reach is the human's (about 0.72 of today). Orcs stop being bigger than humans on screen, and the old rig would no longer match.
+5. **Accept it.** The orc's blade is drawn 16 to 29 px past where it can hit. The test keeps reporting it.
+
+Until one is chosen, `tests/rig2_weapon_tip_test` carries the three rows in `KNOWN_GAPS` with their recorded numbers: it passes while they stay within 4 px of the record, fails if they move, and fails if they come inside the tolerance (so the table cannot go stale).
 
 ## 1. The showcase (available now)
 
@@ -150,7 +206,7 @@ Each character is labelled with its pack, how wide its painting is in game pixel
 
 ### What it does not prove
 
-- **Nothing moves.** No walk, idle, swing, cast or death. The T-pose is the only pose that exists.
+- **Nothing moves.** The showcase is static: it shows the bind pose (the T-pose) only. Motion is in the game behind the flag (section 0), in the offline sheets (`python -m tools.rigkit.anim_sheet`) and in the engine captures (0.5).
 - **Not the game's lighting or surroundings.** No map, no 2D lights, no fog of war, no roof slices, no weather, no other characters' z-order around doors and canopies.
 - **Not the game's facing rule.** `R` turns the whole figure by quarter turns, which is what the game does with the old rig, but in play facing is continuous and combined with animation.
 - **Not gameplay.** No hit tests, no AI, no equipment screen. Outfits here are picked by pack id, not through the inventory.
@@ -161,11 +217,11 @@ Each character is labelled with its pack, how wide its painting is in game pixel
 
 Headless only: `godot --headless --audio-driver Dummy --path . res://tests/rig2_showcase.tscn -- --smoke` builds every race and variant in every outfit, every item alone, and the whole cast in every outfit, variant and facing with markers on, then exits. Result on 2026-12-05, after the fourth race pass promoted the last five races (every race now has just `default` and `legacy`, plus `orc/ashen`): 52 races, 3 variant names, 2,088 characters built, 0 failed, 0 items refused, no script errors or warnings from the scene. **Headless Godot does not render, so nobody has seen this scene on screen yet.** Layout problems (a label overlapping a spear, the button bar wrapping) are possible and would be quick to fix.
 
-## 2. Why the new rig cannot simply be switched on
+## 2. Why the new rig cannot simply be switched on (2026-12-05; superseded by section 0)
 
 `ProceduralCharacter.gd` (10,630 lines) is the only game file that talks to a rig, and it expects these things from it (`rigging_rewrite.md` 2.3 has line numbers):
 
-| Responsibility | Old rig | New rig today |
+| Responsibility | Old rig | New rig on 2026-12-05 |
 |---|---|---|
 | Build and scale | instantiates `RigCharacters/<race>/CharacterMesh.tscn`, scales by `rig_scale`, centres by meta `center` | `setup(race, variant)`, scale by `world_scale()`, origin already at the torso. **Ready** |
 | Facing | one `rotation = PI` on the rig; the body node carries live facing | same trick works. **Ready** |
@@ -179,7 +235,7 @@ Headless only: `godot --headless --audio-driver Dummy --path . res://tests/rig2_
 
 One fact makes an early switch much safer than it sounds: **melee against characters is not decided by the weapon's hitbox.** `Global/MeleeReach.gd` resolves it from the attacker's centre, facing, `total_length x grip_position` and `body_size_mod`. So a character whose arm never swings still hits and is hit correctly. The blade `Area2D` only matters for whatever else listens to it, and for the picture matching the result.
 
-## 3. Minimum work for an opt-in in-game switch, in order
+## 3. Minimum work for an opt-in in-game switch, in order (2026-12-05; stages 1 and 2 are built, differently: section 0)
 
 Each stage leaves the game playable and the old rig the default. Sizes are relative to this round's work (the showcase plus this document is "small").
 
@@ -236,9 +292,11 @@ Stage 1 is worth doing before stage 2 only if you want to judge the art in real 
 
 ## 4. The hitbox issue (flagged)
 
-Two separate things, both visible with markers on (M) and a weapon in hand (6):
+Interim answer, 2026-12-06: section 0.2. The hit area stays where the old rig puts it; only the weapon's picture is moved onto the new hand. What follows is the original statement of the problem, which is still the question for phase 3.
 
-1. **The rig's hold point is not Items.json `grip_position`.** The new rig holds a sword with the back of its guard against the fist, and a spear round the middle of its grip, which is up to 4 world px from the grip point gameplay uses (`hold.offset` in each held item pack: longsword 3.17 and dagger 3.72 behind it, spear 4.0 ahead of it). If the switch placed the `WeaponShape` at the hold point, the blade `Area2D` and the drawn blade would sit that far from where `MeleeReach` says the weapon reaches. Stage 1 adds the offset back when placing the anchor, so nothing about reach changes. The alternative, correcting `grip_position` in Items.json, changes melee reach and AI ranges and is your call.
-2. **The new rig has no outward push.** The old rig slides short weapons out along the hand so the fist does not hide them (`_held_item_clearance`). The new rig closes a fist over the handle instead and does not need it, but that means short weapons sit a few px further in than they do today. Reach is unaffected (it is a formula, not a measurement of the picture).
+Two separate things, both visible in the showcase with markers on (M) and a weapon in hand (6):
 
-Neither changes who gets hit. `MeleeReach` never reads the rig. What can change is how well the picture agrees with the result, by a few pixels.
+1. **The rig's hold point is not Items.json `grip_position`.** The new rig holds a sword with the back of its guard against the fist, and a spear round the middle of its grip, which is up to 4 world px from the grip point gameplay uses (`hold.offset` in each held item pack: longsword 3.17 and dagger 3.72 behind it, spear 4.0 ahead of it). The bridge's grip anchor adds the offset back, so the drawn weapon's grip point is the gameplay grip point under the new hand. The alternative, correcting `grip_position` in Items.json, changes melee reach and AI ranges and is your call.
+2. **The new rig has no outward push.** The old rig slides short weapons out along the hand so the fist does not hide them (`_held_item_clearance`). The new rig closes a fist over the handle instead and does not need it. The gameplay weapon keeps the push (it follows the old rig); the drawn weapon has none.
+
+Neither changes who gets hit. `MeleeReach` never reads the rig, and with the flag on the hit area against objects does not read the new rig either.

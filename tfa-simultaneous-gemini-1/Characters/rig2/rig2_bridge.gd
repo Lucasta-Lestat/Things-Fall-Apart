@@ -23,12 +23,18 @@ extends Node2D
 ## character's own rotation turns it. Without a parent that is the host, sync() copies
 ## the host's position and rotation instead.
 ##
-## WEAPONS. The rig never draws the held weapon: the game's WeaponShape stays the only
-## weapon picture and hit area, Items.json grip_position and melee reach are untouched.
-## The hand closes to a fist, and grip_anchor(side) is where the weapon holder goes:
-## the gameplay grip point under the posed hand, +X = blade direction (design 8).
-## holder_z() is 18: the weapon sits at z -3 inside its holder, so it draws at 15,
-## over the body and arms and always UNDER the fist (16).
+## WEAPONS: GAMEPLAY AND PICTURE ARE SEPARATE. The rig never draws a weapon of its own
+## and never moves a gameplay node. The game's weapon holders, and with them every
+## WeaponShape's hit area, tip and projectile origin, keep following whatever they
+## follow without the new rig (the old rig's grips and outward push), so every
+## gameplay result is the same with the flag on. Only the weapon's PICTURE is moved:
+## draw_weapons(host), called by the host once its holders are placed, gives each held
+## weapon's own Sprite2D (`sprite`, a child with no collision and no script) the
+## transform it would have if its holder sat on grip_anchor(side): the gameplay grip
+## point under the new rig's posed hand, +X = blade direction (design 8), at holder z
+## 18 (holder_z(); the weapon is at -3 inside its holder, so it draws at 15, over the
+## body and arms and always UNDER the fist at 16). release_weapons() puts every sprite
+## back exactly as its WeaponShape set it. A held item with no `sprite` is left alone.
 ##
 ## The old rig's duck-typed calls exist too (set_moving, actions, play_action,
 ## set_arm_ik, clear_arm_ik, garments, set_garment, equipment, set_equipment), so a
@@ -42,6 +48,9 @@ const FLAG: String = "--rig2"
 const FLAG_OFF: String = "--no-rig2"
 const FACING_OFFSET: float = PI
 const HOLDER_Z: int = 18
+## rig side, the host's holder field, the host's held-item field
+const HAND_NODES: Array = [["r", "main_hand_holder", "current_main_hand_item"],
+	["l", "off_hand_holder", "current_off_hand_item"]]
 const RACES_JSON: String = "res://data/races.json"
 ## host hand name -> rig side
 const HAND_SIDE: Dictionary = {"Main": "r", "Off": "l"}
@@ -89,6 +98,9 @@ var _dead: bool = false
 var _attacking: bool = false
 var _ik_world: Dictionary = {}       # side -> Vector2 world target
 var _synced_frame: int = -1
+var _polled_frame: int = -1
+var _active: bool = true             # false: a hidden stand-by (set_active); nothing is posed
+var _views: Dictionary = {}          # side -> {"ref": WeakRef Sprite2D, "rest": Transform2D, "set": Transform2D, "z": int}
 
 
 func _init() -> void:
@@ -98,6 +110,12 @@ func _init() -> void:
 		a.name = "GripAnchor_" + side
 		add_child(a)
 		_anchors[side] = a
+
+
+func _ready() -> void:
+	# entering the tree switches _process back on: a bridge put on stand-by (or whose
+	# character died) before that must stay off
+	_refresh_process()
 
 
 # ------------------------------------------------------------------------ flag
@@ -383,7 +401,9 @@ func build(character_data: Variant) -> RigCharacter:
 	_dead = false
 	_attacking = false
 	_has_last_pos = false
+	_polled_frame = -1
 	_ik_world.clear()
+	_refresh_process()
 	_apply_equipment(character_data, info)
 	_sig = _signature(character_data)
 	_anim.update(0.0, true)
@@ -392,6 +412,7 @@ func build(character_data: Variant) -> RigCharacter:
 
 
 func _drop_rig() -> void:
+	release_weapons()
 	if _rig != null and is_instance_valid(_rig):
 		remove_child(_rig)
 		_rig.queue_free()
@@ -421,6 +442,172 @@ func grip_anchor(side: String) -> Node2D:
 
 func holder_z() -> int:
 	return HOLDER_Z
+
+
+# ------------------------------------------------------- active / stand-by, poll
+
+## false = stand-by: the character is drawn by something else for now (the old rig,
+## because it wears an item with no pack). A stand-by bridge does not run _process,
+## poses nothing and holds no weapon sprite; poll() still tracks death and equipment
+## so the owner knows when it can come back. true resumes with the walk speed
+## measured afresh. Visibility stays the owner's.
+func set_active(on: bool) -> void:
+	if on == _active:
+		return
+	_active = on
+	_has_last_pos = false
+	if not on:
+		release_weapons()
+		_anim.clear_arm_ik()
+		_ik_world.clear()
+	_refresh_process()
+
+
+func is_active() -> bool:
+	return _active
+
+
+func _refresh_process() -> void:
+	set_process(_active and not _dead)
+
+
+## The cheap part of sync(), for an owner that calls it every frame whether or not
+## the bridge is the picture: death (a corpse costs this one is_alive call and
+## nothing else) and the equipment signature. Returns what sync() returns: false
+## when the new rig cannot show what the character now wears (strict_items).
+func poll(host: Variant) -> bool:
+	if _rig == null or host == null:
+		return false
+	_polled_frame = Engine.get_process_frames()   # sync() later this frame need not ask again
+	return _poll(host)
+
+
+func _poll(host: Variant) -> bool:
+	var alive: bool = true
+	if host is Object:
+		var ho: Object = host
+		if ho.has_method("is_alive"):
+			alive = bool(ho.call("is_alive"))
+	else:
+		alive = bool(_rd(host, "alive", true))
+	if alive == _dead:
+		_dead = not alive
+		visible = alive and _active
+		if _dead:
+			_anim.clear_action()
+			_anim.clear_arm_ik()
+			_ik_world.clear()
+			release_weapons()
+		_has_last_pos = false
+		_sig = -1
+		_refresh_process()
+	if _dead:
+		return _ok()
+	var sig: int = _signature(host)
+	if sig != _sig:
+		_sig = sig
+		_apply_equipment(host, describe(host))
+	return _ok()
+
+
+## The clip the new rig plays for the attack the host is making now, "" when it is
+## not attacking or the attack has no clip (ranged, spells): only then should an arm
+## be aimed with set_arm_ik.
+func attack_clip(host: Variant) -> String:
+	var aa: Variant = _rd(host, "attack_animator")
+	if aa == null or not bool(_rd(aa, "is_attacking", false)):
+		return ""
+	var hand: String = str(_rd(aa, "current_hand", _rd(host, "current_hand", "Main")))
+	return RigAnimator.action_for(str(_rd(aa, "current_damage_type", "slashing")), hand)
+
+
+# ---------------------------------------------------------- the weapon's picture
+
+## Move the PICTURE of each held weapon onto the new rig's hand; gameplay nodes are
+## not touched (see WEAPONS above). Call it at the end of the frame, after the host
+## placed its weapon holders and after this bridge posed (sync). For each hand whose
+## held item sits in the host's holder and has a Sprite2D `sprite`:
+##     sprite.transform = W^-1 * D * H^-1 * W * rest
+## H = the holder's global transform (gameplay), D = the same holder as if it sat on
+## grip_anchor(side) turned 90 degrees (the picture), W = the weapon's global
+## transform, rest = the sprite transform the WeaponShape itself set. Its z_index
+## makes up the difference between the holder's z and holder_z(). A sprite whose
+## weapon left the hand, and every sprite when the bridge is on stand-by or its
+## character dead, gets rest and its z back.
+func draw_weapons(host: Variant) -> void:
+	if _rig == null or not _active or _dead or host == null:
+		release_weapons()
+		return
+	for row: Array in HAND_NODES:
+		var side: String = str(row[0])
+		var holder: Node2D = _rd(host, str(row[1])) as Node2D
+		var item: Node2D = null
+		var spr: Sprite2D = null
+		var held: Variant = _rd(host, str(row[2]))
+		var hold: Dictionary = _hold.get(side, {})
+		if holder != null and not hold.is_empty() and typeof(held) == TYPE_OBJECT and is_instance_valid(held):
+			item = held as Node2D
+			if item != null and item.get_parent() == holder:
+				var sv: Variant = _rd(item, "sprite")
+				if typeof(sv) == TYPE_OBJECT and is_instance_valid(sv):
+					spr = sv as Sprite2D
+		var view: Dictionary = _views.get(side, {})
+		if not view.is_empty():
+			var ref: WeakRef = view["ref"]
+			if ref.get_ref() != spr:
+				_release_view(side)
+				view = {}
+		if spr == null:
+			continue
+		if view.is_empty():
+			view = {"ref": weakref(spr), "rest": spr.transform, "set": spr.transform, "z": spr.z_index}
+			_views[side] = view
+		else:
+			var was_set: Transform2D = view["set"]
+			if spr.transform != was_set:
+				# the weapon re-laid its own sprite (a new texture): that is the rest now
+				spr.skew = 0.0
+				view["rest"] = spr.transform
+		var a: Node2D = _anchors[side]
+		var gameplay: Transform2D = holder.global_transform
+		var drawn: Transform2D = Transform2D(a.global_rotation + PI / 2.0, holder.global_scale, 0.0, a.global_position)
+		var wg: Transform2D = item.global_transform
+		var rest: Transform2D = view["rest"]
+		spr.transform = wg.affine_inverse() * drawn * gameplay.affine_inverse() * wg * rest
+		view["set"] = spr.transform
+		spr.z_index = int(view["z"]) + HOLDER_Z - holder.z_index
+
+
+## Give every weapon sprite draw_weapons moved its own transform and z back.
+func release_weapons() -> void:
+	for side: String in _views.keys():
+		_release_view(side)
+
+
+func _release_view(side: String) -> void:
+	var view: Dictionary = _views.get(side, {})
+	_views.erase(side)
+	if view.is_empty():
+		return
+	var ref: WeakRef = view["ref"]
+	var spr: Sprite2D = ref.get_ref() as Sprite2D
+	if spr != null and is_instance_valid(spr):
+		spr.transform = view["rest"]
+		spr.z_index = int(view["z"])
+
+
+## Where draw_weapons puts a hand's weapon, as the global transform its holder would
+## have on the new rig's hand (tests, debug drawing). Identity when the hand has no hold.
+func drawn_holder_xform(side: String, holder_scale: Vector2 = Vector2.ONE) -> Transform2D:
+	var hold: Dictionary = _hold.get(side, {})
+	if hold.is_empty() or not _anchors.has(side):
+		return Transform2D.IDENTITY
+	var a: Node2D = _anchors[side]
+	return Transform2D(a.global_rotation + PI / 2.0, holder_scale, 0.0, a.global_position)
+
+
+func _exit_tree() -> void:
+	release_weapons()
 
 
 ## Game ids worn now that the new rig cannot draw (no pack, or the race lacks a frame).
@@ -516,7 +703,8 @@ func _process(delta: float) -> void:
 ##   facing     nothing to do as a child of the host; else follows it
 ##   equipment  wear / remove / fists when a slot or a hand changed
 ##   death      hides the bridge once when is_alive() turns false (the game's corpse
-##              logic draws the body), shows it again on revival
+##              logic draws the body) and stops its _process; shows it again on
+##              revival. On a corpse and on stand-by (set_active(false)) sync is poll().
 ## `delta` < 0 (the default) takes the engine's frame delta. While the tree is paused
 ## the clocks stand still, the pose is still applied. Returns false when the new rig
 ## cannot show what the character now wears (strict_items): the caller may rebuild the
@@ -530,27 +718,10 @@ func sync(host: Variant, delta: float = -1.0) -> bool:
 		dt = get_process_delta_time() if is_inside_tree() else 0.0
 	if is_inside_tree() and get_tree().paused:
 		dt = 0.0
-	# death
-	var alive: bool = true
-	if host is Object:
-		var ho: Object = host
-		if ho.has_method("is_alive"):
-			alive = bool(ho.call("is_alive"))
-	else:
-		alive = bool(_rd(host, "alive", true))
-	if alive == _dead:
-		_dead = not alive
-		visible = alive
-		if _dead:
-			_anim.clear_action()
-			_anim.clear_arm_ik()
-			_ik_world.clear()
-	# equipment
-	var sig: int = _signature(host)
-	if sig != _sig:
-		_sig = sig
-		_apply_equipment(host, describe(host))
-	if _dead:
+	# death and equipment (already read this frame when the owner called poll)
+	if _polled_frame != _synced_frame or not is_inside_tree():
+		_poll(host)
+	if _dead or not _active:
 		return _ok()
 	# facing and place
 	var pos: Vector2 = _last_pos

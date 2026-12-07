@@ -22,6 +22,7 @@ import numpy as np
 from PIL import Image
 
 from . import anim_parts, core, skin
+from .skin import loose_hair
 from .derive import EYE_MIN_CONF, LabelError, derive_frames, eye_line, hand_parts, label_masks, skin_ramp, skull_frame
 
 
@@ -93,6 +94,25 @@ def bare_patch(body_rgba, masks, frames):
     out[keep, :3] = np.clip(fill[keep] + 0.5, 0, 255).astype(np.uint8)
     out[keep, 3] = 255
     out[g & ~keep] = 0
+    # A LOOSE lock (skin.loose_hair: hair lying beside an arm, apart from the head; drawn under
+    # the arms in animated mode) gets no skin rim. The gap rule above would paint the 3 px round
+    # it as skin with a contour line: a ring floating beside the arm, which the arm's skin mesh
+    # then carries along as a stroke (seen on mephistkin_female's forearms and over her sleeves).
+    # Round a loose lock a labelled body pixel keeps the painting, anything else is nothing.
+    # Only packs with loose locks are touched (mephistkin_female, aedelf_female/legacy): every
+    # other bare.png is byte-identical with or without this rule.
+    loose = loose_hair(masks, frames, head.shape)
+    if loose.any():
+        d_lo = cv2.distanceTransform((~loose).astype(np.uint8), cv2.DIST_L2, 5)
+        rest = head & ~loose
+        d_re = cv2.distanceTransform((~rest).astype(np.uint8), cv2.DIST_L2, 5) if rest.any() else np.full(head.shape, 1e9, np.float32)
+        labelled = np.zeros(head.shape, bool)
+        for mk in masks.values():
+            labelled |= mk
+        rim = (gone & ~head & (d_lo < d_re))[cy0:cy1, cx0:cx1]
+        lab_c = labelled[cy0:cy1, cx0:cx1]
+        out[rim & lab_c] = crop[rim & lab_c]
+        out[rim & ~lab_c] = 0
     return out[y0 - cy0:y1 - cy0, x0 - cx0:x1 - cx0], (x0, y0)
 
 
@@ -311,6 +331,7 @@ def pin_eye(race, variant, v):
         own.pop("face", None)
     else:
         own["face"] = {"eye": round(float(v), 3), "by": "pinned"}
+    tail_last(own)
     core.save_json(path, own)
 
 
@@ -327,6 +348,17 @@ def skull_block(own, frames, lab):
     if sk:
         frames["skull"] = sk
     return sk
+
+
+def tail_last(own):
+    """Keep `anim` and then the skinning block as the file's LAST keys (the order anim_parts.apply
+    and skin.apply write, and what their --check compares bytes against). A key added after them
+    (a first `pinned` or `face` from --skull / --eye) would otherwise sit behind them and every
+    such pack read as "not byte-stable". Returns `own`."""
+    for k in ("anim", skin.KEY):
+        if k in own:
+            own[k] = own.pop(k)
+    return own
 
 
 def pin_skull(race, variant, v):
@@ -353,6 +385,7 @@ def pin_skull(race, variant, v):
         own["pinned"] = pins                        # in place: the file's key order is kept
     else:
         own.pop("pinned", None)
+    tail_last(own)
     core.save_json(path, own)
 
 
