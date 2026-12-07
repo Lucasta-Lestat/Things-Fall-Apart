@@ -1,7 +1,7 @@
 {
  "counts": {
-  "ok": 2817,
-  "WARN": 210,
+  "ok": 2819,
+  "WARN": 208,
   "FAIL": 18
  },
  "rows": [
@@ -11150,11 +11150,11 @@
    "item": "breastplate",
    "slot": "torso",
    "side": "",
-   "status": "WARN",
-   "why": "covers 85%",
-   "cover": 0.85,
-   "spill": 0.101,
-   "stretch": 1.27
+   "status": "ok",
+   "why": "",
+   "cover": 0.971,
+   "spill": 0.1,
+   "stretch": 1.23
   },
   {
    "race": "goblin_female",
@@ -11164,9 +11164,9 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.997,
-   "spill": 0.039,
-   "stretch": 1.27
+   "cover": 1.0,
+   "spill": 0.037,
+   "stretch": 1.23
   },
   {
    "race": "goblin_female",
@@ -11201,9 +11201,9 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.994,
-   "spill": 0.095,
-   "stretch": 1.27
+   "cover": 1.0,
+   "spill": 0.094,
+   "stretch": 1.23
   },
   {
    "race": "goblin_female",
@@ -11214,7 +11214,7 @@
    "status": "ok",
    "why": "",
    "cover": 1.0,
-   "helm_w": 0.715,
+   "helm_w": 0.653,
    "helm_hair": 0.997,
    "eye_off": 0.0
   },
@@ -11224,14 +11224,14 @@
    "item": "great_helm",
    "slot": "head",
    "side": "",
-   "status": "WARN",
-   "why": "1.9% of the head art is left as a hole round the helm",
+   "status": "ok",
+   "why": "",
    "cover": 1.0,
-   "helm_w": 0.719,
+   "helm_w": 0.657,
    "helm_hair": 1.003,
-   "void": 0.0194,
+   "void": 0.0067,
    "patch": 0.0,
-   "snout": 0.0502
+   "snout": 0.0544
   },
   {
    "race": "goblin_female",
@@ -11242,7 +11242,7 @@
    "status": "ok",
    "why": "",
    "cover": 1.0,
-   "helm_w": 0.718,
+   "helm_w": 0.655,
    "helm_hair": 1.001
   },
   {
@@ -11253,9 +11253,9 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.914,
-   "spill": 0.071,
-   "stretch": 1.27
+   "cover": 1.0,
+   "spill": 0.058,
+   "stretch": 1.23
   },
   {
    "race": "goblin_female",
@@ -11266,7 +11266,7 @@
    "status": "ok",
    "why": "",
    "cover": 0.907,
-   "spill": 0.266,
+   "spill": 0.253,
    "stretch": 1.33,
    "toe_peek": 0.0
   },
@@ -11279,7 +11279,7 @@
    "status": "ok",
    "why": "",
    "cover": 0.909,
-   "spill": 0.267,
+   "spill": 0.254,
    "stretch": 1.33,
    "toe_peek": 0.0
   },
@@ -11343,9 +11343,9 @@
    "side": "",
    "status": "WARN",
    "why": "11% off the body",
-   "cover": 0.997,
-   "spill": 0.117,
-   "stretch": 1.27
+   "cover": 1.0,
+   "spill": 0.119,
+   "stretch": 1.23
   },
   {
    "race": "goblin_female",
@@ -11370,9 +11370,9 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.995,
-   "spill": 0.034,
-   "stretch": 1.27
+   "cover": 1.0,
+   "spill": 0.037,
+   "stretch": 1.23
   },
   {
    "race": "goblin_female",
@@ -11383,8 +11383,8 @@
    "status": "ok",
    "why": "",
    "cover": 1.0,
-   "spill": 0.044,
-   "stretch": 1.27
+   "spill": 0.043,
+   "stretch": 1.23
   },
   {
    "race": "goblin_female",
@@ -11394,9 +11394,9 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.998,
-   "spill": 0.042,
-   "stretch": 1.27
+   "cover": 1.0,
+   "spill": 0.043,
+   "stretch": 1.23
   },
   {
    "race": "goblin_female",
@@ -11459,7 +11459,7 @@
    "status": "ok",
    "why": "",
    "cover": 0.911,
-   "spill": 0.245,
+   "spill": 0.232,
    "stretch": 1.33,
    "toe_peek": 0.0
   },
@@ -11472,7 +11472,7 @@
    "status": "ok",
    "why": "",
    "cover": 0.912,
-   "spill": 0.246,
+   "spill": 0.233,
    "stretch": 1.33,
    "toe_peek": 0.0
   },
@@ -11486,7 +11486,7 @@
    "why": "",
    "shown": 0.567,
    "rise": 0.0,
-   "low": 0.101
+   "low": 0.124
   },
   {
    "race": "goblin_female",
