@@ -2,7 +2,7 @@
 
 Started 2026-11-26 on branch `claude/rigging-workflow-rewrite-bca442`. Nothing here is merged to main. A phone-readable version of this doc: https://claude.ai/artifact/E77oPLp4MwtCFhpDqehJvY
 
-**Status in one paragraph (2026-12-07).** The new system ("rig2") exists beside the old one: 52 race packs (each with a `default` repaint at the approved 15 degree standard and the old painting as `legacy`), 21 item packs of every kind, an offline previewer, an automated fit gate, and a Godot runtime that builds a dressed character from data with no per-race baking. It is animated: idle, walk, `swing_right`, `swing_left` and `thrust`, with arms and soft garments mesh-skinned. The game runs on the old rig by default. Behind an opt-in flag (`-- --rig2`) the new rig is drawn instead, per character, and only the picture changes: gameplay still reads the old rig, which stays alive but hidden; with the flag off no rig2 script is even loaded. That the flag changes no gameplay result is proven by a scripted fight run off, on and off with the random number generator pinned (what that does and does not say: `docs/rig2_in_game_testing.md` 0.2). The engine picture has been captured in a real renderer. State described: HEAD a6429a5e (animation wave 5) plus the bridge pass of 2026-12-07. What is missing is listed in section 5 ("What is not done").
+**Status in one paragraph (2026-12-07).** The new system ("rig2") exists beside the old one: 52 race packs (each with a `default` repaint at the approved 15 degree standard and the old painting as `legacy`), 45 item packs of every kind (24 added by item batch 1 on 2026-12-07), an offline previewer, an automated fit gate, and a Godot runtime that builds a dressed character from data with no per-race baking. It is animated: idle, walk, `swing_right`, `swing_left` and `thrust`, with arms and soft garments mesh-skinned. The game runs on the old rig by default. Behind an opt-in flag (`-- --rig2`) the new rig is drawn instead, per character, and only the picture changes: gameplay still reads the old rig, which stays alive but hidden; with the flag off no rig2 script is even loaded. That the flag changes no gameplay result is proven by a scripted fight run off, on and off with the random number generator pinned (what that does and does not say: `docs/rig2_in_game_testing.md` 0.2). The engine picture has been captured in a real renderer. State described: HEAD a6429a5e (animation wave 5) plus the bridge pass of 2026-12-07. What is missing is listed in section 5 ("What is not done").
 
 | For | Read |
 |---|---|
@@ -78,7 +78,7 @@ At runtime the game does nothing but toggle visibility: `set_garment` shows `G_<
 | `rig.visible = false` on death | PC:8074 | Keep |
 | Rig gates its clips on `get_tree().paused` | PC:4569 | Keep (phase 2) |
 | `_ensure_clothed`, `clothe_if_bare` key off `body.rig_scene` | TopDownCharacterDatabase:221, 519 | Key off "race has a rig pack" instead |
-| `MeleeReach.HAND_REACH_PX = 48` is deliberately not read from the rig | Global/MeleeReach.gd:76 | Unchanged; the rig stays cosmetic for reach |
+| Hand reach is deliberately not read from the rig at runtime | Global/MeleeReach.gd `hand_reach_px` | Per-race gameplay number `races.json body.hand_reach` (2026-12-07; `HAND_REACH_PX` 48 = human and default), measured once off the art by `tools/rigkit/hand_reach.py`; the rig stays cosmetic for reach |
 | `CrimeManager` reads worn-slot shapes for disguises | Global/CrimeManager.gd:1085 | Unchanged; it reads the inventory side, not the rig |
 | Tests: `spawn_clothing_check`, `wearable_strip_check`, `orc_rig_check`, `RigProbe`, `RigSmoke` | tests/, EditorScripts/ | Ported in phase 3; they assert `G_`/`EQ_` node names today |
 
@@ -227,7 +227,7 @@ Added 2026-11-27 after the user asked for weapons that are "actually held in the
 
 **Weapon scale** (added 2026-11-29; the user: weapon size "should scale to race size"). A held item is drawn at its authored world size times the race's **held scale**, which is gameplay's `body_size_mod` from `data/races.json` (`body.body_size_mod` of the pack's `race`). The rig reads it at load time (`core.held_scale` / `RigFit.held_scale`, `RigLibrary.body_size_mod`); nothing is copied into `race.json`, so races.json stays the one source.
 
-- *Why that number and not the hand.* The game already scales the drawn weapon by exactly `body_size_mod` (`ProceduralCharacter._update_holder_scale` sets both weapon holders' scale to it; `RaceDatabase` calls it after applying the race). Melee reach is `MeleeReach.reach_px = (HAND_REACH_PX 48 + total_length x grip_position) x body_size_mod`, the AI's approach / attack / too-close ranges (`ai.gd _refresh_engagement_ranges`, `max_center_dist`) use the same function, and the weapon's hit areas (`WeaponShape`) hang off the scaled holder. Drawing by the hand instead would make the picture disagree with the hit test. The body art does NOT scale with it: the old rig sizes bodies by `rig_scale` (cosmetic), and the new rig keeps legacy head size and fingertip span.
+- *Why that number and not the hand.* The game already scales the drawn weapon by exactly `body_size_mod` (`ProceduralCharacter._update_holder_scale` sets both weapon holders' scale to it; `RaceDatabase` calls it after applying the race). Melee reach is `MeleeReach.reach_px = (hand_reach + total_length x grip_position) x body_size_mod` (`hand_reach` per race since 2026-12-07, `races.json body.hand_reach`, 48 for the human; `rig2_in_game_testing.md` 0.6), the AI's approach / attack / too-close ranges (`ai.gd _refresh_engagement_ranges`, `max_center_dist`) use the same function, and the weapon's hit areas (`WeaponShape`) hang off the scaled holder. Drawing by the hand instead would make the picture disagree with the hit test. The body art does NOT scale with it: the old rig sizes bodies by `rig_scale` (cosmetic), and the new rig keeps legacy head size and fingertip span.
 - *Where.* `hold_frame` multiplies its `lx`/`ly` by the held scale (a race side without the hand rig gets it in `target_frame`). Hold centre, angle and guard placement are measured on the fist and do not change; the item shrinks or grows about its hold point. `render.held_reach` pads by it.
 - *Runtime.* `RigCharacter.held_scale()`; `set_held_scale(s)` overrides it for one character (pass the live `body_size_mod` when a template or a save differs from the race; `s <= 0` returns to the race value) and rebuilds held items. `held_frame()` now also returns `scale` (phase 3 sets the `WeaponShape` holder's scale to it, as `_update_holder_scale` does) and `hold_offset` (`hold.offset x scale`, game px between the hold point and the gameplay grip point); its `px_per_world` stays pack px per game px, as in `grip()`.
 - *What it changes today.* Every rigged race has `body_size_mod` <= 1.0: 1.0 for most, 0.9 grimalkin, 0.7 dwarf, gnome, goblin, halfling, kobold. So only those 24 packs (of 105) change, and their weapons get 10 or 30 % smaller. Gate over all 105 packs (`check --items longsword,dagger,spear`): before 0 FAIL / 125 WARN, after 0 FAIL / 130 WARN. Spear "shaft wider than the fist" 29 -> 20 WARN, handle under-gripped 18 -> 15, but "pommel all inside the fist" rises (dagger 65 -> 76, longsword 13 -> 19): the 0.7 races' fists are 0.8 to 1.06 x the human's while their weapons are 0.7 x. Sheet: `tools/rigkit/out/hands/weapons_scaled.jpg` (`python -m tools.rigkit.weapons_sheet scaled`).
@@ -296,7 +296,7 @@ Added 2026-11-27 after the user asked for weapons that are "actually held in the
 2. **Small hands at 1.0** hold weapons big for them (fit 0.50-0.69: naga_male, aedelf_female, cerebrals_female, high_elf_female, goluna_male, elf). Legacy art sizes; accept or change.
 3. **The new spear** (3.3 world px shaft, 46 % of before, cooler silver head, longsword-weight contour) has not been seen by the user. Pike, glaive and halberd art was not looked at.
 4. **Phase 3 hitbox placement**: the hold point is 3-4 px from Items.json `grip_position` and the new rig has no counterpart of the old rig's outward push (`_held_item_clearance`). Add the offset back when placing the `WeaponShape` holder, or change `grip_position` (changes reach). Interim answer in the flagged block above.
-5. **The orc's drawn weapon reaches 16 to 29 px past its melee reach** with the flag on: the orc is drawn 1.37 times a human at the same `body_size_mod`, and the new clips extend the arm. Five options in `docs/rig2_in_game_testing.md` section 0.6.
+5. ~~**The orc's drawn weapon reaches 16 to 29 px past its melee reach**~~ Decided 2026-12-07: hand reach is a per-race number (`races.json body.hand_reach`, `tools/rigkit/hand_reach.py`); orc rows now -0.4 / -3.9 / +9.2 px. `docs/rig2_in_game_testing.md` section 0.6.
 
 ### 3.7 Enclosing headwear, enclosing footwear, eye line, helm size, trunk over feet, clean edges
 
@@ -419,7 +419,7 @@ The practical damage from the three-quarter view is that the head sits in front 
 **Items.** All 14 worn items with a rig2 pack are painted for the race camera. Still open:
 
 - `breastplate` is being redone separately.
-- `venonan_vestament`, `steel_greaves`, `leather_pants` and `armored_leggings` have no rig2 pack.
+- `steel_greaves`, `leather_pants` and `armored_leggings` have no rig2 pack (`venonan_vestament` got one in item batch 1, 2026-12-07).
 - Body armour sits a little off the body on some repainted races (10 to 15 % "off the body" WARN rows for `legionnaires_armor` on 6 defaults, `breastplate` and `dark_robes` on goblin_female), most on big-headed races where the head covers the chest.
 - Back items still stand a little above small heads on 3 defaults, all WARN (`adventurer_pack` on half_orc_male and naga_male, `red_cape` on saurian_male). The `adventurer_pack` FAIL on goluna_male went with its repaint; no default pack has a FAIL row.
 
@@ -824,7 +824,7 @@ Open after the fourth pass:
 - saurian_female's eyes show just in front of the golden helm (WARN). The helm is still a large object on small-bodied races.
 - Back items stand a little above the head on half_orc_male, naga_male (`adventurer_pack`) and saurian_male (`red_cape`), all WARN.
 - Per-race steps outside `install_plan`: naga_male (`chest_edit.py`), orc_female (`p6c_retouch.py`), vampire_female (`relabel_hair_flicks.py`), besides the four listed under the second pass.
-- `breastplate` is still being redone; `venonan_vestament`, `steel_greaves` and the two pants have no rig2 pack.
+- `breastplate` is still being redone; `steel_greaves` and the two pants have no rig2 pack (`venonan_vestament` got one in item batch 1, 2026-12-07).
 - The per-pack contact sheets `out/outfits_*.jpg` and `frames_*.jpg` are from 2026-11-29 and still list the five as `tilt15`; they were not re-rendered (about 20 minutes).
 
 **Add a new race** (or repaint one):
@@ -883,7 +883,7 @@ The game keeps running at every step. The old rig stays the default until phase 
 - [ ] Route wearables and holders to the new rig alone; stop building the old rig.
 - [ ] Set the `WeaponShape` holder's scale from `held_frame().scale` (as `_update_holder_scale` does).
 - [ ] Port `spawn_clothing_check`, `wearable_strip_check`, `orc_rig_check`, `RigProbe`.
-- [ ] Orc weapon overshoot: pick one of the five options (`rig2_in_game_testing.md` 0.6).
+- [x] Orc weapon overshoot: option 3, hand reach per race (`rig2_in_game_testing.md` 0.6; 2026-12-07).
 
 Bones are driven from code (clip data sampled directly, one `Transform2D` per frame), not through `AnimationPlayer` tracks, so the Godot mixer bug with nested `Bone2D` tracks that the old rig repairs every frame in `_fix_bone_tracks` cannot occur.
 
@@ -891,11 +891,11 @@ Bones are driven from code (clip data sampled directly, one `Transform2D` per fr
 
 - **Bows have no clip.** An archer on the new rig stands in idle while shooting.
 - **The second hand of a two-handed weapon** is not placed; every weapon is held in one hand.
-- **Only 21 item packs exist**, so with the flag on many characters fall back to the old rig (any worn item without a pack; in the opening scene 3 or 4 of 10).
+- **45 item packs exist** (item batch 1, 2026-12-07, added 24: the four worn items that caused every opening-scene fallback, `full_face_helmet`, `fancy_metal_helmet`, `purple_hood`, `venonan_vestament`; 18 main-hand weapons; the first two off-hand packs, `buckler` and `iron_shield`). In the opening scene all 10 characters are now on the new rig (3 of 3 headless `rig2_capture -- --game --dry` runs). Still without a pack: `steel_greaves`, `leather_pants`, `armored_leggings`, `shadow_cloak`, `leather_backpack` (worn, so any of them would still send its wearer back to the old rig; nothing in the game spawns them today), and 13 lower-use weapons (battle_axe, shortsword, halberd, light_crossbow, longbow, flaming_sword, match_striker, heartbreaker, chrome_smoker, frost_axe, warhammer, holy_mace, ghost_buster_sword). A held weapon without a pack never causes a fallback. Two-handed packs keep the second-hand point in `hold.grip2`, not in `frames`, because `missing_frames` would demand a race frame of that name (see the batch notes in the packs' item.json).
 - **M2 clips**: `bow_draw`, `cast`, hit flinch, `death`, `thrust_left`.
 - **`legacy` packs are untuned**: helm size, eye line and posed shoulders were tuned by eye on `default` packs only.
 - **The drawn weapon is not where the hit area is** (the interim answer above).
-- **The orc's drawn weapon reaches 16 to 29 px past its melee reach** (`rig2_in_game_testing.md` 0.6; five options wait for the user).
+- **Hand reach per race (done 2026-12-07)**: the orc's drawn weapon is now within 9.2 px of its reach (`rig2_in_game_testing.md` 0.6). With the flag off the OLD orc picture now falls up to 29 px short of the larger reach.
 - **Cost with the flag on** (headless script and node cost, per 60 characters per frame; `rig2_in_game_testing.md` 0.3): standing about +2.1 ms, everyone attacking about +4.9 ms. The hidden old rig keeps posing (about 2.9 ms per 60, paid with the flag off too) because gameplay reads its grips; no cheaper source for the gameplay weapon was built. What an attacking character still costs is mostly the animator's layered sample and the rig's pose, not the bridge.
 - **Not seen in a real renderer:** view culling, the zoomed-out pose rate, the weapon as the moved sprite, the hair layer under the arms.
 - **Found while testing, not rig2, not fixed:** gameplay rolls depend on real frame time. The sound throttles go by the wall clock and a sound that plays draws from the global RNG, so two sessions at different frame times can roll differently with the flag on or off (`rig2_in_game_testing.md` 0.2).
@@ -942,7 +942,7 @@ It exits 1 on any FAIL. Thresholds are one table in `check.py`.
 
 | Check | Result |
 |---|---|
-| Fit gate, 105 packs, 21 items | 3045 rows: 2817 ok, 210 WARN, 18 FAIL, all 18 on `legacy` packs. `tools/rigkit/out/check_after_helm_fit_v3.json` |
+| Fit gate, 105 packs, 45 items (after item batch 1) | 5565 rows: 4732 ok, 806 WARN, 27 FAIL. The 3045 rows of the 21 older items are unchanged in status and reason (2819 ok, 208 WARN, 18 FAIL, all 18 on `legacy` packs; two rows moved a cover share by 0.001 to 0.004). The 24 new items add 9 FAIL: `full_face_helmet` eye slots on aedelf_female, dwarf_male and elf `legacy` (3), `great_club` handle grip on small fists (5), `venonan_vestament` on human_undead_male/legacy (the distortion every torso item has there). `tools/rigkit/out/check_after_helm_fit_v3.json` (regenerated) |
 | `skin --check`, `anim_parts --check` | 104 packs ok each (1 re-skin skipped) |
 | `clips check` | PASS, 5 clips |
 | Posed gate (`pose_check`), 52 default races | 1040 rows: 9 hard failures (elf plate x4, orc_female plate x5), 3 warnings |
@@ -951,12 +951,12 @@ It exits 1 on any FAIL. Thresholds are one table in `check.py`.
 | `rig2_posed_test` | PASS checks=2626 (re-run after the bridge pass; other rows not marked so are the earlier 2026-12-07 run) |
 | `rig2_skin_test` | PASS checks=429 |
 | `rig2_animator_test` | PASS checks=704 (after the bridge pass: death and equipment out of view, hidden then shown, the pose rates, the zoom rate) |
-| `rig2_ab_fight_test` | PASS checks=272; flag off, on, off identical twice: 1490 log lines with the RNG re-seeded every frame, 1531 with it seeded once and the frames paced |
+| `rig2_ab_fight_test` | PASS checks=272; flag off, on, off identical twice: 1531 log lines with the RNG re-seeded every frame, 1537 with it seeded once and the frames paced (after item batch 1: the swapped item is now `leather_backpack`) |
 | `rig2_flag_off_test` | PASS checks=19 scripts=8: flag off loads no rig2 script |
-| `rig2_weapon_tip_test` | PASS checks=99 known_gaps=3 (the orc rows) |
+| `rig2_weapon_tip_test` | PASS checks=99 known_gaps=0 (per-race hand reach) |
 | `rig2_bench` | `check: ok`, exit 0, twice; part 2 asserts the game's pose rates (standing 1 in 3, attacking and walking every frame, out of view none, back in view posed in the first frame, turning on the spot with the body and weapon picture following every frame) |
-| `rig2_showcase -- --smoke` | 52 races, 2088 characters built, 0 failed |
-| `rig2_capture -- --dry`, `-- --game --dry` | PASS (601 checks; game mode 10 characters) |
+| `rig2_showcase -- --smoke` | 52 races, 2088 characters built, 0 failed, 0 item refusals |
+| `rig2_capture -- --dry`, `-- --game --dry` | PASS (601 checks; game mode 10 characters, 10 on the new rig in 3 of 3 runs after item batch 1) |
 | `melee_geometry_check`, `melee_arc_check`, `melee_bands_check`, `melee_repeat_check` | PASS with and without `-- --rig2` |
 | `melee_reach_check` | a report with no PASS line; exit 0 and an identical report both ways |
 | Engine capture (windowed, the lead) | GPU bone skinning equals `cpu` mode; the opening scene with the flag on: 10 characters, 7 on the new rig |

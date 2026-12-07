@@ -989,7 +989,7 @@ func test_weapon_picture() -> void:
 	bridge.draw_weapons(host)
 	check(bridge.animator().updates == posed, "stand-by: sync poses nothing")
 	check(xf_near(spr.transform, rest2, 1e-6), "stand-by: draw_weapons moves nothing")
-	host.head_equipment = shape(host, "full_face_helmet")
+	host.head_equipment = shape(host, "zz_unknown_helm")
 	check(not bridge.poll(host), "stand-by: poll still reads the equipment (an item with no pack)")
 	host.head_equipment = null
 	check(bridge.poll(host), "stand-by: and its removal")

@@ -1,0 +1,54 @@
+[
+ {
+  "name": "r1_1.png",
+  "iou": 0.9817,
+  "bbox_dx_dy_dw_dh": [
+   -3,
+   -2,
+   5,
+   4
+  ],
+  "symmetry": 0.9989,
+  "hole_open": 0.84,
+  "hole_px_vs_guide": 0.84
+ },
+ {
+  "name": "r1_2.png",
+  "iou": 0.9062,
+  "bbox_dx_dy_dw_dh": [
+   -5,
+   -88,
+   10,
+   88
+  ],
+  "symmetry": 0.9934,
+  "hole_open": 0.871,
+  "hole_px_vs_guide": 0.871
+ },
+ {
+  "name": "r1_3.png",
+  "iou": 0.7381,
+  "bbox_dx_dy_dw_dh": [
+   -6,
+   -109,
+   13,
+   213
+  ],
+  "symmetry": 0.9987,
+  "hole_open": 0.871,
+  "hole_px_vs_guide": 0.871
+ },
+ {
+  "name": "r1_4.png",
+  "iou": 0.835,
+  "bbox_dx_dy_dw_dh": [
+   -75,
+   -52,
+   151,
+   108
+  ],
+  "symmetry": 0.9988,
+  "hole_open": 0.871,
+  "hole_px_vs_guide": 0.871
+ }
+]

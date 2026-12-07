@@ -4,8 +4,12 @@
 #
 # Run:  godot --headless --path . res://tests/melee_geometry_check.tscn
 #
-# 1. reach_px must equal (HAND_REACH_PX + total_length * grip_position)
+# 1. reach_px must equal (hand_reach + total_length * grip_position)
 #    * body_size_mod — the drawn blade, not the authored Items.json "range".
+#    hand_reach is the race's data/races.json body.hand_reach (read here from
+#    the file, not through the code under test); HAND_REACH_PX 48 for a race
+#    without the key and for any attacker that is not a raced character. The
+#    human's is exactly 48 (human balance is the anchor).
 #    The range stat is ranged-only now: the spear family authored 3.0-4.5
 #    tiles back when nothing consumed the value, and promoting it to the hit
 #    distance landed thrusts from ~2x the visible tip.
@@ -53,13 +57,46 @@ func _ready() -> void:
 			a.queue_free()
 			continue
 		var got: float = MeleeReach.reach_px(a, w)
-		var expected: float = (MeleeReach.HAND_REACH_PX \
+		var expected: float = (_races_json_hand_reach("human") \
 			+ float(w.total_length) * float(w.grip_position)) * float(a.body_size_mod)
 		_check(absf(got - expected) < 0.01,
 			"%s reach %.1f == hand + drawn blade (len %.0f, grip %.2f)" \
 			% [weapon_id, got, float(w.total_length), float(w.grip_position)])
 		reaches.append(got)
 		a.queue_free()
+		await get_tree().process_frame
+
+	print("=== per-race hand reach (races.json body.hand_reach) ===")
+	_check(absf(_races_json_hand_reach("human") - 48.0) < 0.001, "human hand_reach is exactly 48")
+	var dummy := Node2D.new()
+	add_child(dummy)
+	_check(absf(MeleeReach.hand_reach_px(dummy) - MeleeReach.HAND_REACH_PX) < 0.001,
+		"a plain Node2D attacker gets HAND_REACH_PX 48")
+	_check(absf(MeleeReach.hand_reach_px(null) - MeleeReach.HAND_REACH_PX) < 0.001,
+		"a null attacker gets HAND_REACH_PX 48")
+	dummy.queue_free()
+	var no_race: ProceduralCharacter = CHAR_SCENE.instantiate()
+	add_child(no_race)
+	_check(no_race.race_id == "" and absf(MeleeReach.hand_reach_px(no_race) - 48.0) < 0.001,
+		"a ProceduralCharacter with no race gets 48")
+	no_race.queue_free()
+	for race_id: String in ["human", "orc", "dwarf", "halfling", "troll"]:
+		var rc: ProceduralCharacter = await _spawn("default_human", "longsword", Vector2.ZERO,
+			{"race": race_id, "gender": "male"})
+		var rw = rc.current_main_hand_item
+		if not (rw is WeaponShape):
+			_check(false, "%s: no WeaponShape equipped" % race_id)
+			rc.queue_free()
+			continue
+		var want_hand: float = _races_json_hand_reach(race_id)
+		var want: float = maxf((want_hand + float(rw.total_length) * float(rw.grip_position)) * float(rc.body_size_mod),
+			rc._body_circle_radius() + MeleeReach.MIN_CLEARANCE_PX)
+		var got_r: float = MeleeReach.reach_px(rc, rw)
+		_check(rc.race_id == race_id and absf(MeleeReach.hand_reach_px(rc) - want_hand) < 0.001
+			and absf(got_r - want) < 0.01,
+			"%s longsword: hand %.1f x mod %.2f -> reach %.1f (want %.1f)" % [
+				race_id, MeleeReach.hand_reach_px(rc), float(rc.body_size_mod), got_r, want])
+		rc.queue_free()
 		await get_tree().process_frame
 
 	for i in range(1, reaches.size()):
@@ -107,11 +144,11 @@ func _space() -> PhysicsDirectSpaceState2D:
 	return get_world_2d().direct_space_state
 
 
-func _spawn(template: String, weapon_id: String, pos: Vector2) -> ProceduralCharacter:
+func _spawn(template: String, weapon_id: String, pos: Vector2, overrides: Dictionary = {}) -> ProceduralCharacter:
 	var c: ProceduralCharacter = CHAR_SCENE.instantiate()
 	c.position = pos
 	add_child(c)
-	TopDownCharacterDatabase.build_character(c, template)
+	TopDownCharacterDatabase.build_character(c, template, overrides.duplicate(true))
 	var ai := c.get_node_or_null("AI")
 	if ai:
 		ai.set_process(false)
@@ -126,3 +163,17 @@ func _spawn(template: String, weapon_id: String, pos: Vector2) -> ProceduralChar
 			for i in 10:
 				await get_tree().process_frame
 	return c
+
+
+## races.json body.hand_reach for `race_id`, read from the file (48 when absent).
+func _races_json_hand_reach(race_id: String) -> float:
+	var f := FileAccess.open("res://data/races.json", FileAccess.READ)
+	var parsed: Variant = JSON.parse_string(f.get_as_text())
+	var data: Dictionary = parsed
+	var races: Array = data["races"]
+	for r: Variant in races:
+		var rd: Dictionary = r
+		if str(rd.get("id", "")) == race_id:
+			var body: Dictionary = rd.get("body", {})
+			return float(body.get("hand_reach", MeleeReach.HAND_REACH_PX))
+	return MeleeReach.HAND_REACH_PX

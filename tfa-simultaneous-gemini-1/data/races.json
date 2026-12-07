@@ -63,6 +63,7 @@
    "size": "Medium",
    "body": {
     "body_size_mod": 1.0,
+    "hand_reach": 48.0,
     "body_width": 48,
     "body_height": 28,
     "head_width": 28,
@@ -181,6 +182,7 @@
    "size": "Small",
    "body": {
     "body_size_mod": 0.7,
+    "hand_reach": 51.5,
     "body_width": 34,
     "body_height": 21,
     "head_width": 25,
@@ -293,6 +295,7 @@
    "size": "Small",
    "body": {
     "body_size_mod": 0.7,
+    "hand_reach": 43.5,
     "body_width": 34,
     "body_height": 21,
     "head_width": 31,
@@ -380,6 +383,7 @@
    "size": "Medium",
    "body": {
     "body_size_mod": 1.0,
+    "hand_reach": 51.0,
     "body_width": 48,
     "body_height": 28,
     "head_width": 28,
@@ -491,6 +495,7 @@
    "size": "Medium",
    "body": {
     "body_size_mod": 1.0,
+    "hand_reach": 51.0,
     "body_width": 48,
     "body_height": 28,
     "head_width": 28,
@@ -606,6 +611,7 @@
    "size": "Medium",
    "body": {
     "body_size_mod": 1.0,
+    "hand_reach": 51.5,
     "body_width": 48,
     "body_height": 28,
     "head_width": 28,
@@ -701,6 +707,7 @@
    "size": "Small",
    "body": {
     "body_size_mod": 0.7,
+    "hand_reach": 63.5,
     "body_width": 48,
     "body_height": 26,
     "head_width": 25,
@@ -812,6 +819,7 @@
    "size": "Medium",
    "body": {
     "body_size_mod": 1.0,
+    "hand_reach": 56.5,
     "body_width": 48,
     "body_height": 28,
     "head_width": 28,
@@ -899,6 +907,7 @@
    "size": "Small",
    "body": {
     "body_size_mod": 0.7,
+    "hand_reach": 58.0,
     "body_width": 34,
     "body_height": 21,
     "head_width": 26,
@@ -1004,6 +1013,7 @@
    "size": "Medium",
    "body": {
     "body_size_mod": 1.0,
+    "hand_reach": 60.0,
     "body_width": 55,
     "body_height": 28,
     "head_width": 35,
@@ -1103,6 +1113,7 @@
    "size": "Medium",
    "body": {
     "body_size_mod": 1.0,
+    "hand_reach": 55.5,
     "body_width": 48,
     "body_height": 28,
     "head_width": 36,
@@ -1211,6 +1222,7 @@
    "size": "Medium",
    "body": {
     "body_size_mod": 1.0,
+    "hand_reach": 41.0,
     "body_width": 41,
     "body_height": 23,
     "head_width": 28,
@@ -1308,6 +1320,7 @@
    "size": "Medium",
    "body": {
     "body_size_mod": 1.0,
+    "hand_reach": 67.5,
     "body_width": 62,
     "body_height": 37,
     "head_width": 34,
@@ -1419,6 +1432,7 @@
    "size": "Medium",
    "body": {
     "body_size_mod": 1.0,
+    "hand_reach": 55.0,
     "body_width": 55,
     "body_height": 33,
     "head_width": 35,
@@ -1519,6 +1533,7 @@
    "size": "Medium",
    "body": {
     "body_size_mod": 1.0,
+    "hand_reach": 42.5,
     "body_width": 48,
     "body_height": 28,
     "head_width": 36,
@@ -1726,6 +1741,7 @@
    "size": "Medium",
    "body": {
     "body_size_mod": 1.0,
+    "hand_reach": 41.0,
     "body_width": 48,
     "body_height": 33,
     "head_width": 28,
@@ -1823,6 +1839,7 @@
    "size": "Medium",
    "body": {
     "body_size_mod": 1.0,
+    "hand_reach": 44.5,
     "body_width": 48,
     "body_height": 28,
     "head_width": 28,
@@ -2016,6 +2033,7 @@
    "size": "Medium",
    "body": {
     "body_size_mod": 1.0,
+    "hand_reach": 43.0,
     "body_width": 34,
     "body_height": 28,
     "head_width": 41,
@@ -2190,6 +2208,7 @@
    "size": "Medium",
    "body": {
     "body_size_mod": 1.0,
+    "hand_reach": 65.0,
     "body_width": 55,
     "body_height": 33,
     "head_width": 28,
@@ -2275,6 +2294,7 @@
    "size": "Medium",
    "body": {
     "body_size_mod": 1.0,
+    "hand_reach": 48.5,
     "body_width": 48,
     "body_height": 28,
     "head_width": 28,
@@ -2468,6 +2488,7 @@
    "size": "Medium",
    "body": {
     "body_size_mod": 1.0,
+    "hand_reach": 34.5,
     "body_width": 42,
     "body_height": 28,
     "head_width": 36,
@@ -2591,6 +2612,7 @@
    "size": "Medium",
    "body": {
     "body_size_mod": 1.0,
+    "hand_reach": 36.0,
     "body_width": 42,
     "body_height": 28,
     "head_width": 36,
@@ -2714,6 +2736,7 @@
    "size": "Medium",
    "body": {
     "body_size_mod": 1.0,
+    "hand_reach": 47.5,
     "body_width": 48,
     "body_height": 28,
     "head_width": 28,
@@ -3237,6 +3260,7 @@
    "size": "Medium",
    "body": {
     "body_size_mod": 0.9,
+    "hand_reach": 53.0,
     "body_width": 48,
     "body_height": 33,
     "head_width": 28,
@@ -3362,6 +3386,7 @@
    "size": "Small",
    "body": {
     "body_size_mod": 0.7,
+    "hand_reach": 50.0,
     "body_width": 34,
     "body_height": 21,
     "head_width": 31,
@@ -3466,6 +3491,7 @@
    "size": "Medium",
    "body": {
     "body_size_mod": 1.0,
+    "hand_reach": 47.5,
     "body_width": 42,
     "body_height": 28,
     "head_width": 28,

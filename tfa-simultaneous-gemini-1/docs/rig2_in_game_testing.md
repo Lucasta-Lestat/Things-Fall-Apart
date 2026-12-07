@@ -70,12 +70,12 @@ Wired but not covered by any test: firearm aiming (same IK path as a cast), and 
 
 Does not work, or is different:
 
-- **Any worn item without a pack sends that character back to the old rig** (`strict_items`). In the real opening scene, 10 characters: the lead's windowed capture had 7 on the new rig and 3 on the old (`full_face_helmet`; `purple_hood` + `venonan_vestments`; `fancy_metal_helmet`); headless runs gave 8, 7 and 6 on the new rig. The protagonist (`full_face_helmet`) and Jacana (`purple_hood`, `venonan_vestments`) always fall back; the rest depends on what the townsfolk and guards rolled. Setting `Rig2Bridge.strict_items = false` draws them on the new rig with that item invisible instead.
+- **Any worn item without a pack sends that character back to the old rig** (`strict_items`). Since item batch 1 (2026-12-07) the four items that did this in the opening scene have packs (`full_face_helmet`, `fancy_metal_helmet`, `purple_hood`, `venonan_vestament`), and the opening scene has **no fallbacks**: 3 headless `rig2_capture -- --game --dry` runs gave 10 of 10 on the new rig each time (before: 7, 8 and 6 of 10; the protagonist and Jacana always fell back). Worn items still without a pack: `steel_greaves`, `leather_pants`, `armored_leggings`, `shadow_cloak`, `leather_backpack`; nothing in the game spawns them today, and the tests now use `leather_backpack` as their "item with no pack". Setting `Rig2Bridge.strict_items = false` draws such a character on the new rig with that item invisible instead.
 - **Bows.** There is no `bow_draw` clip; an archer on the new rig stands in its idle pose while shooting. The arrow leaves from the gameplay bow tip (the hidden old rig's `bow_draw`), which is not where the drawn bow is.
-- **The drawn weapon is not where the hit area is.** By design (0.2). Measured at the hit frames of the test fight: mean 14.6 px, max 22.7 px. A blade can be drawn through a crate without breaking it, or break one it is drawn beside. Character melee never used the hit area (it is `MeleeReach`: centre, facing, reach, arc).
+- **The drawn weapon is not where the hit area is.** By design (0.2). Measured at the hit frames of the test fight: mean 16.6 px, max 30.8 px (n=32, 2026-12-07 after the per-race hand reach; it was mean 14.6, max 22.7 before). A blade can be drawn through a crate without breaking it, or break one it is drawn beside. Character melee never used the hit area (it is `MeleeReach`: centre, facing, reach, arc).
 - **No death or hit-flinch clip** (planned as M2). No gloves or gauntlets (the game has no hands slot).
 - **Two-handed weapons** are held in one hand.
-- **The orc's drawn weapon reaches past its melee reach** (section 0.6). A documented gap waiting for a decision; the tip test reports it and does not fail on it.
+- **Hand reach is now a race number** (section 0.6, decided 2026-12-07): the orc's drawn weapon no longer reaches past its melee reach (worst row now +9.2 px, was +28.7). With the flag OFF the old orc picture now falls 10 to 29 px short of its reach instead (the old clips keep the hand near the body).
 - **Cost (2026-12-07).** Command: `Godot_v4.6-stable_win64_console.exe --headless --audio-driver Dummy --fixed-fps 60 --path . res://tests/rig2_bench.tscn` (part 2 of the bench: 60 real `ProceduralCharacter`s built by the character database, human / orc / dwarf, leather armour and a longsword, all in view, flag switched with `force_enabled` + `rebuild_visuals`; wall time is the median of 240 frames, best of 2; add `-- --game-only` to skip part 1). Headless, so nothing is drawn: these are script and node-update costs only. The machine was shared with other work during every run, which moves the wall numbers by 0.5 ms and the script numbers by about 10 %; ranges are given for that reason.
 
   | Per 60 characters, per frame | Before the cost pass | At HEAD a6429a5e (wave 5) | After the bridge pass |
@@ -107,7 +107,7 @@ Does not work, or is different:
 
 | Check | Result |
 |---|---|
-| `tests/rig2_ab_fight_test` | One scripted fight run flag off, on, off, with the global RNG re-seeded every frame. Six fighters: human longsword, orc spear and dwarf dagger standing in a grid of 566 pegs (STRUCTURES and ITEMS bodies, 12 px apart), a human archer, **a walker** (a human who walks back and forth the whole fight through the real `_update_movement` and `move_and_slide` and swings a longsword in mid-stride every round) and **a gunner** (a dwarf who fires a pistol at the walker every round: an attack with no clip, so the arm is aimed by IK at a moving target). 6 rounds. The log holds attack start / hit frame / finish with frame numbers, every melee hit (contact point, limb, damage, health), hit-area arm and disarm frames, **every real `WeaponShape` to `process_object_hit` call** (peg, contact point, velocity), **each bow and pistol shot's spawn origin and direction**, the weapon tip at every hit frame and every 10th frame, the blade-clash sample, positions, facing and health, and **the walker's position, facing and weapon tip and the gunner's facing and weapon tip on every frame**. One fighter puts on `full_face_helmet` in the middle of an attack and takes it off in the middle of a later one, so with the flag on the picture flips rigs mid-swing twice. Result: **1490 lines, identical in all three runs** (15 melee hits, 650 object hits on 155 pegs: 340 structure and 310 item, 12 shots, 35 tips, 0 clash frames; the walker moving on 510 frames, attacking while moving on 282; the pistol arm IK-aimed on 180). With the flag on the new rig played the walk under the walker on 500 frames, the swing over it on 264, and took the pistol aim on 168. Then the wiring on one character (gameplay holder on the old grip plus push at the old z in five situations, the sprite on the new hand at z 15 under the fist, stand-by and corpse bridges not processing, IK forwarding, weapon swap, rebuilds, a rebuild that ends with no old rig leaving no bridge behind, flag off and on, death). `PASS checks=272` |
+| `tests/rig2_ab_fight_test` | One scripted fight run flag off, on, off, with the global RNG re-seeded every frame. Six fighters: human longsword, orc spear and dwarf dagger standing in a grid of 566 pegs (STRUCTURES and ITEMS bodies, 12 px apart), a human archer, **a walker** (a human who walks back and forth the whole fight through the real `_update_movement` and `move_and_slide` and swings a longsword in mid-stride every round) and **a gunner** (a dwarf who fires a pistol at the walker every round: an attack with no clip, so the arm is aimed by IK at a moving target). 6 rounds. The log holds attack start / hit frame / finish with frame numbers, every melee hit (contact point, limb, damage, health), hit-area arm and disarm frames, **every real `WeaponShape` to `process_object_hit` call** (peg, contact point, velocity), **each bow and pistol shot's spawn origin and direction**, the weapon tip at every hit frame and every 10th frame, the blade-clash sample, positions, facing and health, and **the walker's position, facing and weapon tip and the gunner's facing and weapon tip on every frame**. One fighter puts on `leather_backpack` (an item with no pack; until item batch 1 this was `full_face_helmet`) in the middle of an attack and takes it off in the middle of a later one, so with the flag on the picture flips rigs mid-swing twice. Result (2026-12-07, after item batch 1 and the per-race hand reach): **1531 lines, identical in all three runs** (16 melee hits, 685 object hits on 155 pegs: 355 structure and 330 item, 12 shots, 35 tips, 0 clash frames; the walker moving on 510 frames, attacking while moving on 282; the pistol arm IK-aimed on 180). With the flag on the new rig played the walk under the walker on 500 frames, the swing over it on 264, and took the pistol aim on 163. (Before the batch, with `full_face_helmet` as the swapped item: 1490 lines, 15 melee hits, 650 object hits; the log changed because the swapped item changed, and it is still identical off, on and off.) Then the wiring on one character (gameplay holder on the old grip plus push at the old z in five situations, the sprite on the new hand at z 15 under the fist, stand-by and corpse bridges not processing, IK forwarding, weapon swap, rebuilds, a rebuild that ends with no old rig leaving no bridge behind, flag off and on, death). `PASS checks=272` |
 | same test, the paced fights | The same fight three more times (off, on, off) with the global RNG **seeded once per fight** and every frame paced by a 17 ms sleep, so the wall-clock sound throttles fall the same way in every run (0.2). The per-frame re-seed above cannot see a rig2 line that draws from the global RNG after the frame's gameplay rolls; this can: one extra draw shifts every later roll. Result: **1531 lines, identical in all three runs** (16 melee hits, 685 object hits, 12 shots). Mutation: a `randf()` added to `Rig2Bridge.draw_weapons` leaves the per-frame variant passing and fails this one (313 lines differ). It adds about 40 s. Its control (off against off) passed 9 times out of 9 in this pass and its A/B 7 out of 7 on the unmutated code, three of those runs with three copies of the test and a profile running at once, so it runs by default; if it ever proves flaky on a loaded machine (its control, off against off, would fail), `-- --no-paced` skips it and `-- --paced-only` runs it alone. |
 | same test, mutation 1 | The gameplay holder pinned back onto the rig2 anchor (the previous wiring): **FAIL**, 10 failures; the on run has 350 object hits on 102 pegs instead of 650 on 156, 17 clash frames instead of 0, 881 of 884 lines differ. |
 | same test, mutation 2 | The hidden old rig's processing switched off: **FAIL**, 4 failures; 43 object hits instead of 650. |
@@ -124,21 +124,23 @@ Does not work, or is different:
 | `rig2_bench` | `check: ok`, exit 0, twice. Part 1 (rig alone), 60 characters: direct 1.15 to 1.20 ms, through the animator 1.00 ms, all attacking 1.58 to 1.59 ms. Part 2 (the real bridge in 60 real `ProceduralCharacter`s, flag off against on): numbers in 0.3 Cost. It also asserts the pose rates (standing 1 in 3, attacking every frame, out of view none, back in view every character posed in the first frame, turning on the spot still 1 in 3 with the body and the weapon picture following every frame) and that a standing character's weapon picture stays on the new rig's hand (0.000 px). `-- --no-game` runs part 1 only. |
 | `rig2_showcase -- --smoke` | 52 races, 2088 characters built, 0 failed, 0 item refusals (not re-run in this pass). |
 | `rig2_capture -- --dry`, `-- --game --dry` | `PASS checks=601` (210 figures on 15 sheets); game mode PASS, 10 characters, 7 on the new rig. Game mode sets `Rig2Bridge.view_cull = false`: it films the game through a second viewport with its own camera. |
-| `tests/rig2_weapon_tip_test` | Drawn tip at the hit frame against `MeleeReach` (below). `PASS checks=99 known_gaps=3`: human and dwarf inside the tolerance, the three orc rows reported as a documented gap (0.6). |
+| `tests/rig2_weapon_tip_test` | Drawn tip at the hit frame against `MeleeReach` (below). `PASS checks=99 known_gaps=0` (2026-12-07, after 0.6): every human, dwarf and orc row inside the tolerance, `KNOWN_GAPS` empty. |
 
-Weapon tip at the hit frame, flag on, world px: where the weapon is DRAWN. `dr` = distance of the drawn tip from the character's centre minus `MeleeReach.reach_px`; bearing = angle off the facing. Tolerance: `|dr| <= 12` and the bearing inside the weapon's half arc. `arm` = the painting's own reach, centre to grip point in the rest pose; `rule` = what `MeleeReach` gives the hand, 48 x `body_size_mod`. Nothing in gameplay was tuned to these numbers.
+Weapon tip at the hit frame, flag on, world px: where the weapon is DRAWN. `dr` = distance of the drawn tip from the character's centre minus `MeleeReach.reach_px`; bearing = angle off the facing. Tolerance: `|dr| <= 12` and the bearing inside the weapon's half arc. `arm` = the painting's own reach, centre to grip point in the rest pose; `rule` = what `MeleeReach` gives the hand, the race's `hand_reach` x `body_size_mod` (48 x mod before 0.6). Nothing in gameplay was tuned to these numbers.
 
 | Race | Weapon | Clip | Reach | Tip r | dr | Bearing | Old rig dr | arm | rule | Verdict |
 |---|---|---|---|---|---|---|---|---|---|---|
 | human | longsword | swing_right | 85.5 | 86.6 | +1.1 | -6.2 | -5.2 | 64.3 | 48.0 | ok |
 | human | spear | thrust | 119.3 | 117.1 | -2.2 | -8.4 | +1.8 | 64.3 | 48.0 | ok |
 | human | dagger | thrust | 64.3 | 72.6 | +8.4 | -11.0 | +8.5 | 64.3 | 48.0 | ok |
-| dwarf_male | longsword | swing_right | 59.8 | 63.3 | +3.5 | -12.9 | -7.1 | 52.4 | 33.6 | ok |
-| dwarf_male | spear | thrust | 83.5 | 85.3 | +1.8 | -14.5 | +1.0 | 52.4 | 33.6 | ok |
-| dwarf_male | dagger | thrust | 45.0 | 56.3 | +11.3 | -20.5 | +6.4 | 52.4 | 33.6 | ok |
-| orc | longsword | swing_right | 85.5 | 104.6 | +19.1 | -12.3 | -9.4 | 89.2 | 48.0 | **known gap** |
-| orc | spear | thrust | 119.3 | 134.8 | +15.6 | -12.6 | +1.7 | 89.2 | 48.0 | **known gap** |
-| orc | dagger | thrust | 64.3 | 92.9 | +28.7 | -16.8 | +9.9 | 89.2 | 48.0 | **known gap** |
+| dwarf_male | longsword | swing_right | 70.7 | 63.3 | -7.4 | -12.9 | -18.0 | 52.4 | 44.4 | ok |
+| dwarf_male | spear | thrust | 94.3 | 85.3 | -9.0 | -14.5 | -9.9 | 52.4 | 44.4 | ok |
+| dwarf_male | dagger | thrust | 55.8 | 56.3 | +0.5 | -20.5 | -4.5 | 52.4 | 44.4 | ok |
+| orc | longsword | swing_right | 105.0 | 104.6 | -0.4 | -12.3 | -28.9 | 89.2 | 67.5 | ok |
+| orc | spear | thrust | 138.8 | 134.8 | -3.9 | -12.6 | -17.8 | 89.2 | 67.5 | ok |
+| orc | dagger | thrust | 83.8 | 92.9 | +9.2 | -16.8 | -9.6 | 89.2 | 67.5 | ok |
+
+(2026-12-07, after per-race hand reach, 0.6. Before it the dwarf rows read reach 59.8 / 83.5 / 45.0, dr +3.5 / +1.8 / +11.3, and the orc rows reach 85.5 / 119.3 / 64.3, dr +19.1 / +15.6 / +28.7, known gaps.)
 
 Run any of them with
 `Godot_v4.6-stable_win64_console.exe --headless --audio-driver Dummy --path . res://tests/<name>.tscn`.
@@ -151,7 +153,7 @@ The fight and tip tests need steady frame timing and re-run themselves with `--f
 What they show:
 
 - **GPU bone skinning draws correctly and equals `cpu` mode.** Each rig sheet has `bones` on the top row and `cpu` on the bottom; over the three weapon-free columns of all 15 sheets, 1 pixel of 2.8 million differs by more than 8 of 255 between the rows.
-- **Game mode:** 10 characters, 7 on the new rig, 3 fell back for items with no pack (`full_face_helmet`; `purple_hood` + `venonan_vestments`; `fancy_metal_helmet`).
+- **Game mode:** 10 characters, 7 on the new rig, 3 fell back for items with no pack (`full_face_helmet`; `purple_hood` + `venonan_vestments`; `fancy_metal_helmet`). Those four items got packs in item batch 1 (2026-12-07); the headless dry run now has 10 of 10 on the new rig, but no new windowed capture was taken.
 
 What they do not show, because they were taken before two later changes:
 
@@ -168,9 +170,59 @@ What they do not show, because they were taken before two later changes:
   The frames come from a second viewport that shares the game's 2D world with its own camera, so the game's UI layers are not in them, and whether fog and lights look the same through that viewport is unknown until it is run. Because of that second viewport, game mode sets `Rig2Bridge.view_cull = false` (the bridge's view test is made against the viewport the character lives in, and the main camera would freeze whatever it does not show).
 - `-- --out=<folder>` changes the folder; `-- --dry` (with `--headless`) walks the same code and saves nothing.
 
-### 0.6 The orc's weapon is drawn past its reach: cause and options
+### 0.6 Hand reach is a race number (was: the orc's weapon is drawn past its reach)
 
-**Cause, with numbers.** Not a hold error and not a pack-scale error. The orc is simply drawn bigger than a human at the same `body_size_mod`.
+**Decision (the user, 2026-12-07): option 3, "Make the hand reach a race number."** The user's note: this was always the intention, and every race was first filled in with the same value. This is a gameplay change: melee reach, the AI's engagement ranges and who out-reaches whom changed for every rigged race except the human.
+
+**What changed.** `MeleeReach.reach_px = (hand_reach + total_length x grip_position) x body_size_mod`, where `hand_reach` is the race's `data/races.json` `body.hand_reach` (`MeleeReach.hand_reach_px`, read through `ProceduralCharacter.hand_reach`, which looks the race up by `race_id` and caches it). `MeleeReach.HAND_REACH_PX` = 48 stays as the human's value and the default for a race without the key and for any attacker that is not a raced `ProceduralCharacter` (tests, dummies, plain nodes). Unarmed reach (`UNARMED_REACH_PX` 34) is unchanged. `ai.gd` had no hard-coded 48: its ranges go through `reach_px` / `max_center_dist`, so they follow.
+
+**How the numbers were picked** (`python -m tools.rigkit.hand_reach`, `--write` puts them into races.json; re-run it, never hand-edit, if the art changes). For each race, the default pack(s) races.json `body.rig_scene` names: the `grip_r` frame origin (the front of the closed fist, `RigCharacter.grip("r")`), posed with `tools/rigkit/pose.py` at the hit mark of `swing_right` and of `thrust` (the two right-hand clips the game plays), distance from the torso joint in world px, the two clips averaged. **Genders are averaged** (races.json is per race); the human reference is the same mean (human 56.3, human_female 41.6, mean 48.92), so the human is exactly 48.0. Stored: `48 x (race mean / human mean) / body_size_mod`, rounded to 0.5 (per unit size, since the formula still multiplies by `body_size_mod`). Races with no rig pack (carapacians, centaur, pixie, bugaboo, troll, wolf, bear, horse, rat) have no key and read 48. Old reach = 48 x mod, new = hand_reach x mod, the hand term only (the weapon term is unchanged):
+
+```
+reference: human hand at the strike apex 48.92 world px (mean of male 56.26, female 41.57)
+race            mod | packs (hand px at apex)           mean |  old reach hand_reach  new reach     change       %
+human          1.00 | human 56.3 human_female 41.6      48.9 |       48.0       48.0       48.0       +0.0     +0%
+halfling       0.70 | halfling_male 35.0 halfling_female 38.2    36.6 |       33.6       51.5       36.0       +2.5     +7%
+gnome          0.70 | gnome_male 33.7 gnome_female 28.3    31.0 |       33.6       43.5       30.4       -3.1     -9%
+half_elf       1.00 | half_elf_male 54.1 half_elf_female 50.2    52.1 |       48.0       51.0       51.0       +3.0     +6%
+quadrelf       1.00 | quadrelf_male 54.4 quadrelf_female 49.8    52.1 |       48.0       51.0       51.0       +3.0     +6%
+half_orc       1.00 | half_orc_male 57.3 half_orc_female 47.4    52.3 |       48.0       51.5       51.5       +3.5     +7%
+dwarf          0.70 | dwarf_male 46.3 dwarf_female 44.6    45.4 |       33.6       63.5       44.4      +10.9    +32%
+sahuagin       1.00 | sahuagin_male 55.4 sahuagin_female 59.7    57.5 |       48.0       56.5       56.5       +8.5    +18%
+kobold         0.70 | kobold_male 40.9 kobold_female 41.9    41.4 |       33.6       58.0       40.6       +7.0    +21%
+saurian        1.00 | saurian_male 65.7 saurian_female 56.9    61.3 |       48.0       60.0       60.0      +12.0    +25%
+mephistkin     1.00 | mephistkin_male 50.9 mephistkin_female 62.6    56.7 |       48.0       55.5       55.5       +7.5    +16%
+goluna         1.00 | goluna_male 27.1 goluna_female 56.7    41.9 |       48.0       41.0       41.0       -7.0    -15%
+orc            1.00 | orc 77.8 orc_female 59.4          68.6 |       48.0       67.5       67.5      +19.5    +41%
+draconian      1.00 | draconian_male 55.9 draconian_female 56.5    56.2 |       48.0       55.0       55.0       +7.0    +15%
+goatmen        1.00 | goatmen_male 45.6 goatmen_female 41.2    43.4 |       48.0       42.5       42.5       -5.5    -11%
+carapacians    1.00 | (no pack: default 48)                - |       48.0       48.0       48.0       +0.0     +0%
+naga           1.00 | naga_male 23.1 naga_female 60.0    41.6 |       48.0       41.0       41.0       -7.0    -15%
+newt           1.00 | newt_male 50.1 newt_female 40.6    45.4 |       48.0       44.5       44.5       -3.5     -7%
+centaur        1.00 | (no pack: default 48)                - |       48.0       48.0       48.0       +0.0     +0%
+cerebrals      1.00 | cerebrals_male 54.7 cerebrals_female 33.0    43.9 |       48.0       43.0       43.0       -5.0    -10%
+pixie          0.35 | (no pack: default 48)                - |       16.8       48.0       16.8       +0.0     +0%
+sobruaro       1.00 | sobruaro_male 63.0 sobruaro_female 69.9    66.5 |       48.0       65.0       65.0      +17.0    +35%
+dhampir        1.00 | dhampir_male 56.3 dhampir_female 42.3    49.3 |       48.0       48.5       48.5       +0.5     +1%
+bugaboo        1.00 | (no pack: default 48)                - |       48.0       48.0       48.0       +0.0     +0%
+high_elf       1.00 | elf 37.2 high_elf_female 33.2     35.2 |       48.0       34.5       34.5      -13.5    -28%
+aedelf         1.00 | aedelf_male 40.9 aedelf_female 32.5    36.7 |       48.0       36.0       36.0      -12.0    -25%
+vampire        1.00 | vampire_male 53.9 vampire_female 42.6    48.2 |       48.0       47.5       47.5       -0.5     -1%
+troll          1.50 | (no pack: default 48)                - |       72.0       48.0       72.0       +0.0     +0%
+wolf           0.90 | (no pack: default 48)                - |       43.2       48.0       43.2       +0.0     +0%
+bear           1.40 | (no pack: default 48)                - |       67.2       48.0       67.2       +0.0     +0%
+horse          1.20 | (no pack: default 48)                - |       57.6       48.0       57.6       +0.0     +0%
+rat            0.50 | (no pack: default 48)                - |       24.0       48.0       24.0       +0.0     +0%
+grimalkin      0.90 | grimalkin_male 49.2 grimalkin_female 48.0    48.6 |       43.2       53.0       47.7       +4.5    +10%
+goblin         0.70 | goblin_male 31.1 goblin_female 40.4    35.8 |       33.6       50.0       35.0       +1.4     +4%
+human_undead   1.00 | human_undead_male 46.8 human_undead_female 50.5    48.6 |       48.0       47.5       47.5       -0.5     -1%
+```
+
+Big gender spreads inside one race (naga_male 23.1 against naga_female 60.0, goluna 27.1 / 56.7, cerebrals 54.7 / 33.0, human 56.3 / 41.6) are art-size differences between the two packs; the mean gives each such race one number that fits neither gender closely. Changing that (gendered `hand_reach`, or resizing a pack) is the user's call.
+
+**Result, `tests/rig2_weapon_tip_test` (flag on, drawn tip at the hit frame minus reach, world px).** Before: orc longsword +19.1, spear +15.6, dagger +28.7 (documented gaps), dwarf_male +3.5 / +1.8 / +11.3, human +1.1 / -2.2 / +8.4. After: orc -0.4 / -3.9 / +9.2, dwarf_male -7.4 / -9.0 / +0.5, human unchanged. `PASS checks=99 known_gaps=0`; the `KNOWN_GAPS` table is empty. With the flag OFF the old rig's pictures did not move but the reach did, so the old orc tip now falls short: dr -28.9 / -17.8 / -9.6 (was -9.4 / +1.7 / +9.9), old dwarf -18.0 / -9.9 / -4.5.
+
+**Cause, as measured before the change (kept for the record).** Not a hold error and not a pack-scale error. The orc is simply drawn bigger than a human at the same `body_size_mod`.
 
 | | human | orc | dwarf_male |
 |---|---|---|---|
@@ -183,19 +235,10 @@ What they do not show, because they were taken before two later changes:
 | shoulder to grip point, rest pose | 47.2 | 61.6 | 33.4 |
 | centre to grip point, rest pose (`arm`) | 64.3 | 89.2 | 52.4 |
 | the same for the old art | 57.6 | 80.8 | 49.3 |
-| hand reach `MeleeReach` allows (48 x size mod) | 48.0 | 48.0 | 33.6 |
+| hand reach `MeleeReach` allowed before (48 x size mod) | 48.0 | 48.0 | 33.6 |
+| hand reach now (`hand_reach` x size mod) | 48.0 | 67.5 | 44.4 |
 
-The orc pack's scale was matched to the old orc art by span (197.6 against 196.6 px), so the new orc is the size the game has always drawn orcs: 1.37 times a human across, which is also what `body_width` 62 against 48 says. Its painted hand is 24.9 px further from its centre than a human's, while `MeleeReach` gives both the same 48 px. The held item packs and hold offsets are the same for every race. The new clips stretch the arm toward the target at the hit mark, and they were tuned on the human, so the human lands on its reach and the orc overshoots by most of that 24.9 px (15.6 to 28.7 px by weapon). The old rig did not show it because its clips keep the hand near the body: old orc dr is -9.4 / +1.7 / +9.9, the human's -5.2 / +1.8 / +8.5. The dwarf has the same effect in small (+7.4 px of hand beyond 0.7 x the human's) and stays inside the tolerance, with the dagger row at +11.3 of 12.
-
-Gameplay reach was not changed. The options, for the user:
-
-1. **Fit the clips per race (picture only).** At the hit mark, bring the hand to the point the rule implies (centre + 48 x `body_size_mod` along the clip's line) with the arm IK the rig already has, blended in around the mark, so a long-armed race bends its elbow more instead of reaching further. No gameplay change, fixes every race at once (it would also pull the dwarf dagger in). Cost: a new pose step and its Python twin, new fixtures, a look at 52 races for elbows that fold badly.
-2. **Give the orc its size in gameplay.** Raise the orc's `body_size_mod` toward 1.3. Reach, weapon size, AI ranges and leg animation all change with it (a balance change), and orcs would out-reach humans, which matches the picture.
-3. **Make the hand reach a race number.** A per-race arm reach in races.json replacing the constant 48 in `MeleeReach`. The same balance change as 2 without touching weapon size.
-4. **Draw the orc smaller.** Lower the pack's `world_scale` until its hand reach is the human's (about 0.72 of today). Orcs stop being bigger than humans on screen, and the old rig would no longer match.
-5. **Accept it.** The orc's blade is drawn 16 to 29 px past where it can hit. The test keeps reporting it.
-
-Until one is chosen, `tests/rig2_weapon_tip_test` carries the three rows in `KNOWN_GAPS` with their recorded numbers: it passes while they stay within 4 px of the record, fails if they move, and fails if they come inside the tolerance (so the table cannot go stale).
+The orc pack's scale was matched to the old orc art by span, so the new orc is the size the game has always drawn orcs: 1.37 times a human across. The new clips stretch the arm toward the target at the hit mark (tuned on the human), so with one shared 48 the orc overshot by most of its extra 24.9 px of painted hand. The other options were: fit the clips per race (picture only), raise the orc's `body_size_mod` (also weapon size and legs), draw the orc smaller, or accept it.
 
 ## 1. The showcase (available now)
 
@@ -213,8 +256,8 @@ It builds real `RigCharacter` nodes, the same class the game will use, scaled by
 | 2 | `Helm` | each helm and hood, great helm included |
 | 3, 4 | `Boots`, `Gloves` | each pair |
 | 5 | `Back` | cape, pack |
-| 6 | `Weapon` | longsword, dagger, spear, drawn at the race's `body_size_mod` |
-| 7, 8 | | legs and off-hand items (no packs exist yet, so these do nothing today) |
+| 6 | `Weapon` | every main-hand pack (21 since item batch 1), drawn at the race's `body_size_mod` |
+| 7, 8 | | legs items (no packs exist yet, so key 7 does nothing today); off-hand items (`buckler`, `iron_shield`) |
 | C or Tab | `Cast / single` | all 52 races at once in a grid, zoomed to fit |
 | R | `Facing` | turn south, west, north, east |
 | M | `Markers` | pink dot = where the rig holds the item; cyan dot and line = the game's grip point and blade length from Items.json; yellow ring = melee reach |
@@ -244,7 +287,7 @@ Each character is labelled with its pack, how wide its painting is in game pixel
 - **Not the game's lighting or surroundings.** No map, no 2D lights, no fog of war, no roof slices, no weather, no other characters' z-order around doors and canopies.
 - **Not the game's facing rule.** `R` turns the whole figure by quarter turns, which is what the game does with the old rig, but in play facing is continuous and combined with animation.
 - **Not gameplay.** No hit tests, no AI, no equipment screen. Outfits here are picked by pack id, not through the inventory.
-- **Only 21 item packs exist.** Most Items.json wearables and all weapons except longsword, dagger and spear have no new-rig pack yet.
+- **Not every item has a pack.** 45 item packs exist since item batch 1 (2026-12-07). Without one: the legs items, `steel_greaves`, `shadow_cloak`, `leather_backpack` and 13 lower-use weapons.
 - The scene still loads the game's autoloads (they log to the console and start the tutorial quest in memory). That is harmless but it is not a clean room.
 
 ### How it was checked

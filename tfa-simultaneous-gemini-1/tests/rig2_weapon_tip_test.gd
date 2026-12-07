@@ -20,7 +20,7 @@
 #   max r     the furthest the drawn tip gets from the centre at any frame of the attack
 #   old ...   the gameplay tip with the flag OFF (old rig), for comparison
 #   arm       the painting's own reach: centre to grip point in the rest pose, world px
-#   rule      what MeleeReach allows the hand: HAND_REACH_PX x body_size_mod
+#   rule      what MeleeReach allows the hand: hand_reach_px (races.json body.hand_reach) x body_size_mod
 #
 # TOLERANCE (stated, not tuned): |dr| <= TOL_RADIAL_PX and |bearing| <= the weapon's
 # half arc (MeleeReach.half_arc_rad). A row outside it FAILS the test, unless it is
@@ -48,12 +48,12 @@ const RACES: Array = [
 	["orc", "orc", {"race": "orc", "gender": "male"}],
 ]
 const WEAPONS: Array[String] = ["longsword", "spear", "dagger"]
-## Documented findings: "race/weapon" -> the dr recorded on 2026-12-06 (world px).
-## The orc is drawn 1.37x a human (196.6 against 143.3 world px across, matched to the
-## old orc art) at the same body_size_mod 1.0, so its painted hand is 24.9 px further
-## from its centre than a human's while its melee reach is the human's. See
-## docs/rig2_in_game_testing.md 0.6 for the options; it is the user's decision.
-const KNOWN_GAPS: Dictionary = {"orc/longsword": 19.1, "orc/spear": 15.6, "orc/dagger": 28.7}
+## Documented findings: "race/weapon" -> the dr recorded (world px). Empty since
+## 2026-12-07: the three orc rows (recorded +19.1 / +15.6 / +28.7 on 2026-12-06, the orc
+## drawn 1.37x a human at the same body_size_mod while its hand reach was the human's 48)
+## closed when hand reach became a per-race number (races.json body.hand_reach, measured
+## by tools/rigkit/hand_reach.py; docs/rig2_in_game_testing.md 0.6, option 3).
+const KNOWN_GAPS: Dictionary = {}
 const KNOWN_BAND_PX: float = 4.0
 
 var _failures: int = 0
@@ -177,6 +177,7 @@ func _swing(overrides: Dictionary, weapon_id: String, rig2: bool) -> Dictionary:
 	out["half_arc_deg"] = rad_to_deg(MeleeReach.half_arc_rad(w, String(w.primary_damage_type)))
 	out["type"] = String(w.primary_damage_type)
 	out["size_mod"] = float(c.body_size_mod)
+	out["hand_reach"] = MeleeReach.hand_reach_px(c)
 	out["arm"] = 0.0
 	if c._rig2 != null and c._rig2.rig() != null:
 		var grip: Dictionary = c._rig2.rig().grip("r")
@@ -298,7 +299,7 @@ func _ready() -> void:
 			print("ROW  %-11s %-10s %-11s %6.1f | %6.1f %+6.1f %+7.1f %6.1f %6.1f | %6.1f %+6.1f %+7.1f | %5.1f %5.1f | %s" % [
 				str(race[0]), weapon_id, clip if clip != "" else "(none)", reach, r, dr, brg, end, float(on["max_r"]),
 				old_tip.length(), old_tip.length() - reach, _bearing_deg(old_tip),
-				float(on["arm"]), MeleeReach.HAND_REACH_PX * float(on["size_mod"]), verdict])
+				float(on["arm"]), float(on["hand_reach"]) * float(on["size_mod"]), verdict])
 	Rig2Bridge.force_enabled = was
 	for clip: String in sum_dr:
 		print("INFO mean dr for clip '%s': %+.1f px over %d rows" % [clip, float(sum_dr[clip]) / float(n_dr[clip]), int(n_dr[clip])])

@@ -11,7 +11,7 @@
 # the place ProceduralCharacter._rig2_enabled reads it.
 #
 #  1. FLAG OFF  a real ProceduralCharacter is built by the character database, given a
-#               sword, idles, swings, has its visuals rebuilt, puts a helm on and
+#               sword, idles, swings, has its visuals rebuilt, puts a backpack on and
 #               dies. After every step: ResourceLoader.has_cached() is false for all
 #               rig2 scripts (every .gd file found in Characters/rig2, at least 8),
 #               and the character has no "Rig2Bridge" child.
@@ -27,7 +27,7 @@ extends Node2D
 const CHAR_SCENE: PackedScene = preload("res://Characters/ProceduralCharacter.tscn")
 const RIG2_DIR: String = "res://Characters/rig2"
 const FORCE_META: StringName = &"rig2_force_enabled"
-const HELM: String = "full_face_helmet"
+const NO_PACK: String = "leather_backpack"
 const MIN_SCRIPTS: int = 8
 
 var _failures: int = 0
@@ -124,11 +124,11 @@ func _ready() -> void:
 	await _wait(5)
 	_check(c.get_node_or_null("Rig2Bridge") == null and c._rig2 == null, "flag off: no bridge after rebuild_visuals")
 	_none_loaded("after rebuild_visuals")
-	c.equip_equipment(ItemDatabase.get_item_data(HELM).duplicate(true))
+	c.equip_equipment(ItemDatabase.get_item_data(NO_PACK).duplicate(true))
 	await _wait(5)
-	c.unequip_slot(EquipmentShape.EquipmentSlot.HEAD)
+	c.unequip_slot(EquipmentShape.EquipmentSlot.BACK)
 	await _wait(5)
-	_none_loaded("after a helm went on and off")
+	_none_loaded("after a backpack went on and off")
 	c.take_damage({"slashing": 9999.0}, Vector2.ZERO, null)
 	await _wait(5)
 	_check(not c.is_alive(), "flag off: the character died")

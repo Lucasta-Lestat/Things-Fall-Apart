@@ -18,14 +18,22 @@
 # Now reach is DERIVED FROM THE WEAPON'S OWN GEOMETRY — the same numbers the art
 # is fitted to — so what the player sees is what hits:
 #
-#     reach = (HAND_REACH_PX + total_length * grip_position) * body_size_mod
+#     reach = (hand_reach + total_length * grip_position) * body_size_mod
 #
 # total_length * grip_position is the drawn blade forward of the gripping hand
 # (weapon_shape.gd fits the sprite to total_length and puts the grip on the
-# node's origin, so this matches the art exactly). HAND_REACH_PX stands in for
-# the hand anchor's distance from the body centre at the strike apex; it is a
-# constant rather than a rig measurement precisely because rig_scale is cosmetic
-# per-race art and reach must not vary with it. body_size_mod scales both terms
+# node's origin, so this matches the art exactly). hand_reach stands in for the
+# hand anchor's distance from the body centre at the strike apex, per unit of
+# body_size_mod. It is a per-race GAMEPLAY number, races.json body.hand_reach
+# (read by hand_reach_px below; HAND_REACH_PX 48 when a race or node has none),
+# not anything read off the rig at runtime: rig_scale is a cosmetic per-race
+# art number and reach must not vary with it. The stored values were measured
+# ONCE off the rig2 art by tools/rigkit/hand_reach.py (the painted hand at the
+# strike apex, relative to the human's, divided by body_size_mod) and scaled so
+# the human stays exactly 48, because an orc is drawn 1.37x a human at the same
+# body_size_mod and its blade was drawn 16-29 px past a shared 48
+# (docs/rig2_in_game_testing.md 0.6, option 3, the user's call). Re-run that
+# script, never hand-edit, if the art changes. body_size_mod scales both terms
 # because the holder node scales the drawn weapon by exactly that factor
 # (ProceduralCharacter's holder setup), so a small race's shorter drawn blade
 # keeps a matching shorter reach. Items.json "range" is no longer consulted for
@@ -55,11 +63,13 @@ const ARC_DEG_DEFAULT := 50.0
 # Short on purpose: a punch needs body contact.
 const UNARMED_REACH_PX := 34.0
 
-# Stand-in for the gripping hand's distance from the body centre at the strike
-# apex, for a body_size_mod-1.0 character. Measured off the human male rig's
-# baked thrust clip (grip anchor ~51px from centre at the hit frame, ~49px at
-# full extension) and rounded down so short weapons stay honest — a dagger tip
-# should still demand near body contact.
+# The DEFAULT hand reach: the gripping hand's distance from the body centre at
+# the strike apex, for a body_size_mod-1.0 character. Originally measured off the
+# human male rig's baked thrust clip (grip anchor ~51px from centre at the hit
+# frame, ~49px at full extension) and rounded down so short weapons stay honest —
+# a dagger tip should still demand near body contact. It is the human's
+# races.json hand_reach and the value for any attacker without one (a race with
+# no key, a test dummy, a node that is not a ProceduralCharacter).
 const HAND_REACH_PX := 48.0
 
 # Every attacker reaches at least this far past its OWN body circle. Without it
@@ -68,6 +78,17 @@ const HAND_REACH_PX := 48.0
 # This floor also guarantees max_center_dist() always exceeds the pair's contact
 # distance, which is what lets ai.gd drop its old "stand-off floor" entirely.
 const MIN_CLEARANCE_PX := 12.0
+
+
+## The attacker's hand reach per unit body_size_mod: its race's races.json
+## body.hand_reach (ProceduralCharacter.hand_reach), HAND_REACH_PX for anything
+## without one. Unarmed reach does not use it (UNARMED_REACH_PX is body contact).
+static func hand_reach_px(attacker: Node2D) -> float:
+	if attacker != null and "hand_reach" in attacker:
+		var v: float = float(attacker.hand_reach)
+		if v > 0.0:
+			return v
+	return HAND_REACH_PX
 
 
 ## Reach in px, measured attacker CENTRE -> target SURFACE, derived from the
@@ -79,7 +100,7 @@ static func reach_px(attacker: Node2D, weapon: Node2D) -> float:
 		size_mod = float(attacker.body_size_mod)
 	var base: float = UNARMED_REACH_PX * size_mod
 	if weapon is WeaponShape and weapon.is_melee():
-		base = (HAND_REACH_PX + float(weapon.total_length) * float(weapon.grip_position)) * size_mod
+		base = (hand_reach_px(attacker) + float(weapon.total_length) * float(weapon.grip_position)) * size_mod
 	var own_radius: float = 0.0
 	if attacker != null and attacker.has_method("_body_circle_radius"):
 		own_radius = attacker._body_circle_radius()

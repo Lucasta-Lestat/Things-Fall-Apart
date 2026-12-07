@@ -1,0 +1,41 @@
+{
+ "item": "full_face_helmet",
+ "proxy": "orc",
+ "tilt_deg": 15.0,
+ "zoom": 2.639,
+ "slot": "head",
+ "frames": {
+  "head": {
+   "o": [
+    686.15,
+    343.48
+   ],
+   "ax": [
+    1.0,
+    0.0
+   ],
+   "lx": 251.964,
+   "ly": 251.964
+  }
+ },
+ "ground": [
+  40,
+  190,
+  70
+ ],
+ "px_per_unit": 1688.538,
+ "proxy_head_scale": 1.362,
+ "shell": "open",
+ "build": "proxy",
+ "ground_name": "green",
+ "ground_why": "colourless swatch (weight 0.065)",
+ "one_sided": false,
+ "face": {
+  "eye": 0.903,
+  "slide": [
+   -0.45,
+   0.15
+  ]
+ },
+ "camera_iou_vs_gen_plan": 1.0
+}

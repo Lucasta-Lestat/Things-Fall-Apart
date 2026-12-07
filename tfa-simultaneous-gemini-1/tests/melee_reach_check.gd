@@ -30,6 +30,20 @@ const CASES := [
 	["default_human", "battle_axe"],
 	["default_human", "spear"],
 	["default_human", "pike"],
+	# per-race hand reach (MeleeReach.hand_reach_px, races.json body.hand_reach):
+	# the same longsword / spear / dagger in four races' hands
+	["default_human", "longsword", {"race": "human", "gender": "male"}],
+	["default_human", "longsword", {"race": "orc", "gender": "male"}],
+	["default_human", "longsword", {"race": "dwarf", "gender": "male"}],
+	["default_human", "longsword", {"race": "halfling", "gender": "male"}],
+	["default_human", "spear", {"race": "human", "gender": "male"}],
+	["default_human", "spear", {"race": "orc", "gender": "male"}],
+	["default_human", "spear", {"race": "dwarf", "gender": "male"}],
+	["default_human", "spear", {"race": "halfling", "gender": "male"}],
+	["default_human", "dagger", {"race": "human", "gender": "male"}],
+	["default_human", "dagger", {"race": "orc", "gender": "male"}],
+	["default_human", "dagger", {"race": "dwarf", "gender": "male"}],
+	["default_human", "dagger", {"race": "halfling", "gender": "male"}],
 ]
 
 const DISTS := [45.0, 50.0, 55.0, 60.0, 65.0, 70.0, 75.0, 80.0, 90.0, 100.0]
@@ -65,16 +79,17 @@ func _ready() -> void:
 		_victim._body_circle_radius(), _victim.collision_radius])
 
 	for case in CASES:
-		await _measure(String(case[0]), String(case[1]))
+		var ov: Dictionary = case[2] if case.size() > 2 else {}
+		await _measure(String(case[0]), String(case[1]), ov)
 
 	get_tree().quit(0)
 
 
-func _spawn(template: String, weapon_id: String, pos: Vector2) -> ProceduralCharacter:
+func _spawn(template: String, weapon_id: String, pos: Vector2, overrides: Dictionary = {}) -> ProceduralCharacter:
 	var c: ProceduralCharacter = CHAR_SCENE.instantiate()
 	c.position = pos
 	add_child(c)
-	TopDownCharacterDatabase.build_character(c, template)
+	TopDownCharacterDatabase.build_character(c, template, overrides.duplicate(true))
 	var ai := c.get_node_or_null("AI")
 	if ai:
 		ai.set_process(false)
@@ -93,8 +108,8 @@ func _spawn(template: String, weapon_id: String, pos: Vector2) -> ProceduralChar
 	return c
 
 
-func _measure(template: String, weapon_id: String) -> void:
-	var a: ProceduralCharacter = await _spawn(template, weapon_id, Vector2.ZERO)
+func _measure(template: String, weapon_id: String, overrides: Dictionary = {}) -> void:
+	var a: ProceduralCharacter = await _spawn(template, weapon_id, Vector2.ZERO, overrides)
 	a.rotation = 0.0   # local -Y is forward; victim sits straight ahead
 
 	var w = a.current_main_hand_item
@@ -109,10 +124,13 @@ func _measure(template: String, weapon_id: String) -> void:
 	var safe_attack_range: float = maxf(ai_attack_range, combined + 5.0)
 	var body_gap: float = a._body_circle_radius() + _victim._body_circle_radius() + a.minimum_separation
 
-	print("--- %s / %s  authored=%.2ft(%.0fpx) blade_reach=%.1f | ai_range=%.1f safe=%.1f | body_gap=%.1f" % [
-		template, weapon_id if weapon_id != "" else w.display_name,
+	var who: String = template
+	if overrides.has("race"):
+		who = "%s(%s)" % [template, str(overrides["race"])]
+	print("--- %s / %s  authored=%.2ft(%.0fpx) blade_reach=%.1f | ai_range=%.1f safe=%.1f | body_gap=%.1f | size_mod=%.2f" % [
+		who, weapon_id if weapon_id != "" else w.display_name,
 		w.weapon_range, w.weapon_range * GridManager.TILE_SIZE,
-		w.total_length * w.grip_position, ai_attack_range, safe_attack_range, body_gap])
+		w.total_length * w.grip_position, ai_attack_range, safe_attack_range, body_gap, float(a.body_size_mod)])
 
 	# Dead-ahead distance sweep (the attacker always faces its target in game).
 	var line := "    dist  "

@@ -17,7 +17,7 @@
 #   weapon       every fighter's weapon tip at each hit frame and every 10th frame,
 #                and the blade-clash sample (a copy of Game.check_weapon_weapon_collision)
 #   state        position, facing, health every 10th frame; conditions at the end
-#   equipment    one fighter puts on a helm the new rig has no pack for in the middle
+#   equipment    one fighter puts on a backpack the new rig has no pack for in the middle
 #                of an attack (the picture flips to the old rig mid-swing) and takes
 #                it off in the middle of a later one
 #   walker       fighter E WALKS the whole fight (real _update_movement and
@@ -87,7 +87,7 @@ const GUNNER: int = 5
 ## The archer's aim: a little off its facing, so the shot's direction is worked out
 ## from the weapon tip (ProceduralCharacter._fire_ranged_async).
 const BOW_AIM: Vector2 = Vector2(18, -40)
-const HELM: String = "full_face_helmet"     # an item with no rig2 pack
+const NO_PACK: String = "leather_backpack"     # an item with no rig2 pack (full_face_helmet got one in item batch 1)
 ## Peg grid: spacing, radius, the cells it spans, and how close to a fighter's feet
 ## a peg may stand.
 const PEG_STEP: float = 12.0
@@ -472,7 +472,7 @@ func _fight(rig2: bool, paced: bool = false) -> Array:
 	var d: ProceduralCharacter = _chars[3]
 	var e: ProceduralCharacter = _chars[WALKER]
 	var f: ProceduralCharacter = _chars[GUNNER]
-	var helm: Dictionary = ItemDatabase.get_item_data(HELM)
+	var helm: Dictionary = ItemDatabase.get_item_data(NO_PACK)
 	for r: int in ROUNDS:
 		_log.append("f=%d ROUND %d" % [_frame(), r])
 		if r == 3:
@@ -489,10 +489,10 @@ func _fight(rig2: bool, paced: bool = false) -> Array:
 		# and back (r 4) while the attack is under way
 		if r == 1 and a.is_alive():
 			a.equip_equipment(helm.duplicate(true))
-			_log.append("f=%d EQUIP A %s attacking=%s" % [_frame(), HELM, str(a.attack_animator.is_attacking)])
+			_log.append("f=%d EQUIP A %s attacking=%s" % [_frame(), NO_PACK, str(a.attack_animator.is_attacking)])
 		elif r == 4 and a.is_alive():
-			a.unequip_slot(EquipmentShape.EquipmentSlot.HEAD)
-			_log.append("f=%d UNEQUIP A head attacking=%s" % [_frame(), str(a.attack_animator.is_attacking)])
+			a.unequip_slot(EquipmentShape.EquipmentSlot.BACK)
+			_log.append("f=%d UNEQUIP A back attacking=%s" % [_frame(), str(a.attack_animator.is_attacking)])
 		await _wait(3)
 		if rig2 and (r == 1 or r == 4) and a.is_alive():
 			_check(a._rig2_on == (r == 4), "round %d: the picture flipped to the %s rig mid-attack" % [r, "new" if r == 4 else "old"])
@@ -670,8 +670,8 @@ func _wiring() -> void:
 	await _wait(12)
 	_check(not c._rig2_ik and bridge.animator().arm_ik_weight("r") == 0.0, "wiring: released, the aim ramps out")
 	# an item with no pack: the old rig is shown, the bridge stands by
-	var helm: Dictionary = ItemDatabase.get_item_data(HELM)
-	_check(not helm.is_empty() and Rig2Bridge.rig_item_id(helm) == "", "wiring: %s is an item with no rig2 pack" % HELM)
+	var helm: Dictionary = ItemDatabase.get_item_data(NO_PACK)
+	_check(not helm.is_empty() and Rig2Bridge.rig_item_id(helm) == "", "wiring: %s is an item with no rig2 pack" % NO_PACK)
 	c.equip_equipment(helm.duplicate(true))
 	await _wait(4)
 	_check(not c._rig2_on and not bridge.visible and c.character_rig.visible,
@@ -682,7 +682,7 @@ func _wiring() -> void:
 	_check(bridge.animator().updates == posed, "wiring: the stand-by bridge poses nothing (%d poses in 10 frames)" % (bridge.animator().updates - posed))
 	_check(w.sprite.transform == rest and w.sprite.z_index == 0, "wiring: on stand-by the weapon's sprite is back in the gameplay holder")
 	_check_gameplay_holder(c, "wiring, old rig shown")
-	c.unequip_slot(EquipmentShape.EquipmentSlot.HEAD)
+	c.unequip_slot(EquipmentShape.EquipmentSlot.BACK)
 	await _wait(4)
 	_check(c._rig2_on and bridge.visible and not c.character_rig.visible, "wiring: taking it off brings the new rig back")
 	_check(bridge.is_processing() and w.sprite.transform != rest, "wiring: and the bridge processes and draws the weapon again")
@@ -903,9 +903,9 @@ func _ready() -> void:
 	_check(int(st_on.get("e_new_walk_swing", 0)) >= ROUNDS * 5, "flag on: the new rig swings over the walk (%d frames)" % int(st_on.get("e_new_walk_swing", 0)))
 	_check(int(st_on.get("f_new_ik", 0)) >= ROUNDS * 5, "flag on: the pistol aim is forwarded to the new rig's arm IK, no clip (%d frames)" % int(st_on.get("f_new_ik", 0)))
 	_check(float(st_on.get("f_pic_max", 0.0)) > 1.0, "flag on: the pistol's picture is on the new rig's hand, not on the gameplay holder (up to %.2f px apart)" % float(st_on.get("f_pic_max", 0.0)))
-	_check(_count(g_off, "EQUIP") == 1 and _count(g_off, "UNEQUIP") == 1 and _count_has(g_off, "EQUIP A %s attacking=true" % HELM) == 1
-		and _count_has(g_off, "UNEQUIP A head attacking=true") == 1,
-		"the helm goes on and comes off in the middle of an attack")
+	_check(_count(g_off, "EQUIP") == 1 and _count(g_off, "UNEQUIP") == 1 and _count_has(g_off, "EQUIP A %s attacking=true" % NO_PACK) == 1
+		and _count_has(g_off, "UNEQUIP A back attacking=true") == 1,
+		"the backpack goes on and comes off in the middle of an attack")
 
 	var d_control: int = _diff("off", g_off, "off2", g_off2)
 	_check(d_control == 0, "control: flag off twice gives the same gameplay log (%d lines differ)" % d_control)

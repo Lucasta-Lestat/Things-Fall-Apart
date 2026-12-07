@@ -1,0 +1,29 @@
+{
+ "shell": "torso",
+ "build": "neutral",
+ "sleeve": "short",
+ "layer": 2,
+ "skin": "soft",
+ "inflate": 0.018,
+ "hole_clear": 0.02,
+ "ring_r": 0.026,
+ "sleeve_cover": 0.85,
+ "sleeve_inflate": 0.02,
+ "sleeve_taper": 0.25,
+ "ground": "auto",
+ "swatch": {
+  "box": [
+   610,
+   170,
+   960,
+   440
+  ]
+ },
+ "what": "a single empty garment, a priest's cowled mantle seen from above",
+ "reads": "The wide band across the top is the mantle lying over the tops of the shoulders and the upper back. The round opening in the middle of that band is the neck opening seen from above, a clean round hole with a thick folded cowl of the same cloth around it, and the plain {ground} background fills the entire circle from rim to rim. The two level horizontal bars to the left and right are the broad draped ends of the mantle hanging over the upper arms, held straight out sideways and reaching exactly as far left and right as the bars do, each ending in a gold-bordered edge at the bar's upright end. Below the shoulder band is the front of the mantle over the chest and belly, seen from steeply above and strongly foreshortened into a shallow rounded shape, ending in a rounded gold-edged hem at the bottom. ",
+ "look": "a priest's mantle of rich violet-purple cloth edged everywhere with polished gold piping and bordered by wide gold-embroidered bands of scrollwork, seen from overhead: a deep folded cowl of the same purple cloth ringed by two gold-piped rolls around the neck opening, a gold-embroidered panel lying over the top of each shoulder, broad draped purple ends over the upper arms each finished in a wide band of gold scrollwork, and a short gold-embroidered stole panel hanging down the centre of the chest",
+ "paint": "Turn the simple forms into believable rich cloth, every fold staying inside the block-out's outline: soft deep folds of violet-purple fabric with brighter magenta-violet highlights, the cowl lying in two thick rolled folds around the neck opening each edged with a thin polished gold line, a pointed panel of gold scrollwork embroidery with a small gold diamond lying over the top of each shoulder, long soft folds along each level arm bar to a wide gold scrollwork border with gold piping that finishes flush with the bar's straight end, a narrow gold-embroidered stole panel running down the middle of the chest from the cowl to the hem, and thin gold piping along the block-out's bottom edge",
+ "material": "rich violet-purple cloth with its soft magenta highlights, polished gold piping and bands of gold scrollwork embroidery",
+ "hole_words": " and the round neck opening",
+ "note": "The finished painting lies exactly over the block-out: the arm bars stay the same level horizontal bars reaching the same left and right ends, the chest keeps the same shallow height, and the neck opening keeps the same round size and place."
+}

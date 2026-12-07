@@ -694,6 +694,25 @@ var jump_range: int = 1
 var fall_damage_mult: float = 1.0
 var arm_length: float = 0.0
 var race_id: String = ""
+# Melee hand reach per unit body_size_mod (MeleeReach.hand_reach_px): this race's
+# data/races.json body.hand_reach, MeleeReach.HAND_REACH_PX (48) when the race
+# has none or no race is set. Read from the race table on demand and cached per
+# race_id, so a race change (RaceDatabase.apply_race_to_character sets race_id)
+# is picked up without a second copy to keep in sync.
+var hand_reach: float:
+	get:
+		if not _hand_reach_cached or race_id != _hand_reach_race:
+			_hand_reach_cached = true
+			_hand_reach_race = race_id
+			_hand_reach_val = MeleeReach.HAND_REACH_PX
+			if race_id != "" and RaceDatabase.has_race(race_id):
+				var race: Dictionary = RaceDatabase.get_race_data(race_id)
+				var body: Dictionary = race.get("body", {})
+				_hand_reach_val = float(body.get("hand_reach", MeleeReach.HAND_REACH_PX))
+		return _hand_reach_val
+var _hand_reach_cached: bool = false
+var _hand_reach_race: String = ""
+var _hand_reach_val: float = 48.0
 var creature_type: String = "Humanoid"
 var gender: String = "male"
 var creature_size: String = "Medium"
