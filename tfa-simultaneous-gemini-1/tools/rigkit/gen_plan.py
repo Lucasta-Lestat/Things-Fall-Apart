@@ -154,8 +154,9 @@ def draft_build(race):
     f = core.load_race(r, v)["frames"]
     tips = [np.array(f["hand_" + s]["o"]) + np.array(f["hand_" + s]["ax"]) * f["hand_" + s]["lx"] for s in "lr"]
     span = float(np.hypot(*(tips[1] - tips[0])))
-    fa = 100.0 * float(np.mean([f["forearm_" + s]["ly"] for s in "lr"])) / span
-    ua = 100.0 * float(np.mean([f["upperarm_" + s]["ly"] for s in "lr"])) / span
+    # core.half: the limb's mean half-thickness, not a side build_race.sleeve_reach widened for a sleeve
+    fa = 100.0 * float(np.mean([core.half(f["forearm_" + s]) for s in "lr"])) / span
+    ua = 100.0 * float(np.mean([core.half(f["upperarm_" + s]) for s in "lr"])) / span
     b = "slim" if fa < BUILD_FOREARM[0] else "heavy" if fa >= BUILD_FOREARM[1] else "average"
     return b, {"forearm_pct": round(fa, 2), "upperarm_pct": round(ua, 2), "shoulders_pct": round(100.0 * f["torso"]["lx"] / span, 1)}
 

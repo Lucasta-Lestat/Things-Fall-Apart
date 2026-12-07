@@ -249,6 +249,10 @@ func _shown() -> void:
 	if host == null:
 		return
 	var synced: int = _synced_frame
+	# what it holds or wears may have changed since this frame's poll (a weapon
+	# swapped and the character shown in the same end-of-frame moment): read it again,
+	# or the new weapon is laid on the old one's grip point for the frame that is drawn
+	_polled_frame = -1
 	sync(host, 0.0)
 	_synced_frame = synced
 	if not _unseen and not _dead:

@@ -59,10 +59,10 @@ mark, so a change to an attack clip moves its numbers.
 ```json
 {
   "name": "thrust", "length": 0.6, "loop": false, "hold_last": false,
-  "rot":  {"upperarm_r": [[0, 0], [0.16, -60], [0.23, 15], [0.3, 84], [0.44, 80], [0.6, 0]],
-           "hand_r":     [[0, 0], [0.16, -60], [0.23, -60], [0.3, -56], [0.44, -55], [0.6, 0]]},
-  "elev": {"upperarm_r": [[0, 78], [0.16, 66], [0.23, 68], [0.3, 0], [0.44, 30], [0.6, 78]]},
-  "pos":  {"root": [[0, 0, 0], [0.16, 0, -0.04], [0.3, 0, 0.13], [0.44, 0, 0.08], [0.6, 0, 0]]},
+  "rot":  {"upperarm_r": [[0, 0], [0.16, 22], [0.23, 15], [0.3, 84], [0.44, 80], [0.6, 0]],
+           "hand_r":     [[0, 0], [0.16, -71], [0.23, -60], [0.3, -56], [0.44, -55], [0.6, 0]]},
+  "elev": {"upperarm_r": [[0, 78], [0.16, 74], [0.23, 68], [0.3, 0], [0.44, 30], [0.6, 78]]},
+  "pos":  {"root": [[0, 0, 0], [0.16, 0, -0.06], [0.3, 0, 0.13], [0.44, 0, 0.08], [0.6, 0, 0]]},
   "scale": {},
   "marks": {"windup_end": 0.16, "hit": 0.3, "strike_end": 0.44}
 }
@@ -142,8 +142,13 @@ walk are `absolute`, so their arm keys must be edited to match.
   sweep round the outside (0.235), HIT with the arm ahead-right and the blade
   16 degrees inward of the facing (0.32), follow-through across the body with
   the blade pointing left (0.48), then a recovery that travels back to rest.
-- **thrust**: elbow back beside the ribs with the forearm and blade already
-  along the facing (0.16), the upper arm swings under the shoulder while
+- **thrust**: the fist is held back beside the ribs with the blade
+  already along the facing (0.16). The elbow stays level with the shoulder line
+  or just in front of it (upper arm 22 degrees, lifted 74; forearm 90, lifted
+  66) and the wind-up reads from the trunk leaning back (root -0.06, torso -14):
+  an elbow drawn BEHIND the shoulder line sends the arm under the trunk's
+  garments (`ARM_BEHIND`) and the elbow stood up above the shoulder as a knob
+  of bare skin beside the head. Then the upper arm swings under the shoulder while
   foreshortened so the fist runs straight forward (0.23), HIT at full length,
   blade exactly along the facing (0.3). The right foot steps into it and the
   left stays planted.

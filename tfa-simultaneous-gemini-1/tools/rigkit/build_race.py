@@ -37,6 +37,15 @@ SHOULDER_OFF = 0.85      # upper-arm half-thicknesses the shoulder joint may lie
 CAPSULE_OPEN = 9        # px: hidden shoulder skin narrower than this is not painted (bare_patch)
 SHOULDER_FIT = (0.35, 0.95)  # the stretch of the upper arm (shares of its length) the midline is read on
 SLEEVE_FIT = 1.15       # front reach of the arm's root, in sleeve-side scales, a sleeve is cut for (sleeve_reach)
+# race.json "shoulder_joint" (a hand decision, packs with an "install" block only; default "midline"):
+#   midline  shoulders_on_midline may move the joint into the arm's middle (the head hides the back
+#            of the root). At rest the sleeve's cap then sits where the arm's middle is.
+#   seam     the joint stays where derive.py found it, on the arm / trunk seam, and the sleeve is
+#            widened BEHIND the axis instead (sleeve_reach, back=True) so it still covers the whole
+#            root. For a pack whose arm root lies out in the open beside a mane, not under the head:
+#            with the joint in the arm's middle the hanging arm's sleeve cap stands beside the horn,
+#            cut off from the garment's body by the mane and the forearm (mephistkin_female).
+SHOULDER_MODES = ("midline", "seam")
 
 
 def arm_midline(up, shoulder, elbow):
@@ -96,7 +105,7 @@ def shoulders_on_midline(frames, masks, notes):
     return moved
 
 
-def sleeve_reach(frames, masks, notes):
+def sleeve_reach(frames, masks, notes, back=False):
     """A sleeve is fitted across the arm by the upper-arm frame's across scale, which derive.py
     sets to the label's MEAN half-thickness. A sleeve is cut for an arm whose root reaches about
     that far in front of the joint (the median pack: 0.99 of it; nine packs in ten: under 1.26;
@@ -111,7 +120,14 @@ def sleeve_reach(frames, masks, notes):
     times the frame's across scale, the frame's FRONT side gets reach / SLEEVE_FIT (`ly` or
     `ly_neg`, whichever faces the trunk's front); the back side and everything that measures the
     limb itself (core.half: joint bands, cut-outs, gate reaches) keep the mean half-thickness.
-    Only the garment fit reads the wider side. Returns the widened sides."""
+    Only the garment fit reads the wider side. Returns the widened sides.
+
+    `back` (a pack whose shoulder joint stays on the trunk seam, race.json "shoulder_joint":
+    "seam"): the BACK side is measured the same way and widened by the same rule. There the
+    joint lies on the arm's front edge and the whole root is behind it, so a sleeve cut to the
+    mean half-thickness left the back of the shoulder bare (the skin tip beside a robe). If both
+    sides are deeper than a sleeve is cut for, only the deeper one is widened: the other across
+    scale must stay the limb's mean half-thickness, which core.half reads."""
     out = []
     front = core._perp(frames["torso"])
     for s in ("l", "r"):
@@ -131,6 +147,17 @@ def sleeve_reach(frames, masks, notes):
         vs = v[sel]
         reach = float(np.percentile([vs[col == c].max() for c in np.unique(col)], skin.CAPSULE_PCT))
         ly = core.half(f)
+        behind = float(np.percentile([(-vs[col == c]).max() for c in np.unique(col)], skin.CAPSULE_PCT)) if back else 0.0
+        if behind > SLEEVE_FIT * ly and behind > reach:
+            wide = round(behind / SLEEVE_FIT, 3)
+            if sign > 0:
+                f["ly_neg"] = wide
+            else:
+                f["ly"], f["ly_neg"] = wide, round(ly, 3)
+            out.append(s)
+            notes.append("sleeve side %s: the arm's root reaches %.2f half-thicknesses behind its axis (the joint is on "
+                         "the trunk seam); the frame's back scale is %.1f px (mean half-thickness %.1f)" % (s, behind / ly, wide, ly))
+            continue
         if reach <= SLEEVE_FIT * ly:
             continue
         wide = round(reach / SLEEVE_FIT, 3)
@@ -563,9 +590,16 @@ def build(race, variant):
         # painting the arm's root is drawn beside the trunk, the sleeve belongs where derive
         # puts it, and moving the joint took the cloth off the armpit (fit gate: cover fell
         # from 0.95 to 0.77 on mephistkin_female/legacy)
-        shoulders_on_midline(frames, label_masks(lab), notes)
+        # ... unless the pack says its joint stays on the trunk seam (SHOULDER_MODES)
+        mode = own.get("shoulder_joint", "midline")
+        if mode not in SHOULDER_MODES:
+            raise LabelError("race.json shoulder_joint is %r, not one of %s" % (mode, ", ".join(SHOULDER_MODES)))
+        if mode == "midline":
+            shoulders_on_midline(frames, label_masks(lab), notes)
+        else:
+            notes.append("shoulder joints kept on the trunk seam (race.json shoulder_joint: seam)")
         # ... and a sleeve is as deep in front as the arm's painted root (see sleeve_reach)
-        sleeve_reach(frames, label_masks(lab), notes)
+        sleeve_reach(frames, label_masks(lab), notes, back=mode == "seam")
     for name in own.get("pinned", []):
         frames[name] = own["frames"][name]
     own["overlays"] = write_overlays(d, rgba, lab, frames,

@@ -11140,9 +11140,9 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "shown": 0.149,
+   "shown": 0.209,
    "rise": 0.0,
-   "low": 0.002
+   "low": 0.0
   },
   {
    "race": "goblin_female",
@@ -11151,8 +11151,8 @@
    "slot": "torso",
    "side": "",
    "status": "WARN",
-   "why": "10% off the body",
-   "cover": 0.982,
+   "why": "covers 85%",
+   "cover": 0.85,
    "spill": 0.101,
    "stretch": 1.27
   },
@@ -11164,8 +11164,8 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 1.0,
-   "spill": 0.038,
+   "cover": 0.997,
+   "spill": 0.039,
    "stretch": 1.27
   },
   {
@@ -11199,10 +11199,10 @@
    "item": "dark_robes",
    "slot": "torso",
    "side": "",
-   "status": "WARN",
-   "why": "10% off the body",
-   "cover": 0.993,
-   "spill": 0.109,
+   "status": "ok",
+   "why": "",
+   "cover": 0.994,
+   "spill": 0.095,
    "stretch": 1.27
   },
   {
@@ -11224,14 +11224,14 @@
    "item": "great_helm",
    "slot": "head",
    "side": "",
-   "status": "ok",
-   "why": "",
+   "status": "WARN",
+   "why": "1.9% of the head art is left as a hole round the helm",
    "cover": 1.0,
    "helm_w": 0.719,
    "helm_hair": 1.003,
-   "void": 0.0072,
+   "void": 0.0194,
    "patch": 0.0,
-   "snout": 0.0619
+   "snout": 0.0502
   },
   {
    "race": "goblin_female",
@@ -11253,7 +11253,7 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 1.0,
+   "cover": 0.914,
    "spill": 0.071,
    "stretch": 1.27
   },
@@ -11343,8 +11343,8 @@
    "side": "",
    "status": "WARN",
    "why": "11% off the body",
-   "cover": 1.0,
-   "spill": 0.116,
+   "cover": 0.997,
+   "spill": 0.117,
    "stretch": 1.27
   },
   {
@@ -11370,8 +11370,8 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 1.0,
-   "spill": 0.05,
+   "cover": 0.995,
+   "spill": 0.034,
    "stretch": 1.27
   },
   {
@@ -11383,7 +11383,7 @@
    "status": "ok",
    "why": "",
    "cover": 1.0,
-   "spill": 0.046,
+   "spill": 0.044,
    "stretch": 1.27
   },
   {
@@ -11394,8 +11394,8 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 1.0,
-   "spill": 0.045,
+   "cover": 0.998,
+   "spill": 0.042,
    "stretch": 1.27
   },
   {
@@ -11484,9 +11484,9 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "shown": 0.553,
+   "shown": 0.567,
    "rise": 0.0,
-   "low": 0.117
+   "low": 0.101
   },
   {
    "race": "goblin_female",
@@ -25260,7 +25260,7 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.95,
+   "cover": 0.969,
    "spill": 0.0,
    "stretch": 1.02
   },
@@ -25297,8 +25297,8 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.902,
-   "spill": 0.037,
+   "cover": 0.914,
+   "spill": 0.046,
    "stretch": 1.02
   },
   {
@@ -25439,8 +25439,8 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.991,
-   "spill": 0.017,
+   "cover": 1.0,
+   "spill": 0.016,
    "stretch": 1.02
   },
   {
@@ -25466,8 +25466,8 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.947,
-   "spill": 0.003,
+   "cover": 0.967,
+   "spill": 0.008,
    "stretch": 1.02
   },
   {
@@ -25478,7 +25478,7 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.962,
+   "cover": 0.978,
    "spill": 0.0,
    "stretch": 1.02
   },
@@ -25490,8 +25490,8 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.97,
-   "spill": 0.0,
+   "cover": 0.99,
+   "spill": 0.003,
    "stretch": 1.02
   },
   {
@@ -25696,8 +25696,8 @@
    "cover": 1.0,
    "helm_w": 0.692,
    "helm_hair": 0.792,
-   "void": 0.0002,
-   "patch": 0.0002,
+   "void": 0.0003,
+   "patch": 0.0,
    "snout": 0.0
   },
   {

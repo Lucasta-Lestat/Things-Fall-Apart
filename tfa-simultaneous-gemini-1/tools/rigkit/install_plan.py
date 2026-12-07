@@ -872,32 +872,46 @@ def install(painting, race, variant, guide=None, match=None, match_by="span", wo
         return RGB[li]
 
     out = core.race_dir(race, variant)
+
+    def derived(patch):
+        """(label map, label_map's notes, fallback notes): the map this install makes, with
+        `patch` (a stored label fix or None) applied before the frames are tried."""
+        sides = "" if keep_shoulder_cut else "lr"
+        fell = []
+        while True:
+            idx, more = label_map(sides)
+            lab = resampled(idx)
+            if patch is not None:
+                lab = apply_label_patch(lab, patch, opaque)
+            try:
+                derive_frames(lab, 1.0)
+                return lab, more, fell
+            except LabelError as e:
+                # the moved cut ended under a thick horn or a mane that the head label then took: the
+                # arm no longer meets the trunk. That side keeps the guide's own cut.
+                m_ = re.match(r"arm ([lr]):", str(e))
+                if not sides or not m_ or m_.group(1) not in sides:
+                    raise
+                sides = sides.replace(m_.group(1), "")
+                fell.append("shoulder %s: the moved cut left the arm without trunk; the guide's cut kept" % m_.group(1))
+
     if save_label_fix is not None:
-        idx, _ = label_map("" if keep_shoulder_cut else "lr")
-        try:
-            derive_frames(resampled(idx), 1.0)
-        except LabelError:
-            raise ValueError("--save-label-fix: the unpatched map needs the shoulder fallback; not supported")
-        n = save_label_patch(out, resampled(idx), save_label_fix)
+        # the fix is what labels.png differs by from the map the install derives ON ITS OWN, shoulder
+        # fallback included (goblin_female: the left side keeps the guide's cut)
+        own, _, _ = derived(None)
+        n = save_label_patch(out, own, save_label_fix)
+        if n:
+            # ... and a re-install with that fix must give labels.png back: the fallback is decided
+            # on the patched map, which a fix could in principle steer differently
+            again, _, _ = derived(label_patch(out))
+            cur = np.asarray(Image.open(os.path.join(out, "labels.png")).convert("RGB"))
+            if (again != cur)[opaque].any():
+                raise ValueError("--save-label-fix: a re-install with the stored fix does not reproduce labels.png "
+                                 "(%d px differ)" % int((again != cur).any(axis=2)[opaque].sum()))
         return {"label_fix_px": n, "dir": out}
     patch = label_patch(out)
-    sides = "" if keep_shoulder_cut else "lr"
-    while True:
-        idx, more = label_map(sides)
-        lab = resampled(idx)
-        if patch is not None:
-            lab = apply_label_patch(lab, patch, opaque)
-        try:
-            derive_frames(lab, 1.0)
-            break
-        except LabelError as e:
-            # the moved cut ended under a thick horn or a mane that the head label then took: the
-            # arm no longer meets the trunk. That side keeps the guide's own cut.
-            m_ = re.match(r"arm ([lr]):", str(e))
-            if not sides or not m_ or m_.group(1) not in sides:
-                raise
-            sides = sides.replace(m_.group(1), "")
-            notes.append("shoulder %s: the moved cut left the arm without trunk; the guide's cut kept" % m_.group(1))
+    lab, more, fell = derived(patch)
+    notes.extend(fell)
     notes.extend(more)
     if patch is not None:
         apply_label_patch(lab, patch, opaque, notes)        # the note only: the pixels are in already
@@ -938,6 +952,8 @@ def install(painting, race, variant, guide=None, match=None, match_by="span", wo
                                    "snap_symmetric": bool(snap_symmetric), "contour": contour}}
     if old.get("promoted_from") and variant == "default":
         data["promoted_from"] = old["promoted_from"]
+    if old.get("shoulder_joint"):                 # a hand decision (build_race.SHOULDER_MODES): kept
+        data["shoulder_joint"] = old["shoulder_joint"]
     hand = [n for n in old.get("pinned", []) if n not in old.get("auto_pinned", [])]    # set by a person: kept
     kept = {n: old["frames"][n] for n in hand}
     kept.update({n: f for n, f in pins.items() if n not in kept})

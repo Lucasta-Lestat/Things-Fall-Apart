@@ -654,7 +654,10 @@ func _case(race: String, variant: String) -> void:
 		st_bare.append(c2.transform)
 	var zero_fk: Dictionary = RigPose.fk(st.race_frames(), RigPose.zero_sample())
 	var rest_fk: Dictionary = RigPose.fk(st.race_frames(), fx_poses["rest"])
-	var windup_fk: Dictionary = RigPose.fk(st.race_frames(), fx_poses["thrust_windup"])
+	var windup_fk: Dictionary = RigPose.fk(st.race_frames(), fx_poses["swing_windup"])
+	# the retuned thrust wind-up no longer puts the arm behind; it stays as a fixture pose (the
+	# garment fixture has no swing wind-up)
+	var thrust_fk: Dictionary = RigPose.fk(st.race_frames(), fx_poses["thrust_windup"])
 	var same_rest: bool = true
 	var clips_rest: Dictionary = RigPose.fk(st.race_frames(), RigClips.rest())
 	for k: String in rest_fk.keys():
@@ -802,11 +805,13 @@ func _case(race: String, variant: String) -> void:
 	_z_group(rc, tag + " bare, rest", arm_z, body_z, none, none)
 	# an arm drawn back behind the shoulder line goes under the trunk's garments
 	rc.apply_pose(windup_fk)
-	_check(tag + " thrust wind-up: the right arm is behind", rc.arm_under("r") and not rc.arm_under("l"))
+	_check(tag + " swing wind-up: the right arm is behind", rc.arm_under("r") and not rc.arm_under("l"))
 	var right: Array[String] = ["r"]
-	_z_group(rc, tag + " bare, thrust wind-up", arm_z, body_z, none, right)
-	_hair_low(rc, tag + " bare, thrust wind-up", body_z)
-	_skin_arrays(rc, tag + " bare, thrust wind-up", windup_fk, "thrust_windup")
+	_z_group(rc, tag + " bare, swing wind-up", arm_z, body_z, none, right)
+	_hair_low(rc, tag + " bare, swing wind-up", body_z)
+	_skin_arrays(rc, tag + " bare, swing wind-up", windup_fk, "swing_windup")
+	rc.apply_pose(thrust_fk)
+	_skin_arrays(rc, tag + " bare, thrust wind-up", thrust_fk, "thrust_windup")
 	rc.apply_pose(rest_fk)
 	_check(tag + " back at rest: no arm is behind", not rc.arm_under("r") and not rc.arm_under("l"))
 	_z_group(rc, tag + " bare, rest again", arm_z, body_z, none, none)
@@ -856,9 +861,11 @@ func _case(race: String, variant: String) -> void:
 	rc.apply_pose(rest_fk)
 	_pose_checks(rc, tag + " dressed", rest_fk, "rest")
 	rc.apply_pose(windup_fk)
-	_z_group(rc, tag + " dressed, thrust wind-up", arm_z, body_z, torso_items, right)
-	_hair_low(rc, tag + " dressed, thrust wind-up", body_z)
-	_skin_arrays(rc, tag + " dressed, thrust wind-up", windup_fk, "thrust_windup")
+	_z_group(rc, tag + " dressed, swing wind-up", arm_z, body_z, torso_items, right)
+	_hair_low(rc, tag + " dressed, swing wind-up", body_z)
+	_skin_arrays(rc, tag + " dressed, swing wind-up", windup_fk, "swing_windup")
+	rc.apply_pose(thrust_fk)
+	_skin_arrays(rc, tag + " dressed, thrust wind-up", thrust_fk, "thrust_windup")
 	# a pose that turns the torso and the head: a sprite's offset must be applied BEFORE
 	# the pose (pose * bind), which a pose of pure translations cannot tell apart
 	var turned: Dictionary = RigPose.copy_sample(RigClips.rest())

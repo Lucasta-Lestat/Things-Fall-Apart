@@ -198,10 +198,10 @@ func _run(mode: String) -> Dictionary:
 		if f >= WARMUP:
 			for k: int in 6:
 				us[k] += got[k]
-	# one draw-order change: the thrust's wind-up puts the right arm behind the shoulder
+	# one draw-order change: the swing's wind-up puts the right arm behind the shoulder
 	var rc0: RigCharacter = rigs[1]
-	var marks: Dictionary = RigClips.marks("thrust")
-	var windup: Dictionary = RigPose.fk(rc0.race_frames(), RigPose.sample(clips, "thrust", float(marks["windup_end"])))
+	var marks: Dictionary = RigClips.marks("swing_right")
+	var windup: Dictionary = RigPose.fk(rc0.race_frames(), RigPose.sample(clips, "swing_right", float(marks["windup_end"])))
 	var rest: Dictionary = RigPose.fk(rc0.race_frames(), RigClips.rest())
 	rc0.apply_pose(rest)
 	var flips: int = 0

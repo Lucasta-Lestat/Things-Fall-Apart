@@ -442,11 +442,13 @@ def legacy(race):
     lab = np.array(Image.open(core.race_file(d, "labels")).convert("RGB"))
     body = np.array(Image.open(core.race_file(d, "art")).convert("RGBA"))
     m = label_masks(lab)
-    pair = lambda n, k: float(np.mean([f[n + "_l"][k], f[n + "_r"][k]])) / hs
+    # limb half-thicknesses through core.half: a frame's `ly` / `ly_neg` may be a side that
+    # build_race.sleeve_reach widened for a sleeve (up to +70 % on a promoted pack's upper arm)
+    half = lambda n: float(np.mean([core.half(f[n + "_l"]), core.half(f[n + "_r"])])) / hs
     xoff = lambda n: float(np.mean([abs(f[n + s]["o"][0] - cx) for s in ("_l", "_r")])) / hs
     out = dict(head=f["head"]["lx"] / hs, shld=f["torso"]["lx"] / hs, elb=xoff("forearm"), wri=xoff("hand"),
-               uar=pair("upperarm", "ly"), far=pair("forearm", "ly"), palm=pair("palm", "ly"),
-               footw=pair("foot", "ly") if "foot_l" in f else 0.06, footx=xoff("foot") if "foot_l" in f else 0.14,
+               uar=half("upperarm"), far=half("forearm"), palm=half("palm"),
+               footw=half("foot") if "foot_l" in f else 0.06, footx=xoff("foot") if "foot_l" in f else 0.14,
                hair_share=float(m["hair"].sum()) / float(m["hair"].sum() + m["face"].sum()) if "hair" in m and "face" in m
                else (1.0 if "hair" in m else 0.0))
 

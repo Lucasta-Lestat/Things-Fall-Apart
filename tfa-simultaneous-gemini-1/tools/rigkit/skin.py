@@ -109,7 +109,8 @@ def shoulder_capsule(frames, masks, shape):
     Where hair, an ear or a horn lies over a shoulder the painting has no skin.
     build_race.bare_patch paints this capsule as skin there (the part of it the head labels
     hide), and _body_cells takes those pixels into the skin mesh, so a shoulder that turns out
-    from under the head is skin, not a notch between the arm and whatever is worn on the trunk."""
+    from under the head is skin, not a notch between the arm and whatever is worn on the trunk.
+    Never on a loose lock (below): that hair is under the arm, not over it."""
     h, w = shape
     out = np.zeros((h, w), bool)
     yy, xx = np.mgrid[0:h, 0:w]
@@ -134,7 +135,11 @@ def shoulder_capsule(frames, masks, shape):
         mid, r = (hi - lo) * 0.5, (hi + lo) * 0.5
         tc = np.clip(t, 0.0, lx)
         out |= np.hypot(t - tc, v - mid) <= r
-    return out
+    # A LOOSE lock (loose_hair: hair painted sideways under the T-posed arm) hides nothing. It is
+    # drawn UNDER the skin mesh (HairLow), so skin painted on it would lie on top of the hair at
+    # bind and swing out with the arm as a flat flap (mephistkin_female, whose capsule is as deep
+    # in front as her armpit and so ran the whole length of the hair wing under the arm).
+    return out & ~loose_hair(masks, frames, shape)
 
 
 # ------------------------------------------------------------------ the field (offline)
