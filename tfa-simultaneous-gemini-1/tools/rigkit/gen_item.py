@@ -1394,6 +1394,13 @@ def install(item, painting, new_id=None, ease=1.0):
         meta["encloses"] = True
     if spec.get("over_hair"):
         meta["over_hair"] = True                      # cloth over the hair: fitted to `head`, not `skull` (core.head_fit)
+    if spec.get("skin"):
+        # animated mode: soft cloth on the body's weight field, a rigid shell on the torso, or
+        # rigid pieces (rig2_skinning.md 5.1). Checked here so a typo fails the install, not the game.
+        from . import skin as _skin
+        if spec["skin"] not in _skin.SKIN_MODES:
+            raise ValueError("%s: spec \"skin\" must be one of %s, is %r" % (item, ", ".join(_skin.SKIN_MODES), spec["skin"]))
+        meta["skin"] = spec["skin"]
     if spec.get("face") or info.get("face"):
         # where the item's eye slots (or face opening) are and how far it may slide to the
         # wearer's eye line (core.face_slide); the spec's own `face` wins over the guide's

@@ -1,6 +1,6 @@
 # Rig2 skinning: how it is built
 
-Status, 2026-12-07: **built, in both languages.** `tools/rigkit/skin.py` is the reference and `Characters/rig2/rig_skin.gd` its twin; a fixture test holds them together. All 104 packs with a label map carry the baked block. The engine's GPU bone skinning has been captured in a real renderer and equals `cpu` mode (section 8). The posed gate still fails on 9 rows (section 10).
+Status, 2026-12-07: **built, in both languages.** `tools/rigkit/skin.py` is the reference and `Characters/rig2/rig_skin.gd` its twin; a fixture test holds them together. All 104 packs with a label map carry the baked block. The engine's GPU bone skinning has been captured in a real renderer and equals `cpu` mode (section 8). The posed gate passes: 0 hard rows, 3 warnings (section 10).
 
 It replaced the rigid arm cut-outs, joint patches and split garment pieces of the first animation wave. The arms, the shoulder region of the trunk and every soft garment are meshes whose vertices blend between frame transforms across shoulder, elbow and wrist. Head, hands, feet, held items, headwear, gloves, boots, back items and rigid plate stay rigid nodes bound to one frame.
 
@@ -123,6 +123,7 @@ The trunk outside the bands only ever takes the torso transform and needs pixel-
 - **Cells.** A cell is occupied when it holds a pixel of `body.png` with alpha above 8 outside the hand and foot cut-outs. `M0` = occupied cells with `c > 0` at any corner (these deform). `M` = `M0` plus a one-cell ring of occupied neighbours, which is rigid (`c = 0` at all corners) and exists only so no hairline opens between core and mesh.
 - **Cuts.** In animated mode `Body` and `Bare` are cut by the `M0` cells (`mesh.core`, row runs; `core.cut_rects` / `RigFit.cut_rects`).
 - **Textures.** Cells outside the head's box draw `body.png`; cells inside it draw `bare.png` from a twin node, so no hair or ear pixel is ever in a moving mesh.
+- **Hidden shoulder.** Where hair or an ear lies over the root of the upper arm the label map has no skin, so the arm used to end in a notch under the head. `skin.shoulder_capsule` gives each upper arm a capsule from the joint to the elbow whose back and front edges are the 90th percentile (`CAPSULE_PCT`) of the upper-arm label's reach across the frame axis, measured on 10 to 50 % of the arm (`CAPSULE_SPAN`), each side on its own and never less than the frame's `ly`. Hair and face pixels inside the head box and inside that capsule count as occupied cells, and `build_race.bare_patch` paints the same area in `bare.png` (inpainted skin; pieces that do not survive an opening of `CAPSULE_OPEN = 9` px are left out, so no sliver floats under a horn).
 - **Tiers.** Triangles are clipped along the lift lines (4.3) and ordered inside each tier by ascending mean `c`.
 
 ### 4.2 Rigid ends
@@ -168,7 +169,7 @@ The `Head` overlay is static art drawn over everything. Hair painted sideways un
 
 Default when the key is absent (`skin.skin_mode` / `RigSkin.skin_mode`): `soft` for a torso item with a skinned fit, `rigid` for everything else. Legs items and any skinned garment on a pack without a `skinning` block take the `pieces` path.
 
-Set today: `breastplate` `rigid`, `legionnaires_armor` `soft`. Every other pack uses the default. No pack uses `pieces`. The same value is recorded in `tools/rigkit/items_td/<id>.json`, but `gen_item install` does not copy it: after a re-install of either item, put the key back in `item.json` by hand.
+Set today: `breastplate` `rigid`, `legionnaires_armor` `soft`. Every other pack uses the default. No pack uses `pieces`. The same value is recorded in `tools/rigkit/items_td/<id>.json` and `gen_item install` copies it into `item.json` (a value outside `skin.SKIN_MODES` is an error).
 
 ### 5.2 Soft garment build (at `wear()`, once)
 
@@ -222,7 +223,8 @@ Written by `python -m tools.rigkit.skin <race>[/<variant>] | --all`, and by `bui
 ### 7.2 Hand edits that feed the bake
 
 - **Torso frame pins.** Four default packs have a hand-set torso frame with a larger back reach (`ly_neg`) so the trunk covers the shoulder: mephistkin_female, gnome_female, goblin_female (22.6), cerebrals_male (27.4). They are listed in `race.json` `pinned`.
-- **Label fixes.** `labels.png` was relabelled by hand on mephistkin_female/default (1907 px, arm to hair) and gnome_female/default (2607 px, hair to skin under the cap). A re-install from source loses them; no step reapplies them.
+- **Label fixes.** `labels.png` was relabelled by hand on mephistkin_female/default (1907 px, arm to hair) and gnome_female/default (2607 px, hair to skin under the cap). Each fix is now stored beside the pack as `labels_fix.png` (pack canvas, an opaque pixel is the label colour to write; its PNG text field `note` is the line recorded in `install.label_fixes`). `install_plan.install` applies it to the resampled label map before the frames are derived, so a re-install from the source painting gives a byte-identical `labels.png`. A new fix is saved with `python -m tools.rigkit.install_plan ... --save-label-fix "<note>"` after the hand edit.
+- **Shoulder on the arm's midline** (`build_race.shoulders_on_midline`, packs with an `install` block only). `derive_frames` puts the shoulder joint at the centroid of the upper-arm / trunk label seam. Where the head hides the back of the arm's root that centroid lies in front of the arm, sleeves hang in front of the arm and a strip of skin shows behind them. When the joint lies more than `SHOULDER_OFF = 0.85` upper-arm half-thicknesses off a straight line fitted through the label's middle on 35 to 95 % of the arm (`SHOULDER_FIT`), the upper-arm frame is rebuilt from the point on that line; the torso frame is not touched and a hand pin still wins. Moved today: cerebrals_male, gnome_female, goblin_female, goblin_male, mephistkin_female (`default`). mephistkin_male (0.76) is under the threshold. `legacy` packs are excluded: on mephistkin_female/legacy the move cost fit-gate cover (0.95 to 0.77).
 
 ## 8. Engine
 
@@ -269,7 +271,7 @@ Python computes in float64, GDScript in float32; the fixture tolerance is 0.02 p
 
 | Command | Proves |
 |---|---|
-| `python -m tools.rigkit.skin --check [targets]` | block present, version and `labels_sha` current, byte-stable on re-run, field 0 at the torso origin, 1 and 2 on the lift lines, reaches 3, no empty body tier. 104 packs ok |
+| `python -m tools.rigkit.skin --check [targets]` | block present, version and `labels_sha` current, byte-stable on re-run, field 0 at the torso origin, 1 and 2 on the lift lines, reaches 3, no empty body tier, shoulder seam within 1.5 `ly` of the joint **measured along the arm axis** (it was total distance until the midline rule; the largest value today is 0.76). 104 packs ok |
 | `python -m tools.rigkit.anim_parts --check` | the older arm cut-outs are current. 104 packs ok |
 | `python -m tools.rigkit.skin export-fixture` | writes `tests/fixtures/rig2_skin_fixture.json` (8 races x 8 poses, 3 items on each race) |
 | `python -m tools.rigkit.pose_check` | the posed gate, below. About 20 minutes |
@@ -288,16 +290,19 @@ Python computes in float64, GDScript in float32; the fixture tolerance is 0.02 p
 
 **Present at bind.** A gap pixel does not count when the body's skin mesh covers it with a texel that is background in `body.png`. Mesh cells straddle the painted outline, so every arm carries a rim of the painting's own background; where a hanging arm lies against the flank the sliver between them is that rim, an opening the painting has, not a torn surface. A pixel no skin triangle covers, or one whose texel the painting had paint on, still counts. `HOLE_MAX` is unchanged.
 
-**Result, 2026-12-07 (1040 rows): 9 hard failures, 3 warnings.**
+**Result, 2026-12-07 (1040 rows): 0 hard failures, 3 warnings.** Before the shoulder capsule and the midline rule: 9 hard, 3 warnings.
 
-| Rows | What |
-|---|---|
-| elf, plate: rest, swing wind-up, thrust wind-up, thrust hit | 34 to 41 hole px |
-| orc_female, plate: all five poses | 63 to 66 hole px |
-| sahuagin_male shirt and robes, sobruaro_male shirt, thrust wind-up | 47 to 99 skin px through cloth (warnings) |
-| cerebrals_male bare/rest, goblin_female plate/rest, goblin_male shirt/rest | reclassified by the present-at-bind rule (44, 36 and 29 px left out). The goblin_male slit is still visible at 3x |
+| Measure | Before | After |
+|---|---|---|
+| hard rows | 9 (elf plate x4, 34 to 41 hole px; orc_female plate x5, 63 to 66) | 0 (elf 0; orc_female 0 to 1) |
+| rows with holes; `hole_px` sum; max | 88; 667; 66 | 55; 92; 4 |
+| rows reclassified as present at bind | 3 | 0 |
+| warnings | sahuagin_male shirt 99 and robes 55, sobruaro_male shirt 47 skin px, thrust wind-up | the same three |
+| `slit_px` sum; max | 10207; 108 | 9374; 95 |
 
-The elf and orc_female rows are small gaps between the lowered shoulder and the rigid plate strap under the hair or ear, where `bare.png` has no skin painted outside the torso footprint. Pictures: `tools/rigkit/out/anim/skin_fix2_remaining.jpg`, `skin_fix2_present_at_bind.jpg`, `skin_fix2_before_after.jpg`.
+Worse after, all under their gates: mephistkin_female `flipped_body_tris` 53 to 138 (warning at 160), `max_stretch` 2.5 to 12.05 and shirt `slit_px` at rest 0 to 36; `skin_through_px` at thrust wind-up in a shirt 0 to 9 (gnome_female) and 0 to 7 (goblin_female); `arm_over_head_px` rows 193 to 257 (the moved shoulders sit under the head). The fit gate (`check.py`) changed on one row: goblin_female dark_robes WARN to ok.
+
+Pictures: `tools/rigkit/out/anim/skin_fix3_before_after.jpg` (this change, 3x and 2x), and the older `skin_fix2_remaining.jpg`, `skin_fix2_present_at_bind.jpg`, `skin_fix2_before_after.jpg`.
 
 **Godot, headless**
 
@@ -333,16 +338,20 @@ The elf and orc_female rows are small gaps between the lowered shoulder and the 
 | `GARMENT_CELL`, max `k` | 18 px, 4 | both |
 | `ARM_BEHIND` | -0.03 upper-arm lengths | both (`anim_sheet`, `RigSkin`) |
 | `LOW_HAIR_MIN`, `LOW_HAIR_TOUCH`, `LOW_HAIR_GROW`, `LOW_HAIR_STEP` | 400 px, 40 px, 3 px, 2 px | `skin.py` |
+| `CAPSULE_SPAN`, `CAPSULE_PCT` | 0.10 to 0.50 of the upper arm, 90th percentile | `skin.py` |
+| `CAPSULE_OPEN` | 9 px | `build_race.py` |
+| `SHOULDER_OFF`, `SHOULDER_FIT` | 0.85 half-thicknesses, 0.35 to 0.95 of the arm | `build_race.py` |
 | clip epsilon | 1e-4 px | both |
 | fixture tolerance | 0.02 px | tests |
 
 ## 13. What is not done
 
-- **9 hard `pose_check` rows** (elf and orc_female in plate). The fix is to paint the shoulder capsule under the head in `build_race.bare_patch`, which rewrites every pack's `bare.png`. Not done.
-- **Shoulder tips past robes at rest**: mephistkin_female about 2 to 3 game px on both sides, gnome_female 1 to 2 px. The `ly_neg` pins did not close them.
+- **Shoulder tip at thrust wind-up in robes, elf and orc_female** (seen at 3x only). The capsule and the midline rule do not touch it.
+- **gnome_female, thrust wind-up**: a pale strip of upper arm, 1 to 2 game px, still shows between the cap's rim and the sleeve on the sword side.
+- **mephistkin_female**: a thin dark stroke about 9 game px long beside the left sleeve (one clipped vertex on the upper lift line, forced `c = 1` beside a hair-wing ring cell at 0.65; this is the `max_stretch` 12.05).
+- **mephistkin_male** has the same off-midline shoulder at 0.76, under `SHOULDER_OFF`, and was left alone; `legacy` packs are excluded from the rule.
+- **Sleeveless plate on cerebrals_male** now shows a rounded bare shoulder where the spike was; its top outline is slightly jagged at 3x.
 - **Seen at 3x and not addressed**: serrated upper arm (goblin_female), shoulder outline clipped under the elf ear, breastplate square notch (halfling_male, goatmen_female), bright hem line under robe sleeves, floating contour strokes at thrust wind-up, elbow wedge at `strike_end`, foot spike at walk 0.60, palm-heel nub, lumpy shoulder at rest.
 - **`legacy` packs are untuned**: they carry the block, but `pose_check` runs on `default` only and nobody has looked at them posed.
-- **The hand label fixes are not reproducible** from source (7.2).
-- **`HairLow` has not been seen in a renderer** (8.2).
+- **`HairLow`, the shoulder capsule and the moved shoulders have not been seen in a renderer** (8.2); everything here was checked headless and in the Python reference.
 - **The first-wave cut-out data** is still in every pack (section 11); deleting it is one change once the before picture is no longer wanted.
-- The `skin.py` module docstring says `HairLow` draws after the trunk skin; the code in both languages draws it before (`anim_sheet.ORD_LOW_HAIR`, `RigCharacter.setup`).

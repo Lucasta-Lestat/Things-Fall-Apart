@@ -20,9 +20,17 @@
 #   equipment    one fighter puts on a helm the new rig has no pack for in the middle
 #                of an attack (the picture flips to the old rig mid-swing) and takes
 #                it off in the middle of a later one
+#   walker       fighter E WALKS the whole fight (real _update_movement and
+#                move_and_slide, back and forth between two points) and swings its
+#                sword in mid-stride every round; its position, facing and weapon tip
+#                are logged EVERY frame
+#   gunner       fighter F fires a pistol at the walking E every round: an attack with
+#                no clip, so the arm is aimed by IK at a moving target; its weapon tip
+#                is logged every frame, and each shot's origin and direction
 #
 #   PICTURE log (flag on, reported): how far the DRAWN weapon tip is from the
-#   gameplay tip. It must not be zero: the picture really is on the new rig's hand.
+#   gameplay tip, measured on the weapon's own Sprite2D (the node draw_weapons
+#   moves). It must not be zero: the picture really is on the new rig's hand.
 #
 # The stage is the one the melee_* guards use: this node is the "game" (group and
 # current_scene) and stands in for the combat manager. resolve_melee_swing below is a
@@ -53,7 +61,14 @@ const FIGHTERS: Array = [
 	["B", "default_human", {"race": "orc", "gender": "male"}, "spear", Vector2(0, -78), PI],
 	["C", "default_human", {"race": "dwarf", "gender": "male"}, "dagger", Vector2(52, -6), -PI * 0.5],
 	["D", "default_human", {"race": "human", "gender": "male"}, "shortbow", Vector2(0, 190), 0.0],
+	["E", "default_human", {"race": "human", "gender": "male"}, "longsword", Vector2(300, 200), PI],
+	["F", "default_human", {"race": "dwarf", "gender": "male"}, "pistol", Vector2(700, 310), -PI * 0.5],
 ]
+## E walks between these two points for the whole fight (clear of the pegs and of
+## everyone's reach); F stands east of that line, facing it.
+const WALK_POINTS: Array[Vector2] = [Vector2(300, 420), Vector2(300, 200)]
+const WALKER: int = 4
+const GUNNER: int = 5
 ## The archer's aim: a little off its facing, so the shot's direction is worked out
 ## from the weapon tip (ProceduralCharacter._fire_ranged_async).
 const BOW_AIM: Vector2 = Vector2(18, -40)
@@ -79,6 +94,8 @@ var _f0: int = 0
 var _armed: Dictionary = {}          # name -> bool
 var _hit_this_swing: Dictionary = {} # attacker id -> {target id: true}
 var _running: bool = false
+var _leg: int = 0                    # the walker's legs ordered so far, this run
+var _st: Dictionary = {}             # this run's walker / gunner counters (see _track)
 
 
 func _check(ok: bool, label: String) -> void:
@@ -224,11 +241,18 @@ func _tip_later(a: ProceduralCharacter) -> void:
 		_pic_log.append("%.3f" % tip.distance_to(_drawn(a, tip)))
 
 
-## Where the PICTURE of a point of the main-hand weapon is: the same point with the
-## weapon holder moved onto the new rig's hand (Rig2Bridge.draw_weapons).
+## Where the PICTURE of a point of the main-hand weapon is, measured on the weapon's
+## own Sprite2D (the node Rig2Bridge.draw_weapons moves): the point goes into the
+## sprite's space through the transform its WeaponShape gave it
+## (WeaponShape._update_sprite_transform) and out through the sprite's global
+## transform as it stands.
 func _drawn(c: ProceduralCharacter, world_point: Vector2) -> Vector2:
-	var holder: Node2D = c.main_hand_holder
-	return c._rig2.drawn_holder_xform("r", holder.global_scale) * (holder.global_transform.affine_inverse() * world_point)
+	var w: WeaponShape = c.current_main_hand_item as WeaponShape
+	if w == null or w.sprite == null:
+		return world_point
+	var rest: Transform2D = Transform2D(w.sprite_rotation, w._calculated_sprite_scale * w.sprite_scale, 0.0,
+		w._calculated_sprite_offset + w.sprite_offset)
+	return w.sprite.get_global_transform() * ((w.global_transform * rest).affine_inverse() * world_point)
 
 
 ## A copy of Game.check_weapon_weapon_collision (unwired in the game; reads the holders).
@@ -293,6 +317,7 @@ func _process(_delta: float) -> void:
 	# the fight's own rolls (bleed chance, saves) the same from run to run.
 	seed(SEED + _frame())
 	_flush_obj()
+	_walk_and_track()
 	# hit-area arm / disarm edges (gameplay: the object channel's window)
 	for c: ProceduralCharacter in _chars:
 		if not is_instance_valid(c):
@@ -317,6 +342,54 @@ func _process(_delta: float) -> void:
 					str(_names[_chars[i].get_instance_id()]), str(_names[_chars[j].get_instance_id()])])
 
 
+## Once a frame: keep the walker walking (a new leg whenever it has arrived, the way a
+## click orders a move: target_position, facing, is_moving), log the walker's and the
+## gunner's gameplay state, and count what the checks at the end need.
+func _walk_and_track() -> void:
+	var e: ProceduralCharacter = _chars[WALKER]
+	var f: ProceduralCharacter = _chars[GUNNER]
+	if not is_instance_valid(e) or not is_instance_valid(f):
+		return
+	if e.is_alive() and not e.is_moving:
+		var to: Vector2 = WALK_POINTS[_leg % WALK_POINTS.size()]
+		_log.append("f=%d WALK E leg=%d from=%s to=%s" % [_frame(), _leg, _v(e.global_position), _v(to)])
+		_leg += 1
+		e.target_position = to
+		e.target_rotation = (to - e.global_position).angle() + PI / 2
+		e.is_moving = true
+	_log.append("f=%d STEP E pos=(%.3f,%.3f) rot=%.3f moving=%s attacking=%s tip=(%.3f,%.3f) | F rot=%.3f attacking=%s tip=(%.3f,%.3f)" % [_frame(),
+		e.global_position.x, e.global_position.y, e.rotation, str(e.is_moving), str(e.attack_animator.is_attacking),
+		e.get_weapon_tip_world_position().x, e.get_weapon_tip_world_position().y,
+		f.rotation, str(f.attack_animator.is_attacking), f.get_weapon_tip_world_position().x, f.get_weapon_tip_world_position().y])
+	# counters (not part of the log: some read the picture)
+	if e.is_moving:
+		_bump("e_moving")
+		if e.attack_animator.is_attacking:
+			_bump("e_moving_attacking")
+		if e._rig_last_moving:
+			_bump("e_old_rig_told")          # the old rig was told to walk (flag off AND on)
+	if f.attack_animator.is_attacking and f._rig_ik_hand == "r" and f._rig_ik_owner == "attack":
+		_bump("f_aiming")                    # the pistol arm is IK-aimed (old rig, flag off AND on)
+	var eb: Rig2Bridge = e._rig2 as Rig2Bridge
+	if eb != null and e._rig2_on:
+		if eb.animator().walk_weight() >= 1.0:
+			_bump("e_new_walk")
+			if eb.animator().action() != "" and eb.animator().action_weight() > 0.5:
+				_bump("e_new_walk_swing")
+	var fb: Rig2Bridge = f._rig2 as Rig2Bridge
+	if fb != null and f._rig2_on:
+		if f._rig2_ik and fb.animator().arm_ik_weight("r") > 0.5 and fb.attack_clip(f) == "":
+			_bump("f_new_ik")
+		var fw: WeaponShape = f.current_main_hand_item as WeaponShape
+		if fw != null and fw.sprite != null:
+			var tip: Vector2 = f.get_weapon_tip_world_position()
+			_st["f_pic_max"] = maxf(float(_st.get("f_pic_max", 0.0)), tip.distance_to(_drawn(f, tip)))
+
+
+func _bump(key: String) -> void:
+	_st[key] = int(_st.get(key, 0)) + 1
+
+
 func _all_idle() -> bool:
 	for c: ProceduralCharacter in _chars:
 		if is_instance_valid(c) and c.attack_animator.is_attacking:
@@ -330,7 +403,7 @@ func _wait(frames: int) -> void:
 
 
 ## One whole fight. Returns [gameplay log, picture log, how many fighters drew rig2,
-## how many different pegs were struck].
+## how many different pegs were struck, the walker / gunner counters].
 func _fight(rig2: bool) -> Array:
 	Rig2Bridge.force_enabled = rig2
 	_log = PackedStringArray()
@@ -341,6 +414,8 @@ func _fight(rig2: bool) -> Array:
 	_names.clear()
 	_armed.clear()
 	_hit_this_swing.clear()
+	_leg = 0
+	_st = {}
 	seed(SEED)
 	for row: Array in FIGHTERS:
 		var c: ProceduralCharacter = await _spawn(row)
@@ -373,6 +448,8 @@ func _fight(rig2: bool) -> Array:
 	var b: ProceduralCharacter = _chars[1]
 	var c3: ProceduralCharacter = _chars[2]
 	var d: ProceduralCharacter = _chars[3]
+	var e: ProceduralCharacter = _chars[WALKER]
+	var f: ProceduralCharacter = _chars[GUNNER]
 	var helm: Dictionary = ItemDatabase.get_item_data(HELM)
 	for r: int in ROUNDS:
 		_log.append("f=%d ROUND %d" % [_frame(), r])
@@ -411,9 +488,17 @@ func _fight(rig2: bool) -> Array:
 		await _wait(6)
 		if c3.is_alive():
 			c3.attack("Main", a.global_position, a)
+		# the walker swings in mid-stride, at whatever is ahead of it
+		if e.is_alive():
+			e.attack("Main", e.global_position + Vector2.UP.rotated(e.rotation) * 80.0, null)
+			_log.append("f=%d SWING E moving=%s attacking=%s" % [_frame(), str(e.is_moving), str(e.attack_animator.is_attacking)])
 		await _wait(2)
 		if d.is_alive():
 			d.attack("Main", BOW_AIM, null)
+		# the gunner fires at the walker: a live, moving aim node, the arm aimed by IK
+		if f.is_alive():
+			f.attack("Main", null, e)
+			_log.append("f=%d FIRE F at E %s attacking=%s ik=%s" % [_frame(), _v(e.global_position), str(f.attack_animator.is_attacking), f._rig_ik_hand])
 		var guard: int = 0
 		while not _all_idle() and guard < 400:
 			await get_tree().process_frame
@@ -428,7 +513,7 @@ func _fight(rig2: bool) -> Array:
 		_log.append("FINAL %s pos=%s rot=%.2f hp=%.2f conditions=%s alive=%s" % [str(_names[c.get_instance_id()]),
 			_v(c.global_position), c.rotation, float(c.current_health), str(conds), str(c.is_alive())])
 	_running = false
-	var out: Array = [_log.duplicate(), _pic_log.duplicate(), on_count, _peg_hits.size()]
+	var out: Array = [_log.duplicate(), _pic_log.duplicate(), on_count, _peg_hits.size(), _st.duplicate()]
 	for c: ProceduralCharacter in _chars:
 		c.queue_free()
 	_chars.clear()
@@ -747,13 +832,37 @@ func _ready() -> void:
 	_check(_count_has(g_off, "->S_") >= 20 and _count_has(g_off, "->I_") >= 20,
 		"the blades' hit areas strike STRUCTURES and ITEMS pegs (%d and %d)" % [_count_has(g_off, "->S_"), _count_has(g_off, "->I_")])
 	_check(_count(g_off, "SHOT") >= 1, "the bow shoots (%d)" % _count(g_off, "SHOT"))
-	_check(_count(g_off, "EQUIP") == 1 and _count(g_off, "UNEQUIP") == 1 and _count_has(g_off, "attacking=true") == 2,
+	# the walker and the gunner really did what the log is meant to compare
+	var st_off: Dictionary = off1[4]
+	var st_on: Dictionary = on1[4]
+	print("INFO walker / gunner, flag off: %s" % str(st_off))
+	print("INFO walker / gunner, flag on:  %s" % str(st_on))
+	_check(_count(g_off, "STEP") >= 300 and _count(g_off, "WALK") >= 3, "the walker's every frame is logged over several legs (%d frames, %d legs)" % [_count(g_off, "STEP"), _count(g_off, "WALK")])
+	_check(int(st_off.get("e_moving", 0)) >= 300 and int(st_off.get("e_old_rig_told", 0)) >= 300,
+		"flag off: the walker walks and the old rig is told (%d frames moving, %d told)" % [int(st_off.get("e_moving", 0)), int(st_off.get("e_old_rig_told", 0))])
+	_check(_count_has(g_off, "SWING E moving=true attacking=true") == ROUNDS and int(st_off.get("e_moving_attacking", 0)) >= ROUNDS * 10,
+		"the walker swings in mid-stride every round (%d swings, %d frames attacking while moving)" % [
+		_count_has(g_off, "SWING E moving=true attacking=true"), int(st_off.get("e_moving_attacking", 0))])
+	_check(_count_has(g_off, "RESOLVE E ") == ROUNDS, "each of the walker's swings reaches its hit frame (%d)" % _count_has(g_off, "RESOLVE E "))
+	_check(_count_has(g_off, "FIRE F at E") == ROUNDS and _count_has(g_off, "attacking=true ik=r") == ROUNDS,
+		"the gunner starts a shot every round with the arm aimed by IK (%d)" % _count_has(g_off, "attacking=true ik=r"))
+	_check(_count_has(g_off, "SHOT F ") == ROUNDS and _count_has(g_off, "weapon=pistol") == ROUNDS, "every pistol shot is fired (%d)" % _count_has(g_off, "SHOT F "))
+	_check(int(st_off.get("f_aiming", 0)) >= ROUNDS * 5, "flag off: the pistol arm is IK-aimed while the shot lasts (%d frames)" % int(st_off.get("f_aiming", 0)))
+	_check(int(st_off.get("e_new_walk", 0)) == 0 and int(st_off.get("f_new_ik", 0)) == 0, "flag off: nothing of the new rig is counted")
+	_check(int(st_on.get("e_moving", 0)) == int(st_off.get("e_moving", 0)) and int(st_on.get("e_old_rig_told", 0)) == int(st_off.get("e_old_rig_told", 0))
+		and int(st_on.get("f_aiming", 0)) == int(st_off.get("f_aiming", 0)), "flag on: the same frames moving, told and aiming as with the flag off")
+	_check(int(st_on.get("e_new_walk", 0)) >= 200, "flag on: the new rig plays the walk under the walker (%d frames at full walk)" % int(st_on.get("e_new_walk", 0)))
+	_check(int(st_on.get("e_new_walk_swing", 0)) >= ROUNDS * 5, "flag on: the new rig swings over the walk (%d frames)" % int(st_on.get("e_new_walk_swing", 0)))
+	_check(int(st_on.get("f_new_ik", 0)) >= ROUNDS * 5, "flag on: the pistol aim is forwarded to the new rig's arm IK, no clip (%d frames)" % int(st_on.get("f_new_ik", 0)))
+	_check(float(st_on.get("f_pic_max", 0.0)) > 1.0, "flag on: the pistol's picture is on the new rig's hand, not on the gameplay holder (up to %.2f px apart)" % float(st_on.get("f_pic_max", 0.0)))
+	_check(_count(g_off, "EQUIP") == 1 and _count(g_off, "UNEQUIP") == 1 and _count_has(g_off, "EQUIP A %s attacking=true" % HELM) == 1
+		and _count_has(g_off, "UNEQUIP A head attacking=true") == 1,
 		"the helm goes on and comes off in the middle of an attack")
 
 	var d_control: int = _diff("off", g_off, "off2", g_off2)
 	_check(d_control == 0, "control: flag off twice gives the same gameplay log (%d lines differ)" % d_control)
 	var d_ab: int = _diff("off", g_off, "on", g_on)
-	_check(d_ab == 0, "A/B: flag on gives the identical gameplay log, object hits, shots, tips and clash included (%d lines differ)" % d_ab)
+	_check(d_ab == 0, "A/B: flag on gives the identical gameplay log, object hits, shots, tips, clash, the walker's every frame and the pistol shots included (%d lines differ)" % d_ab)
 
 	var worst: float = 0.0
 	var total: float = 0.0

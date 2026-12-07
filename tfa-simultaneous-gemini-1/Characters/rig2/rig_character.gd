@@ -867,6 +867,17 @@ func posed_xform(frame: String) -> Transform2D:
 	return Transform2D.IDENTITY
 
 
+## posed_xform for a posed frame given as its index into RigPose.POSED: no name
+## look-up and no dictionary, for a caller that asks every frame (Rig2Bridge's grip
+## anchors). The identity before the first pose and for a frame the pack lacks.
+func posed_at(index: int) -> Transform2D:
+	if _b_dirty:
+		_flatten_bound()
+	if index < 0 or index >= _px.size():
+		return Transform2D.IDENTITY
+	return _px[index]
+
+
 ## RigPose.fk of a sample for this character's pack: {posed frame: Transform2D} in pack
 ## space, ready for apply_pose. The same as RigPose.fk(race_frames(), sample), on the
 ## pack's cached constants (use this one every frame).

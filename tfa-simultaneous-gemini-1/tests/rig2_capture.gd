@@ -283,6 +283,8 @@ func _game_start() -> void:
 	# SubViewport. A helper on the root survives the scene change and films the
 	# game's World2D through its own SubViewport and camera.
 	Rig2Bridge.force_enabled = true
+	# filmed through a second viewport: the main camera must not cull the subject
+	Rig2Bridge.view_cull = false
 	Globals.skip_character_creation = true
 	var helper: Node = (get_script() as GDScript).new()
 	helper.set("game_helper", true)

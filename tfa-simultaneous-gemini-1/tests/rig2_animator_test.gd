@@ -33,7 +33,7 @@ const DURATIONS: Dictionary = {
 const METHODS: Array[String] = ["set_moving", "actions", "play_action", "set_arm_ik", "clear_arm_ik", "garments",
 	"set_garment", "equipment", "set_equipment", "grip_anchor", "holder_z", "rig", "animator", "sync", "build",
 	"set_lod", "unsupported"]
-const MIN_CHECKS: int = 430
+const MIN_CHECKS: int = 620
 const EPS: float = 1e-9
 
 var fails: int = 0
@@ -133,6 +133,7 @@ func _ready() -> void:
 	test_flat()
 	test_setup_reset()
 	test_weapon_picture()
+	test_standby_before_tree()
 	await test_leak()
 	if checks < MIN_CHECKS:
 		fails += 1
@@ -853,9 +854,49 @@ func test_setup_reset() -> void:
 	an.update(0.0)
 	check(nodes_match(orc, orc_ref) == 0 and xf_near(orc.posed_xform("hand_r"), orc_ref.posed_xform("hand_r")),
 		"setup: a rig of another pack gets ITS pose, not the last pack's and not none")
+	# and when the first frames after setup() are LAYERED ones (the walk blend): they
+	# store the rig's serial, so only setup() can make the first plain walk frame fetch
+	# the new pack's rows. Without that it reads the old pack's rows and writes this
+	# rig's poses into them, for every character of the old pack.
+	var dwarf: RigCharacter = new_rig("dwarf_male")
+	var dwarf_ref: RigCharacter = new_rig("dwarf_male")
+	var orc_next: RigCharacter = new_rig("orc")
+	an.setup(orc)
+	an.reset()
+	an.update(0.0)                     # a plain frame: the animator holds the orc's rows
+	an.setup(dwarf)
+	an.reset()
+	an.set_speed(100.0)
+	fresh.setup(dwarf_ref)
+	fresh.reset()
+	fresh.set_speed(100.0)
+	for i: int in 40:
+		an.update(1.0 / 60.0)
+		fresh.update(1.0 / 60.0)
+	check(nodes_match(dwarf, dwarf_ref) == 0, "setup: another pack, blended into a walk straight away, walks ITS poses")
+	# the orc pack's shared walk row must still be the orc's: the next orc to walk
+	var later: RigAnimator = RigAnimator.new(orc_next)
+	fresh.setup(orc_ref)
+	fresh.reset()
+	fresh.set_speed(100.0)
+	later.set_speed(100.0)
+	for i: int in 40:
+		later.update(1.0 / 60.0)
+		fresh.update(1.0 / 60.0)
+	var walk_orc: Array[Transform2D] = orc_next.posed_xforms()
+	RigAnimator.clear_cache()
+	later.reset()
+	later.set_speed(100.0)
+	for i: int in 40:
+		later.update(1.0 / 60.0)
+	var clean_orc: Array[Transform2D] = orc_next.posed_xforms()
+	var worst_orc: float = 0.0
+	for i: int in mini(walk_orc.size(), clean_orc.size()):
+		worst_orc = maxf(worst_orc, (walk_orc[i].origin - clean_orc[i].origin).length())
+	check(worst_orc < 1e-4, "setup: the old pack's shared walk poses are untouched (off by %.3f px)" % worst_orc)
 	an.setup(null)
 	check(not an.update(0.0), "setup(null): nothing to pose")
-	for r: RigCharacter in [a, b, orc, orc_ref]:
+	for r: RigCharacter in [a, b, orc, orc_ref, dwarf, dwarf_ref, orc_next]:
 		r.free()
 
 
@@ -970,7 +1011,58 @@ func test_weapon_picture() -> void:
 	host.free()
 
 
-# ----------------------------------------------------------------------- 12 leak
+# ------------------------------------- 12 stand-by or dead BEFORE entering the tree
+
+## Entering the tree switches a node's _process back on (Node does that for every
+## script that has one), so a bridge that was put on stand-by, or whose character was
+## found dead, before add_child must switch it off again in _ready.
+func test_standby_before_tree() -> void:
+	# control: a plain bridge processes once it is in the tree
+	var host: FakeHost = FakeHost.new()
+	add_child(host)
+	var plain: Rig2Bridge = Rig2Bridge.create(host)
+	check(plain != null, "before tree: bridge built")
+	if plain == null:
+		host.free()
+		return
+	check(not plain.is_inside_tree(), "before tree: create() leaves the bridge out of the tree")
+	host.add_child(plain)
+	check(plain.is_inside_tree() and plain.is_active() and plain.is_processing(), "before tree, control: an active bridge processes once added")
+	host.remove_child(plain)
+	plain.free()
+	# stand-by first (what an owner does for an item with no pack), then into the tree
+	var standby: Rig2Bridge = Rig2Bridge.create(host)
+	standby.set_active(false)
+	host.add_child(standby)
+	check(standby.is_inside_tree() and not standby.is_active(), "before tree: the stand-by bridge is in the tree, still on stand-by")
+	check(not standby.is_processing(), "before tree: a bridge put on stand-by before add_child does not process")
+	var posed: int = standby.animator().updates
+	standby._process(0.016)
+	standby.sync(host, 0.016)
+	check(standby.animator().updates == posed, "before tree: and poses nothing")
+	# out of the tree and in again (a reparent): still off, and on again when resumed
+	host.remove_child(standby)
+	host.add_child(standby)
+	check(not standby.is_processing(), "before tree: re-entering the tree leaves a stand-by bridge off")
+	standby.set_active(true)
+	check(standby.is_processing(), "before tree: set_active(true) switches it on")
+	host.remove_child(standby)
+	standby.free()
+	# a character already dead when its bridge is polled, before the bridge is added
+	host.hp = 0
+	var corpse: Rig2Bridge = Rig2Bridge.create(host)
+	check(corpse != null, "before tree: a bridge for a dead character is built")
+	corpse.poll(host)
+	check(not corpse.visible, "before tree: poll on a dead host hides the bridge")
+	host.add_child(corpse)
+	check(corpse.is_inside_tree() and not corpse.is_processing(), "before tree: a dead character's bridge does not process once added")
+	host.hp = 10
+	corpse.poll(host)
+	check(corpse.visible and corpse.is_processing(), "before tree: revived, it is shown and processes")
+	host.free()
+
+
+# ----------------------------------------------------------------------- 13 leak
 
 func node_count() -> int:
 	return int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))

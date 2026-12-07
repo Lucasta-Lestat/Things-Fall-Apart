@@ -30,7 +30,8 @@ Adds ONE key to a pack's race.json and touches nothing else in it:
             race.json "parts" form (pack px). The cells of the `head` overlay that hold hair
             lying loose beside an arm, apart from the head. In animated mode they leave the Head
             (and the Hair under a helm) and are drawn as "HairLow": on the torso, at the body's
-            z after the trunk skin, under every garment and under the arms.
+            z straight after Body and Bare and BEFORE the trunk skin (anim_sheet.ORD_LOW_HAIR,
+            RigCharacter.setup), so under the skin mesh, under every garment and under the arms.
 
 SPACE   pack pixels, +Y down, as pose.py.
 """
@@ -92,6 +93,48 @@ LOW_HAIR_GROW = 3         # px the lock is grown by, so the overlay's feathered 
 
 class SkinError(Exception):
     pass
+
+
+CAPSULE_SPAN = (0.10, 0.50)   # the stretch of the upper arm (shares of its length) the shoulder's thickness is read on
+CAPSULE_PCT = 90.0            # percentile of the arm's reach across its axis over that stretch
+
+
+def shoulder_capsule(frames, masks, shape):
+    """Bool mask (h, w): each upper arm as a capsule (a straight band with round ends) from the
+    shoulder joint to the elbow. The band is as wide as the painted arm is near the shoulder: its
+    back and front edges are the upper-arm label's reach across the frame's axis on the stretch
+    CAPSULE_SPAN (the CAPSULE_PCT percentile of the per-column reach, each side on its own: the
+    joint rarely lies on the arm's middle), never less than the frame's own half-thickness.
+
+    Where hair, an ear or a horn lies over a shoulder the painting has no skin.
+    build_race.bare_patch paints this capsule as skin there (the part of it the head labels
+    hide), and _body_cells takes those pixels into the skin mesh, so a shoulder that turns out
+    from under the head is skin, not a notch between the arm and whatever is worn on the trunk."""
+    h, w = shape
+    out = np.zeros((h, w), bool)
+    yy, xx = np.mgrid[0:h, 0:w]
+    for s in SIDES:
+        f = frames.get("upperarm_" + s)
+        if f is None:
+            continue
+        ox, oy, ax, ay = float(f["o"][0]), float(f["o"][1]), float(f["ax"][0]), float(f["ax"][1])
+        lx, ly = float(f["lx"]), float(f["ly"])
+        dx, dy = xx + 0.5 - ox, yy + 0.5 - oy
+        t, v = dx * ax + dy * ay, dy * ax - dx * ay
+        lo = hi = ly
+        up = masks.get("upperarm_" + s)
+        if up is not None:
+            sel = up & (t > CAPSULE_SPAN[0] * lx) & (t < CAPSULE_SPAN[1] * lx)
+            if sel.any():
+                col = np.round(t[sel]).astype(int)
+                vs = v[sel]
+                cols = np.unique(col)
+                lo = max(ly, float(np.percentile([-vs[col == c].min() for c in cols], CAPSULE_PCT)))
+                hi = max(ly, float(np.percentile([vs[col == c].max() for c in cols], CAPSULE_PCT)))
+        mid, r = (hi - lo) * 0.5, (hi + lo) * 0.5
+        tc = np.clip(t, 0.0, lx)
+        out |= np.hypot(t - tc, v - mid) <= r
+    return out
 
 
 # ------------------------------------------------------------------ the field (offline)
@@ -224,8 +267,14 @@ def _field(lab, frames, tune):
         lift[side] = {"upper": round(tu, 2), "fore": round(tf, 2)}
         info["rigid"][side] = (round(zu, 1), round(zf, 1))
         ys, xs = np.nonzero(seams["sh"])
-        ju = frames["upperarm_" + side]["o"]
-        info["seam_off"][side] = float(np.hypot(xs.mean() + 0.5 - ju[0], ys.mean() + 0.5 - ju[1])) / float(frames["upperarm_" + side]["ly"])
+        # how far the seam lies from the joint ALONG the arm (an arm that meets the trunk at its
+        # elbow or its hand has the wrong seam). Across the arm it may lie anywhere: on a pack
+        # whose head hides the back of the arm's root, the arm meets the visible trunk along its
+        # front edge only, and build_race.shoulders_on_midline has put the joint in the arm's
+        # middle, up to the arm's whole thickness from that seam.
+        fj = frames["upperarm_" + side]
+        ju = fj["o"]
+        info["seam_off"][side] = abs((xs.mean() + 0.5 - ju[0]) * float(fj["ax"][0]) + (ys.mean() + 0.5 - ju[1]) * float(fj["ax"][1])) / float(fj["ly"])
         info["bands"][side] = {k: (round(v[0], 1), round(v[1], 1)) for k, v in bands.items()}
         lyu.append(float(frames["upperarm_" + side]["ly"]))
     # the node grid
@@ -496,6 +545,12 @@ def _body_cells(body_rgba, race, block_field, lab):
     # in the rigid Bare: a cell of nothing else would only be smeared across the field's fade.
     idx, _, names = anim_parts._nearest_label(masks)
     solid &= ~np.isin(idx, [names.index(n) for n in RIGID_LABELS if n in names])
+    # ... except the shoulder that bare.png paints under the head (shoulder_capsule): it belongs
+    # to the arm and must turn with it, never stay behind in the rigid Bare.
+    if box:
+        under = np.zeros((h, w), bool)
+        under[max(int(box[1]), 0):int(box[3]), max(int(box[0]), 0):int(box[2])] = True
+        solid |= under & _union(masks, ("face", "hair"), (h, w)) & shoulder_capsule(race["frames"], masks, (h, w))
     parts = race.get("parts", {})
     cut = np.zeros((h, w), bool)
     hand = np.zeros((h, w), bool)
@@ -752,7 +807,7 @@ def _info_problems(info):
         if zf < MIN_RIGID:
             bad.append("no rigid zone on the forearm (%s: %.1f px): lower skinning.tune b_el / b_wr" % (s, zf))
         if info["seam_off"][s] > 1.5:
-            bad.append("shoulder seam is %.1f upper-arm ly from the %s shoulder joint (arm touches the trunk elsewhere?)"
+            bad.append("shoulder seam is %.1f upper-arm ly along the arm from the %s shoulder joint (arm touches the trunk elsewhere?)"
                        % (info["seam_off"][s], s))
     return bad
 

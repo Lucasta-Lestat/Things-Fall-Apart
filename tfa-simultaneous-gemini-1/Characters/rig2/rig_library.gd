@@ -14,6 +14,10 @@ static var _body_size: Dictionary = {}
 static var _body_skins: Dictionary = {}
 static var _garment_skins: Dictionary = {}
 static var _fk_plans: Dictionary = {}
+static var _tex_keep: Dictionary = {}       # texture path -> Texture2D, oldest use first
+
+## How many rig textures keep_textures holds on to at most.
+const TEX_KEEP_MAX: int = 64
 
 ## Gameplay's race data. body.body_size_mod there is the one source of truth for how
 ## big a race's held weapons are drawn (see body_size_mod).
@@ -178,6 +182,33 @@ static func clear_cache() -> void:
 	_body_skins = {}
 	_garment_skins = {}
 	_fk_plans = {}
+	_tex_keep = {}
+
+
+## Hold on to the textures a built rig draws with (its direct Sprite2D / Polygon2D
+## children), so they outlive it. ResourceLoader only caches a texture while something
+## uses it: without this, the first character of a race to appear after the last one
+## left loads every PNG of the pack again (measured headless: 27 ms a build instead of
+## 6). The TEX_KEEP_MAX most recently used are kept; clear_cache() lets them all go.
+static func keep_textures(rig: Node) -> void:
+	if rig == null:
+		return
+	for child: Node in rig.get_children():
+		var tex: Texture2D = null
+		if child is Polygon2D:
+			var poly: Polygon2D = child
+			tex = poly.texture
+		elif child is Sprite2D:
+			var spr: Sprite2D = child
+			tex = spr.texture
+		if tex == null or tex.resource_path == "":
+			continue
+		var key: String = tex.resource_path
+		if _tex_keep.has(key):
+			_tex_keep.erase(key)      # back in at the end: most recently used
+		_tex_keep[key] = tex
+	while _tex_keep.size() > TEX_KEEP_MAX:
+		_tex_keep.erase(_tex_keep.keys()[0])
 
 
 ## The body's skin mesh of a race pack for animated mode (RigSkin.body: vertices,

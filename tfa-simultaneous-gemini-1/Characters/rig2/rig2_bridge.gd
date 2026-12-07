@@ -67,12 +67,35 @@ const ITEM_ALIASES: Dictionary = {
 	"adventurer's_pack": "adventurer_pack",
 }
 
-## Tests set this instead of touching ProjectSettings or the command line.
-static var force_enabled: bool = false
+## Tests set this instead of touching ProjectSettings or the command line. It is
+## mirrored into Engine meta FORCE_META, which is where a caller that must not load
+## this script (ProceduralCharacter._rig2_enabled, flag off) reads it.
+const FORCE_META: StringName = &"rig2_force_enabled"
+static var force_enabled: bool = false:
+	set(v):
+		force_enabled = v
+		Engine.set_meta(FORCE_META, v)
 ## true: a worn item with no rig2 pack (or one this race cannot wear) makes build()
 ## return null and sync() return false, so the old rig stays. false: such an item is
 ## simply not drawn (equipped, stats intact, invisible).
 static var strict_items: bool = true
+
+## auto_lod bridges do not pose a character that is outside its viewport (grown by
+## VIEW_MARGIN world px). The test is made against the viewport the character lives in:
+## a tool that films the same world through a SECOND viewport with its own camera
+## (tests/rig2_capture.gd game mode) must set this false. Off by default in a headless
+## run: the root viewport is 64 x 64 there, so a test's characters would mostly count
+## as out of view (tests/rig2_bench sizes the viewport and switches it on).
+static var view_cull: bool = DisplayServer.get_name() != "headless"
+## auto_lod: a character that only stands and breathes is posed every IDLE_LOD-th frame
+## (the idle clip moves a hand by well under 0.1 world px a frame: tests/rig2_bench
+## prints the number). Walking, attacking, aiming and every blend are posed each frame.
+const IDLE_LOD: int = 3
+## auto_lod: with the camera zoomed out below FAR_ZOOM every rate above is halved.
+const FAR_ZOOM: float = 0.5
+const VIEW_MARGIN: float = 256.0
+## auto_lod: a character out of view is looked at again every UNSEEN_EVERY-th frame.
+const UNSEEN_EVERY: int = 4
 
 static var _race_scenes: Dictionary = {}   # race id -> races.json body.rig_scene (String or Dictionary)
 static var _race_scenes_loaded: bool = false
@@ -80,6 +103,11 @@ static var _race_scenes_loaded: bool = false
 ## The bridge syncs itself in _process against the host given to build() / create().
 ## Set false to call sync() yourself.
 var auto_sync: bool = true
+## true: sync() chooses how often to pose (IDLE_LOD, FAR_ZOOM) and skips a character
+## that is out of view (view_cull); its clocks keep real time. The game sets it
+## (ProceduralCharacter._rig2_attach). false (the default): every sync() poses, at the
+## animator's own set_lod().
+var auto_lod: bool = false
 
 var _rig: RigCharacter = null
 var _anim: RigAnimator = RigAnimator.new()
@@ -100,7 +128,46 @@ var _ik_world: Dictionary = {}       # side -> Vector2 world target
 var _synced_frame: int = -1
 var _polled_frame: int = -1
 var _active: bool = true             # false: a hidden stand-by (set_active); nothing is posed
-var _views: Dictionary = {}          # side -> {"ref": WeakRef Sprite2D, "rest": Transform2D, "set": Transform2D, "z": int}
+# the weapon sprite draw_weapons moved, per side (l, r): which one (instance id, 0 =
+# none), the transform and z its WeaponShape gave it, and what was last written to it
+var _w_id: PackedInt64Array = PackedInt64Array([0, 0])
+var _w_spr: Array[Sprite2D] = [null, null]
+var _w_rest: Array[Transform2D] = [Transform2D.IDENTITY, Transform2D.IDENTITY]
+var _w_set: Array[Transform2D] = [Transform2D.IDENTITY, Transform2D.IDENTITY]
+var _w_z: PackedInt32Array = PackedInt32Array([0, 0])
+var _in_tree: bool = false
+var _vp: Viewport = null             # the viewport this bridge is in (auto_lod's view test)
+var _unseen: bool = false            # auto_lod skipped the last sync: out of view
+var _rest_skip: bool = false         # auto_lod: standing at the idle rate; sync() may return early
+var _hold_on: PackedByteArray = PackedByteArray([0, 0])                 # per side (l, r): _hold has a pose
+var _hold_point: PackedVector2Array = PackedVector2Array([Vector2.ZERO, Vector2.ZERO])   # bind: the gameplay grip point
+var _hold_dir: PackedVector2Array = PackedVector2Array([Vector2.RIGHT, Vector2.RIGHT])   # bind: the blade direction
+var _a_pos: PackedVector2Array = PackedVector2Array([Vector2.ZERO, Vector2.ZERO])        # the anchors' position / rotation
+var _a_rot: PackedFloat64Array = PackedFloat64Array([0.0, 0.0])
+var _anchor_list: Array[Node2D] = []                                     # per side (l, r)
+# what the host object has, read once per host (sync / poll run on these, not on `in`)
+var _h_id: int = 0                   # the instance these were read from; 0 = none or a Dictionary
+var _h_alive: bool = false           # has is_alive()
+var _h_speed: bool = false           # has `speed`
+var _h_moving: bool = false          # has `is_moving`
+var _h_aa: bool = false              # has `attack_animator`
+var _h_node: bool = false            # is a Node2D
+var _h_holders: Array[StringName] = []     # per side (l, r): its holder field, &"" = it has none
+var _h_items: Array[StringName] = []       # per side (l, r): its held-item field
+# the held item of each side (l, r) whose `sprite` field was last read, and that sprite
+var _v_item: PackedInt64Array = PackedInt64Array([0, 0])
+var _v_spr: Array[Sprite2D] = [null, null]
+
+static var _view_frame: int = -1     # the frame and viewport _view_rect / _view_far were read for
+static var _view_vp: int = 0
+static var _view_rect: Rect2 = Rect2()
+static var _view_far: bool = false
+const _SIG_KEYS: Array[StringName] = [&"head_equipment", &"torso_equipment", &"back_equipment", &"legs_equipment",
+	&"feet_equipment", &"current_main_hand_item", &"current_off_hand_item"]
+const _HAND_FRAME: Array[StringName] = [&"hand_l", &"hand_r"]
+## AttackAnimator's duration field per AttackState (index 1..3: windup, strike, recovery)
+const _PHASE_DURATION: Array[StringName] = [&"", &"windup_duration", &"strike_duration", &"recovery_duration"]
+static var _hand_index: PackedInt32Array = PackedInt32Array()   # RigPose.POSED index of hand_l, hand_r
 
 
 func _init() -> void:
@@ -110,12 +177,25 @@ func _init() -> void:
 		a.name = "GripAnchor_" + side
 		add_child(a)
 		_anchors[side] = a
+		_anchor_list.append(a)
+	if _hand_index.is_empty():
+		for frame: StringName in _HAND_FRAME:
+			_hand_index.append(RigPose.POSED.find(String(frame)))
 
 
 func _ready() -> void:
 	# entering the tree switches _process back on: a bridge put on stand-by (or whose
 	# character died) before that must stay off
 	_refresh_process()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_ENTER_TREE:
+		_in_tree = true
+		_vp = get_viewport()
+	elif what == NOTIFICATION_EXIT_TREE:
+		_in_tree = false
+		_vp = null
 
 
 # ------------------------------------------------------------------------ flag
@@ -395,20 +475,85 @@ func build(character_data: Variant) -> RigCharacter:
 	visible = true
 	_anim.setup(rig)
 	_anim.reset()
-	_host = weakref(character_data) if character_data is Object else null
-	_sig = -1
 	_size_mod = -1.0
+	_adopt(character_data, info)
+	return rig
+
+
+## The second half of build(), shared with refit(): this bridge now belongs to
+## `character_data`, in the state a new bridge starts in.
+func _adopt(character_data: Variant, info: Dictionary) -> void:
+	_host = weakref(character_data) if character_data is Object else null
+	_learn(character_data)
+	_sig = -1
 	_dead = false
 	_attacking = false
 	_has_last_pos = false
 	_polled_frame = -1
+	_synced_frame = -1
+	_unseen = false
+	_rest_skip = false
 	_ik_world.clear()
 	_refresh_process()
 	_apply_equipment(character_data, info)
 	_sig = _signature(character_data)
 	_anim.update(0.0, true)
 	_place_anchors()
-	return rig
+
+
+## Keep this bridge for a character whose visuals are being rebuilt, instead of
+## building a new one (about 8 ms of GDScript for a dressed character): true when the
+## rig it holds is the pack and variant `character_data` needs. The bridge is then
+## exactly what build() would have left: animator reset, active, shown, equipment
+## applied as a difference (wear / remove), weapon sprites released. False (nothing
+## changed) when the pack differs or, with strict_items, something worn cannot be
+## drawn: the caller frees this bridge and builds a new one.
+func refit(character_data: Variant) -> bool:
+	if _rig == null or not is_instance_valid(_rig):
+		return false
+	var info: Dictionary = describe(character_data)
+	if str(info["pack"]) == "" or str(info["pack"]) != _rig.race_id or str(info["variant"]) != _rig.variant:
+		return false
+	if strict_items:
+		var missing: PackedStringArray = info["missing"]
+		if not missing.is_empty():
+			return false
+		var wear: Dictionary = info["wear"]
+		for slot: String in wear:
+			if _rig.cannot_wear(str(wear[slot])) != "":
+				return false
+	release_weapons()
+	rotation = FACING_OFFSET
+	visible = true
+	_active = true
+	_anim.reset()
+	_anim.set_lod(1)
+	_adopt(character_data, info)
+	return true
+
+
+## What a host OBJECT has, read once: sync() and poll() run every frame on these
+## answers and on StringName gets, not on `key in host`.
+func _learn(host: Variant) -> void:
+	_h_id = 0
+	_h_holders = [&"", &""]
+	_h_items = [&"", &""]
+	_v_item = PackedInt64Array([0, 0])
+	_v_spr = [null, null]
+	if typeof(host) != TYPE_OBJECT or not is_instance_valid(host):
+		return
+	var o: Object = host
+	_h_id = o.get_instance_id()
+	_h_alive = o.has_method(&"is_alive")
+	_h_speed = &"speed" in o
+	_h_moving = &"is_moving" in o
+	_h_aa = &"attack_animator" in o
+	_h_node = o is Node2D
+	for row: Array in HAND_NODES:
+		var si: int = RigPose.SIDES.find(str(row[0]))
+		if str(row[1]) in o and str(row[2]) in o:
+			_h_holders[si] = StringName(str(row[1]))
+			_h_items[si] = StringName(str(row[2]))
 
 
 func _drop_rig() -> void:
@@ -420,6 +565,7 @@ func _drop_rig() -> void:
 	_anim.setup(null)
 	_slot_item.clear()
 	_hold.clear()
+	_hold_on = PackedByteArray([0, 0])
 	_held = {"l": "", "r": ""}
 	_gripping = {"l": false, "r": false}
 	_unsupported = PackedStringArray()
@@ -455,6 +601,8 @@ func set_active(on: bool) -> void:
 	if on == _active:
 		return
 	_active = on
+	_unseen = false
+	_rest_skip = false
 	_has_last_pos = false
 	if not on:
 		release_weapons()
@@ -478,16 +626,21 @@ func _refresh_process() -> void:
 func poll(host: Variant) -> bool:
 	if _rig == null or host == null:
 		return false
+	if _unseen and _active:
+		return _ok()     # out of view (auto_lod): asked again by sync() when it is seen
 	_polled_frame = Engine.get_process_frames()   # sync() later this frame need not ask again
 	return _poll(host)
 
 
 func _poll(host: Variant) -> bool:
 	var alive: bool = true
-	if host is Object:
-		var ho: Object = host
-		if ho.has_method("is_alive"):
-			alive = bool(ho.call("is_alive"))
+	var o: Object = null
+	if typeof(host) == TYPE_OBJECT:
+		o = host
+		if o.get_instance_id() != _h_id:
+			_learn(host)
+		if _h_alive:
+			alive = bool(o.call(&"is_alive"))
 	else:
 		alive = bool(_rd(host, "alive", true))
 	if alive == _dead:
@@ -503,7 +656,7 @@ func _poll(host: Variant) -> bool:
 		_refresh_process()
 	if _dead:
 		return _ok()
-	var sig: int = _signature(host)
+	var sig: int = _signature_obj(o) if o != null else _signature(host)
 	if sig != _sig:
 		_sig = sig
 		_apply_equipment(host, describe(host))
@@ -538,62 +691,89 @@ func draw_weapons(host: Variant) -> void:
 	if _rig == null or not _active or _dead or host == null:
 		release_weapons()
 		return
-	for row: Array in HAND_NODES:
-		var side: String = str(row[0])
-		var holder: Node2D = _rd(host, str(row[1])) as Node2D
+	if _unseen:
+		return      # out of view (auto_lod): the sprites keep what they have
+	var o: Object = null
+	if typeof(host) == TYPE_OBJECT:
+		o = host
+		if o.get_instance_id() != _h_id:
+			_learn(host)
+	for si: int in 2:
+		var holder: Node2D = null
 		var item: Node2D = null
 		var spr: Sprite2D = null
-		var held: Variant = _rd(host, str(row[2]))
-		var hold: Dictionary = _hold.get(side, {})
-		if holder != null and not hold.is_empty() and typeof(held) == TYPE_OBJECT and is_instance_valid(held):
-			item = held as Node2D
-			if item != null and item.get_parent() == holder:
-				var sv: Variant = _rd(item, "sprite")
-				if typeof(sv) == TYPE_OBJECT and is_instance_valid(sv):
-					spr = sv as Sprite2D
-		var view: Dictionary = _views.get(side, {})
-		if not view.is_empty():
-			var ref: WeakRef = view["ref"]
-			if ref.get_ref() != spr:
-				_release_view(side)
-				view = {}
+		if o == null:
+			# a Dictionary host has no nodes
+			pass
+		elif _hold_on[si] == 0 or _h_holders[si] == &"":
+			pass
+		else:
+			var held: Variant = o.get(_h_items[si])
+			if is_instance_valid(held):
+				item = held as Node2D
+				if item != null:
+					holder = o.get(_h_holders[si]) as Node2D
+					if holder != null and item.get_parent() == holder:
+						if item.get_instance_id() == _v_item[si] and is_instance_valid(_v_spr[si]):
+							spr = _v_spr[si]
+						else:
+							var sv: Variant = _rd(item, "sprite")
+							if typeof(sv) == TYPE_OBJECT and is_instance_valid(sv):
+								spr = sv as Sprite2D
+							_v_item[si] = item.get_instance_id() if spr != null else 0
+							_v_spr[si] = spr
+		if _w_id[si] != 0 and (spr == null or spr.get_instance_id() != _w_id[si]):
+			_release_side(si)
 		if spr == null:
 			continue
-		if view.is_empty():
-			view = {"ref": weakref(spr), "rest": spr.transform, "set": spr.transform, "z": spr.z_index}
-			_views[side] = view
+		var now: Transform2D = spr.transform
+		if _w_id[si] == 0:
+			_w_id[si] = spr.get_instance_id()
+			_w_spr[si] = spr
+			_w_rest[si] = now
+			_w_z[si] = spr.z_index
+		elif now != _w_set[si]:
+			# the weapon re-laid its own sprite (a new texture): that is the rest now
+			spr.skew = 0.0
+			_w_rest[si] = spr.transform
+		var rest: Transform2D = _w_rest[si]
+		var out: Transform2D
+		var wl: Transform2D = item.transform
+		if _in_tree and holder.get_parent() == get_parent():
+			# holder and bridge are siblings under a parent that is never sheared or
+			# unevenly scaled (the character): that parent cancels out of D * H^-1, so
+			# the same transform comes from local values alone, with no global
+			# transform fetched (each fetch walks and re-multiplies the chain)
+			var d_local: Transform2D = Transform2D(rotation + _a_rot[si] + PI / 2.0, holder.scale, 0.0, transform * _a_pos[si])
+			out = wl.affine_inverse() * holder.transform.affine_inverse() * d_local * wl * rest
 		else:
-			var was_set: Transform2D = view["set"]
-			if spr.transform != was_set:
-				# the weapon re-laid its own sprite (a new texture): that is the rest now
-				spr.skew = 0.0
-				view["rest"] = spr.transform
-		var a: Node2D = _anchors[side]
-		var gameplay: Transform2D = holder.global_transform
-		var drawn: Transform2D = Transform2D(a.global_rotation + PI / 2.0, holder.global_scale, 0.0, a.global_position)
-		var wg: Transform2D = item.global_transform
-		var rest: Transform2D = view["rest"]
-		spr.transform = wg.affine_inverse() * drawn * gameplay.affine_inverse() * wg * rest
-		view["set"] = spr.transform
-		spr.z_index = int(view["z"]) + HOLDER_Z - holder.z_index
+			var a: Node2D = _anchor_list[si]
+			var gameplay: Transform2D = holder.global_transform
+			var drawn: Transform2D = Transform2D(a.global_rotation + PI / 2.0, holder.global_scale, 0.0, a.global_position)
+			var wg: Transform2D = gameplay * wl
+			out = wg.affine_inverse() * drawn * gameplay.affine_inverse() * wg * rest
+		spr.transform = out
+		_w_set[si] = spr.transform
+		var z: int = _w_z[si] + HOLDER_Z - holder.z_index
+		if spr.z_index != z:
+			spr.z_index = z
 
 
 ## Give every weapon sprite draw_weapons moved its own transform and z back.
 func release_weapons() -> void:
-	for side: String in _views.keys():
-		_release_view(side)
+	if _w_id[0] != 0:
+		_release_side(0)
+	if _w_id[1] != 0:
+		_release_side(1)
 
 
-func _release_view(side: String) -> void:
-	var view: Dictionary = _views.get(side, {})
-	_views.erase(side)
-	if view.is_empty():
-		return
-	var ref: WeakRef = view["ref"]
-	var spr: Sprite2D = ref.get_ref() as Sprite2D
-	if spr != null and is_instance_valid(spr):
-		spr.transform = view["rest"]
-		spr.z_index = int(view["z"])
+func _release_side(si: int) -> void:
+	var spr: Sprite2D = _w_spr[si]
+	_w_id[si] = 0
+	_w_spr[si] = null
+	if is_instance_valid(spr):
+		spr.transform = _w_rest[si]
+		spr.z_index = _w_z[si]
 
 
 ## Where draw_weapons puts a hand's weapon, as the global transform its holder would
@@ -631,8 +811,26 @@ static func _oid(v: Variant) -> int:
 	return hash(v)
 
 
+## _signature for a host OBJECT, on StringName gets (a field the host lacks reads null).
+static func _signature_obj(o: Object) -> int:
+	var h: int = 17
+	for key: StringName in _SIG_KEYS:
+		var v: Variant = o.get(key)
+		if v == null:
+			h = h * 31
+		else:
+			h = h * 31 + (int(v.get_instance_id()) if is_instance_valid(v) else 0)
+	var raw: Variant = o.get(&"body_size_mod")
+	if raw != null:
+		h = h * 31 + hash(float(raw))
+	return h
+
+
 ## A cheap number that changes when what the character wears or holds changes.
 static func _signature(data: Variant) -> int:
+	if typeof(data) == TYPE_OBJECT and is_instance_valid(data):
+		var o: Object = data
+		return _signature_obj(o)
 	var h: int = 17
 	if data is Dictionary:
 		var d: Dictionary = data
@@ -680,6 +878,16 @@ func _apply_equipment(_data: Variant, info: Dictionary) -> void:
 			_rig.set_hand_pose(side, "grip" if on else "")
 		_held[side] = str(held[side])
 		_hold[side] = _rig.hold_pose(side, str(_held[side]))
+		var hp: Dictionary = _hold[side]
+		var si: int = RigPose.SIDES.find(side)
+		_hold_on[si] = 0 if hp.is_empty() else 1
+		if not hp.is_empty():
+			var hp_p: Vector2 = hp["position"]
+			var hp_dir: Vector2 = hp["direction"]
+			_hold_point[si] = hp_p + hp_dir * float(hp["hold_offset_px"])
+			_hold_dir[si] = hp_dir
+	RigLibrary.keep_textures(_rig)      # (equipment changed, or a new build)
+	_rest_skip = false                  # the next sync() runs in full
 
 
 # ------------------------------------------------------------------------- sync
@@ -690,7 +898,12 @@ func _process(delta: float) -> void:
 	var host: Variant = _host.get_ref()
 	if host == null:
 		return
-	if _synced_frame == Engine.get_process_frames():
+	var frame: int = Engine.get_process_frames()
+	if _synced_frame == frame:
+		return
+	if _unseen and auto_lod and (frame + _h_id) % UNSEEN_EVERY != 0:
+		# out of view: look again only every UNSEEN_EVERY-th frame; the clocks keep time
+		_anim.defer(0.0 if get_tree().paused else delta)
 		return
 	sync(host, delta)
 
@@ -712,22 +925,63 @@ func _process(delta: float) -> void:
 func sync(host: Variant, delta: float = -1.0) -> bool:
 	if _rig == null or host == null:
 		return false
-	_synced_frame = Engine.get_process_frames()
+	var frame: int = Engine.get_process_frames()
+	_synced_frame = frame
+	var in_tree: bool = _in_tree
 	var dt: float = delta
 	if dt < 0.0:
-		dt = get_process_delta_time() if is_inside_tree() else 0.0
-	if is_inside_tree() and get_tree().paused:
+		dt = get_process_delta_time() if in_tree else 0.0
+	if in_tree and get_tree().paused:
 		dt = 0.0
+	if _unseen and auto_lod and view_cull and in_tree and _h_node and typeof(host) == TYPE_OBJECT:
+		# out of view a moment ago: if it still is, nothing else is read
+		var far: Node2D = host as Node2D
+		if far != null and far.get_instance_id() == _h_id:
+			if frame != _view_frame or _vp.get_instance_id() != _view_vp:
+				_read_view(frame, _vp)
+			if not _view_rect.has_point(far.global_position):
+				_anim.defer(dt)
+				return _ok()
 	# death and equipment (already read this frame when the owner called poll)
-	if _polled_frame != _synced_frame or not is_inside_tree():
+	if _polled_frame != frame or not in_tree:
 		_poll(host)
 	if _dead or not _active:
 		return _ok()
+	var o: Object = null
+	if typeof(host) == TYPE_OBJECT:
+		o = host
+		if o.get_instance_id() != _h_id:
+			_learn(host)
+	# attack: is one under way?
+	var aa: Variant = null
+	if o == null:
+		aa = _rd(host, "attack_animator")
+	elif _h_aa:
+		aa = o.get(&"attack_animator")
+	var no_attack: bool = false
+	var ao: Object = null
+	var state: int = RigPose.PHASE_IDLE
+	if typeof(aa) == TYPE_OBJECT and is_instance_valid(aa):
+		ao = aa
+		var st: Variant = ao.get(&"current_state")
+		if st != null:
+			state = int(st)
+		no_attack = state < RigPose.PHASE_WINDUP or state > RigPose.PHASE_RECOVERY
+	elif aa == null:
+		no_attack = true
+	if _rest_skip:
+		# auto_lod, and the last full sync left the character standing, in view, at
+		# the idle rate. While the host still neither moves nor attacks nor aims, a
+		# frame that is not this character's turn to pose has nothing else to do.
+		if o != null and no_attack and _ik_world.is_empty() and not _anim.due() and not bool(o.get(&"is_moving")):
+			_anim.update(dt)
+			return _ok()
+		_rest_skip = false
 	# facing and place
 	var pos: Vector2 = _last_pos
 	var has_pos: bool = false
-	if host is Node2D:
-		var hn: Node2D = host
+	if o != null and _h_node:
+		var hn: Node2D = o as Node2D
 		pos = hn.global_position
 		has_pos = true
 		if get_parent() != hn:
@@ -737,27 +991,78 @@ func sync(host: Variant, delta: float = -1.0) -> bool:
 		pos = _rd(host, "position")
 		has_pos = true
 	# movement
-	if _hk(host, "speed"):
+	if (_h_speed if o != null else _hk(host, "speed")):
 		_anim.set_speed(float(_rd(host, "speed", 0.0)))
 	elif has_pos:
 		if _has_last_pos and dt > 0.0:
-			var moving: bool = bool(_rd(host, "is_moving", true))
+			var moving: bool = true
+			if o == null:
+				moving = bool(_rd(host, "is_moving", true))
+			elif _h_moving:
+				moving = bool(o.get(&"is_moving"))
 			_anim.set_speed((pos - _last_pos).length() / dt if moving else 0.0)
 		_last_pos = pos
 		_has_last_pos = true
 	# attack
-	_sync_attack(host)
+	if no_attack:
+		# no attack under way: the same as _sync_attack would do, without the reads
+		_anim.clear_action()
+		if _attacking:
+			_attacking = false
+			action_finished.emit()
+	elif o != null and ao != null:
+		_sync_attack_obj(o, ao, state)
+	else:
+		_sync_attack(host)
 	# arm IK targets are world points: into pack space each frame
-	if not _ik_world.is_empty() and is_inside_tree():
+	if not _ik_world.is_empty() and in_tree:
 		var inv: Transform2D = _rig.get_global_transform().affine_inverse()
 		for side: String in _ik_world:
 			var world: Vector2 = _ik_world[side]
 			_anim.set_arm_ik(side, inv * world + _rig.origin())
-	if is_inside_tree() and not is_visible_in_tree():
+	if in_tree and not is_visible_in_tree():
 		return _ok()
-	if _anim.update(dt):
+	var force: bool = false
+	if auto_lod and in_tree:
+		if frame != _view_frame or _vp.get_instance_id() != _view_vp:
+			_read_view(frame, _vp)
+		if view_cull and has_pos and not _view_rect.has_point(pos):
+			# nobody can see it: the clocks keep time, nothing is posed
+			_anim.defer(dt)
+			_unseen = true
+			_has_last_pos = false     # the speed is measured afresh when it is seen again
+			return _ok()
+		var n: int = IDLE_LOD if _anim.resting() else 1
+		if _view_far:
+			n *= 2
+		if n != _anim.lod():
+			_anim.set_lod(n, get_instance_id())
+		if _unseen:
+			_unseen = false
+			force = true
+		if _anim.update(dt, force):
+			_place_anchors()
+		# (a host with no is_moving has its speed measured from its position each frame)
+		_rest_skip = n > 1 and o != null and _h_moving and _h_node and _anim.resting() and get_parent() == o
+		return _ok()
+	if _anim.update(dt, force):
 		_place_anchors()
 	return _ok()
+
+
+## The world rectangle a viewport shows this frame, grown by VIEW_MARGIN, and whether
+## its camera is zoomed out past FAR_ZOOM. Read once a frame, for every bridge.
+static func _read_view(frame: int, vp: Viewport) -> void:
+	_view_frame = frame
+	_view_vp = vp.get_instance_id()
+	var ct: Transform2D = vp.get_canvas_transform()
+	_view_rect = (ct.affine_inverse() * vp.get_visible_rect()).grow(VIEW_MARGIN)
+	_view_far = ct.get_scale().x < FAR_ZOOM
+
+
+## false while auto_lod keeps this character unposed because it is out of view.
+func in_view() -> bool:
+	return not _unseen
 
 
 func _ok() -> bool:
@@ -804,19 +1109,42 @@ func _sync_attack(host: Variant) -> void:
 	_attacking = now
 
 
+## _sync_attack for a host object whose animator object is in WINDUP / STRIKE /
+## RECOVERY (`state`): the same reads (attack_phase's rule included) as StringName gets.
+func _sync_attack_obj(o: Object, ao: Object, state: int) -> void:
+	var progress: float = 0.0
+	var timer: Variant = ao.get(&"attack_timer")
+	var dur: Variant = ao.get(_PHASE_DURATION[state]) if timer != null else null
+	if dur != null and float(dur) > 0.0:
+		progress = float(timer) / float(dur)
+	else:
+		var pv: Variant = ao.get(&"attack_progress")
+		if pv != null:
+			progress = float(pv)
+	var hv: Variant = ao.get(&"current_hand")
+	if hv == null:
+		hv = o.get(&"current_hand")
+	var dv: Variant = ao.get(&"current_damage_type")
+	var action: String = RigAnimator.action_for(str(dv) if dv != null else "slashing", str(hv) if hv != null else "Main")
+	var t: float = _anim.set_attack(action, state, clampf(progress, 0.0, 1.0))
+	var now: bool = t != RigPose.NO_PHASE
+	if _attacking and not now:
+		action_finished.emit()
+	_attacking = now
+
+
 func _place_anchors() -> void:
 	if _rig == null:
 		return
-	for side: String in RigPose.SIDES:
-		var hp: Dictionary = _hold.get(side, {})
-		if hp.is_empty():
+	for si: int in 2:
+		if _hold_on[si] == 0:
 			continue
-		var x: Transform2D = _rig.posed_xform("hand_" + side)
-		var p: Vector2 = hp["position"]
-		var dir: Vector2 = hp["direction"]
-		var a: Node2D = _anchors[side]
-		a.position = x * (p + dir * float(hp["hold_offset_px"]))
-		a.rotation = x.basis_xform(dir).angle()
+		var x: Transform2D = _rig.posed_at(_hand_index[si])
+		var p: Vector2 = x * _hold_point[si]
+		var r: float = x.basis_xform(_hold_dir[si]).angle()
+		_a_pos[si] = p
+		_a_rot[si] = r
+		_anchor_list[si].transform = Transform2D(r, p)      # one write: position and rotation
 
 
 # ------------------------------------------- the old rig's duck-typed interface

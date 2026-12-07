@@ -98,16 +98,20 @@ func _init(p_rig: RigCharacter = null) -> void:
 
 
 ## The character to pose. It must be in animated mode (RigCharacter.set_animated(true)).
-## Whatever this animator remembered about the last rig's pose and pack is dropped, so
-## the first update() poses the new one even at an unchanged grid step.
+## Two things are dropped:
+##  - the pose serial remembered from the last rig. No rig's pose_serial is ever -1, so
+##    the first update() poses the new rig even at an unchanged grid step.
+##  - for a rig of ANOTHER pack, the pack whose two rows of the shared pose cache this
+##    animator holds (_seen_gen = 0: fetched again before the next plain frame). The
+##    serial alone does not do that when the first frames after setup() are layered
+##    ones (a walk blend, an action, arm IK): they store the rig's serial, and the
+##    first plain frame after them would then read the OLD pack's rows and write this
+##    rig's poses into them, for every character of that pack.
 func setup(p_rig: RigCharacter) -> void:
 	_rig = p_rig
-	_last_step = -1
 	_last_serial = -1
-	_seen_pack = ""
-	_seen_gen = 0
-	_idle_poses = []
-	_walk_poses = []
+	if p_rig == null or _seen_pack != p_rig.race_id + "/" + p_rig.variant:
+		_seen_gen = 0
 
 
 func rig() -> RigCharacter:
@@ -264,13 +268,33 @@ func arm_ik_weight(side: String) -> float:
 
 ## Pose every n-th update() only (n >= 1); the skipped deltas are summed, so clocks
 ## keep real time. Phase-locked actions stay exact on the frames that do update.
-func set_lod(n: int) -> void:
+## `phase` staggers characters sharing a rate: this one poses on the frames where the
+## call count is `phase` modulo n (any int; an instance id will do).
+func set_lod(n: int, phase: int = 0) -> void:
 	_lod = maxi(n, 1)
-	_lod_i = 0
+	_lod_i = posmod(phase, _lod)
 
 
 func lod() -> int:
 	return _lod
+
+
+## True when the next update() poses (false: the LOD will skip it).
+func due() -> bool:
+	return _lod_i + 1 >= _lod
+
+
+## Time passes with no pose applied and no LOD step counted (a character out of view):
+## the delta is kept and the next update() advances the clocks by it.
+func defer(delta: float) -> void:
+	_lod_dt += maxf(delta, 0.0)
+
+
+## True while nothing but the idle clip is shown and nothing asks for more: standing,
+## no action driven or blending out, no arm aimed, no idle <-> walk blend under way.
+## The owner may pose such a character less often (set_lod).
+func resting() -> bool:
+	return _walk_w <= 0.0 and _speed <= walk_speed_min and not _action_on and _action_w <= 0.0 and not _ik_any
 
 
 # ---------------------------------------------------------------------- update

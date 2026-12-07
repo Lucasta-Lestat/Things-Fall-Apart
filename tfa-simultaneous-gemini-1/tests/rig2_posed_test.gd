@@ -49,7 +49,7 @@ const SKIN_TIERS: Array[String] = ["SkinTrunk", "SkinUpper", "SkinFore"]
 const FIXTURE: String = "res://tests/fixtures/rig2_skin_fixture.json"
 const TOL: float = 0.002
 const TOL_SKIN: float = 0.02
-const MIN_CHECKS: int = 2400
+const MIN_CHECKS: int = 2600
 
 var fails: int = 0
 var checks: int = 0
@@ -59,6 +59,7 @@ var fx_poses: Dictionary = {}      # pose name -> RigPose sample
 var worst_engine: float = 0.0      # bone arrays against the fixture
 var worst_cpu: float = 0.0
 var fixture_nodes: int = 0
+var hair_low_seen: int = 0         # _hair_low calls on a pack that has loose hair
 
 
 func _check(what: String, ok: bool, detail: String = "") -> void:
@@ -90,6 +91,7 @@ func _ready() -> void:
 	_no_block()
 	_check("a deforming cell under the head box was tested", cells_in_head_box >= 2, "%d" % cells_in_head_box)
 	_check("skinned nodes were compared with the fixture", fixture_nodes >= 30, "%d" % fixture_nodes)
+	_check("a pack with loose hair (HairLow) was tested, bare, dressed and posed", hair_low_seen >= 6, "%d" % hair_low_seen)
 	# a GDScript runtime error aborts only the function it happens in, so a crashed
 	# section would otherwise pass silently: assert the check count
 	_check("check count", checks >= MIN_CHECKS, "only %d checks ran, need %d" % [checks, MIN_CHECKS])
@@ -546,6 +548,70 @@ func _z_group(rc: RigCharacter, tag: String, arm_z: int, body_z: int, garments: 
 			"trunk %d, under %d..%d, foot %d" % [trunk_at, first_under, last_under, foot_at])
 
 
+## Loose hair (skin.py low_hair; docs/design/rig2_skinning.md): what the pack must have
+## is taken from the Python reference's fixture, NOT from RigSkin.low_hair, so a
+## reader that loses the cells fails here. A pack with such hair draws it as the
+## polygon "HairLow": every fixture cell, on the torso, at the body's z, straight
+## after Body / HeadBox / Bare and BEFORE every skin tier, garment tier and the feet
+## (tree order is draw order inside one z); Head is then a cut polygon. A pack
+## without it has no such node and keeps Head a sprite.
+func _hair_low(rc: RigCharacter, tag: String, body_z: int) -> void:
+	var fx_races: Dictionary = fx["races"]
+	if not fx_races.has(rc.race_id):
+		_check(tag + ": the fixture knows this pack's loose hair", false, rc.race_id)
+		return
+	var entry: Dictionary = fx_races[rc.race_id]
+	var want: Array = entry["low_hair"]
+	var node: Node = rc.get_node_or_null("HairLow")
+	if want.is_empty():
+		_check(tag + ": no loose hair, no HairLow, Head is a sprite", node == null and rc.get_node_or_null("Head") is Sprite2D)
+		return
+	hair_low_seen += 1
+	var hl: Polygon2D = node as Polygon2D
+	_check(tag + ": HairLow is there, a polygon, and Head is a cut polygon", hl != null and rc.get_node_or_null("Head") is Polygon2D,
+		"%d cells in the fixture" % want.size())
+	if hl == null:
+		return
+	_check(tag + ": HairLow holds every fixture cell", hl.polygons.size() == want.size(), "%d vs %d" % [hl.polygons.size(), want.size()])
+	var lo: Vector2 = Vector2(INF, INF)
+	var hi: Vector2 = Vector2(-INF, -INF)
+	# (a cell is a square of the field's grid and may overhang the head painting by a
+	# pixel or two: the node holds the part of each cell that lies on the painting)
+	var overlays: Dictionary = RigLibrary.race(rc.race_id, rc.variant).get("overlays", {})
+	var head_overlay: Dictionary = overlays.get("head", {})
+	var painting: Rect2 = Rect2(RigFit._v(head_overlay.get("offset", [0, 0])), hl.texture.get_size() if hl.texture != null else Vector2.ZERO)
+	for r: Array in want:
+		var cell: Rect2 = Rect2(float(r[0]), float(r[1]), float(r[2]) - float(r[0]), float(r[3]) - float(r[1])).intersection(painting)
+		if cell.has_area():
+			lo = lo.min(cell.position)
+			hi = hi.max(cell.end)
+	var got_lo: Vector2 = Vector2(INF, INF)
+	var got_hi: Vector2 = Vector2(-INF, -INF)
+	for v: Vector2 in hl.polygon:
+		got_lo = got_lo.min(v)
+		got_hi = got_hi.max(v)
+	var origin: Vector2 = rc.origin()
+	_check(tag + ": HairLow spans the fixture's cells", _close(got_lo + origin, lo) and _close(got_hi + origin, hi),
+		"%s..%s vs %s..%s" % [got_lo + origin, got_hi + origin, lo, hi])
+	_check(tag + ": HairLow at the body's z, shown, on the torso", hl.z_index == body_z and hl.visible and rc.bound_frame(hl) == "torso",
+		"z %d, frame '%s'" % [hl.z_index, rc.bound_frame(hl)])
+	var at: int = hl.get_index()
+	var last_rigid: int = -1
+	var first_over: int = rc.get_child_count()
+	var first_name: String = ""
+	for child: Node in rc.get_children():
+		var nm: String = str(child.name)
+		if nm in ["Body", "HeadBox", "Bare"]:
+			last_rigid = maxi(last_rigid, child.get_index())
+		elif nm.begins_with("Skin") or nm.begins_with("Item_") or nm.begins_with("Foot_") or nm.begins_with("Hand_") or nm.begins_with("Fist_"):
+			if child.get_index() < first_over:
+				first_over = child.get_index()
+				first_name = nm
+	_check(tag + ": HairLow is drawn straight after Body / Bare, before the skin, the garments and the feet",
+		at == last_rigid + 1 and at < first_over, "HairLow %d, last of Body/HeadBox/Bare %d, first later node %d (%s) of %d" % [
+		at, last_rigid, first_over, first_name, rc.get_child_count()])
+
+
 func _hygiene(rc: RigCharacter, tag: String) -> void:
 	var bad: PackedStringArray = PackedStringArray()
 	for child: Node in rc.get_children():
@@ -706,6 +772,7 @@ func _case(race: String, variant: String) -> void:
 	_bound_right(rc, tag + " bare")
 	_z_group(rc, tag + " bare", arm_z, body_z, none, none)
 	_hygiene(rc, tag + " bare")
+	_hair_low(rc, tag + " bare", body_z)
 	var bare_bound: int = rc.bindings().size()
 	var bare_skinned: int = rc.skinned_nodes().size()
 
@@ -738,6 +805,7 @@ func _case(race: String, variant: String) -> void:
 	_check(tag + " thrust wind-up: the right arm is behind", rc.arm_under("r") and not rc.arm_under("l"))
 	var right: Array[String] = ["r"]
 	_z_group(rc, tag + " bare, thrust wind-up", arm_z, body_z, none, right)
+	_hair_low(rc, tag + " bare, thrust wind-up", body_z)
 	_skin_arrays(rc, tag + " bare, thrust wind-up", windup_fk, "thrust_windup")
 	rc.apply_pose(rest_fk)
 	_check(tag + " back at rest: no arm is behind", not rc.arm_under("r") and not rc.arm_under("l"))
@@ -752,6 +820,7 @@ func _case(race: String, variant: String) -> void:
 	_no_orphans(rc, tag + " dressed")
 	_bound_right(rc, tag + " dressed")
 	_hygiene(rc, tag + " dressed")
+	_hair_low(rc, tag + " dressed", body_z)
 	_check(tag + " no unsplit garment node", rc.get_node_or_null("Item_chain_shirt") == null and rc.get_node_or_null("Item_peasants_stained_shirt") == null
 		and rc.get_node_or_null("Item_breastplate") == null)
 	var torso_items: Array[String] = ["peasants_stained_shirt", "chain_shirt", "breastplate"]
@@ -788,6 +857,7 @@ func _case(race: String, variant: String) -> void:
 	_pose_checks(rc, tag + " dressed", rest_fk, "rest")
 	rc.apply_pose(windup_fk)
 	_z_group(rc, tag + " dressed, thrust wind-up", arm_z, body_z, torso_items, right)
+	_hair_low(rc, tag + " dressed, thrust wind-up", body_z)
 	_skin_arrays(rc, tag + " dressed, thrust wind-up", windup_fk, "thrust_windup")
 	# a pose that turns the torso and the head: a sprite's offset must be applied BEFORE
 	# the pose (pose * bind), which a pose of pure translations cannot tell apart
@@ -835,6 +905,7 @@ func _case(race: String, variant: String) -> void:
 	_check(tag + " wear the soft chain shirt again", rc.wear("chain_shirt") and rc.get_node_or_null("Item_chain_shirt__t0") != null
 		and rc.get_node_or_null("Item_chain_shirt__torso") == null)
 	_z_group(rc, tag + " chain shirt back", arm_z, body_z, torso_items, none)
+	_hair_low(rc, tag + " chain shirt back", body_z)
 
 	# ---- wear / remove while posed
 	rc.remove("plate_gauntlet")
@@ -877,6 +948,7 @@ func _case(race: String, variant: String) -> void:
 	_no_orphans(rc, tag + " toggled on again")
 	_skeleton(rc, tag + " toggled on again")
 	_z_group(rc, tag + " toggled on again", arm_z, body_z, torso_items, none)
+	_hair_low(rc, tag + " toggled on again", body_z)
 	_at_bind(rc, tag + " toggled on again: at bind")
 	_bones_at(rc, tag + " toggled on again", {}, 0.0)
 	_check(tag + " toggling keeps what is worn", rc.worn().size() == OUTFIT.size(), str(rc.worn()))
@@ -892,6 +964,7 @@ func _case(race: String, variant: String) -> void:
 			fists += 1
 	_check(tag + " undressed: bindings back to the bare set", rc.bindings().size() == bare_bound + fists,
 		"%d vs %d + %d" % [rc.bindings().size(), bare_bound, fists])
+	_hair_low(rc, tag + " undressed", body_z)
 	_check(tag + " undressed: skin back to the body's tiers", rc.skinned_nodes().size() == bare_skinned, "%d vs %d" % [rc.skinned_nodes().size(), bare_skinned])
 	rc.set_animated(false)
 	var sig_off_bare: PackedStringArray = _signature(rc)

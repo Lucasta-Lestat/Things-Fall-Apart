@@ -22,8 +22,8 @@ import numpy as np
 from PIL import Image
 
 from . import anim_parts, core, skin
-from .skin import loose_hair
-from .derive import EYE_MIN_CONF, LabelError, derive_frames, eye_line, hand_parts, label_masks, skin_ramp, skull_frame
+from .skin import loose_hair, shoulder_capsule
+from .derive import EYE_MIN_CONF, LabelError, _radius, derive_frames, eye_line, hand_parts, label_masks, skin_ramp, skull_frame
 
 
 OVERLAY_FEATHER = 0.9    # px (sigma) the head / over-garment overlays' label edge is feathered by
@@ -31,6 +31,68 @@ BARE_GROW = 3            # px the head label is grown by, so the head's painted 
 BARE_PAD = 2             # px of untouched painting kept round the box
 HAIR_CLOSE = 0.22        # `hair` overlay: gaps in the hair narrower than twice this many head radii are filled
 FEET_REACH = (2.0, 3.5)  # trunk-over-feet region, in foot half-widths either side / half-lengths north
+
+
+SHOULDER_OFF = 0.85      # upper-arm half-thicknesses the shoulder joint may lie off the arm's midline
+CAPSULE_OPEN = 9        # px: hidden shoulder skin narrower than this is not painted (bare_patch)
+SHOULDER_FIT = (0.35, 0.95)  # the stretch of the upper arm (shares of its length) the midline is read on
+
+
+def arm_midline(up, shoulder, elbow):
+    """The point on the upper arm's painted midline at the shoulder's own distance along the arm:
+    the midline is the straight line through the middles of the label `up` across the arm, read
+    on the outer stretch of the arm (SHOULDER_FIT), where no head or trunk hides part of it."""
+    sh = np.asarray(shoulder, float).copy()
+    el = np.asarray(elbow, float)
+    ys, xs = np.nonzero(up)
+    p = np.stack([xs + 0.5, ys + 0.5], axis=1)
+    for _ in range(4):
+        length = float(np.hypot(*(el - sh)))
+        ax = (el - sh) / length
+        perp = np.array([-ax[1], ax[0]])
+        t, v = (p - sh) @ ax, (p - sh) @ perp
+        sel = (t > SHOULDER_FIT[0] * length) & (t < SHOULDER_FIT[1] * length)
+        bins = np.round(t[sel]).astype(int)
+        vs = v[sel]
+        ts = np.unique(bins)
+        if len(ts) < 8:
+            return None
+        mids = [(vs[bins == b].min() + vs[bins == b].max()) / 2.0 for b in ts]
+        sh = sh + perp * float(np.polyfit(ts, mids, 1)[1])
+    return sh
+
+
+def shoulders_on_midline(frames, masks, notes):
+    """derive.py puts the shoulder joint where the upper arm's label meets the TRUNK's. On a pack
+    whose head hides the back of the arm's root (a big skull, a mushroom cap, a mane: the arm then
+    meets the visible trunk only along its front), that point lies well in front of the arm: the
+    joint is beside the arm instead of in it. Every sleeve is hung on that joint, so the cloth
+    sat in front of the arm, left the back of the shoulder bare, and the bare strip turned into a
+    skin tip beside the robe as soon as the arm was lowered (cerebrals_male, gnome_female,
+    mephistkin_female in dark_robes).
+
+    A joint further than SHOULDER_OFF upper-arm half-thicknesses from the arm's painted midline
+    (arm_midline) is moved onto it; the frame's axis, length and thickness are measured again from
+    there. The torso frame is left where it is. Packs whose joint is nearer are not touched, and
+    a hand-pinned upper-arm frame wins (pins are applied after this). build() applies it only to
+    packs installed from a top-down painting (race.json "install"). Returns the moved sides."""
+    moved = []
+    for s in ("l", "r"):
+        fu, ff, up = frames.get("upperarm_" + s), frames.get("forearm_" + s), masks.get("upperarm_" + s)
+        if fu is None or ff is None or up is None:
+            continue
+        o, el = np.asarray(fu["o"], float), np.asarray(ff["o"], float)
+        sh = arm_midline(up, o, el)
+        if sh is None:
+            continue
+        off = float(np.hypot(*(sh - o))) / float(fu["ly"])
+        if off <= SHOULDER_OFF:
+            continue
+        frames["upperarm_" + s] = core.make_frame(sh, el, np.hypot(*(el - sh)), _radius(up, sh, el))
+        moved.append(s)
+        notes.append("shoulder %s: the joint lay %.2f upper-arm half-thicknesses off the arm's midline "
+                     "(the head hides the back of the arm's root); moved onto it, %.1f px" % (s, off, float(np.hypot(*(sh - o)))))
+    return moved
 
 
 def bare_patch(body_rgba, masks, frames):
@@ -72,6 +134,15 @@ def bare_patch(body_rgba, masks, frames):
     U, V = core.frame_local(frames["torso"], np.stack([xx.ravel(), yy.ravel()], 1).astype(float))
     under = ((np.abs(U) ** 3 + np.abs(V) ** 3) <= 1.0).reshape(g.shape)
     keep = g & under
+    # ... and the shoulders: hair, an ear or a horn that lies over a shoulder hides skin of the
+    # arm's root, which comes out from under the head as soon as the arm turns (the lowered
+    # shoulder beside a rigid plate strap showed a notch there). The arm's own band, run on to
+    # the joint, is skin (skin.shoulder_capsule; the skin mesh carries it with the arm).
+    # Slivers are left out (an opening by CAPSULE_OPEN px): where a horn tip or a lock crosses the
+    # band's edge the hidden piece is a few px wide, and the arm carried it along as a loose stroke.
+    cap = g & shoulder_capsule(frames, masks, head.shape)[cy0:cy1, cx0:cx1] & ~keep
+    ko = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (CAPSULE_OPEN, CAPSULE_OPEN))
+    keep |= cap & (cv2.morphologyEx((cap | keep | (~g & (crop[:, :, 3] > 127))).astype(np.uint8), cv2.MORPH_OPEN, ko) > 0)
     # ... and a horn or an ear that crossed an arm, or lay between a shoulder and the hair: a gap
     # in what stays (the body without the head, and the hair, which is drawn under an enclosing
     # helm) narrower than twice HAIR_CLOSE head radii is skin too, never a notch
@@ -270,8 +341,6 @@ def write_overlays(folder, body_rgba, lab, frames=None, feet=()):
         Image.fromarray(cut, "RGBA").save(path, optimize=True)
         out[name] = {"file": name + ".png", "offset": [int(x0), int(y0)]}
     hair = hair_overlay(folder, body_rgba, masks, frames)
-    if hair:
-        out["hair"] = hair
     if frames is not None:
         for name, patch in (("bare", bare_patch(body_rgba, masks, frames)),
                             ("trunk", trunk_patch(body_rgba, masks, frames))):
@@ -287,6 +356,8 @@ def write_overlays(folder, body_rgba, lab, frames=None, feet=()):
             Image.fromarray(patch[0], "RGBA").save(path, optimize=True)
             out[name] = {"file": name + ".png", "offset": [int(patch[1][0]), int(patch[1][1])],
                          "size": [int(patch[0].shape[1]), int(patch[0].shape[0])]}
+    if hair:
+        out["hair"] = hair          # last: the order build_hair leaves, so a rebuild keeps the file's key order
     return out
 
 
@@ -438,6 +509,12 @@ def build(race, variant):
     if parts:
         own["parts"] = parts
     frames, notes = derive_frames(lab, float(merged["world_scale"]), grip_u, wrist_u)
+    if own.get("install"):
+        # only packs made from a top-down painting (install_plan): on a legacy three-quarter
+        # painting the arm's root is drawn beside the trunk, the sleeve belongs where derive
+        # puts it, and moving the joint took the cloth off the armpit (fit gate: cover fell
+        # from 0.95 to 0.77 on mephistkin_female/legacy)
+        shoulders_on_midline(frames, label_masks(lab), notes)
     for name in own.get("pinned", []):
         frames[name] = own["frames"][name]
     own["overlays"] = write_overlays(d, rgba, lab, frames,

@@ -701,6 +701,64 @@ def shoulder_pins(lab, frames, notes, reach=6, tol=1.5):
 
 # ---------------------------------------------------------------- scale
 
+LABEL_FIX = "labels_fix.png"
+
+
+def label_patch(folder):
+    """A pack's stored label fix (`labels_fix.png` in the pack's folder), or None: (bool mask,
+    RGB labels, note). The file is an RGBA picture on the pack's canvas; every opaque pixel says
+    "this pixel has this label", in the label map's own colours. It holds what a person corrected
+    in labels.png by hand after an install (hair-coloured paint the guide gave to an arm, skin it
+    gave to the hair), so that a re-install from the source painting gives the corrected map
+    again. Its PNG text field "note" is the line recorded in race.json install.label_fixes.
+
+    Write one with `python -m tools.rigkit.install_plan --race R --save-label-fix "what and why"`
+    after editing labels.png: it stores the pixels where labels.png differs from what the install
+    itself derives."""
+    path = os.path.join(folder, LABEL_FIX)
+    if not os.path.exists(path):
+        return None
+    im = Image.open(path)
+    note = (getattr(im, "text", None) or {}).get("note", "")
+    px = np.asarray(im.convert("RGBA"))
+    return px[:, :, 3] >= 128, px[:, :, :3], note
+
+
+def apply_label_patch(lab, patch, opaque, notes=None):
+    """`lab` with the patch's pixels set (only where the body is painted). Returns the new map."""
+    mask, rgb, note = patch
+    if mask.shape != lab.shape[:2]:
+        raise ValueError("%s is %s, the pack is %s: the painting or its crop changed, redo the label fix"
+                         % (LABEL_FIX, mask.shape[1::-1], lab.shape[1::-1]))
+    sel = mask & opaque
+    changed = int((sel & (lab != rgb).any(axis=2)).sum())
+    out = lab.copy()
+    out[sel] = rgb[sel]
+    if notes is not None:
+        notes.append(note or "%s: %d px relabelled by the pack's stored label fix" % (LABEL_FIX, changed))
+    return out
+
+
+def save_label_patch(folder, derived, note):
+    """Store the pixels where the pack's labels.png differs from `derived` (the map the install
+    makes on its own) as labels_fix.png. Returns the pixel count (0: nothing written)."""
+    cur = np.asarray(Image.open(os.path.join(folder, "labels.png")).convert("RGB"))
+    if cur.shape != derived.shape:
+        raise ValueError("labels.png is %s, the install derives %s" % (cur.shape[1::-1], derived.shape[1::-1]))
+    diff = (cur != derived).any(axis=2)
+    path = os.path.join(folder, LABEL_FIX)
+    if not diff.any():
+        return 0
+    from PIL import PngImagePlugin
+    meta = PngImagePlugin.PngInfo()
+    meta.add_text("note", note)
+    px = np.zeros(cur.shape[:2] + (4,), np.uint8)
+    px[diff, :3] = cur[diff]
+    px[diff, 3] = 255
+    Image.fromarray(px, "RGBA").save(path, optimize=True, pnginfo=meta)
+    return int(diff.sum())
+
+
 def measures(frames):
     """World-comparable lengths of a pack, in pack px."""
     tips = []
@@ -748,7 +806,11 @@ def spec_install(race):
 
 def install(painting, race, variant, guide=None, match=None, match_by="span", world_scale=None,
             keep_legs=False, keep_shoulder_cut=False, head_snap=True, debug=None, hair="guide",
-            snap_symmetric=False, contour="paint"):
+            snap_symmetric=False, contour="paint", save_label_fix=None):
+    """Make a race pack from a painting and its guide. A labels_fix.png in the pack's folder is
+    applied to the derived label map (label_patch). `save_label_fix` = a note: do not install;
+    store the difference between the pack's hand-edited labels.png and the map this install
+    derives as labels_fix.png."""
     guide = guide or guide_prefix_for(painting)
     stats = core.load_json(guide + ".json")
     rgb = np.asarray(Image.open(painting).convert("RGB"))
@@ -809,10 +871,22 @@ def install(painting, race, variant, guide=None, match=None, match_by="span", wo
         assert ((li > 0) == opaque).all()
         return RGB[li]
 
+    out = core.race_dir(race, variant)
+    if save_label_fix is not None:
+        idx, _ = label_map("" if keep_shoulder_cut else "lr")
+        try:
+            derive_frames(resampled(idx), 1.0)
+        except LabelError:
+            raise ValueError("--save-label-fix: the unpatched map needs the shoulder fallback; not supported")
+        n = save_label_patch(out, resampled(idx), save_label_fix)
+        return {"label_fix_px": n, "dir": out}
+    patch = label_patch(out)
     sides = "" if keep_shoulder_cut else "lr"
     while True:
         idx, more = label_map(sides)
         lab = resampled(idx)
+        if patch is not None:
+            lab = apply_label_patch(lab, patch, opaque)
         try:
             derive_frames(lab, 1.0)
             break
@@ -825,8 +899,9 @@ def install(painting, race, variant, guide=None, match=None, match_by="span", wo
             sides = sides.replace(m_.group(1), "")
             notes.append("shoulder %s: the moved cut left the arm without trunk; the guide's cut kept" % m_.group(1))
     notes.extend(more)
+    if patch is not None:
+        apply_label_patch(lab, patch, opaque, notes)        # the note only: the pixels are in already
 
-    out = core.race_dir(race, variant)
     os.makedirs(out, exist_ok=True)
     Image.fromarray(body, "RGBA").save(os.path.join(out, "body.png"), optimize=True)
     Image.fromarray(lab, "RGB").save(os.path.join(out, "labels.png"), optimize=True)
@@ -964,6 +1039,9 @@ def main(argv=None):
     ap.add_argument("--contour", default=None, choices=["paint", "darken"],
                     help="darken: ink a grey contour charcoal before keying (darken_contour)")
     ap.add_argument("--debug", default=None, help="folder for label-overlay and matte previews")
+    ap.add_argument("--save-label-fix", default=None, metavar="NOTE",
+                    help="do not install: store what was changed by hand in the pack's labels.png as labels_fix.png "
+                         "(re-applied by every later install); NOTE says what and why")
     a = ap.parse_args(argv)
     has_legacy = os.path.exists(os.path.join(core.race_dir(a.race, "legacy"), "race.json"))
     variant = a.variant or ("default" if has_legacy else "tilt15")
@@ -1005,7 +1083,10 @@ def main(argv=None):
         print("wrote", compare_sheet([ref, (a.race, variant)], a.sheet))
         return 0
     r = install(painting, a.race, variant, guide=guide, match=match, match_by=match_by,
-                world_scale=world_scale, debug=a.debug, **opt)
+                world_scale=world_scale, debug=a.debug, save_label_fix=a.save_label_fix, **opt)
+    if a.save_label_fix is not None:
+        print("[ok ] %s/%s  %s: %d px" % (a.race, variant, LABEL_FIX, r["label_fix_px"]))
+        return 0
     print("[ok ] %s/%s  %dx%d  world_scale %.5f  guide IoU %.3f  (%s)" % (
         a.race, variant, r["size"][0], r["size"][1], r["world_scale"], r["guide_iou"], r["build"]))
     print("      options: " + ", ".join("%s=%s" % kv for kv in sorted(opt.items())))

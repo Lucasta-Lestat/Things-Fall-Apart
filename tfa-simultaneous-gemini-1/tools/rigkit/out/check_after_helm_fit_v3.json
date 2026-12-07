@@ -1,7 +1,7 @@
 {
  "counts": {
-  "ok": 2817,
-  "WARN": 210,
+  "ok": 2818,
+  "WARN": 209,
   "FAIL": 18
  },
  "rows": [
@@ -473,8 +473,8 @@
    "cover": 1.0,
    "helm_w": 0.704,
    "helm_hair": 1.002,
-   "void": 0.0002,
-   "patch": 0.0002,
+   "void": 0.0001,
+   "patch": 0.0003,
    "snout": 0.0196
   },
   {
@@ -2263,8 +2263,8 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.997,
-   "spill": 0.016,
+   "cover": 0.994,
+   "spill": 0.0,
    "stretch": 1.07
   },
   {
@@ -2300,8 +2300,8 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.96,
-   "spill": 0.084,
+   "cover": 0.934,
+   "spill": 0.051,
    "stretch": 1.07
   },
   {
@@ -2443,7 +2443,7 @@
    "status": "ok",
    "why": "",
    "cover": 1.0,
-   "spill": 0.071,
+   "spill": 0.042,
    "stretch": 1.07
   },
   {
@@ -2469,8 +2469,8 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.997,
-   "spill": 0.04,
+   "cover": 0.992,
+   "spill": 0.01,
    "stretch": 1.07
   },
   {
@@ -2481,8 +2481,8 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 1.0,
-   "spill": 0.029,
+   "cover": 0.998,
+   "spill": 0.004,
    "stretch": 1.07
   },
   {
@@ -2493,8 +2493,8 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 1.0,
-   "spill": 0.02,
+   "cover": 0.998,
+   "spill": 0.0,
    "stretch": 1.07
   },
   {
@@ -3441,7 +3441,7 @@
    "cover": 1.0,
    "helm_w": 0.753,
    "helm_hair": 1.0,
-   "void": 0.0001,
+   "void": 0.0,
    "patch": 0.0,
    "snout": 0.0
   },
@@ -6778,7 +6778,7 @@
    "cover": 1.0,
    "helm_w": 0.665,
    "helm_hair": 1.002,
-   "void": 0.0001,
+   "void": 0.0,
    "patch": 0.0,
    "snout": 0.0
   },
@@ -7520,7 +7520,7 @@
    "cover": 1.0,
    "helm_w": 0.759,
    "helm_hair": 1.003,
-   "void": 0.0002,
+   "void": 0.0001,
    "patch": 0.0,
    "snout": 0.0051
   },
@@ -8197,8 +8197,8 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 1.0,
-   "spill": 0.006,
+   "cover": 0.999,
+   "spill": 0.002,
    "stretch": 1.27
   },
   {
@@ -8234,8 +8234,8 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.99,
-   "spill": 0.072,
+   "cover": 0.989,
+   "spill": 0.067,
    "stretch": 1.27
   },
   {
@@ -8376,7 +8376,7 @@
    "status": "ok",
    "why": "",
    "cover": 1.0,
-   "spill": 0.087,
+   "spill": 0.071,
    "stretch": 1.27
   },
   {
@@ -8403,7 +8403,7 @@
    "status": "ok",
    "why": "",
    "cover": 1.0,
-   "spill": 0.012,
+   "spill": 0.001,
    "stretch": 1.27
   },
   {
@@ -8415,7 +8415,7 @@
    "status": "ok",
    "why": "",
    "cover": 0.998,
-   "spill": 0.014,
+   "spill": 0.004,
    "stretch": 1.27
   },
   {
@@ -8426,8 +8426,8 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.994,
-   "spill": 0.012,
+   "cover": 0.993,
+   "spill": 0.006,
    "stretch": 1.27
   },
   {
@@ -10112,13 +10112,13 @@
    "slot": "head",
    "side": "",
    "status": "WARN",
-   "why": "15.6% of the head art (face) is bared as the plain-skin patch in front of the helm",
+   "why": "15.8% of the head art (face) is bared as the plain-skin patch in front of the helm",
    "cover": 1.0,
    "helm_w": 0.474,
    "helm_hair": 0.997,
-   "void": 0.0019,
+   "void": 0.0001,
    "patch": 0.0,
-   "snout": 0.1565
+   "snout": 0.1582
   },
   {
    "race": "goatmen_female",
@@ -10858,9 +10858,9 @@
    "cover": 1.0,
    "helm_w": 0.377,
    "helm_hair": 0.999,
-   "void": 0.0012,
+   "void": 0.0013,
    "patch": 0.0,
-   "snout": 0.1133
+   "snout": 0.1142
   },
   {
    "race": "goatmen_male",
@@ -11164,8 +11164,8 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 1.0,
-   "spill": 0.055,
+   "cover": 0.997,
+   "spill": 0.033,
    "stretch": 1.27
   },
   {
@@ -11199,10 +11199,10 @@
    "item": "dark_robes",
    "slot": "torso",
    "side": "",
-   "status": "WARN",
-   "why": "11% off the body",
-   "cover": 0.993,
-   "spill": 0.117,
+   "status": "ok",
+   "why": "",
+   "cover": 0.992,
+   "spill": 0.096,
    "stretch": 1.27
   },
   {
@@ -11229,9 +11229,9 @@
    "cover": 1.0,
    "helm_w": 0.719,
    "helm_hair": 1.003,
-   "void": 0.0086,
+   "void": 0.0072,
    "patch": 0.0,
-   "snout": 0.0022
+   "snout": 0.0619
   },
   {
    "race": "goblin_female",
@@ -11342,9 +11342,9 @@
    "slot": "torso",
    "side": "",
    "status": "WARN",
-   "why": "13% off the body",
-   "cover": 1.0,
-   "spill": 0.137,
+   "why": "10% off the body",
+   "cover": 0.999,
+   "spill": 0.109,
    "stretch": 1.27
   },
   {
@@ -11370,8 +11370,8 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 1.0,
-   "spill": 0.057,
+   "cover": 0.997,
+   "spill": 0.029,
    "stretch": 1.27
   },
   {
@@ -11382,8 +11382,8 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 1.0,
-   "spill": 0.066,
+   "cover": 0.999,
+   "spill": 0.037,
    "stretch": 1.27
   },
   {
@@ -11394,8 +11394,8 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 1.0,
-   "spill": 0.059,
+   "cover": 0.998,
+   "spill": 0.035,
    "stretch": 1.27
   },
   {
@@ -11906,8 +11906,8 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.949,
-   "spill": 0.04,
+   "cover": 0.978,
+   "spill": 0.033,
    "stretch": 1.32
   },
   {
@@ -11943,8 +11943,8 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.993,
-   "spill": 0.077,
+   "cover": 1.0,
+   "spill": 0.074,
    "stretch": 1.32
   },
   {
@@ -11971,9 +11971,9 @@
    "cover": 1.0,
    "helm_w": 0.65,
    "helm_hair": 0.999,
-   "void": 0.0056,
+   "void": 0.0057,
    "patch": 0.0,
-   "snout": 0.0536
+   "snout": 0.0938
   },
   {
    "race": "goblin_male",
@@ -12084,9 +12084,9 @@
    "slot": "torso",
    "side": "",
    "status": "WARN",
-   "why": "11% off the body",
+   "why": "10% off the body",
    "cover": 1.0,
-   "spill": 0.113,
+   "spill": 0.103,
    "stretch": 1.32
   },
   {
@@ -12112,8 +12112,8 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.946,
-   "spill": 0.037,
+   "cover": 0.971,
+   "spill": 0.03,
    "stretch": 1.32
   },
   {
@@ -12124,8 +12124,8 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.966,
-   "spill": 0.046,
+   "cover": 0.996,
+   "spill": 0.037,
    "stretch": 1.32
   },
   {
@@ -12136,8 +12136,8 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.951,
-   "spill": 0.046,
+   "cover": 0.98,
+   "spill": 0.038,
    "stretch": 1.32
   },
   {
@@ -14939,9 +14939,9 @@
    "cover": 1.0,
    "helm_w": 0.576,
    "helm_hair": 0.767,
-   "void": 0.003,
+   "void": 0.0028,
    "patch": 0.0,
-   "snout": 0.0251
+   "snout": 0.0275
   },
   {
    "race": "grimalkin_male",
@@ -25260,7 +25260,7 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.969,
+   "cover": 0.941,
    "spill": 0.0,
    "stretch": 1.02
   },
@@ -25297,8 +25297,8 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.914,
-   "spill": 0.039,
+   "cover": 0.892,
+   "spill": 0.04,
    "stretch": 1.02
   },
   {
@@ -25439,8 +25439,8 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 1.0,
-   "spill": 0.017,
+   "cover": 0.985,
+   "spill": 0.018,
    "stretch": 1.02
   },
   {
@@ -25466,8 +25466,8 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.967,
-   "spill": 0.0,
+   "cover": 0.937,
+   "spill": 0.003,
    "stretch": 1.02
   },
   {
@@ -25478,7 +25478,7 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.978,
+   "cover": 0.952,
    "spill": 0.0,
    "stretch": 1.02
   },
@@ -25490,7 +25490,7 @@
    "side": "",
    "status": "ok",
    "why": "",
-   "cover": 0.99,
+   "cover": 0.961,
    "spill": 0.0,
    "stretch": 1.02
   },
@@ -25696,8 +25696,8 @@
    "cover": 1.0,
    "helm_w": 0.692,
    "helm_hair": 0.792,
-   "void": 0.0003,
-   "patch": 0.0,
+   "void": 0.0002,
+   "patch": 0.0002,
    "snout": 0.0
   },
   {
@@ -26067,9 +26067,9 @@
    "cover": 1.0,
    "helm_w": 0.621,
    "helm_hair": 1.0,
-   "void": 0.0073,
+   "void": 0.0054,
    "patch": 0.0,
-   "snout": 0.0033
+   "snout": 0.0052
   },
   {
    "race": "mephistkin_male",
@@ -26438,9 +26438,9 @@
    "cover": 1.0,
    "helm_w": 0.571,
    "helm_hair": 1.002,
-   "void": 0.0062,
+   "void": 0.0044,
    "patch": 0.0,
-   "snout": 0.0147
+   "snout": 0.0256
   },
   {
    "race": "mephistkin_male",
@@ -33116,9 +33116,9 @@
    "cover": 1.0,
    "helm_w": 0.586,
    "helm_hair": 0.997,
-   "void": 0.0088,
+   "void": 0.0069,
    "patch": 0.0,
-   "snout": 0.0433
+   "snout": 0.0452
   },
   {
    "race": "sahuagin_female",
@@ -37564,7 +37564,7 @@
    "cover": 1.0,
    "helm_w": 0.575,
    "helm_hair": 0.857,
-   "void": 0.0005,
+   "void": 0.0004,
    "patch": 0.0,
    "snout": 0.0024
   },

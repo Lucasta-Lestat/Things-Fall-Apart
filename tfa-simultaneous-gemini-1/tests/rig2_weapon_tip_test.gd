@@ -8,6 +8,8 @@
 # puts it. This test measures where the DRAWN weapon tip is at the attack's hit
 # frame (the picture Rig2Bridge.draw_weapons puts on the new rig's hand) and
 # compares it with where MeleeReach says the reach ends: centre + facing * reach_px.
+# The drawn tip is read off the weapon's own Sprite2D (the node draw_weapons moves),
+# not off a second copy of the formula; the formula is only checked against it.
 #
 # Per row (race x weapon), in world px and degrees:
 #   reach     MeleeReach.reach_px
@@ -37,6 +39,8 @@ extends Node2D
 const CHAR_SCENE: PackedScene = preload("res://Characters/ProceduralCharacter.tscn")
 const CHILD_ARG: String = "--tip-child"
 const TOL_RADIAL_PX: float = 12.0
+## The tip measured on the weapon's sprite against the tip the documented rule gives.
+const TOL_SPRITE_PX: float = 0.05
 ## [label, expected rig2 pack, build_character overrides]
 const RACES: Array = [
 	["human", "human", {"race": "human", "gender": "male"}],
@@ -58,6 +62,9 @@ var _checks: int = 0
 var _hit_tip: Vector2 = Vector2.ZERO
 var _hit_seen: bool = false
 var _hit_action: String = ""
+var _hit_gameplay: Vector2 = Vector2.ZERO   # the gameplay tip at the hit frame
+var _hit_rule: Vector2 = Vector2.ZERO       # the drawn tip by the documented rule
+var _hit_moved: bool = false                # the weapon's sprite is off its own rest transform
 var _subject: ProceduralCharacter = null
 
 
@@ -103,14 +110,36 @@ func _on_hit_frame(_hand: String) -> void:
 	_measure_hit.call_deferred()
 
 
-## The weapon tip in character space: the DRAWN one while the new rig is the picture
-## (the gameplay tip with its holder moved onto the new rig's hand, exactly what
-## Rig2Bridge.draw_weapons does to the weapon's sprite), else the gameplay tip.
+## The transform a WeaponShape gives its own sprite (WeaponShape._update_sprite_transform),
+## worked out from the weapon's fields: nothing is asked of the bridge.
+static func _sprite_rest(w: WeaponShape) -> Transform2D:
+	return Transform2D(w.sprite_rotation, w._calculated_sprite_scale * w.sprite_scale, 0.0,
+		w._calculated_sprite_offset + w.sprite_offset)
+
+
+## The weapon tip in character space: the DRAWN one while the new rig is the picture,
+## else the gameplay tip. The drawn tip is MEASURED on the weapon's own Sprite2D, the
+## node Rig2Bridge.draw_weapons really moves: the gameplay tip is put into the sprite's
+## own space (through the transform its WeaponShape gave it) and carried out again
+## through the sprite's global transform as it stands now. A weapon picture turned or
+## pushed along the blade therefore moves this number.
 func _tip(c: ProceduralCharacter) -> Vector2:
 	var world: Vector2 = c.get_weapon_tip_world_position()
 	if c._rig2 != null and c._rig2_on:
-		var holder: Node2D = c.main_hand_holder
-		world = c._rig2.drawn_holder_xform("r", holder.global_scale) * (holder.global_transform.affine_inverse() * world)
+		var w: WeaponShape = c.current_main_hand_item as WeaponShape
+		if w != null and w.sprite != null:
+			var gameplay_sprite: Transform2D = w.global_transform * _sprite_rest(w)
+			world = w.sprite.get_global_transform() * (gameplay_sprite.affine_inverse() * world)
+	return c.to_local(world)
+
+
+## The same tip by the documented rule instead (the gameplay tip with its holder moved
+## onto grip_anchor turned 90 degrees: Rig2Bridge.drawn_holder_xform). Only compared
+## with _tip: the two must agree, or the sprite is not where the rule says.
+func _rule_tip(c: ProceduralCharacter) -> Vector2:
+	var world: Vector2 = c.get_weapon_tip_world_position()
+	var holder: Node2D = c.main_hand_holder
+	world = c._rig2.drawn_holder_xform("r", holder.global_scale) * (holder.global_transform.affine_inverse() * world)
 	return c.to_local(world)
 
 
@@ -119,8 +148,15 @@ func _measure_hit() -> void:
 		return
 	_hit_tip = _tip(_subject)
 	_hit_seen = true
+	_hit_gameplay = _subject.to_local(_subject.get_weapon_tip_world_position())
+	_hit_rule = _hit_tip
+	_hit_moved = false
 	if _subject._rig2 != null:
 		_hit_action = _subject._rig2.animator().action()
+		if _subject._rig2_on:
+			_hit_rule = _rule_tip(_subject)
+			var w: WeaponShape = _subject.current_main_hand_item as WeaponShape
+			_hit_moved = w != null and w.sprite != null and w.sprite.transform != _sprite_rest(w)
 
 
 ## One attack straight ahead. Returns {"tip": local tip at the hit frame, "max_r",
@@ -160,6 +196,9 @@ func _swing(overrides: Dictionary, weapon_id: String, rig2: bool) -> Dictionary:
 	out["frames"] = frames
 	out["hit_seen"] = _hit_seen
 	out["tip"] = _hit_tip
+	out["gameplay_tip"] = _hit_gameplay
+	out["rule_tip"] = _hit_rule
+	out["moved"] = _hit_moved
 	out["max_r"] = max_r
 	out["action"] = _hit_action
 	_subject = null
@@ -221,6 +260,14 @@ func _ready() -> void:
 			_check(bool(on["hit_seen"]), "%s: the hit frame fired" % label)
 			var reach: float = float(on["reach"])
 			var tip: Vector2 = on["tip"]
+			# the measured sprite, the rule and the gameplay weapon
+			var rule_tip: Vector2 = on["rule_tip"]
+			var game_tip: Vector2 = on["gameplay_tip"]
+			_check(bool(on["moved"]), "%s: at the hit frame the weapon's sprite is moved off its own transform" % label)
+			_check(tip.distance_to(rule_tip) <= TOL_SPRITE_PX, "%s: the weapon's sprite is where the rule puts it (tip %.3f px off; holder on the grip anchor, turned 90 degrees)" % [
+				label, tip.distance_to(rule_tip)])
+			_check(tip.distance_to(game_tip) > 1.0, "%s: the drawn tip is not the gameplay tip (%.2f px apart)" % [label, tip.distance_to(game_tip)])
+			_check((off["tip"] as Vector2).distance_to(off["gameplay_tip"] as Vector2) < 0.001, "%s: flag off, the tip measured is the gameplay tip" % label)
 			var r: float = tip.length()
 			var dr: float = r - reach
 			var brg: float = _bearing_deg(tip)

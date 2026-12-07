@@ -1,30 +1,40 @@
 extends Node2D
-# Rig2 animation cost (docs/design/rig2_skinning.md 8.1, 10): 60 animated, dressed
-# characters, every one posed every frame. Headless-safe: nothing is rendered, so this
-# is the SCRIPT cost of pose + skin update; what the GPU does with the result is not
-# measured here.
+# Rig2 animation cost. Headless-safe: nothing is rendered, so everything here is SCRIPT
+# and engine-bookkeeping cost; what the GPU does with the result is not measured.
 #
+# PART 1, the rig alone (docs/design/rig2_skinning.md 8.1, 10): 60 animated, dressed
+# RigCharacters, every one posed every frame.
 #   BENCH rig2 60 chars: <x> ms/frame      every character sampled at its exact clip
 #                                          time and posed (RigClips.sample_flat ->
 #                                          RigCharacter.pose_flat), default "bones" mode,
 #                                          timed inside _process over real frames
 #   BENCH rig2 60 chars via RigAnimator.update: <x> ms/frame
-#                                          the path the game uses (Rig2Bridge calls
-#                                          RigAnimator.update): a third standing, a
-#                                          third walking, a third attacking on a loop
-# and, for information:
-#   the split of the first line timed back to back; the same poses through the
-#   dictionary API (RigPose.sample -> RigCharacter.fk -> apply_pose: what the tests and
-#   tools call, and what this bench measured before the flat path existed); the animator
-#   with everyone walking, everyone attacking, and at LOD 3; "cpu" skin mode; the build
-#   cost per character; one draw-order change.
+#                                          a third standing, a third walking, a third
+#                                          attacking on a loop, each posed EVERY frame
+#   and, for information: the split of the first line timed back to back; the same
+#   poses through the dictionary API; the animator with everyone walking, everyone
+#   attacking, and at LOD 3; "cpu" skin mode; the build cost per character; one
+#   draw-order change.
 #   BENCH rig2 check: the flat path against the dictionary path on every character
 #   (clip samples must be equal to the last bit, node transforms within CHECK_TOL).
 #
-# Run:  godot --headless --audio-driver Dummy --path . res://tests/rig2_bench.tscn
-# Exit code 1 if the scene could not be built or the flat path disagrees with the
-# dictionary path; the 2 ms target is reported, not enforced (a busy machine must not
-# fail a build).
+# PART 2, the game (docs/rig2_in_game_testing.md 0.3 "Cost"): 60 real
+# ProceduralCharacters with the flag off and on, through ProceduralCharacter's own
+# _rig2_tick, Rig2Bridge's own _process and the end-of-frame draw_weapons. THIS is the
+# number that says what the flag costs; part 1 leaves out the bridge and the owner.
+#   BENCH rig2 game flag off / on: wall ms per frame, idle and attacking
+#   BENCH rig2 game overhead of the flag: on minus off, per 60 characters
+#   BENCH rig2 game detail: script time per part, wall time with one part switched off
+#   at a time, everyone out of view, build and rebuild cost, how far the idle moves
+#   between two poses at the rate the game poses it.
+#
+# Run (both parts, about 5 minutes; the frame times need the fixed step):
+#   godot --headless --audio-driver Dummy --fixed-fps 60 --path . res://tests/rig2_bench.tscn
+#   ... -- --no-game     part 1 only (about 40 s)
+#   ... -- --game-only   part 2 only;  -- --game-only --n=12  a quick look with 12
+# Exit code 1 if a scene could not be built, the flat path disagrees with the
+# dictionary path, or the flag did not put every bench character on the new rig; the
+# time targets are reported, not enforced (a busy machine must not fail a build).
 const COUNT: int = 60
 const FRAMES: int = 240
 const WARMUP: int = 20
@@ -54,6 +64,11 @@ var frame_us: int = 0
 
 
 func _ready() -> void:
+	var user_args: PackedStringArray = OS.get_cmdline_user_args()
+	if user_args.has("--game-only"):
+		var g_ok: bool = await _game()
+		get_tree().quit(0 if g_ok else 1)
+		return
 	var bones: Dictionary = _run("bones")
 	var cpu: Dictionary = _run("cpu")
 	if bones.is_empty() or cpu.is_empty():
@@ -95,6 +110,8 @@ func _ready() -> void:
 	var ok: bool = worst[0] == 0.0 and worst[1] <= CHECK_TOL
 	print("BENCH rig2 check: %s; flat clip samples differ from RigPose.sample by %.12f (must be 0), node transforms flat vs dictionary path differ by at most %.6f px (limit %.3f), %d compared" % [
 		"ok" if ok else "FAIL", worst[0], worst[1], CHECK_TOL, int(worst[2])])
+	if not user_args.has("--no-game"):
+		ok = await _game() and ok
 	get_tree().quit(0 if ok else 1)
 
 
@@ -319,6 +336,9 @@ func _role(i: int) -> int:
 
 
 func _process(_delta: float) -> void:
+	if _g_mode != "":
+		_g_process(_delta)
+		return
 	if mode_now == "":
 		return
 	clock += 1.0 / 60.0
@@ -351,3 +371,447 @@ func _process(_delta: float) -> void:
 				an.set_attack(clip_of[i] if clip_of[i] != "walk" and clip_of[i] != "idle" else "swing_right", state, progress)
 			an.update(1.0 / 60.0)
 	frame_us += Time.get_ticks_usec() - t0
+
+
+# ----------------------------------------------------------- the real game path
+# COUNT real ProceduralCharacters (human / orc / dwarf, the default_human template:
+# leather armour; a longsword put in the main hand), AI and physics off, standing in
+# view of the viewport. They are spawned ONCE; the flag is switched with
+# Rig2Bridge.force_enabled + rebuild_visuals(), so every number comes from the same
+# characters in the same process.
+#   wall ms/frame   time between two process_frame signals: everything the engine does
+#                   in a frame (headless: no drawing)
+#   script us       parts timed by calling them from here
+const G_CHAR_SCENE: String = "res://Characters/ProceduralCharacter.tscn"
+const G_RACES: Array[String] = ["human", "orc", "dwarf"]
+const G_FRAMES: int = 240
+const G_WARMUP: int = 40
+const G_TARGET_MS: float = 2.5
+
+var _g_chars: Array = []
+var _g_mode: String = ""
+var _g_us: Dictionary = {}
+var _g_n: int = COUNT
+var _g_rate_fails: int = 0
+var _g_detail_attack: bool = false
+
+
+# what the game node answers for an attack (the characters find it by the group "game")
+func can_hit_target(_a: Node2D, _t: Node2D) -> bool:
+	return false
+
+
+func register_hit(_a: Node2D, _t: Node2D) -> void:
+	pass
+
+
+func register_attack_start(_a: Node2D) -> void:
+	pass
+
+
+func register_attack_end(_a: Node2D) -> void:
+	pass
+
+
+func process_object_hit(_attacker: Node2D, _target: Node2D, _hit_position: Vector2, _weapon: Node2D, _velocity: float) -> void:
+	pass
+
+
+func resolve_melee_swing(_attacker: Node2D, _hand: String) -> void:
+	pass
+
+
+func _g_spawn(n: int) -> void:
+	var scene: PackedScene = load(G_CHAR_SCENE)
+	for i: int in n:
+		var c: Node2D = scene.instantiate()
+		c.position = Vector2(100.0 + 70.0 * float(i % 10), 100.0 + 80.0 * floorf(float(i) / 10.0))
+		add_child(c)
+		TopDownCharacterDatabase.build_character(c, "default_human", {"race": G_RACES[i % G_RACES.size()], "gender": "male"})
+		var ai: Node = c.get_node_or_null("AI")
+		if ai != null:
+			ai.set_process(false)
+			ai.set_physics_process(false)
+		c.set_physics_process(false)
+		c.set("AI_enabled", false)
+		_g_chars.append(c)
+	for i: int in 20:
+		await get_tree().process_frame
+	var data: Dictionary = ItemDatabase.get_item_data("longsword")
+	for c: Node2D in _g_chars:
+		c.get("inventory").equip_weapon_from_data(data.duplicate(true), "Main")
+	for i: int in 10:
+		await get_tree().process_frame
+
+
+func _g_wait(frames: int) -> void:
+	for k: int in frames:
+		await get_tree().process_frame
+
+
+## Wall ms of a frame: the MEDIAN of `frames` frames (a busy machine's bursts do not
+## move it the way they move a mean).
+func _g_wall(frames: int = G_FRAMES) -> float:
+	await _g_wait(G_WARMUP)
+	var times: PackedInt64Array = PackedInt64Array()
+	var last: int = Time.get_ticks_usec()
+	for k: int in frames:
+		await get_tree().process_frame
+		var now: int = Time.get_ticks_usec()
+		times.append(now - last)
+		last = now
+	times.sort()
+	@warning_ignore("integer_division")
+	return float(times[times.size() / 2]) / 1000.0
+
+
+## Switch the flag on every character; returns ms per rebuild_visuals().
+func _g_flag(on: bool) -> float:
+	Rig2Bridge.force_enabled = on
+	var t0: int = Time.get_ticks_usec()
+	for c: Node2D in _g_chars:
+		c.call("rebuild_visuals")
+	var ms: float = float(Time.get_ticks_usec() - t0) / 1000.0 / float(_g_chars.size())
+	await _g_wait(10)
+	return ms
+
+
+func _g_attack_all() -> void:
+	for c: Node2D in _g_chars:
+		var aa: Variant = c.get("attack_animator")
+		if aa != null and not bool(aa.get("is_attacking")):
+			c.call("attack", "Main", c.global_position + Vector2(0, 60), null)
+
+
+func _g_on_count() -> int:
+	var n: int = 0
+	for c: Node2D in _g_chars:
+		if bool(c.get("_rig2_on")):
+			n += 1
+	return n
+
+
+func _game() -> bool:
+	for a: String in OS.get_cmdline_user_args():
+		if a.begins_with("--n="):
+			_g_n = maxi(int(a.substr(4)), 1)
+	add_to_group("game")
+	GridManager.TILE_SIZE = 64
+	GridManager.initialize(2048, 2048)
+	# headless, the root viewport is 64 x 64: give it the project's size, so the
+	# characters stand IN VIEW (Rig2Bridge.auto_lod does not pose what is out of view)
+	get_tree().root.size = Vector2i(1900, 1080)
+	await get_tree().process_frame
+	print("BENCH rig2 game: viewport ", get_viewport().get_visible_rect())
+	var d0: float = get_process_delta_time()
+	await get_tree().process_frame
+	var fixed: bool = is_equal_approx(d0, 1.0 / 60.0) and is_equal_approx(get_process_delta_time(), 1.0 / 60.0)
+	print("BENCH rig2 game: %d real characters (%s), default_human + longsword, AI and physics off, in view%s" % [
+		_g_n, ", ".join(G_RACES), "" if fixed else "; NOTE run with --fixed-fps 60 for steady frame deltas"])
+	var was: bool = Rig2Bridge.force_enabled
+	var was_cull: bool = Rig2Bridge.view_cull
+	Rig2Bridge.force_enabled = false
+	Rig2Bridge.view_cull = true       # as in a windowed game (headless it is off by default)
+	await _g_spawn(_g_n)
+	var res: Dictionary = {"off": [], "on": []}
+	for mode: String in ["off", "on", "off", "on"]:
+		var rebuild_ms: float = await _g_flag(mode == "on")
+		var on_n: int = _g_on_count()
+		var idle: float = await _g_wall()
+		_g_mode = "attack"
+		var attack: float = await _g_wall()
+		_g_mode = ""
+		await _g_wait(90)
+		var rows: Array = res[mode]
+		rows.append([idle, attack, rebuild_ms, on_n])
+		if mode == "on" and rows.size() == 2:
+			await _g_detail()
+			await _g_rates()
+	for mode: String in ["off", "on"]:
+		var rows: Array = res[mode]
+		for r: Array in rows:
+			print("BENCH rig2 game flag %s: idle %.2f ms/frame, attacking %.2f ms/frame (wall, median of %d frames); rebuild_visuals %.1f ms per character; %d of %d on the new rig" % [
+				mode, float(r[0]), float(r[1]), G_FRAMES, float(r[2]), int(r[3]), _g_n])
+	var off_rows: Array = res["off"]
+	var on_rows: Array = res["on"]
+	var d_idle: float = minf(float(on_rows[0][0]), float(on_rows[1][0])) - minf(float(off_rows[0][0]), float(off_rows[1][0]))
+	var d_att: float = minf(float(on_rows[0][1]), float(on_rows[1][1])) - minf(float(off_rows[0][1]), float(off_rows[1][1]))
+	var scale: float = float(COUNT) / float(_g_n)
+	print("BENCH rig2 game overhead of the flag (best of 2 each), per %d characters: idle %+.2f ms/frame (%s the %.1f ms target), attacking %+.2f ms/frame" % [
+		COUNT, d_idle * scale, "under" if d_idle * scale < G_TARGET_MS else "OVER", G_TARGET_MS, d_att * scale])
+	var ok: bool = int(on_rows[0][3]) == _g_n and int(off_rows[0][3]) == 0
+	if not ok:
+		print("BENCH rig2 game FAIL: expected every character on the new rig with the flag on and none with it off")
+	if _g_rate_fails > 0:
+		ok = false
+	for c: Node2D in _g_chars:
+		c.queue_free()
+	_g_chars.clear()
+	Rig2Bridge.force_enabled = was
+	Rig2Bridge.view_cull = was_cull
+	await _g_wait(3)
+	return ok
+
+
+## Where the flag-on time goes, with the flag-on characters standing.
+func _g_detail() -> void:
+	var n: int = _g_chars.size()
+	var base: float = await _g_wall()
+	# script time of each part. The bench is the characters' parent, so its _process
+	# runs first: the bridge's _process called from here does the frame's real work
+	# (the engine's own call then finds the frame done), the other two are extra calls.
+	var shift: Vector2 = Vector2(50000, 50000)
+	for where: String in ["standing in view", "standing out of view", "attacking in view"]:
+		if where == "standing out of view":
+			for c: Node2D in _g_chars:
+				c.global_position += shift
+			await _g_wait(G_WARMUP)
+		_g_detail_attack = where == "attacking in view"
+		_g_us = {"tick": 0, "sync": 0, "draw": 0, "n": 0}
+		_g_mode = "detail"
+		if _g_detail_attack:
+			await _g_wait(G_WARMUP)
+			_g_us = {"tick": 0, "sync": 0, "draw": 0, "n": 0}
+		await _g_wait(G_FRAMES)
+		_g_mode = ""
+		_g_detail_attack = false
+		var f: float = float(int(_g_us["n"]))
+		var t_tick: float = float(int(_g_us["tick"])) / f
+		var t_sync: float = float(int(_g_us["sync"])) / f
+		var t_draw: float = float(int(_g_us["draw"])) / f
+		print("BENCH rig2 game detail, script us per frame for %d %s: owner's poll %.0f + bridge _process (sync and pose) %.0f + draw_weapons %.0f = %.0f (%.1f us per character)" % [
+			n, where, t_tick, t_sync, t_draw, t_tick + t_sync + t_draw, (t_tick + t_sync + t_draw) / float(n)])
+		if where == "standing out of view":
+			for c: Node2D in _g_chars:
+				c.global_position -= shift
+			await _g_wait(G_WARMUP)
+		elif _g_mode == "" and where == "attacking in view":
+			await _g_wait(90)
+	# wall time with one thing switched off at a time
+	for c: Node2D in _g_chars:
+		c.get("_rig2").set("auto_sync", false)
+	var no_bridge: float = await _g_wall()
+	for c: Node2D in _g_chars:
+		c.get("_rig2").set("auto_sync", true)
+		var old: Node = c.get("character_rig")
+		old.process_mode = Node.PROCESS_MODE_DISABLED
+	var no_old: float = await _g_wall()
+	for c: Node2D in _g_chars:
+		var old: Node = c.get("character_rig")
+		old.process_mode = Node.PROCESS_MODE_INHERIT
+	# everyone out of the viewport
+	for c: Node2D in _g_chars:
+		c.global_position += shift
+	var away: float = await _g_wall()
+	for c: Node2D in _g_chars:
+		c.global_position -= shift
+	print("BENCH rig2 game detail, wall ms/frame flag on: all %.2f | bridge sync off %.2f (so the bridge's sync and what it makes the engine do = %.2f) | old rig frozen %.2f (the hidden old rig = %.2f; it runs with the flag off too) | everyone out of view %.2f" % [
+		base, no_bridge, base - no_bridge, no_old, base - no_old, away])
+	# the bridge left in the tree but unknown to its owner and not processing: what
+	# is left is what the extra nodes and the HIDDEN old rig cost the engine
+	var kept: Array = []
+	for c: Node2D in _g_chars:
+		var b: Node = c.get("_rig2")
+		kept.append(b)
+		b.set_process(false)
+		c.set("_rig2", null)
+		c.set("_rig2_on", false)
+	var inert: float = await _g_wall()
+	for i: int in n:
+		var c: Node2D = _g_chars[i]
+		c.get("character_rig").set("visible", true)
+		kept[i].set("visible", false)
+	var inert_shown: float = await _g_wall()
+	for i: int in n:
+		var c: Node2D = _g_chars[i]
+		c.get("character_rig").set("visible", false)
+		kept[i].set("visible", true)
+		c.set("_rig2", kept[i])
+		c.set("_rig2_on", true)
+		kept[i].set_process(true)
+	print("BENCH rig2 game detail, wall ms/frame with the bridges inert (in the tree, no script of theirs runs): %.2f; the same with the old rig shown and the new one hidden: %.2f" % [inert, inert_shown])
+	_g_idle_step()
+	# building: the bridge alone
+	var t0: int = Time.get_ticks_usec()
+	for c: Node2D in _g_chars:
+		var b: Node = Rig2Bridge.create(c)
+		if b != null:
+			b.free()
+	var create_ms: float = float(Time.get_ticks_usec() - t0) / 1000.0 / float(n)
+	# rebuild_visuals with the flag on and the same race: the owner keeps its bridge
+	t0 = Time.get_ticks_usec()
+	for c: Node2D in _g_chars:
+		c.call("_rig2_park")
+		c.call("_rig2_attach")
+	var refit_ms: float = float(Time.get_ticks_usec() - t0) / 1000.0 / float(n)
+	# and with no other character of the race left to keep its textures loaded
+	var held: Dictionary = RigLibrary._tex_keep
+	RigLibrary._tex_keep = {}
+	var lone: Dictionary = {"race_id": "elf", "gender": "male", "equipment": {"torso": "leather_armor"}, "held": {"Main": "longsword"}}
+	var cold: PackedFloat64Array = PackedFloat64Array()
+	for pinned: bool in [false, false, true, true]:
+		t0 = Time.get_ticks_usec()
+		var b: Rig2Bridge = Rig2Bridge.create(lone)
+		cold.append(float(Time.get_ticks_usec() - t0) / 1000.0)
+		if b != null:
+			b.free()
+		if not pinned:
+			RigLibrary._tex_keep = {}
+	RigLibrary._tex_keep = held
+	print("BENCH rig2 game detail, build: Rig2Bridge.create on a dressed character %.2f ms; the owner's park + attach on a rebuild of the same race (the bridge is kept) %.2f ms; a race nobody else in the scene has: %.1f ms the first time ever, %.1f with its textures let go, then %.1f and %.1f with RigLibrary.keep_textures" % [
+		create_ms, refit_ms, cold[0], cold[1], cold[2], cold[3]])
+
+
+func _g_process(delta: float) -> void:
+	if _g_mode == "attack":
+		_g_attack_all()
+	elif _g_mode == "detail":
+		if _g_detail_attack:
+			_g_attack_all()
+		var t: Array[int] = [0, 0, 0]
+		for c: Node2D in _g_chars:
+			var b: Node2D = c.get("_rig2")
+			if b == null:
+				continue
+			var u0: int = Time.get_ticks_usec()
+			b.call("poll", c)
+			var u1: int = Time.get_ticks_usec()
+			b.call("_process", delta)
+			var u2: int = Time.get_ticks_usec()
+			b.call("draw_weapons", c)
+			var u3: int = Time.get_ticks_usec()
+			t[0] += u1 - u0
+			t[1] += u2 - u1
+			t[2] += u3 - u2
+		_g_us["tick"] = int(_g_us["tick"]) + t[0]
+		_g_us["sync"] = int(_g_us["sync"]) + t[1]
+		_g_us["draw"] = int(_g_us["draw"]) + t[2]
+		_g_us["n"] = int(_g_us["n"]) + 1
+
+
+## How far the idle clip moves anything between two poses Rig2Bridge.IDLE_LOD frames
+## apart (the rate a standing character is posed at in the game): the largest move of
+## either end of any posed frame, in world px, over the whole clip, per race here.
+func _g_idle_step() -> void:
+	var seen: Dictionary = {}
+	var parts: PackedStringArray = PackedStringArray()
+	var length: float = RigClips.length("idle")
+	var steps: int = maxi(ceili(length * 60.0), 1)
+	for c: Node2D in _g_chars:
+		var b: Rig2Bridge = c.get("_rig2") as Rig2Bridge
+		if b == null or b.rig() == null or seen.has(b.rig().race_id):
+			continue
+		var rig: RigCharacter = b.rig()
+		seen[rig.race_id] = true
+		var frames: Dictionary = rig.race_frames()
+		var ends: Array = []      # [POSED index, point in node space]
+		for fi: int in RigPose.POSED.size():
+			if not frames.has(RigPose.POSED[fi]):
+				continue
+			var f: Dictionary = frames[RigPose.POSED[fi]]
+			var o: Vector2 = RigFit._v(f["o"]) - rig.origin()
+			ends.append([fi, o])
+			ends.append([fi, o + RigFit._v(f["ax"]) * float(f.get("lx", 0.0))])
+		var poses: Array = []
+		for k: int in steps:
+			poses.append(rig.fk_flat(RigClips.sample_flat("idle", float(k) / 60.0)))
+		var worst: float = 0.0
+		var worst1: float = 0.0
+		for k: int in steps:
+			var a: Array[Transform2D] = poses[k]
+			var b3: Array[Transform2D] = poses[(k + Rig2Bridge.IDLE_LOD) % steps]
+			var b1: Array[Transform2D] = poses[(k + 1) % steps]
+			for e: Array in ends:
+				var fi: int = e[0]
+				var pt: Vector2 = e[1]
+				worst = maxf(worst, (a[fi] * pt).distance_to(b3[fi] * pt))
+				worst1 = maxf(worst1, (a[fi] * pt).distance_to(b1[fi] * pt))
+		parts.append("%s %.3f (one frame: %.3f)" % [rig.race_id, worst * rig.world_scale(), worst1 * rig.world_scale()])
+	print("BENCH rig2 game detail, idle posed every %d frames: the most any posed frame's end moves between two poses, world px: %s" % [
+		Rig2Bridge.IDLE_LOD, ", ".join(parts)])
+
+
+func _g_poses() -> int:
+	var total: int = 0
+	for c: Node2D in _g_chars:
+		var b: Rig2Bridge = c.get("_rig2") as Rig2Bridge
+		if b != null:
+			total += b.animator().updates
+	return total
+
+
+func _g_unseen() -> int:
+	var total: int = 0
+	for c: Node2D in _g_chars:
+		var b: Rig2Bridge = c.get("_rig2") as Rig2Bridge
+		if b != null and not b.in_view():
+			total += 1
+	return total
+
+
+func _g_rate(ok: bool, what: String) -> void:
+	if not ok:
+		_g_rate_fails += 1
+		print("BENCH rig2 game FAIL: ", what)
+
+
+## The rates the game poses at (Rig2Bridge.auto_lod), counted: poses applied per
+## character per frame standing, attacking, out of view and back in view.
+func _g_rates() -> void:
+	const SPAN: int = 60
+	var n: float = float(_g_chars.size())
+	await _g_wait(G_WARMUP)
+	var p0: int = _g_poses()
+	var drift: float = 0.0
+	for k: int in SPAN:
+		await get_tree().process_frame
+		drift = maxf(drift, _g_weapon_drift())
+	var standing: float = float(_g_poses() - p0) / n / float(SPAN)
+	_g_mode = "attack"
+	await _g_wait(20)
+	p0 = _g_poses()
+	await _g_wait(SPAN)
+	var attacking: float = float(_g_poses() - p0) / n / float(SPAN)
+	_g_mode = ""
+	await _g_wait(90)
+	var shift: Vector2 = Vector2(50000, 50000)
+	for c: Node2D in _g_chars:
+		c.global_position += shift
+	await _g_wait(10)
+	var unseen: int = _g_unseen()
+	p0 = _g_poses()
+	await _g_wait(SPAN)
+	var away: float = float(_g_poses() - p0) / n / float(SPAN)
+	for c: Node2D in _g_chars:
+		c.global_position -= shift
+	p0 = _g_poses()
+	await _g_wait(Rig2Bridge.UNSEEN_EVERY + 1)
+	var back_poses: int = _g_poses() - p0
+	var still_unseen: int = _g_unseen()
+	print("BENCH rig2 game rates, poses applied per character per frame: standing %.3f (1 / %d = %.3f), attacking %.3f, out of view %.3f (%d of %d out of view); back in view %d of %d posed within %d frames" % [
+		standing, Rig2Bridge.IDLE_LOD, 1.0 / float(Rig2Bridge.IDLE_LOD), attacking, away, unseen, _g_chars.size(),
+		_g_chars.size() - still_unseen, _g_chars.size(), Rig2Bridge.UNSEEN_EVERY + 1])
+	print("BENCH rig2 game rates, a standing character's weapon picture is off the new rig's hand by at most %.3f world px between frames" % drift)
+	_g_rate(drift < 0.02, "a standing character's weapon picture stays on the new rig's hand every frame (%.3f px off)" % drift)
+	_g_rate(absf(standing - 1.0 / float(Rig2Bridge.IDLE_LOD)) < 0.05, "a standing character is posed every %d-th frame (%.3f a frame)" % [Rig2Bridge.IDLE_LOD, standing])
+	_g_rate(attacking > 0.6, "an attacking character is posed (nearly) every frame (%.3f)" % attacking)
+	_g_rate(unseen == _g_chars.size() and away == 0.0, "a character out of view is not posed (%d out of view, %.3f poses a frame)" % [unseen, away])
+	_g_rate(still_unseen == 0 and back_poses >= _g_chars.size(), "back in view, every character is posed again within %d frames (%d still out, %d poses)" % [
+		Rig2Bridge.UNSEEN_EVERY + 1, still_unseen, back_poses])
+
+
+## How far any main-hand weapon sprite is from where Rig2Bridge.draw_weapons would put
+## it this instant (world px): 0 as long as it runs every frame (it must: the gameplay
+## holder under the sprite moves with the old rig's idle).
+func _g_weapon_drift() -> float:
+	var worst: float = 0.0
+	for c: Node2D in _g_chars:
+		var b: Rig2Bridge = c.get("_rig2") as Rig2Bridge
+		var w: Node2D = c.get("current_main_hand_item")
+		var holder: Node2D = c.get("main_hand_holder")
+		if b == null or w == null or holder == null or b._w_id[1] == 0:
+			continue
+		var spr: Node2D = w.get("sprite")
+		var want: Transform2D = b.drawn_holder_xform("r", holder.global_scale) * w.transform * b._w_rest[1]
+		worst = maxf(worst, spr.get_global_transform().origin.distance_to(want.origin))
+	return worst

@@ -3345,7 +3345,7 @@ func rebuild_visuals() -> void:
 	skeletal_rig = null
 	character_rig = null
 	if _rig2 != null:
-		_rig2_drop()
+		_rig2_park()
 	_rig_last_moving = false
 	use_sprite_overlays = false
 	use_skeletal_rig = false
@@ -4161,7 +4161,7 @@ func _setup_body_part_sprites() -> void:
 	otherwise falls back to legacy BodyPartSprites."""
 	# Option C: packaged auto-rig scene wins over both older paths.
 	if rig_scene_path != "" and _setup_character_rig():
-		if _rig2 != null or Rig2Bridge.enabled():
+		if _rig2 != null or _rig2_enabled():
 			_rig2_attach()
 		return
 	if body_sprite_data == null or body_sprite_data.is_empty():
@@ -4360,7 +4360,7 @@ func _sync_character_rig() -> void:
 	# follows the animated/IK-posed hand.
 	_queue_rig_holder_sync()
 
-# --- rig2: the new rig, drawn INSTEAD of character_rig while Rig2Bridge.enabled() ---
+# --- rig2: the new rig, drawn INSTEAD of character_rig while the rig2 flag is on ---
 # Opt-in (docs/rig2_in_game_testing.md 0.2). ONLY THE PICTURE changes. The old rig is
 # still built, still gets every call it always got and still advances its clips while
 # hidden, because GAMEPLAY keeps reading it: the weapon holders (hit areas, weapon
@@ -4369,9 +4369,53 @@ func _sync_character_rig() -> void:
 # frame (_rig_sync_holders), slides each held weapon's Sprite2D from the gameplay
 # holder onto the new rig's hand. Nothing below runs with the flag off: _rig2 stays
 # null and _rig2_on false.
-var _rig2: Rig2Bridge = null
+# NOTHING HERE NAMES A rig2 CLASS: with the flag off no script under Characters/rig2 is
+# ever loaded, so an error in one of them cannot break a character. The bridge script
+# is load()ed on first use with the flag on; if it does not load, the old rig stays.
+var _rig2: Node2D = null         # a Rig2Bridge (Characters/rig2/rig2_bridge.gd), untyped on purpose
 var _rig2_on: bool = false       # the new rig is the one on screen
 var _rig2_ik: bool = false       # an arm aim was forwarded to it
+const _RIG2_SCRIPT: String = "res://Characters/rig2/rig2_bridge.gd"
+static var _rig2_gd: GDScript = null
+static var _rig2_gd_tried: bool = false
+
+## Rig2Bridge.enabled() without loading Rig2Bridge; keep the two alike. `-- --no-rig2`
+## (or `--rig2=0`) beats everything; then the test switch (Rig2Bridge.force_enabled,
+## mirrored into Engine meta "rig2_force_enabled"), ProjectSettings "rig2/enabled", or
+## `-- --rig2` among the user arguments. The last switch on the command line wins.
+static func _rig2_enabled() -> bool:
+	var said: int = -1
+	for raw: String in OS.get_cmdline_user_args():
+		var a: String = raw.strip_edges()
+		if a == "--rig2":
+			said = 1
+		elif a == "--no-rig2":
+			said = 0
+		elif a.begins_with("--rig2="):
+			var v: String = a.substr(7).to_lower()
+			if v in ["1", "true", "on", "yes"]:
+				said = 1
+			elif v in ["0", "false", "off", "no"]:
+				said = 0
+	if said == 0:
+		return false
+	if bool(Engine.get_meta(&"rig2_force_enabled", false)):
+		return true
+	if bool(ProjectSettings.get_setting("rig2/enabled", false)):
+		return true
+	return said == 1
+
+## The bridge script, loaded on first use (only ever called with the flag on). Null
+## when it, or anything it needs, does not compile: the character keeps the old rig.
+static func _rig2_script() -> GDScript:
+	if not _rig2_gd_tried:
+		_rig2_gd_tried = true
+		var gd: GDScript = load(_RIG2_SCRIPT) as GDScript
+		if gd != null and gd.can_instantiate():
+			_rig2_gd = gd
+		else:
+			push_warning("rig2: %s did not load; characters keep the old rig" % _RIG2_SCRIPT)
+	return _rig2_gd
 
 func _rig2_drop() -> void:
 	if is_instance_valid(_rig2):
@@ -4383,23 +4427,51 @@ func _rig2_drop() -> void:
 	_rig2_on = false
 	_rig2_ik = false
 
+## rebuild_visuals: the old rig is being thrown away. The bridge is kept, switched off,
+## for _rig2_attach to take over again if the character still needs the same pack
+## (Rig2Bridge.refit); a bridge that stays parked is hidden, does not process and
+## holds no weapon sprite.
+func _rig2_park() -> void:
+	if not is_instance_valid(_rig2) or not _rig2_enabled():
+		_rig2_drop()
+		return
+	_rig2.release_weapons()
+	_rig2.clear_arm_ik()
+	if _rig2_on and is_instance_valid(character_rig):
+		character_rig.visible = _rig2.visible   # as _rig2_tick hands it back
+	_rig2.visible = false
+	_rig2.set_active(false)
+	_rig2_on = false
+	_rig2_ik = false
+
 func _rig2_attach() -> void:
-	# Called straight after _setup_character_rig built the old rig and its grips.
-	_rig2_drop()
-	if character_rig == null or not Rig2Bridge.enabled():
+	# after _setup_character_rig built the old rig. The old rig stays as it is.
+	var gd: GDScript = null
+	if character_rig != null and _rig2_enabled():
+		gd = _rig2_script()
+	if gd == null:
+		_rig2_drop()
 		return
 	# Built whenever the race has a pack; an item with no pack only decides which
 	# rig is SHOWN (_rig2_tick), so taking it off brings the new rig back.
-	var strict: bool = Rig2Bridge.strict_items
-	Rig2Bridge.strict_items = false
-	_rig2 = Rig2Bridge.create(self)
-	Rig2Bridge.strict_items = strict
+	var strict: bool = bool(gd.get("strict_items"))
+	gd.set("strict_items", false)
+	if is_instance_valid(_rig2) and _rig2.get_parent() == self and bool(_rig2.call("refit", self)):
+		pass      # same pack: kept, re-dressed (no rebuild of its nodes)
+	else:
+		_rig2_drop()
+		_rig2 = gd.call("create", self)
+		if _rig2 != null:
+			_rig2.name = "Rig2Bridge"
+			add_child(_rig2)
+	gd.set("strict_items", strict)
 	if _rig2 == null:
-		return                       # no pack for this race: the old rig stays
-	_rig2.name = "Rig2Bridge"
+		return
+	_rig2_on = false
+	_rig2_ik = false
 	_rig2.visible = false
 	_rig2.set_active(false)          # not the picture until _rig2_tick says so
-	add_child(_rig2)
+	_rig2.set("auto_lod", true)      # in the game: idle at a lower rate, nothing out of view
 	move_child(_rig2, character_rig.get_index() + 1)
 	_rig2_tick()
 
