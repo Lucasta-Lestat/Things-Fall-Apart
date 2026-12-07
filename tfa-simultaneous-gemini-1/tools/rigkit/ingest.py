@@ -385,6 +385,10 @@ def ingest(item_id, art_path, slot, **opt):
         if hold.get("hands") == 2 and "grip2" not in hold:      # a hand-set hold.grip2 wins
             hold["grip2"] = measure_grip2(alpha, float(opt["total_length"]), hold)
         frames = measure_held(alpha, float(opt["total_length"]), gp, hold)
+        # frame_set: keys set by hand over the measured frames (as `hold` is over
+        # measure_hold), e.g. a grip origin moved onto a slimmed haft's centre line
+        for name, f in (opt.get("frame_set") or {}).items():
+            frames[name].update({k: list(v) if isinstance(v, (list, tuple)) else v for k, v in f.items()})
         data["total_length"] = float(opt["total_length"])
         data["grip_position"] = gp
         data["hold"] = hold
@@ -453,20 +457,29 @@ LEGACY = {
     # installed item.json (key order and trailing newline aside). `hold` records every key
     # set by hand over measure_hold; frames listed in a pack's "pinned" come back from its
     # existing item.json, as for any pinned pack. Two-handed packs keep the second hand in
-    # hold.grip2 (measured when the entry does not set it). great_club, hammer, handaxe,
-    # iron_shield, pistol and shortbow have no entry yet: their art and item.json were being
-    # reworked when these were written, so an entry could not be checked against them.
+    # hold.grip2 (measured when the entry does not set it). great_club, hammer, handaxe and
+    # pistol were added after their redo (slimmed or repainted art), checked the same way;
+    # `frame_set` records frame keys moved by hand without pinning them. iron_shield and
+    # shortbow have no entry yet: their art and item.json are still being reworked.
     # buckler: hand-set shield hold (the boss), see the pack's hold_note
     "buckler": dict(art="res://Rigs/items/buckler/art.png", slot="off_hand", total_length=18.0, grip_position=0.7, grip_length=6.0, grip_style='', item_ids=["buckler"], hold={'at': 0.4541, 'handle': [0.4541, 0.4541], 'offset': -4.43, 'width': 0.0, 'guard': False, 'tail': 'over', 'layer': 'over', 'style': 'shield'}, meta={'hold_note': "shield hold: hand-set, not measured (ingest.measure_hold assumes an upright shaft). grip = the boss centre; offset puts the game's WeaponShape grip (grip_position 0.7 of total_length 18 = max(base_width, base_height)) where the game draws it"}),
     "glaive": dict(art="res://Rigs/items/glaive/art.png", slot="main_hand", game_item="glaive", hold={'style': 'spear'}, meta={'notes': 'hold.grip2 = where the second hand closes (measured by ingest). Parked inside hold, not in frames: core.missing_frames / RigFit.missing_frames demand a race frame named grip2 for every item frame, so a grip2 frame makes the pack unwearable on every race.'}),
     "great_axe": dict(art="res://Rigs/items/great_axe/art.png", slot="main_hand", game_item="great_axe", meta={'notes': 'hold.grip2 = where the second hand closes (measured by ingest). Parked inside hold, not in frames: core.missing_frames / RigFit.missing_frames demand a race frame named grip2 for every item frame, so a grip2 frame makes the pack unwearable on every race.'}),
+    # great_club: haft slimmed; grip frame x and hold.grip2 set by hand on the haft's centre line
+    "great_club": dict(art="res://Rigs/items/great_club/art.png", slot="main_hand", game_item="great_club", hold={'grip2': {'o': [557.0, 1030.47], 'ax': [0.0, -1.0], 'lx': 14.286, 'ly': 14.286}}, frame_set={'grip': {'o': [555.0, 901.9]}}, meta={'art_from': "pack art (batch 1) with the haft narrowed from the head down: smooth taper rows 520-800, then 58 px (4.1 world px, was ~145 px / 10.3) to the butt, outline band 20 -> 13 px, rounded butt scaled with it; head, spikes, grain, colours, length and canvas unchanged. hold.width re-measured (10.27 -> 4.3); frames.grip.o.x and hold.grip2.o.x moved onto the haft's centre line (541.5 -> 555.0 / 557.0); at/handle/offset unchanged, Items.json geometry unchanged", 'notes': 'hold.grip2 = where the second hand closes, set by hand one fist (9 world px) behind the hold point (ingest clamped it onto the butt). Parked inside hold, not in frames: core.missing_frames / RigFit.missing_frames demand a race frame named grip2 for every item frame, so a grip2 frame makes the pack unwearable on every race (same as glaive, maul, great_axe, greatsword).'}),
     # greatsword: hold.grip2 set by hand at the back end of the handle
     "greatsword": dict(art="res://Rigs/items/greatsword/art.png", slot="main_hand", game_item="greatsword", hold={'style': 'two_handed', 'grip2': {'o': [134.0, 1145.0], 'ax': [0.0, -1.0], 'lx': 16.64, 'ly': 16.64}}, meta={'source': 'res://Items/greatsword.png (26x128) repainted at 2K by gemini-3-pro-image in the outlined held-gear register (longsword.png as register ref), round r1 pick 1, downscaled to 1250 px tall; the original is filed as tools/rigkit/out/items_td/greatsword/original.png', 'notes': 'hold.grip2 = where the second hand closes, set by hand at the back end of the handle (the painted handle is 10 world px, as on the original sprite; Items.json grip_length is 22). Parked inside hold, not in frames: core.missing_frames / RigFit.missing_frames demand a race frame named grip2 for every item frame, so a grip2 frame makes the pack unwearable on every race (same as glaive).'}),
+    # hammer: handle slimmed; everything measured
+    "hammer": dict(art="res://Rigs/items/hammer/art.png", slot="main_hand", game_item="hammer", meta={'art_from': 'Items/hammer.png with the handle narrowed to 0.57x (6.3 -> 3.6 world px; wood 130 -> 61 src px, outline 32 -> 25) below the head and on the end above it, so a small fist closes round it; head, outline band, shading strip, colours, length and canvas unchanged; frames re-measured and equal, only hold.width and mesh moved'}),
+    # handaxe: haft slimmed; grip frame pinned
+    "handaxe": dict(art="res://Rigs/items/handaxe/art.png", slot="main_hand", game_item="handaxe", hold={'style': 'sword'}, meta={'art_from': 'Items/handaxe.png with the haft below the eye narrowed to 0.6x about its centre line (6.7 -> 4.0 world px, like the slim spear/pike) so a fist closes round it; a black underside drawn on the eye where the haft no longer covers it; head, eye band, top stub, colours, length and canvas unchanged'}),
     "mace": dict(art="res://Rigs/items/mace/art.png", slot="main_hand", game_item="mace", hold={'style': 'sword'}),
     "maul": dict(art="res://Rigs/items/maul/art.png", slot="main_hand", game_item="maul"),
     # pensword: hand-set hold: the knuckle bow fools measure_hold
     "pensword": dict(art="res://Rigs/items/pensword/art.png", slot="main_hand", total_length=46.0, grip_position=0.78, grip_length=11.0, grip_style='', item_ids=["pensword", "the_pensword"], hold={'at': 0.7525, 'handle': [0.746, 0.894], 'offset': -1.27, 'width': 2.52, 'style': 'sword'}, meta={'source': 'res://Items/pensword.png rotated 45 deg CCW upright (sprite_rotation_degrees -45); hold set by hand: the knuckle bow fools measure_hold'}),
     "pike": dict(art="res://Rigs/items/pike/art.png", slot="main_hand", game_item="pike", hold={'style': 'spear'}, meta={'art_from': 'Items/pike.png with the shaft below the socket narrowed to 0.38x (9.2 -> 3.5 world px, like the slim spear) so a fist closes round it; head, crossbar, socket, colours, length and canvas unchanged'}),
+    # pistol: top-down repaint; hand-set hold on the butt (at/handle/offset/width), pistol style, angle
+    "pistol": dict(art="res://Rigs/items/pistol/art.png", slot="main_hand", game_item="pistol", hold={'at': 0.8676, 'handle': [0.7119, 1.0], 'offset': 0.0, 'width': 4.11, 'style': 'pistol', 'angle': -10.0}, meta={'source': 'res://Items/pistol.png redesigned as a top-down flintlock (seen from directly above, muzzle up) and repainted at 2K by gemini-3-pro-image in the outlined held-gear register (longsword.png as register ref), round r2 pick 1, magenta keyed, downscaled to 1000 px tall; prompts, refs and candidates in tools/rigkit/out/items_td/pistol/ (the previous side-view pack art is filed there as original.png)'}),
     "prod_of_justice": dict(art="res://Rigs/items/prod_of_justice/art.png", slot="main_hand", game_item="prod_of_justice", hold={'style': 'sword'}),
     # rapier: hand-set hold (at/handle/offset/width/guard differ from measure_hold)
     "rapier": dict(art="res://Rigs/items/rapier/art.png", slot="main_hand", game_item="rapier", hold={'at': 0.8425, 'handle': [0.8358, 0.9292], 'offset': -0.34, 'width': 3.3, 'guard': True, 'style': 'sword'}),

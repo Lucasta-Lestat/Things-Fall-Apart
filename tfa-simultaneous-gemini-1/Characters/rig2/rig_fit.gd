@@ -876,6 +876,16 @@ static func held_layers(item: Dictionary, skel: Dictionary, race: Dictionary, si
 	return Vector2i(z, z)
 
 
+## The draw layer of a held item's `under` piece (item.json "under": {"art", "mesh"}): a
+## second picture on the same frames, the part the bow arm passes OVER (a bow's string),
+## drawn under the arms: the slot's under_z, else one below body_layers
+## arms_over_garments. Twin of core.under_z.
+static func under_z(item: Dictionary, skel: Dictionary) -> int:
+	var slot: Dictionary = slot_def(item, skel)
+	var layers: Dictionary = skel["body_layers"]
+	return int(slot.get("under_z", int(layers["arms_over_garments"]) - 1))
+
+
 ## The pose a held item asks of the hand in its slot, and whether it needs both hands.
 static func held_pose(item: Dictionary) -> String:
 	var hold: Dictionary = item.get("hold", {})

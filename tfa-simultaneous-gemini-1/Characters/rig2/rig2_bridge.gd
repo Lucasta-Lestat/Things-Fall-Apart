@@ -943,9 +943,23 @@ func place_holders(host: Variant) -> int:
 
 
 ## Both hands have a hold, so place_holders places both holders and nothing needs the
-## old rig's grips.
-func holds_both() -> bool:
-	return _rig != null and _hold_on[0] != 0 and _hold_on[1] != 0
+## old rig's grips. Given the host, it also asks what place_holders asks before it places
+## a holder (the bridge drives the holders and is active, the host has the holder field and
+## the node is there), so the old rig is never stopped while a holder would be left unplaced.
+func holds_both(host: Variant = null) -> bool:
+	if _rig == null or _hold_on[0] == 0 or _hold_on[1] == 0:
+		return false
+	if host == null:
+		return true
+	if not drives_holders or not _active or typeof(host) != TYPE_OBJECT or not is_instance_valid(host):
+		return false
+	var o: Object = host
+	if o.get_instance_id() != _h_id:
+		_learn(host)
+	for si: int in 2:
+		if _h_holders[si] == &"" or (o.get(_h_holders[si]) as Node2D) == null:
+			return false
+	return true
 
 
 ## The host is attacking, or an arm is aimed: the pose is gameplay this frame.

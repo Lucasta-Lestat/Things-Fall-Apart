@@ -759,6 +759,16 @@ def over_z(item, skel):
     return int(slot.get("over_z", slot["z"])) + (int(item.get("layer", 1)) - 1 if "layers" in slot else 0)
 
 
+def under_z(item, skel):
+    """The draw layer of a held item's `under` piece: a second picture on the same frames
+    (item.json "under": {"art", "mesh"}), the part the bow arm passes OVER (a bow's string).
+    It is drawn under the arms (the slot's `under_z`, else one below body_layers
+    arms_over_garments), over the body and torso garments; the item's art stays at the
+    slot's z. Twin: RigFit.under_z."""
+    slot = skel["slots"][item["slot"]]
+    return int(slot.get("under_z", int(skel["body_layers"]["arms_over_garments"]) - 1))
+
+
 def hand_poses(items, skel, race):
     """{"l": pose, "r": pose} for a race wearing `items` (loaded item dicts): a hand is
     "grip" when a held item occupies it, or is the support hand of a two-handed item."""

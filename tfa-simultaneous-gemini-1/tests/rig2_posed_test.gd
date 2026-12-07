@@ -36,9 +36,11 @@ extends Node2D
 # Run:  godot --headless --audio-driver Dummy --path . res://tests/rig2_posed_test.tscn
 # Prints `PASS rig2_posed_test checks=<n>` or `FAIL ...`; exit code 1 on failure.
 # orc and human; orc/ashen inherits its parts; naga_male has an OverGarment overlay;
-# mephistkin_female's head box reaches over its arms (they must leave Bare too)
+# mephistkin_female's head box reaches over its arms (they must leave Bare too);
+# mephistkin_female/legacy is the pack with loose hair (HairLow): no default pack has any
+# since her hair3_4 art, so the legacy pack keeps that path under test (skin.py FIXTURE_RACES)
 const CASES: Array = [["orc", "default"], ["human", "default"], ["orc", "ashen"], ["naga_male", "default"],
-	["mephistkin_female", "default"]]
+	["mephistkin_female", "default"], ["mephistkin_female", "legacy"]]
 const OUTFIT: Array[String] = ["peasants_stained_shirt", "chain_shirt", "breastplate", "plate_gauntlet", "leather_boot", "kettle_helm", "red_cape"]
 const SOFT: Array[String] = ["peasants_stained_shirt", "chain_shirt"]
 const WAVE1_NODES: Array[String] = ["Joint_shoulder_l", "Joint_shoulder_r", "Joint_elbow_l", "Joint_elbow_r",
@@ -557,10 +559,15 @@ func _z_group(rc: RigCharacter, tag: String, arm_z: int, body_z: int, garments: 
 ## without it has no such node and keeps Head a sprite.
 func _hair_low(rc: RigCharacter, tag: String, body_z: int) -> void:
 	var fx_races: Dictionary = fx["races"]
-	if not fx_races.has(rc.race_id):
+	# a variant the fixture carries is keyed "race/variant"; a re-skin it does not carry
+	# (orc/ashen) is checked against its race's default entry
+	var key: String = rc.race_id if rc.variant == "default" else "%s/%s" % [rc.race_id, rc.variant]
+	if not fx_races.has(key):
+		key = rc.race_id
+	if not fx_races.has(key):
 		_check(tag + ": the fixture knows this pack's loose hair", false, rc.race_id)
 		return
-	var entry: Dictionary = fx_races[rc.race_id]
+	var entry: Dictionary = fx_races[key]
 	var want: Array = entry["low_hair"]
 	var node: Node = rc.get_node_or_null("HairLow")
 	if want.is_empty():

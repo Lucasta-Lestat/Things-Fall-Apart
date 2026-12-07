@@ -231,6 +231,14 @@ func _hands() -> void:
 		_check("hold style " + str(h["item"]), RigFit.hold_style(item) == str(h["style"])
 			and absf(RigFit.hold_angle(item, skel) - float(h["angle"])) < 0.001,
 			"%s %.1f" % [RigFit.hold_style(item), RigFit.hold_angle(item, skel)])
+		_check("under piece " + str(h["item"]), item.has("under") == h.has("under_z"), "item %s fixture %s" % [item.has("under"), h.has("under_z")])
+		if h.has("under_z") and item.has("under"):
+			var um: Dictionary = RigFit.mesh_from_cells(item["under"]["mesh"])
+			var uverts: PackedVector2Array = um["verts"]
+			var utris: PackedInt32Array = um["tris"]
+			_check("under layer " + str(h["item"]), RigFit.under_z(item, skel) == int(h["under_z"])
+				and uverts.size() == int(h["under_verts"]) and utris.size() == 3 * int(h["under_tris"]),
+				"z %d verts %d tri indices %d" % [RigFit.under_z(item, skel), uverts.size(), utris.size()])
 	var holds: Array = hands.get("holds", [])
 	_check("hold fixture", holds.size() >= 40, "%d rows" % holds.size())
 	for hrow: Dictionary in holds:

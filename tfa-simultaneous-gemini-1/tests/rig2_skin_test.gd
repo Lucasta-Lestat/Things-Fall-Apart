@@ -65,7 +65,8 @@ func _ready() -> void:
 		poses.append([str(p["name"]), _sample_of(sample_json)])
 	_check("8 poses", poses.size() == 8, str(poses.size()))
 	var races: Dictionary = fx["races"]
-	_check("8 races", races.size() == 8, str(races.size()))
+	_check("9 races (8 default packs + mephistkin_female/legacy)", races.size() == 9, str(races.size()))
+	_check("the fixture carries a pack with loose hair", races.has("mephistkin_female/legacy"))
 	for race_id: String in races.keys():
 		var entry: Dictionary = races[race_id]
 		_field(race_id, entry)
@@ -176,8 +177,14 @@ func _ascending(tris: PackedInt32Array, c: PackedFloat64Array) -> bool:
 	return true
 
 
+## A fixture race key is "race" (the default variant) or "race/variant" (skin.py FIXTURE_RACES).
+func _pack(key: String) -> Dictionary:
+	var parts: PackedStringArray = key.split("/")
+	return RigLibrary.race(parts[0], parts[1] if parts.size() > 1 else "default")
+
+
 func _fk(race_id: String, pose_index: int) -> Dictionary:
-	var race: Dictionary = RigLibrary.race(race_id)
+	var race: Dictionary = _pack(race_id)
 	var frames: Dictionary = race["frames"]
 	var pose: Array = poses[pose_index]
 	var sample: Dictionary = pose[1]
@@ -187,7 +194,7 @@ func _fk(race_id: String, pose_index: int) -> Dictionary:
 # ------------------------------------------------------------------------ 1. field
 
 func _field(race_id: String, e: Dictionary) -> void:
-	var race: Dictionary = RigLibrary.race(race_id)
+	var race: Dictionary = _pack(race_id)
 	_check(race_id + " pack can be skinned", RigSkin.usable(race))
 	if not RigSkin.usable(race):
 		return
@@ -243,12 +250,15 @@ func _field(race_id: String, e: Dictionary) -> void:
 			if not (low_quads[i].position.is_equal_approx(Vector2(float(lr[0]), float(lr[1]))) and low_quads[i].end.is_equal_approx(Vector2(float(lr[2]), float(lr[3])))):
 				low_same = false
 	_check(race_id + " low hair cells", low_same, "%d vs %d" % [low_quads.size(), want_low.size()])
-	if race_id == "mephistkin_female":
+	# the pack that keeps HairLow under test (no default pack has loose hair since
+	# mephistkin_female's hair3_4 art; skin.py FIXTURE_RACES)
+	if race_id == "mephistkin_female/legacy":
 		_check(race_id + " has loose locks", want_low.size() > 50, str(want_low.size()))
 	var rc: RigCharacter = RigCharacter.new()
 	add_child(rc)
 	rc.set_animated(true)
-	rc.setup(race_id)
+	var key_parts: PackedStringArray = race_id.split("/")
+	rc.setup(key_parts[0], key_parts[1] if key_parts.size() > 1 else "default")
 	var hl: Node = rc.get_node_or_null("HairLow")
 	var skin_at: int = -1
 	var last_rigid: int = -1
@@ -343,7 +353,7 @@ func _body_mismatches(race_id: String, got: Dictionary, e: Dictionary, track: bo
 
 
 func _body(race_id: String, e: Dictionary) -> void:
-	var race: Dictionary = RigLibrary.race(race_id)
+	var race: Dictionary = _pack(race_id)
 	var got: Dictionary = RigLibrary.body_skin(race)
 	_check(race_id + " body mesh", not got.is_empty())
 	if got.is_empty():

@@ -210,7 +210,12 @@ def check_held(canvas, item, skel, row, side, layers):
     front = np.zeros(canvas.size, bool)
     tail = np.zeros(canvas.size, bool)
     zf, zt = core.held_layers(item, skel, race, side)
+    # a held item's `under` piece (a bow's string, core.under_z) is not the item the hand closes
+    # on: left out of every grip measure, or the string beside the grip counts as bare handle
+    zu = core.under_z(item, skel) if item.get("under") else None
     for z, layer, s in layers:
+        if zu is not None and z == zu and z not in (zf, zt):
+            continue
         if s == side:
             if zt is not None and z == zt and zt != zf:
                 tail |= layer[:, :, 3] > 24

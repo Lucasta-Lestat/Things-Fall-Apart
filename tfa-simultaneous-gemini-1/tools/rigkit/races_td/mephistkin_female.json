@@ -103,14 +103,15 @@
  "notes": [
   "head-size rule: the legacy head frame (0.209 of the half span) is a circle on the hair mass; skull built at 0.150, hair cap x1.39",
   "2026-12-07 hair pass: mane_a/b/c side wings removed; hair_long widened/raised into one connected mass over the shoulders and upper back; the bigger hair mass grows the head frame, so head_scale 1.365 -> 1.23 keeps in_game_head_now_vs_legacy ~1.00",
-  "2026-12-07 install: the user picked hair3_4 (IoU 0.9675). Installed from hair3_4_eyes.png, a copy whose pale closed lids are painted as dark slits (225 px, colour of the old p2c_2 slits) so the eyes read at game size; labels_fix.png re-done for this art (1078 px of hair locks on the shoulder tops, arm -> hair); torso pin re-set to the derived frame with ly_neg 55.35 (mean sleeve back scale); skull pin 0.60 re-applied; shoulder_joint seam kept (sleeve sweep: seam 0.5/0.4 game px2 shirt vs midline 29.2/20.0)"
+  "2026-12-07 install: the user picked hair3_4 (IoU 0.9675). Installed from hair3_4_eyes.png, a copy whose pale closed lids are painted as dark slits (225 px, colour of the old p2c_2 slits) so the eyes read at game size; labels_fix.png re-done for this art (1078 px of hair locks on the shoulder tops, arm -> hair); torso pin re-set to the derived frame with ly_neg 55.35 (mean sleeve back scale); skull pin 0.60 re-applied; shoulder_joint seam kept (sleeve sweep: seam 0.5/0.4 game px2 shirt vs midline 29.2/20.0)",
+  "2026-12-07 eyes2: re-installed from hair3_4_eyes2.png (a copy of hair3_4.png): open near-black almond eyes (core 10,1,3 -> 42,10,14, about 35 x 11 painting px each, 13 deg tilt) under a deepened brow shadow, at the old lid positions, so they read at game size like the old mephistkin_female eyes; trapezius hair specks (dark paint labelled trunk / upper arm on the screen-left shoulder) repainted as skin; the hooked lock ends beside the horn tips cut off along a smooth line. labels_fix.png keeps the hair3_4 labels on 144 px the head snap moved, so every frame and pin is unchanged (upperarm_l ly_neg 37.911 -> 37.908 from one removed pixel)"
  ],
  "head_scale": 1.23,
  "build": "slim",
  "face_tilt": "the two halves of the parted hair falling to each side of the face, between them the brow shading the eye sockets into two dark slits, then the bridge and tip of the nose, and just behind the nose the lips and the front of the chin. Brow, nose tip and chin sit close together, squeezed by the steep view, and the chin is the bottom edge of the head, with the chest starting directly below it.",
  "note": "She has a young woman's face with soft feminine features, a small chin and full lips, fully visible in the strip below the hair, and a softly rounded female chest. Her hair is swept back from her face: the crown, the parting and the hair over her shoulders are one seamless mass of long wavy locks that flow from the parting back past the horns' roots, over the tops of her shoulders and down her upper back, all on top of and behind the shoulder band, so her arms, armpits and the sides of her chest show bare crimson skin.",
  "install": {
-  "painting": "hair3_4_eyes.png",
+  "painting": "hair3_4_eyes2.png",
   "guide": "hair3.guide"
  }
 }

@@ -4541,7 +4541,7 @@ func _rig2_tick() -> void:
 		_rig2_ik = false
 	# nothing reads the hidden old rig's pose while the new rig is the picture and
 	# places both holders: stop it (cost), and run it again when it is needed
-	_rig2_old_run(not (on and bool(_rig2.holds_both())))
+	_rig2_old_run(not (on and bool(_rig2.holds_both(self))))
 
 ## Run (true) or stop (false) the old rig while the new rig stands in for it. Stopped,
 ## its AnimationPlayer and IK stand still (it is hidden; the new rig places the

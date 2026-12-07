@@ -885,10 +885,14 @@ def check(race, variant):
 # ------------------------------------------------------------------ fixture
 
 FIXTURE = os.path.join(core.ROOT, "tests", "fixtures", "rig2_skin_fixture.json")
+# "race" is the default variant, "race/variant" another one (its key in the fixture's "races").
+# mephistkin_female/legacy is the pack with the most loose hair (196 low_hair cells; no default
+# pack has any since mephistkin_female's hair3_4 art): it keeps the engine's HairLow path under
+# test (rig2_skin_test, rig2_posed_test). Appended last so the other races' random points are unchanged.
 FIXTURE_RACES = ("human", "orc", "dwarf_male", "elf", "naga_male", "half_elf_female", "mephistkin_female",
-                 "cerebrals_male")
+                 "cerebrals_male", "mephistkin_female/legacy")
 FIXTURE_ITEMS = ("peasants_stained_shirt", "dark_robes", "breastplate")
-FIXTURE_ITEM_RACES = FIXTURE_RACES
+FIXTURE_ITEM_RACES = tuple(r for r in FIXTURE_RACES if "/" not in r)     # garments: the 8 default packs
 FIXTURE_POINTS = 200
 
 
@@ -923,7 +927,8 @@ def build_fixture():
     out = {"version": VERSION, "key": KEY, "tolerance_px": 0.02,
            "poses": [{"name": n, "sample": pose._sample_out(s)} for n, s in poses], "races": {}, "garments": []}
     for race in FIXTURE_RACES:
-        data = core.load_race(race)
+        race_id, _, variant = race.partition("/")
+        data = core.load_race(race_id, variant or "default")
         blk = data[KEY]
         w, h = data["size"]
         pts = np.stack([rng.uniform(-80, w + 80, FIXTURE_POINTS), rng.uniform(-80, h + 80, FIXTURE_POINTS)], axis=1).round(2)

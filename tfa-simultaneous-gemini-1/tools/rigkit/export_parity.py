@@ -6,7 +6,7 @@ with RigFit and fails if any vertex differs by more than a fraction of a pixel.
 
 The "hands" block covers the hand rig (docs 3.6): the body cut-outs, the fist on
 each side, glove pieces in both poses, which cells of a held item are tail, each held
-item's hold style and angle, and its hold frame on both sides at several angles.
+item's hold style and angle (and its `under` piece's z and mesh, when it has one), and its hold frame on both sides at several angles.
 The "body" block covers the body polygon of packs with a head box (enclosing
 headwear) and the layers the engine must build: the quads the body is drawn with,
 the head box and its quads, the foot cut-outs (enclosing footwear), whether the pack
@@ -75,6 +75,11 @@ def hands(skel):
             out["held"].append({"item": item_id, "cells": int(len(tail)), "tail": int(tail.sum()),
                                 "has_hold": "hold" in item, "style": core.hold_style(item),
                                 "angle": core.hold_angle(item, skel)})
+            if item.get("under"):
+                # the piece drawn under the arms (a bow's string): its z and mesh size
+                uv, ut = core.mesh_from_cells(item["under"]["mesh"])
+                out["held"][-1].update({"under_z": core.under_z(item, skel), "under_verts": int(len(uv)),
+                                        "under_tris": int(len(ut))})
             # the hold frame on both sides, at the item's own angle and at a spread of others
             for race_id, variant in HAND_RACES:
                 race = core.load_race(race_id, variant)

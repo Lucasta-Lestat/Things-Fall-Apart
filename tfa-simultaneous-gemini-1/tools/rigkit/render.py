@@ -208,6 +208,13 @@ def item_layers(canvas, item, skel, poses=None):
             continue
         dst, _, _ = core.fit_points(item, skel, race, verts, side)
         if item["slot"] in ("main_hand", "off_hand"):
+            if item.get("under"):
+                # the part the arm passes over (a bow's string): drawn under the arms (core.under_z)
+                un = item["under"]
+                upm = _item_art(os.path.join(item["_dir"], un["art"]))
+                uv, ut = core.mesh_from_cells(un["mesh"])
+                udst, _, _ = core.fit_points(item, skel, race, uv, side)
+                out.append((core.under_z(item, skel), warp_mesh(upm, uv, udst + canvas.pad, ut, canvas.size), side))
             zf, zt = core.held_layers(item, skel, race, side)
             if zt is not None:
                 tail = np.repeat(core.held_tail(item, item["mesh"]), 2)

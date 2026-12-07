@@ -1297,6 +1297,21 @@ func _build_item(item_id: String) -> Array[Node]:
 		# the race frame this side's item rides (animated mode binds to what it resolves to)
 		var on_frame: String = RigFit._target_name(item, skel, RigFit.root_frame_name(item, skel), side)
 		if _is_held(item):
+			var utex: Texture2D = null
+			if item.has("under"):
+				utex = load("%s/%s" % [item["_dir"], item["under"]["art"]])
+			if utex != null:
+				# the part the arm passes over (a bow's string): a second picture on the same
+				# frames, drawn under the arms (RigFit.under_z / core.under_z)
+				var un: Dictionary = item["under"]
+				var umesh: Dictionary = RigFit.mesh_from_cells(un["mesh"])
+				var uverts: PackedVector2Array = umesh["verts"]
+				var ufitted: PackedVector2Array = RigFit.fit_points(item, skel, _race, uverts, side)
+				var upoly: Polygon2D = _mesh_polygon("Item_%s%s_under" % [item_id, suffix], utex, uverts, ufitted,
+					umesh["tris"], RigFit.under_z(item, skel))
+				_tag(upoly, item_id, slot_name, side, "under")
+				_bind(upoly, on_frame)
+				nodes.append(upoly)
 			var zz: Vector2i = RigFit.held_layers(item, skel, _race, side)
 			if cannot_grip(side) != "":
 				zz = Vector2i(z, z)
