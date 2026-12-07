@@ -9,15 +9,28 @@ extends Node2D
 ## STATIC MODE (the default): bind pose. Body, overlays and worn items are built and
 ## layered correctly and the grip frames are exposed.
 ##
-## ANIMATED MODE (set_animated(true); docs/design/rig2_animation.md 2, 7, 8). The same
-## flat siblings, cut so they can move as rigid pieces: the arms leave "Body" as
-## "Arm_upper_s" / "Arm_fore_s" with a joint patch under each joint ("Joint_shoulder_s"
-## / "Joint_elbow_s"), skinned garments are split into one piece per frame
-## ("Item_<id>__<frame>"), "Bare" replaces "HeadBox" so the head can turn, and every
-## drawable is BOUND to a posed frame. apply_pose() takes one pack-space Transform2D
-## per posed frame (RigPose.fk) and assigns `transform` on every bound node; vertices
-## never change and the identity pose is the bind pose. No Skeleton2D, no
-## AnimationPlayer, no autoloads.
+## ANIMATED MODE (set_animated(true); docs/design/rig2_animation.md 7, 8 and
+## docs/design/rig2_skinning.md). Two kinds of drawable:
+##   RIGID  head, open hands, fists, feet, held items, headwear, gloves, boots, back
+##          items, plate. Each is BOUND to one posed frame; apply_pose() assigns
+##          `transform = pose * bind` and its vertices never change.
+##   SKINNED  the arms with the shoulder bands of the trunk ("SkinTrunk", "SkinUpper_s",
+##          "SkinFore_s", plus "...Bare..." twins for the cells under the head's box)
+##          and every soft torso garment ("Item_<id>__t0", "__t1_s", "__t2_s"). Each
+##          vertex blends between the torso and the arm frames of its side (RigSkin), so
+##          skin and cloth stretch across shoulder and elbow as one piece. Three draw
+##          tiers per mesh: trunk (the body's z, or the garment's), upper arm and
+##          forearm (the arm group's z, over every torso garment).
+## The deforming cells leave "Body" and "Bare"; "Bare" replaces "HeadBox" so the head
+## can turn. apply_pose() takes one pack-space Transform2D per posed frame (RigPose.fk).
+## Skinning is done by the engine: the skinned polygons are attached to "Skel", a
+## Skeleton2D with seven FLAT Bone2D children (rest = identity) whose `transform` is
+## assigned from code, so a bone's transform IS its frame's posed affine. There is no
+## AnimationPlayer and no track anywhere (the old rig's nested-bone track bug cannot
+## come back), and no autoload. `skin_mode = "cpu"` builds no skeleton and rewrites the
+## polygons' vertices instead (tests, and the fallback should engine skinning differ).
+## The identity pose is the bind pose. A pack without a "skinning" block keeps its arms
+## on the body (warned once).
 ##
 ## HANDS (docs/rigging_rewrite.md 3.6). Each hand has a pose: "open" is the hand
 ## in the race painting (a cut-out of the body), "grip" is the hand set's shared
@@ -41,13 +54,22 @@ extends Node2D
 
 const RAMP_SHADER: Shader = preload("res://Characters/rig2/rig_ramp.gdshader")
 const SIDES: Array[String] = ["l", "r"]
-## Animated mode, the arm group: these share one z (skeleton.json body_layers
-## .arms_over_garments) and are kept in this tree order, then garment arm pieces, then
-## the open hands (docs/design/rig2_animation.md 7).
-const ARM_GROUP: Array[String] = ["Joint_shoulder_", "Joint_elbow_", "Arm_upper_", "Arm_fore_"]
-## Arm-group node prefix -> the race part it draws and the posed frame it follows.
-const ARM_NODE_PART: Dictionary = {"Joint_shoulder_": "shoulder_", "Joint_elbow_": "elbow_",
-	"Arm_upper_": "upperarm_", "Arm_fore_": "forearm_"}
+## Animated mode, the body's skin mesh: node name per draw tier (docs/design/
+## rig2_skinning.md 7). Arm tiers are one node per side ("SkinUpper_l"); triangles
+## under the head's box draw the `bare` overlay from a twin node ("SkinUpperBare_l").
+const SKIN_TIER_NAMES: Array[String] = ["SkinTrunk", "SkinUpper", "SkinFore"]
+## Tree order inside the arm group (one z; same-z siblings draw in tree order): upper
+## tier skin, upper tier garments by layer, fore tier skin, fore tier garments by
+## layer; then the open hands. Mirrors anim_sheet's ORD_T1_SKIN .. ORD_T2_GARMENT.
+const RANK_T1_SKIN: int = 10
+const RANK_T1_GARMENT: int = 20
+const RANK_T2_SKIN: int = 50
+const RANK_T2_GARMENT: int = 60
+
+## How skinned polygons are deformed: "bones" (Polygon2D + Skeleton2D, the engine
+## skins) or "cpu" (apply_pose rewrites each polygon's vertices with RigSkin). Read
+## when a character is built (setup / set_animated).
+static var skin_mode: String = "bones"
 
 var race_id: String = ""
 var variant: String = ""
@@ -68,11 +90,34 @@ var _enclosed: bool = false
 var _feet: Dictionary = {}                                 # "foot_l"/"foot_r" -> Polygon2D (cut-out of the body)
 var _feet_enclosed: bool = false
 var _animated: bool = false                                # survives setup() / clear()
-var _arms_split: bool = false                              # animated and the pack has the arm parts
+var _skin_ok: bool = false                                 # animated and the pack has a skinning block
+var _skin_cpu: bool = false                                # this character was built with skin_mode "cpu"
+var _skel: Skeleton2D = null                               # "Skel" (bones mode)
+var _bones: Dictionary = {}                                # posed frame -> Bone2D
+var _skinned: Dictionary = {}                              # Polygon2D -> RigSkin.plan (bind vertices in node space, side, weights)
+var _under: Dictionary = {"l": false, "r": false}          # side -> its arm is behind the shoulder line (RigSkin.arms_behind)
+var _seq: int = 0                                          # build order of arm-group nodes
+var _fk_plan: RigPose.FkPlan = null                        # RigPose.fk's constants for this pack
+# apply_pose's flat copies of _bound and _bones (rebuilt when a node is bound or unbound)
+var _b_dirty: bool = true
+var _b_nodes: Array[Node2D] = []
+var _b_frame: PackedInt32Array = PackedInt32Array()        # index into RigPose.POSED, POSED.size() = a frame no pose carries
+var _b_bind: Array[Transform2D] = []
+var _b_plain: PackedByteArray = PackedByteArray()          # 1 = the bind transform is the identity
+var _bone_nodes: Array[Bone2D] = []
+var _bone_frame: PackedInt32Array = PackedInt32Array()
+var _px: Array[Transform2D] = []                           # the pose per POSED index, node space (+ one identity)
+# RigSkin.arms_behind's constants in node space: the trunk's front, shoulder and elbow per side
+var _ab_front: Vector2 = Vector2.ZERO
+var _ab_shoulder: PackedVector2Array = PackedVector2Array()
+var _ab_elbow: PackedVector2Array = PackedVector2Array()
+var _ab_len: PackedFloat32Array = PackedFloat32Array()
+var _ab_frames: PackedInt32Array = PackedInt32Array()      # POSED index of torso, upperarm_l, forearm_l, upperarm_r, forearm_r
 var _bound: Dictionary = {}                                # Node2D -> [posed frame name, bind Transform2D]
 var _posed: Dictionary = {}                                # posed frame -> Transform2D in node space (last apply_pose)
 
 static var _unsplit_logged: Dictionary = {}                # "race/variant" -> true: warned once
+static var _frame_index: Dictionary = {}                   # posed frame name -> index into RigPose.POSED
 
 
 ## Build the bare body. Returns false (and builds nothing) if the pack is missing.
@@ -113,12 +158,12 @@ func setup(p_race: String, p_variant: String = "default") -> bool:
 ## feet leave "Body" and "HeadBox" too and are drawn as "Foot_l" / "Foot_r" (hidden
 ## under enclosing footwear; `bare` is painted without them). With none, one sprite.
 ##
-## Animated mode: the upper arms and forearms leave "Body" too and are drawn as
-## "Arm_upper_s" / "Arm_fore_s", with the joint patches "Joint_shoulder_s" /
-## "Joint_elbow_s" under them, all in the arm group's z; the open hands join that
-## group. "HeadBox" is hidden and "Bare" shown in its place, as a polygon with the
-## arms and hands cut out of it (the head's box reaches over the arms on many packs,
-## and a copy of an arm left under the head would stay behind when the arm moves).
+## Animated mode: the deforming cells of the skin mesh (the arms and the shoulder
+## bands, RigSkin.core_rects) leave "Body" too and are drawn by the skinned "Skin*"
+## polygons; the open hands join the arm group's z. "HeadBox" is hidden and "Bare"
+## shown in its place, as a polygon with the same cells and the hands cut out of it
+## (the head's box reaches over the arms on many packs, and a copy of an arm left
+## under the head would stay behind when the arm moves).
 func _build_body(z: int) -> Node2D:
 	var path: String = RigLibrary.race_file(_race, str(_race["art"]))
 	if path == "":
@@ -134,13 +179,14 @@ func _build_body(z: int) -> Node2D:
 	if not hands_split:
 		parts.clear()
 	var rest: Array[Rect2] = RigFit.body_quads(_race, parts)
-	var arm_cuts: Array[Dictionary] = _arm_cut_parts()
-	_arms_split = not arm_cuts.is_empty()
-	if _arms_split:
+	_skin_ok = _animated and _skin_ready()
+	_skin_cpu = skin_mode == "cpu"
+	var core: Array[Rect2] = []
+	if _skin_ok:
+		core = RigSkin.core_rects(RigSkin.block(_race))
 		if rest.is_empty():
 			rest.append(Rect2(Vector2.ZERO, _race_size()))
-		for cut: Dictionary in arm_cuts:
-			rest = RigFit.cut_part(rest, cut)
+		rest = RigFit.cut_rects(rest, core)
 	if rest.is_empty():
 		var whole: Sprite2D = _sprite("Body", str(_race["art"]), Vector2.ZERO, z)
 		_bind(whole, "torso")
@@ -156,15 +202,15 @@ func _build_body(z: int) -> Node2D:
 		_head_box = _quad_polygon("HeadBox", tex, box_quads, z)
 		_bind(_head_box, "torso")
 		if _animated:
-			var bare_cuts: Array[Dictionary] = arm_cuts.duplicate()
-			bare_cuts.append_array(parts)
-			_bare = _bare_polygon(str(bare["file"]), box, bare_cuts, z)
+			_bare = _bare_polygon(str(bare["file"]), box, parts, core, z)
 			_head_box.visible = _bare == null
 		else:
 			_bare = _sprite("Bare", str(bare["file"]), box.position, z)
 			if _bare != null:
 				_bare.visible = false
 		_bind(_bare, "torso")
+	if _skin_ok:
+		_build_skin(tex, z)
 	for foot: String in RigFit.foot_parts(_race):
 		var foot_parts: Dictionary = _race["parts"]
 		var foot_part: Dictionary = foot_parts[foot]
@@ -179,35 +225,186 @@ func _build_body(z: int) -> Node2D:
 			var hand_poly: Polygon2D = _quad_polygon("Hand_" + side, tex, RigFit.part_quads(part), arm_z if _animated else z)
 			_open_hand[side] = hand_poly
 			_bind(hand_poly, "hand_" + side)
-	if _arms_split:
-		var race_parts: Dictionary = _race["parts"]
-		for prefix: String in ARM_GROUP:
-			for side: String in SIDES:
-				var part_name: String = str(ARM_NODE_PART[prefix]) + side
-				var arm_part: Dictionary = race_parts[part_name]
-				_bind(_quad_polygon(prefix + side, tex, RigFit.part_quads(arm_part), arm_z), part_name)
 	return body
 
 
-## Animated mode: the upper-arm and forearm cut-outs to take out of the body, or
-## nothing (static mode; or a pack built before tools.rigkit.anim_parts, which is
-## logged once and keeps its arms on the body).
-func _arm_cut_parts() -> Array[Dictionary]:
-	var out: Array[Dictionary] = []
-	if not _animated:
-		return out
-	if not RigFit.arm_parts_ok(_race):
-		var key: String = "%s/%s" % [race_id, variant]
-		if not _unsplit_logged.has(key):
-			_unsplit_logged[key] = true
-			push_warning("RigCharacter: %s has no arm parts (run python -m tools.rigkit.anim_parts); its arms stay on the body" % key)
-		return out
-	var race_parts: Dictionary = _race["parts"]
-	for side: String in SIDES:
-		for n: String in ["upperarm_", "forearm_"]:
-			var part: Dictionary = race_parts[n + side]
-			out.append(part)
+## Animated mode: true when the pack can be skinned. A pack built before
+## tools.rigkit.skin is logged once and keeps its arms on the body.
+func _skin_ready() -> bool:
+	if RigSkin.usable(_race):
+		return true
+	var key: String = "%s/%s" % [race_id, variant]
+	if not _unsplit_logged.has(key):
+		_unsplit_logged[key] = true
+		push_warning("RigCharacter: %s has no skinning block (run python -m tools.rigkit.skin); its arms stay on the body" % key)
+	return false
+
+
+## Animated mode: the skeleton (bones mode) and the body's skin mesh, one polygon per
+## draw tier, arm side and texture (docs/design/rig2_skinning.md 5, 7, 8.3).
+func _build_skin(body_tex: Texture2D, z: int) -> void:
+	var data: Dictionary = RigLibrary.body_skin(_race)
+	if data.is_empty():
+		return
+	var frames: Dictionary = _race["frames"]
+	var torso: Dictionary = frames["torso"]
+	var torso_ax: Vector2 = RigFit._v(torso["ax"])
+	_ab_front = Vector2(-torso_ax.y, torso_ax.x)
+	_ab_shoulder.clear()
+	_ab_elbow.clear()
+	_ab_len.clear()
+	for arm_side: String in SIDES:
+		var fu: Dictionary = frames["upperarm_" + arm_side]
+		var ff: Dictionary = frames["forearm_" + arm_side]
+		_ab_shoulder.append(RigFit._v(fu["o"]) - _origin)
+		_ab_elbow.append(RigFit._v(ff["o"]) - _origin)
+		_ab_len.append(float(fu["lx"]))
+	_b_dirty = true
+	if not _skin_cpu:
+		_skel = Skeleton2D.new()
+		_skel.name = "Skel"
+		add_child(_skel)
+		for bone_name: String in RigSkin.BONES:
+			var bone: Bone2D = Bone2D.new()
+			bone.name = bone_name
+			bone.set_autocalculate_length_and_angle(false)
+			bone.set_length(1.0)
+			bone.rest = Transform2D.IDENTITY
+			_skel.add_child(bone)
+			_bones[bone_name] = bone
+			if _posed.has(bone_name):
+				var x: Transform2D = _posed[bone_name]
+				bone.transform = x
+	var box: Rect2 = RigFit.head_box(_race)
+	var bare_tex: Texture2D = null
+	var overlays: Dictionary = _race.get("overlays", {})
+	if overlays.has("bare"):
+		var bare: Dictionary = overlays["bare"]
+		var bare_path: String = RigLibrary.race_file(_race, str(bare["file"]))
+		if bare_path != "":
+			bare_tex = load(bare_path)
+	var tiers: Array = data["tiers"]
+	var flags: Array = data["bare"]
+	var side: PackedByteArray = data["side"]
+	var arm_z: int = _arm_z()
+	for tier: int in 3:
+		var tris: PackedInt32Array = tiers[tier]
+		var fl: PackedByteArray = flags[tier]
+		# the cells under the head's box first: they lie nearer the trunk (lower c)
+		for bare_pass: int in [1, 0]:
+			if bare_pass == 1 and bare_tex == null:
+				continue
+			for si: int in (1 if tier == 0 else 2):
+				var want: PackedByteArray = fl if bare_tex != null else PackedByteArray()
+				var mine: PackedInt32Array = _pick_tris(tris, side, -1 if tier == 0 else si, want, bare_pass)
+				if mine.is_empty():
+					continue
+				var node_name: String = SKIN_TIER_NAMES[tier] + ("Bare" if bare_pass == 1 else "")
+				if tier > 0:
+					node_name += "_" + SIDES[si]
+				var poly: Polygon2D = _skin_polygon(node_name, bare_tex if bare_pass == 1 else body_tex, data, mine,
+					z if tier == 0 else arm_z, box.position if bare_pass == 1 else Vector2.ZERO, true)
+				poly.set_meta("skin_tier", tier)
+				if tier > 0:
+					_arm_meta(poly, (RANK_T1_SKIN if tier == 1 else RANK_T2_SKIN) - bare_pass, SIDES[si])
+
+
+## The triangles (three indices each) of `tris` whose first corner is on arm side `s`
+## (-1 = either) and whose flag is `flag` (`flags` empty = any).
+static func _pick_tris(tris: PackedInt32Array, side: PackedByteArray, s: int, flags: PackedByteArray, flag: int) -> PackedInt32Array:
+	var out: PackedInt32Array = PackedInt32Array()
+	for t: int in range(0, tris.size(), 3):
+		if s >= 0 and int(side[tris[t]]) != s:
+			continue
+		@warning_ignore("integer_division")
+		if not flags.is_empty() and int(flags[t / 3]) != flag:
+			continue
+		out.append(tris[t])
+		out.append(tris[t + 1])
+		out.append(tris[t + 2])
 	return out
+
+
+## An arm-group node (the arm z, tree order by `rank` then build order). `side` = "l" /
+## "r" marks a SOFT arm tier: it drops under the trunk's garments while that arm is
+## behind the shoulder line (apply_pose); "" = it never does.
+func _arm_meta(node: Node, rank: int, side: String) -> void:
+	node.set_meta("arm_rank", rank)
+	node.set_meta("arm_seq", _seq)
+	_seq += 1
+	if side != "":
+		node.set_meta("arm_side", side)
+
+
+## One Polygon2D drawing the triangles `tris` of a skin mesh `data` (RigSkin.body /
+## RigSkin.garment: vertices in pack px), holding only the vertices they use, in
+## first-use order. `skinned` true: its vertices blend between the posed frames (bones
+## mode: attached to "Skel" with one weight array per bone used; cpu mode: rewritten by
+## apply_pose). False: a rigid piece bound to the torso. `uv_off` is subtracted from
+## the mesh's UVs (the `bare` overlay's offset).
+func _skin_polygon(node_name: String, tex: Texture2D, data: Dictionary, tris: PackedInt32Array, z: int,
+		uv_off: Vector2, skinned: bool) -> Polygon2D:
+	var verts: PackedVector2Array = data["verts"]
+	var uvs: PackedVector2Array = data["uvs"]
+	var side: PackedByteArray = data["side"]
+	var w: PackedFloat32Array = data["w"]
+	var remap: PackedInt32Array = PackedInt32Array()
+	remap.resize(verts.size())
+	remap.fill(-1)
+	var pts: PackedVector2Array = PackedVector2Array()
+	var puv: PackedVector2Array = PackedVector2Array()
+	var pside: PackedByteArray = PackedByteArray()
+	var pw: PackedFloat32Array = PackedFloat32Array()
+	var psrc: PackedInt32Array = PackedInt32Array()
+	var polys: Array = []
+	for t: int in range(0, tris.size(), 3):
+		var ids: PackedInt32Array = PackedInt32Array([0, 0, 0])
+		for k: int in 3:
+			var src: int = tris[t + k]
+			if remap[src] < 0:
+				remap[src] = pts.size()
+				psrc.append(src)
+				pts.append(verts[src] - _origin)
+				puv.append(uvs[src] - uv_off)
+				pside.append(side[src])
+				for q: int in 4:
+					pw.append(w[src * 4 + q])
+			ids[k] = remap[src]
+		polys.append(ids)
+	var poly: Polygon2D = Polygon2D.new()
+	poly.name = node_name
+	poly.texture = tex
+	poly.polygon = pts
+	poly.uv = puv
+	poly.polygons = polys
+	poly.z_index = z
+	poly.z_as_relative = true
+	if not skinned:
+		add_child(poly)
+		_bind(poly, "torso")
+		return poly
+	var plan: Dictionary = RigSkin.plan(pts, pside, pw)
+	plan["src"] = psrc
+	_skinned[poly] = plan
+	if _skin_cpu:
+		if not _posed.is_empty():
+			poly.polygon = RigSkin.deform_plan(plan, _posed)
+	else:
+		var used: PackedByteArray = plan["used"]
+		var n: int = pts.size()
+		for b: int in RigSkin.BONES.size():
+			if used[b] == 0:
+				continue
+			var bone_side: int = 0 if b <= 3 else 1
+			var slot: int = b - bone_side * 3          # 0 torso, 1 upper arm, 2 forearm, 3 hand
+			var bw: PackedFloat32Array = PackedFloat32Array()
+			bw.resize(n)
+			for i: int in n:
+				bw[i] = pw[i * 4 + slot] if (b == 0 or int(pside[i]) == bone_side) else 0.0
+			poly.add_bone(NodePath(RigSkin.BONES[b]), bw)
+		poly.skeleton = NodePath("../Skel")
+	add_child(poly)
+	return poly
 
 
 ## The z of the arm group (animated mode): the over-garment anatomy layer.
@@ -217,8 +414,9 @@ func _arm_z() -> int:
 
 
 ## Animated mode's "Bare": the `bare` overlay as a polygon over the head's box with
-## the given cut-outs (arms, open hands) removed. Null when the file is missing.
-func _bare_polygon(file_name: String, box: Rect2, cuts: Array[Dictionary], z: int) -> Polygon2D:
+## the given cut-outs (open hands) and rectangles (the skin mesh's deforming cells)
+## removed. Null when the file is missing.
+func _bare_polygon(file_name: String, box: Rect2, cuts: Array[Dictionary], core: Array[Rect2], z: int) -> Polygon2D:
 	var path: String = RigLibrary.race_file(_race, file_name)
 	if path == "":
 		push_warning("RigCharacter: %s/%s has no %s" % [race_id, variant, file_name])
@@ -226,6 +424,7 @@ func _bare_polygon(file_name: String, box: Rect2, cuts: Array[Dictionary], z: in
 	var quads: Array[Rect2] = [box]
 	for cut: Dictionary in cuts:
 		quads = RigFit.cut_part(quads, cut)
+	quads = RigFit.cut_rects(quads, core)
 	var tex: Texture2D = load(path)
 	return _quad_polygon("Bare", tex, quads, z, box.position)
 
@@ -293,7 +492,14 @@ func clear() -> void:
 	_enclosed = false
 	_feet = {}
 	_feet_enclosed = false
-	_arms_split = false
+	_skin_ok = false
+	_skel = null
+	_bones.clear()
+	_skinned.clear()
+	_under = {"l": false, "r": false}
+	_seq = 0
+	_fk_plan = null
+	_b_dirty = true
 	_bound.clear()
 	_posed.clear()
 
@@ -341,6 +547,7 @@ func _bind(node: Node2D, frame_name: String) -> void:
 	var frame: String = RigPose.resolve_frame(RigLibrary.skeleton(), frame_name)
 	var bind: Transform2D = node.transform
 	_bound[node] = [frame, bind]
+	_b_dirty = true
 	if _posed.has(frame):
 		var x: Transform2D = _posed[frame]
 		node.transform = x * bind
@@ -348,6 +555,42 @@ func _bind(node: Node2D, frame_name: String) -> void:
 
 func _unbind(node: Node) -> void:
 	_bound.erase(node)
+	_b_dirty = true
+
+
+## apply_pose's flat lists: the bound nodes with their frame as an index, and the bones.
+func _flatten_bound() -> void:
+	_b_dirty = false
+	if _frame_index.is_empty():
+		for i: int in RigPose.POSED.size():
+			_frame_index[RigPose.POSED[i]] = i
+	var none: int = RigPose.POSED.size()
+	_px.resize(none + 1)
+	_px[none] = Transform2D.IDENTITY
+	_b_nodes.clear()
+	_b_bind.clear()
+	_b_frame.resize(_bound.size())
+	_b_plain.resize(_bound.size())
+	var i: int = 0
+	for node: Node2D in _bound.keys():
+		var entry: Array = _bound[node]
+		var bind: Transform2D = entry[1]
+		_b_nodes.append(node)
+		_b_bind.append(bind)
+		_b_frame[i] = int(_frame_index.get(str(entry[0]), none))
+		_b_plain[i] = 1 if bind == Transform2D.IDENTITY else 0
+		i += 1
+	_ab_frames.clear()
+	for frame_name: String in ["torso", "upperarm_l", "forearm_l", "upperarm_r", "forearm_r"]:
+		_ab_frames.append(int(_frame_index.get(frame_name, none)))
+	_bone_nodes.clear()
+	_bone_frame.resize(_bones.size())
+	i = 0
+	for bone_name: String in _bones.keys():
+		var bone: Bone2D = _bones[bone_name]
+		_bone_nodes.append(bone)
+		_bone_frame[i] = int(_frame_index.get(bone_name, none))
+		i += 1
 
 
 ## Every bound drawable: [{"node": Node2D, "frame": posed frame name}], in the order
@@ -385,21 +628,72 @@ func bind_xform(node: Node) -> Transform2D:
 func apply_pose(xforms: Dictionary) -> void:
 	if not _animated:
 		return
+	if _b_dirty:
+		_flatten_bound()
 	_posed.clear()
-	var to_pack: Transform2D = Transform2D(Vector2(1.0, 0.0), Vector2(0.0, 1.0), _origin)
-	var to_node: Transform2D = Transform2D(Vector2(1.0, 0.0), Vector2(0.0, 1.0), -_origin)
-	for key: Variant in xforms.keys():
+	var none: int = _px.size() - 1
+	for i: int in none:
+		_px[i] = Transform2D.IDENTITY
+	for key: Variant in xforms:
 		var x: Transform2D = xforms[key]
-		_posed[str(key)] = to_node * x * to_pack
-	for node: Node2D in _bound.keys():
-		var entry: Array = _bound[node]
-		var frame: String = str(entry[0])
-		var bind: Transform2D = entry[1]
-		if _posed.has(frame):
-			var pose: Transform2D = _posed[frame]
-			node.transform = pose * bind
+		# into node space: translate(-origin) * x * translate(origin)
+		var xn: Transform2D = Transform2D(x.x, x.y, x.basis_xform(_origin) + x.origin - _origin)
+		_posed[key] = xn
+		var fi: int = _frame_index.get(key, none)
+		if fi != none:
+			_px[fi] = xn
+	for i: int in _b_nodes.size():
+		if _b_plain[i] == 1:
+			_b_nodes[i].transform = _px[_b_frame[i]]
 		else:
-			node.transform = bind
+			_b_nodes[i].transform = _px[_b_frame[i]] * _b_bind[i]
+	if not _skin_ok:
+		return
+	for i: int in _bone_nodes.size():
+		_bone_nodes[i].transform = _px[_bone_frame[i]]
+	if _skin_cpu:
+		for poly: Polygon2D in _skinned.keys():
+			var plan: Dictionary = _skinned[poly]
+			poly.polygon = RigSkin.deform_plan(plan, _posed)
+	# an arm whose elbow is behind the shoulder line goes under the trunk's garments
+	# (RigSkin.arms_behind, on this pack's constants)
+	var front: Vector2 = _px[_ab_frames[0]].basis_xform(_ab_front)
+	var changed: bool = false
+	for si: int in 2:
+		var d: Vector2 = _px[_ab_frames[2 + si * 2]] * _ab_elbow[si] - _px[_ab_frames[1 + si * 2]] * _ab_shoulder[si]
+		var behind: bool = d.dot(front) / _ab_len[si] < RigSkin.ARM_BEHIND
+		if behind != bool(_under[SIDES[si]]):
+			_under[SIDES[si]] = behind
+			changed = true
+	if changed:
+		_order_arm_group()
+
+
+## Every skinned polygon (animated mode), in tree order.
+func skinned_nodes() -> Array[Polygon2D]:
+	var out: Array[Polygon2D] = []
+	for child: Node in get_children():
+		if _skinned.has(child):
+			var poly: Polygon2D = child as Polygon2D
+			out.append(poly)
+	return out
+
+
+## A skinned polygon's bind data: {"verts": bind vertices in this node's space, "side":
+## 0 / 1 per vertex, "w": four weights per vertex over RigSkin.bone_of(side, 0..3),
+## "src": each vertex's index in the mesh it was taken from (RigSkin.body /
+## RigSkin.garment)} (plus RigSkin.plan's private keys). {} for any other node. Read only.
+func skin_bind(node: Node) -> Dictionary:
+	if not _skinned.has(node):
+		return {}
+	var plan: Dictionary = _skinned[node]
+	return plan
+
+
+## True while that side's soft arm tiers are drawn under the trunk's garments: the
+## posed elbow is behind the shoulder line (RigSkin.arms_behind).
+func arm_under(side: String) -> bool:
+	return bool(_under.get(side, false))
 
 
 ## The transform last applied to a frame, in this node's space (identity before the
@@ -411,6 +705,15 @@ func posed_xform(frame: String) -> Transform2D:
 		var x: Transform2D = _posed[f]
 		return x
 	return Transform2D.IDENTITY
+
+
+## RigPose.fk of a sample for this character's pack: {posed frame: Transform2D} in pack
+## space, ready for apply_pose. The same as RigPose.fk(race_frames(), sample), on the
+## pack's cached constants (use this one every frame).
+func fk(sample: Dictionary) -> Dictionary:
+	if _fk_plan == null:
+		_fk_plan = RigLibrary.fk_plan(_race)
+	return RigPose.fk_planned(_fk_plan, sample)
 
 
 ## The race pack's frames in PACK space (what RigPose.fk and ik_arm take). Read only:
@@ -464,9 +767,15 @@ func hold_pose(side: String, item_id: String = "") -> Dictionary:
 		"hold_offset_px": 0.0, "px_per_world": per_world_g}
 
 
-## Animated mode: put the arm group (one z) in its tree order, since same-z siblings
-## draw in tree order: OverGarment, joint patches, upper arms, forearms, garment arm
-## pieces by slot layer (upper before fore), open hands. Called whenever a node joins.
+## Animated mode: put the arm group in its tree order, since same-z siblings draw in
+## tree order (docs/design/rig2_skinning.md 7; anim_sheet.PosedRig.draw_order):
+##   OverGarment
+##   the soft arm tiers of a side whose arm is BEHIND the shoulder line, at the BODY's
+##     z (after Body, Bare and SkinTrunk, before the feet), in build order
+##   every other arm-tier node at the arm z, by rank (upper tier: skin, garments by
+##     layer; fore tier: the same), then build order
+##   the open hands, then the feet
+## Called whenever a node joins and when an arm crosses the shoulder line.
 func _order_arm_group() -> void:
 	if not _animated:
 		return
@@ -474,24 +783,45 @@ func _order_arm_group() -> void:
 	var over: Node = get_node_or_null("OverGarment")
 	if over != null:
 		order.append(over)
-	for prefix: String in ARM_GROUP:
-		for side: String in SIDES:
-			var n: Node = get_node_or_null(prefix + side)
-			if n != null:
-				order.append(n)
+	var layers: Dictionary = RigLibrary.skeleton()["body_layers"]
+	var body_z: int = int(layers["body"])
+	var arm_z: int = int(layers["arms_over_garments"])
+	var under: Array[Node] = []
 	var pieces: Array[Node] = []
 	for child: Node in get_children():
-		if child.has_meta("arm_rank") and not child.is_queued_for_deletion():
+		if not child.has_meta("arm_rank") or child.is_queued_for_deletion():
+			continue
+		var is_under: bool = false
+		if child.has_meta("arm_side"):
+			is_under = bool(_under.get(str(child.get_meta("arm_side")), false))
+		var n2: Node2D = child as Node2D
+		n2.z_index = body_z if is_under else arm_z
+		if is_under:
+			under.append(child)
+		else:
 			pieces.append(child)
+	under.sort_custom(func(a: Node, b: Node) -> bool:
+		var sa: int = a.get_meta("arm_seq")
+		var sb: int = b.get_meta("arm_seq")
+		return sa < sb)
 	pieces.sort_custom(func(a: Node, b: Node) -> bool:
 		var ra: int = a.get_meta("arm_rank")
 		var rb: int = b.get_meta("arm_rank")
-		return ra < rb)
+		if ra != rb:
+			return ra < rb
+		var sa: int = a.get_meta("arm_seq")
+		var sb: int = b.get_meta("arm_seq")
+		return sa < sb)
+	order.append_array(under)
 	order.append_array(pieces)
 	for side: String in SIDES:
 		if _open_hand.has(side):
 			var hand: Node = _open_hand[side]
 			order.append(hand)
+	if _skin_ok:
+		for foot: String in _feet.keys():
+			var foot_node: Node = _feet[foot]
+			order.append(foot_node)
 	for n: Node in order:
 		move_child(n, -1)
 
@@ -612,6 +942,7 @@ func _free_nodes(item_id: String) -> void:
 	var nodes: Array = _worn[item_id]
 	for n: Node in nodes:
 		_unbind(n)
+		_skinned.erase(n)
 		remove_child(n)
 		n.queue_free()
 
@@ -783,6 +1114,11 @@ func _build_item(item_id: String) -> Array[Node]:
 		if slot_name == "hands" and RigFit.glove_ok(item, _race, side) and cannot_grip(side) == "":
 			nodes.append_array(_build_glove(item_id, item, tex, side))
 			continue
+		if _skin_ok and slot_name == "torso" and RigSkin.skin_mode(item, skel) != "pieces":
+			# soft: one cloth on the body's weight field; rigid: on the torso, the overhang
+			# past the upper lift line drawn over the arm (docs/design/rig2_skinning.md 6)
+			nodes.append_array(_build_skin_garment(item_id, item, tex, z))
+			continue
 		var fitted: PackedVector2Array = RigFit.fit_points(item, skel, _race, verts, side)
 		# the race frame this side's item rides (animated mode binds to what it resolves to)
 		var on_frame: String = RigFit._target_name(item, skel, RigFit.root_frame_name(item, skel), side)
@@ -828,7 +1164,40 @@ func _build_item(item_id: String) -> Array[Node]:
 	return nodes
 
 
-## Animated mode: a fitted skinned garment (torso and legs slots) as rigid pieces, one
+## Animated mode: a torso garment on the skin mesh's weights (RigSkin.garment), one
+## polygon per draw tier: "Item_<id>__t0" (trunk, the slot's z), "Item_<id>__t1_s" and
+## "Item_<id>__t2_s" (upper arm and forearm of side s, the arm group). A "soft" item
+## is skinned: body and sleeves are one mesh that cannot come apart. A "rigid" item
+## (plate) stays on the torso; its part past the upper lift line is still drawn in the
+## arm group, over the arm sliding under it.
+func _build_skin_garment(item_id: String, item: Dictionary, tex: Texture2D, z: int) -> Array[Node]:
+	var g: Dictionary = RigLibrary.garment_skin(_race, item_id)
+	var soft: bool = str(g["mode"]) == "soft"
+	var tiers: Array = g["tiers"]
+	var side: PackedByteArray = g["side"]
+	var layer: int = int(item.get("layer", 1))
+	var none: PackedByteArray = PackedByteArray()
+	var nodes: Array[Node] = []
+	for tier: int in 3:
+		var tris: PackedInt32Array = tiers[tier]
+		for si: int in (1 if tier == 0 else 2):
+			var mine: PackedInt32Array = tris if tier == 0 else _pick_tris(tris, side, si, none, 0)
+			if mine.is_empty():
+				continue
+			var node_name: String = "Item_%s__t%d" % [item_id, tier]
+			if tier > 0:
+				node_name += "_" + SIDES[si]
+			var poly: Polygon2D = _skin_polygon(node_name, tex, g, mine, z if tier == 0 else _arm_z(), Vector2.ZERO, soft)
+			_tag(poly, item_id, "torso", "" if tier == 0 else SIDES[si], "t%d" % tier)
+			poly.set_meta("skin_tier", tier)
+			if tier > 0:
+				_arm_meta(poly, (RANK_T1_GARMENT if tier == 1 else RANK_T2_GARMENT) + layer, SIDES[si] if soft else "")
+			nodes.append(poly)
+	return nodes
+
+
+## Animated mode, item.json "skin": "pieces" (and legs items, and any skinned garment
+## on a pack without a skinning block): a fitted skinned garment as rigid pieces, one
 ## Polygon2D per posed frame, named "Item_<id>__<frame>" and bound to that frame
 ## (docs/design/rig2_animation.md 2.4). The fit is the bind-pose fit, done once; a cell
 ## goes to the frame it is weighted to most and also to its second frame above 0.25
@@ -866,9 +1235,8 @@ func _build_skinned_pieces(item_id: String, item: Dictionary, tex: Texture2D, ve
 			_arm_z() if on_arm else z, keep, 1)
 		_tag(poly, item_id, str(item["slot"]), "", frame)
 		if on_arm:
-			# arm group order: by slot layer, upper arm before forearm, left before right
-			var rank: int = layer * 4 + (0 if frame.begins_with("upperarm") else 2) + (1 if frame.ends_with("_r") else 0)
-			poly.set_meta("arm_rank", rank)
+			# arm group order: with the garments of its tier, by slot layer
+			_arm_meta(poly, (RANK_T1_GARMENT if frame.begins_with("upperarm") else RANK_T2_GARMENT) + layer, "")
 		_bind(poly, frame)
 		nodes.append(poly)
 	return nodes

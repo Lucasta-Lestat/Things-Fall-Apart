@@ -3,6 +3,7 @@
     python -m tools.rigkit.build_race [race[/variant] ...]      (default: all)
     python -m tools.rigkit.build_race --face [race[/variant] ...]            only re-measure the eye line
     python -m tools.rigkit.build_race --eye <race>[/<variant>]=<v|auto>      pin it by hand, then build
+    python -m tools.rigkit.build_race --skull <race>[/<variant>]=<r>[,<fwd>]|auto   pin the skull, then build
 
 Run after editing labels.png, or after dropping a new variant folder in
 Rigs/races/<race>/. A variant folder needs only:
@@ -19,8 +20,8 @@ import cv2
 import numpy as np
 from PIL import Image
 
-from . import anim_parts, core
-from .derive import EYE_MIN_CONF, LabelError, derive_frames, eye_line, hand_parts, label_masks, skin_ramp
+from . import anim_parts, core, skin
+from .derive import EYE_MIN_CONF, LabelError, derive_frames, eye_line, hand_parts, label_masks, skin_ramp, skull_frame
 
 
 OVERLAY_FEATHER = 0.9    # px (sigma) the head / over-garment overlays' label edge is feathered by
@@ -207,6 +208,41 @@ def pin_eye(race, variant, v):
     core.save_json(path, own)
 
 
+def skull_block(own, frames, lab):
+    """Set or drop `frames["skull"]`: the skull under the hair, which rigid headwear is fitted to
+    (core.head_fit, derive.skull_frame). It is read off the face round the eye line, so it follows
+    the pack's `face` block, pins included. A hand-set skull (`--skull`, listed in "pinned") is
+    kept. Returns the frame or None (the head frame is the skull)."""
+    if "skull" in own.get("pinned", []) and "skull" in own.get("frames", {}):
+        frames["skull"] = own["frames"]["skull"]
+        return frames["skull"]
+    frames.pop("skull", None)
+    sk = skull_frame(label_masks(lab), frames.get("head"), (own.get("face") or {}).get("eye"))
+    if sk:
+        frames["skull"] = sk
+    return sk
+
+
+def pin_skull(race, variant, v):
+    """Hand-set a pack's skull: "<r>[,<fwd>]", r = its radius in half shoulder spans (torso.lx),
+    fwd = its centre in head radii in front of the head frame's centre (default: its front edge on
+    the head frame's front edge); "auto" unpins. For heads whose face is hidden (a mushroom cap)."""
+    path = os.path.join(core.race_dir(race, variant), "race.json")
+    own = core.load_json(path)
+    pins = [n for n in own.get("pinned", []) if n != "skull"]
+    if v != "auto":
+        head, half = own["frames"]["head"], float(own["frames"]["torso"]["lx"])
+        vals = [float(x) for x in v.split(",")]
+        r = vals[0] * half
+        fwd = vals[1] * float(head["lx"]) if len(vals) > 1 else float(head["lx"]) - r
+        own["frames"]["skull"] = core.make_frame((head["o"][0], head["o"][1] + fwd), ax=(1.0, 0.0), lx=r, ly=r)
+        pins.append("skull")
+    own.pop("pinned", None)
+    if pins:
+        own["pinned"] = pins
+    core.save_json(path, own)
+
+
 def build_face(race, variant):
     """Re-measure only the `face` block of a pack that has its own labels (`--face`)."""
     path = os.path.join(core.race_dir(race, variant), "race.json")
@@ -220,6 +256,8 @@ def build_face(race, variant):
     own.pop("face", None)
     if face:
         own["face"] = face
+    if "frames" in own:
+        skull_block(own, own["frames"], lab)        # the skull is read off the face at the eye line
     core.save_json(path, own)
     return core.load_race(race, variant), "face: %s" % (face,)
 
@@ -265,10 +303,15 @@ def build(race, variant):
     own.pop("face", None)
     if face:
         own["face"] = face
+    sk = skull_block(own, frames, lab)
     # the animated rig's arm cut-outs and joint patches (hand_rig above rewrote "parts")
     anim_parts.apply(own, lab, core.race_file(merged, "labels"))
+    # the skinning block (weight field, skin mesh, lift lines) is measured from the new frames
+    skin.apply(own, dict(merged, frames=frames, parts=own.get("parts", {}), overlays=own["overlays"]), lab, rgba,
+               core.race_file(merged, "labels"))
     core.save_json(path, own)
-    return core.load_race(race, variant), "derived %d frames" % len(frames)
+    return core.load_race(race, variant), "derived %d frames%s" % (
+        len(frames), "; skull %.2f of the head frame" % (sk["lx"] / frames["head"]["lx"]) if sk else "")
 
 
 def main(argv=None):
@@ -278,6 +321,12 @@ def main(argv=None):
         target, v = args[i + 1].split("=")
         r, _, var = target.partition("/")
         pin_eye(r, var or "default", v)
+        args[i:i + 2] = [target]
+    while "--skull" in args:                        # --skull <race>[/<variant>]=<r>[,<fwd>]|auto
+        i = args.index("--skull")
+        target, v = args[i + 1].split("=")
+        r, _, var = target.partition("/")
+        pin_skull(r, var or "default", v)
         args[i:i + 2] = [target]
     face_only = "--face" in args
     args = [a for a in args if a != "--face"]

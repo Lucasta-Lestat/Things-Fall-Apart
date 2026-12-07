@@ -242,18 +242,49 @@ def scale_mode(item, skel):
     return item.get("scale", skel["slots"][item["slot"]].get("scale", "free"))
 
 
+def head_fit(item, race):
+    """The race frame a head item is fitted to: "skull" or "head".
+
+    `head` is the largest circle inside the head label, hair included: on a race with a mane, a
+    bob or a mop of curls it is up to twice the skull, and a helmet fitted to it is a dish wider
+    than the shoulders. A pack whose hair is that big has a `skull` frame (derive.skull_frame: the
+    skull under the hair, read off the face), and rigid headwear is fitted to that; the hair shows
+    round the helmet, or not at all under an enclosing one. An item pack with `"over_hair": true`
+    (a hood: cloth goes over the hair) keeps `head`. A pack without a `skull` frame has a head
+    frame that is the skull, and nothing changes. Mirrored by RigFit.head_fit."""
+    if item.get("slot") == "head" and not item.get("over_hair") and "skull" in race.get("frames", {}):
+        return "skull"
+    return "head"
+
+
+def race_eye(race, name="head"):
+    """The race's eye line in radii of its frame `name` ("head" or "skull") in front of that
+    frame's centre, or None. The pack stores it in head radii (`face.eye`). Mirrored by
+    RigFit.race_eye."""
+    fr = race.get("face")
+    if not fr or fr.get("eye") is None:
+        return None
+    eye = float(fr["eye"])
+    if name == "head":
+        return eye
+    h, f = race["frames"]["head"], race["frames"][name]
+    p = np.asarray(h["o"], float) + _perp(h) * (eye * float(h["lx"]))
+    return float((p - np.asarray(f["o"], float)) @ _perp(f)) / float(f["lx"])
+
+
 def face_slide(item, race):
     """How far an open-faced head item slides along the head's front-back line so that its eye
-    line meets the wearer's, in head radii (+ = toward the face). The item pack's `face` block
-    says where its eye slots are (`eye`, in its own head frame's radii in front of the centre)
-    and how far it may move (`slide` [back, forward]); the race pack's `face.eye` is where this
-    painting's eyes are (build_race measures it). Either missing = 0: the item sits on the skull
-    as before. Mirrored by RigFit.face_slide."""
-    fi, fr = item.get("face"), race.get("face")
-    if not fi or not fr or fi.get("eye") is None or fr.get("eye") is None:
+    line meets the wearer's, in radii of the frame it is fitted to (head_fit; + = toward the
+    face). The item pack's `face` block says where its eye slots are (`eye`, in its own head
+    frame's radii in front of the centre) and how far it may move (`slide` [back, forward]); the
+    race pack's `face.eye` is where this painting's eyes are (build_race measures it). Either
+    missing = 0: the item sits on the skull as before. Mirrored by RigFit.face_slide."""
+    fi = item.get("face")
+    eye = race_eye(race, head_fit(item, race))
+    if not fi or fi.get("eye") is None or eye is None:
         return 0.0
     lim = fi.get("slide", FACE_SLIDE)
-    return float(min(max(float(fr["eye"]) - float(fi["eye"]), float(lim[0])), float(lim[1])))
+    return float(min(max(eye - float(fi["eye"]), float(lim[0])), float(lim[1])))
 
 
 def target_frame(item, skel, race, name, side=None):
@@ -266,6 +297,8 @@ def target_frame(item, skel, race, name, side=None):
     tname = name + "_" + side if (side and name == root_frame_name(item, skel)) else name
     if tname not in race["frames"]:
         raise KeyError("race %s has no frame %r" % (race.get("id"), tname))
+    if tname == "head":
+        tname = head_fit(item, race)                  # rigid headwear sits on the skull, not the hair
     fr = dict(race["frames"][tname])
     if item.get("face") and name == root_frame_name(item, skel):
         sl = face_slide(item, race)                   # eye slots onto the wearer's eye line

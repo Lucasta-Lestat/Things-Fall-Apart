@@ -11,6 +11,9 @@ static var _items: Dictionary = {}
 static var _item_ids: Dictionary = {}
 static var _hand_sets: Dictionary = {}
 static var _body_size: Dictionary = {}
+static var _body_skins: Dictionary = {}
+static var _garment_skins: Dictionary = {}
+static var _fk_plans: Dictionary = {}
 
 ## Gameplay's race data. body.body_size_mod there is the one source of truth for how
 ## big a race's held weapons are drawn (see body_size_mod).
@@ -44,8 +47,10 @@ static func has_race(race: String, variant: String = "default") -> bool:
 
 ## Keys a pack measures from its OWN label map (mirror of core.DERIVED_KEYS).
 ## "anim" (joint-cap sizes and the labels hash the arm cut-outs in "parts" were made
-## from, docs/design/rig2_animation.md 2.3) travels with "parts".
-const DERIVED_KEYS: Array[String] = ["frames", "parts", "overlays", "notes", "size", "pinned", "auto_pinned", "face", "anim"]
+## from, docs/design/rig2_animation.md 2.3) travels with "parts". "skinning" (the weight
+## field and skin mesh of animated mode, docs/design/rig2_skinning.md 9.1) is baked from
+## the label map too.
+const DERIVED_KEYS: Array[String] = ["frames", "parts", "overlays", "notes", "size", "pinned", "auto_pinned", "face", "anim", "skinning"]
 
 
 ## A variant's data over its parent's (mirror of core.merge_variant). A re-skin (no
@@ -170,6 +175,50 @@ static func clear_cache() -> void:
 	_items = {}
 	_item_ids = {}
 	_hand_sets = {}
+	_body_skins = {}
+	_garment_skins = {}
+	_fk_plans = {}
+
+
+## The body's skin mesh of a race pack for animated mode (RigSkin.body: vertices,
+## weights and draw tiers), built once per pack folder. {} when the pack has no
+## "skinning" block. Read only.
+static func body_skin(race_data: Dictionary) -> Dictionary:
+	var dirs: Array = race_data.get("_dirs", [])
+	if dirs.is_empty():
+		return RigSkin.body(race_data)
+	var key: String = str(dirs[0])
+	if not _body_skins.has(key):
+		_body_skins[key] = RigSkin.body(race_data)
+	var cached: Dictionary = _body_skins[key]
+	return cached
+
+
+## A torso garment's skin mesh on a race pack for animated mode (RigSkin.garment:
+## subdivided, fitted, weighted, split into tiers), built once per pack folder and item.
+## Every character of that pack wearing that item shares it. Read only.
+static func garment_skin(race_data: Dictionary, item_id: String) -> Dictionary:
+	var dirs: Array = race_data.get("_dirs", [])
+	if dirs.is_empty():
+		return RigSkin.garment(item(item_id), skeleton(), race_data)
+	var key: String = str(dirs[0]) + "|" + item_id
+	if not _garment_skins.has(key):
+		_garment_skins[key] = RigSkin.garment(item(item_id), skeleton(), race_data)
+	var cached: Dictionary = _garment_skins[key]
+	return cached
+
+
+## RigPose.fk's constants for a race pack (RigPose.fk_plan), read once per pack folder.
+static func fk_plan(race_data: Dictionary) -> RigPose.FkPlan:
+	var frames: Dictionary = race_data["frames"]
+	var dirs: Array = race_data.get("_dirs", [])
+	if dirs.is_empty():
+		return RigPose.fk_plan(frames)
+	var key: String = str(dirs[0])
+	if not _fk_plans.has(key):
+		_fk_plans[key] = RigPose.fk_plan(frames)
+	var cached: RigPose.FkPlan = _fk_plans[key]
+	return cached
 
 
 ## A hand set (Rigs/hands/<name>/hand.json): the shared fist every race closes its

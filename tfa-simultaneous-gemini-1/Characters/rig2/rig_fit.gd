@@ -217,15 +217,46 @@ static func skin_cells(weights: Array[PackedFloat32Array], tris: PackedInt32Arra
 const FACE_SLIDE: Array[float] = [-0.3, 0.3]
 
 
+## The race frame a head item is fitted to: "skull" or "head". `head` is the largest
+## circle inside the head label, hair included; a pack whose hair is much bigger than
+## its skull has a `skull` frame (build_race), and rigid headwear is fitted to that. An
+## item pack with "over_hair": true (a hood) keeps `head`. Mirror of core.head_fit.
+static func head_fit(item: Dictionary, race: Dictionary) -> String:
+	var rframes: Dictionary = race.get("frames", {})
+	if str(item.get("slot", "")) == "head" and not bool(item.get("over_hair", false)) and rframes.has("skull"):
+		return "skull"
+	return "head"
+
+
+## The race's eye line in radii of its frame `frame_name` ("head" or "skull") in front
+## of that frame's centre; NAN when the pack has none. The pack stores it in head radii
+## (`face.eye`). Mirror of core.race_eye.
+static func race_eye(race: Dictionary, frame_name: String = "head") -> float:
+	if not (race.get("face") is Dictionary):
+		return NAN
+	var fr: Dictionary = race["face"]
+	if fr.get("eye") == null:
+		return NAN
+	var eye: float = float(fr["eye"])
+	if frame_name == "head":
+		return eye
+	var rframes: Dictionary = race["frames"]
+	var h: Dictionary = rframes["head"]
+	var f: Dictionary = rframes[frame_name]
+	var p: Vector2 = _v(h["o"]) + _perp(h) * (eye * float(h["lx"]))
+	return (p - _v(f["o"])).dot(_perp(f)) / float(f["lx"])
+
+
 ## How far an open-faced head item slides along the head's front-back line so that its
-## eye line meets the wearer's, in head radii (+ = toward the face). 0.0 when the item
-## pack has no `face.eye` or the race pack has none. Mirror of core.face_slide.
+## eye line meets the wearer's, in radii of the frame it is fitted to (head_fit; + =
+## toward the face). 0.0 when the item pack has no `face.eye` or the race pack has none.
+## Mirror of core.face_slide.
 static func face_slide(item: Dictionary, race: Dictionary) -> float:
-	if not (item.get("face") is Dictionary) or not (race.get("face") is Dictionary):
+	if not (item.get("face") is Dictionary):
 		return 0.0
 	var fi: Dictionary = item["face"]
-	var fr: Dictionary = race["face"]
-	if fi.get("eye") == null or fr.get("eye") == null:
+	var eye: float = race_eye(race, head_fit(item, race))
+	if fi.get("eye") == null or is_nan(eye):
 		return 0.0
 	var lo: float = FACE_SLIDE[0]
 	var hi: float = FACE_SLIDE[1]
@@ -234,7 +265,7 @@ static func face_slide(item: Dictionary, race: Dictionary) -> float:
 		if lim.size() >= 2:
 			lo = float(lim[0])
 			hi = float(lim[1])
-	return clampf(float(fr["eye"]) - float(fi["eye"]), lo, hi)
+	return clampf(eye - float(fi["eye"]), lo, hi)
 
 
 ## The race frame an item frame lands on, with the item's scale mode applied.
@@ -243,7 +274,10 @@ static func target_frame(item: Dictionary, skel: Dictionary, race: Dictionary, f
 	var iframes: Dictionary = item["frames"]
 	var rframes: Dictionary = race["frames"]
 	var fi: Dictionary = iframes[frame_name]
-	var src: Dictionary = rframes[_target_name(item, skel, frame_name, side)]
+	var tname: String = _target_name(item, skel, frame_name, side)
+	if tname == "head":
+		tname = head_fit(item, race)               # rigid headwear sits on the skull, not the hair
+	var src: Dictionary = rframes[tname]
 	if frame_name == "grip" and side != "" and is_held(item) and hand_rig_ok(race, side):
 		src = hold_frame(item, skel, race, side)   # the fist closes across the item (docs 3.6)
 	var fr: Dictionary = src.duplicate()
@@ -638,6 +672,16 @@ static func cut_rect(quads: Array[Rect2], box: Rect2) -> Array[Rect2]:
 			out.append(Rect2(q.position.x, ya, box.position.x - q.position.x, yb - ya))
 		if q.end.x > box.end.x:
 			out.append(Rect2(box.end.x, ya, q.end.x - box.end.x, yb - ya))
+	return out
+
+
+## Quads with every rectangle of `rects` removed, one after the other (cut_rect).
+## Animated mode cuts the deforming cells of the skin mesh (RigSkin.core_rects) out of
+## the body and the bare patch with this (docs/design/rig2_skinning.md 5.1).
+static func cut_rects(quads: Array[Rect2], rects: Array[Rect2]) -> Array[Rect2]:
+	var out: Array[Rect2] = quads
+	for r: Rect2 in rects:
+		out = cut_rect(out, r)
 	return out
 
 

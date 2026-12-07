@@ -8,6 +8,7 @@
  ],
  "frames_from": "given",
  "ease": 1.0,
+ "over_hair": true,
  "camera": "tilt15",
  "source": "gen_item paint-over: dark_hood/r3_3.png (proxy orc, guide IoU 0.894); frames are the proxy's, not measured",
  "item_ids": [

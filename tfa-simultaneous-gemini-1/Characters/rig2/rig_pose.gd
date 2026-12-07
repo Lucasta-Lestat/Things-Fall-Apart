@@ -173,6 +173,33 @@ static func key_value(keys: Array, t: float, n: int) -> PackedFloat64Array:
 	return out
 
 
+## key_value for one value per key, with no array made: the same arithmetic.
+static func key_scalar(keys: Array, t: float) -> float:
+	var count: int = keys.size()
+	if count == 0:
+		return 0.0
+	var first: Array = keys[0]
+	if t <= float(first[0]):
+		return float(first[1])
+	var last: Array = keys[count - 1]
+	if t >= float(last[0]):
+		return float(last[1])
+	var k0: Array = first
+	for i: int in range(1, count):
+		var k1: Array = keys[i]
+		var t1: float = float(k1[0])
+		if t <= t1:
+			var t0: float = float(k0[0])
+			var span: float = t1 - t0
+			var u: float = (t - t0) / span if span > 0.0 else 1.0
+			if k1.size() > 2 and str(k1[2]) == "smooth":
+				u = u * u * (3.0 - 2.0 * u)
+			var v0: float = float(k0[1])
+			return v0 + (float(k1[1]) - v0) * u
+		k0 = k1
+	return float(last[1])
+
+
 ## The sample of clip `clip_name` at `t` seconds. A channel the clip does not drive
 ## takes the rest value (arms) or zero (everything else). An unknown clip is the rest
 ## sample. `clips` is the parsed clips.json (RigClips.data()).
@@ -190,11 +217,11 @@ static func sample(clips: Dictionary, clip_name: String, t: float) -> Dictionary
 	var clip_rot: Dictionary = clip.get("rot", {})
 	for c: String in clip_rot:
 		var keys: Array = clip_rot[c]
-		rot[c] = key_value(keys, tt, 1)[0]
+		rot[c] = key_scalar(keys, tt)
 	var clip_elev: Dictionary = clip.get("elev", {})
 	for c: String in clip_elev:
 		var keys: Array = clip_elev[c]
-		elev[c] = key_value(keys, tt, 1)[0]
+		elev[c] = key_scalar(keys, tt)
 	var clip_pos: Dictionary = clip.get("pos", {})
 	for c: String in clip_pos:
 		var keys: Array = clip_pos[c]
@@ -282,41 +309,113 @@ static func has_arm(frames: Dictionary, side: String) -> bool:
 	return frames.has("upperarm_" + side) and frames.has("forearm_" + side) and frames.has("hand_" + side)
 
 
+## What fk() needs of a race pack's frames, read once: joints, axis directions and
+## which posed frames the pack has. Build it with fk_plan() and keep it per pack (a
+## character poses every frame; reading the frame dictionaries each time costs more
+## than the arithmetic).
+class FkPlan:
+	var lx: float = 1.0                                         # the torso's length scale
+	var jt: Vector2 = Vector2.ZERO                              # torso origin
+	var arm: PackedByteArray = PackedByteArray([0, 0])          # per side (l, r): the pack has that arm
+	var ju: PackedVector2Array = PackedVector2Array([Vector2.ZERO, Vector2.ZERO])    # shoulder
+	var jf: PackedVector2Array = PackedVector2Array([Vector2.ZERO, Vector2.ZERO])    # elbow
+	var jh: PackedVector2Array = PackedVector2Array([Vector2.ZERO, Vector2.ZERO])    # wrist
+	var au: PackedVector2Array = PackedVector2Array([Vector2.RIGHT, Vector2.RIGHT])  # (cos, sin) of the upper arm's axis
+	var af: PackedVector2Array = PackedVector2Array([Vector2.RIGHT, Vector2.RIGHT])  # the same for the forearm
+	var has_head: bool = false
+	var jhd: Vector2 = Vector2.ZERO
+	var foot: PackedByteArray = PackedByteArray([0, 0])
+
+
+const _N_UPPER: Array[String] = ["upperarm_l", "upperarm_r"]
+const _N_FORE: Array[String] = ["forearm_l", "forearm_r"]
+const _N_HAND: Array[String] = ["hand_l", "hand_r"]
+const _N_SHOULDER: Array[String] = ["shoulder_l", "shoulder_r"]
+const _N_ELBOW: Array[String] = ["elbow_l", "elbow_r"]
+const _N_FOOT: Array[String] = ["foot_l", "foot_r"]
+
+
+static func _axis_cs(frame: Dictionary) -> Vector2:
+	var al: float = deg_to_rad(axis_angle(frame))
+	return Vector2(cos(al), sin(al))
+
+
+static func fk_plan(frames: Dictionary) -> FkPlan:
+	var p: FkPlan = FkPlan.new()
+	var tor: Dictionary = frames["torso"]
+	p.lx = float(tor["lx"])
+	p.jt = frame_origin(tor)
+	for i: int in 2:
+		var side: String = SIDES[i]
+		if has_arm(frames, side):
+			var fu: Dictionary = frames[_N_UPPER[i]]
+			var ff: Dictionary = frames[_N_FORE[i]]
+			var fh: Dictionary = frames[_N_HAND[i]]
+			p.arm[i] = 1
+			p.ju[i] = frame_origin(fu)
+			p.jf[i] = frame_origin(ff)
+			p.jh[i] = frame_origin(fh)
+			p.au[i] = _axis_cs(fu)
+			p.af[i] = _axis_cs(ff)
+		if frames.has(_N_FOOT[i]):
+			p.foot[i] = 1
+	if frames.has("head"):
+		var fhd: Dictionary = frames["head"]
+		p.has_head = true
+		p.jhd = frame_origin(fhd)
+	return p
+
+
+## foreshorten_m from the axis direction (cos, sin): R(al) * diag(k, 1) * R(-al) written
+## out, times arm_scale.
+static func _foreshorten_cs(cs: Vector2, elev_deg: float, arm_scale: float) -> Transform2D:
+	var k: float = maxf(cos(deg_to_rad(elev_deg)), K_FLOOR)
+	var cc: float = cs.x * cs.x
+	var ss: float = cs.y * cs.y
+	var off: float = (k - 1.0) * cs.x * cs.y
+	return Transform2D(Vector2(k * cc + ss, off) * arm_scale, Vector2(off, k * ss + cc) * arm_scale, Vector2.ZERO)
+
+
 ## {posed frame name: Transform2D} for the posed frames this pack has (design 3,
 ## steps 1-9). With zero_sample() every transform is the identity.
 static func fk(frames: Dictionary, s: Dictionary) -> Dictionary:
+	return fk_planned(fk_plan(frames), s)
+
+
+## fk() on a pack's FkPlan: the same result, without reading the frames again.
+static func fk_planned(p: FkPlan, s: Dictionary) -> Dictionary:
 	var out: Dictionary = {}
-	var tor: Dictionary = frames["torso"]
-	var lx: float = float(tor["lx"])
+	var lx: float = p.lx
 	var rot: Dictionary = s["rot"]
 	var elev: Dictionary = s["elev"]
 	var pos: Dictionary = s["pos"]
+	var scale: Dictionary = s["scale"]
 	var rt: float = float(rot.get("torso", 0.0))
 	var root: Vector2 = pos.get("root", Vector2.ZERO)
 	var root_px: Vector2 = root * lx
-	var m_torso: Transform2D = torso_affine(frames, s)
+	# 1-2. the torso: J + root + R(rot.torso) * diag(scale.torso) * (p - J)
+	var sc: Vector2 = scale.get("torso", Vector2.ONE)
+	var r_t: Transform2D = rot_m(rt)
+	var m_torso: Transform2D = about(Transform2D(r_t.x * sc.x, r_t.y * sc.y, Vector2.ZERO), p.jt, p.jt + root_px)
 	out["torso"] = m_torso
 	var arm_scale: Dictionary = s.get("arm_scale", {})
-	for side: String in SIDES:
-		if not has_arm(frames, side):
+	for i: int in 2:
+		if p.arm[i] == 0:
 			continue
-		var nu: String = "upperarm_" + side
-		var nf: String = "forearm_" + side
-		var nh: String = "hand_" + side
-		var fu: Dictionary = frames[nu]
-		var ff: Dictionary = frames[nf]
-		var fh: Dictionary = frames[nh]
-		var ju: Vector2 = frame_origin(fu)
-		var jf: Vector2 = frame_origin(ff)
-		var jh: Vector2 = frame_origin(fh)
+		var nu: String = _N_UPPER[i]
+		var nf: String = _N_FORE[i]
+		var nh: String = _N_HAND[i]
+		var ju: Vector2 = p.ju[i]
+		var jf: Vector2 = p.jf[i]
+		var jh: Vector2 = p.jh[i]
 		# 3. cumulative angles
 		var th_u: float = rt + float(rot.get(nu, 0.0))
 		var th_f: float = th_u + float(rot.get(nf, 0.0))
 		var th_h: float = th_f + float(rot.get(nh, 0.0))
 		# 4. linear parts
-		var k_arm: float = float(arm_scale.get(side, 1.0))
-		var l_u: Transform2D = rot_m(th_u) * foreshorten_m(fu, float(elev.get(nu, 0.0)), k_arm)
-		var l_f: Transform2D = rot_m(th_f) * foreshorten_m(ff, float(elev.get(nf, 0.0)), k_arm)
+		var k_arm: float = float(arm_scale.get(SIDES[i], 1.0))
+		var l_u: Transform2D = rot_m(th_u) * _foreshorten_cs(p.au[i], float(elev.get(nu, 0.0)), k_arm)
+		var l_f: Transform2D = rot_m(th_f) * _foreshorten_cs(p.af[i], float(elev.get(nf, 0.0)), k_arm)
 		var l_h: Transform2D = rot_m(th_h)
 		# 5. posed joints
 		var p_u: Vector2 = m_torso * ju
@@ -327,20 +426,17 @@ static func fk(frames: Dictionary, s: Dictionary) -> Dictionary:
 		out[nf] = about(l_f, jf, p_f)
 		out[nh] = about(l_h, jh, p_h)
 		# 7. joint patches: at the joint, turned by the mean angle, never squashed
-		out["shoulder_" + side] = about(rot_m((rt + th_u) * 0.5), ju, p_u)
-		out["elbow_" + side] = about(rot_m((th_u + th_f) * 0.5), jf, p_f)
+		out[_N_SHOULDER[i]] = about(rot_m((rt + th_u) * 0.5), ju, p_u)
+		out[_N_ELBOW[i]] = about(rot_m((th_u + th_f) * 0.5), jf, p_f)
 	# 8. head
-	if frames.has("head"):
-		var fhd: Dictionary = frames["head"]
-		var jhd: Vector2 = frame_origin(fhd)
+	if p.has_head:
 		var hp: Vector2 = pos.get("head", Vector2.ZERO)
-		out["head"] = about(rot_m(rt + float(rot.get("head", 0.0))), jhd, m_torso * jhd + hp * lx)
+		out["head"] = about(rot_m(rt + float(rot.get("head", 0.0))), p.jhd, m_torso * p.jhd + hp * lx)
 	# 9. feet: translate only
-	for side: String in SIDES:
-		var nft: String = "foot_" + side
-		if frames.has(nft):
-			var fp: Vector2 = pos.get(nft, Vector2.ZERO)
-			out[nft] = Transform2D(Vector2(1.0, 0.0), Vector2(0.0, 1.0), root_px + fp * lx)
+	for i: int in 2:
+		if p.foot[i] == 1:
+			var fp: Vector2 = pos.get(_N_FOOT[i], Vector2.ZERO)
+			out[_N_FOOT[i]] = Transform2D(Vector2(1.0, 0.0), Vector2(0.0, 1.0), root_px + fp * lx)
 	return out
 
 

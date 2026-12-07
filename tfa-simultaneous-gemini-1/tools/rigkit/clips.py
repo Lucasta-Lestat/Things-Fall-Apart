@@ -542,8 +542,28 @@ def key_times(clip):
     return sorted(ts)
 
 
-SWING_RIGHT_UPPERARM = [(0.0, 60.0), (0.15, -42.0), (0.32, 90.0),
-                        (0.48, 60.0), (0.65, 60.0)]
+# Shape invariants of the attack clips (second authoring pass, 2026-12-06). The
+# first pass pinned swing_right's upper arm to the old generator's curve
+# (60 / -42 / 90 / 60 / 60 degrees); that curve was rejected on sight (a pre-jab
+# on the way to the wind-up, the blade already past the target at the hit mark,
+# a recovery that held still), so the pin is replaced by what the eye asked for.
+BLADE_HOLD_DEG = 60.0     # Rigs/skeleton.json hands.hold.angles sword: blade vs hand axis
+HIT_BLADE_TOL = {"swing_right": 30.0, "swing_left": 30.0, "thrust": 12.0, "thrust_left": 12.0}
+REST_HAND_MAX = 1.25      # torso.lx: the rest hand stays this close ahead of the shoulder
+
+
+def hand_heading(s, side):
+    """Cumulative screen angle of the hand of `side`, degrees (0 = the bind
+    direction of the RIGHT arm, +90 = the facing)."""
+    return (s["rot"]["torso"] + s["rot"]["upperarm_" + side]
+            + s["rot"]["forearm_" + side] + s["rot"]["hand_" + side])
+
+
+def blade_off_facing(s, side):
+    """Degrees between a sword held in `side` (60 degree hold) and the facing."""
+    sgn = 1.0 if side == "r" else -1.0
+    a = sgn * hand_heading(s, side) + BLADE_HOLD_DEG - 90.0
+    return abs((a + 180.0) % 360.0 - 180.0)
 
 
 def check_data(rig, src, built, errs):
@@ -604,16 +624,40 @@ def check_data(rig, src, built, errs):
                             " (key %s: %.3f vs %.3f torso.lx)"
                             % (name, hit, side, best, fwd[best],
                                fwd.get(hit, float("nan"))))
-    # swing_right keeps the old curve
-    sr = clips.get("swing_right")
-    if sr:
-        got = [(k[0], k[1]) for k in sr["rot"].get("upperarm_r", [])]
-        if len(got) != len(SWING_RIGHT_UPPERARM) or any(
-                abs(a[0] - b[0]) > EPS or abs(a[1] - b[1]) > EPS
-                for a, b in zip(got, SWING_RIGHT_UPPERARM)):
-            errs.append("swing_right: upperarm_r keys are %s, want %s"
-                        % (got, SWING_RIGHT_UPPERARM))
+    # the rest pose stands: hands beside the flanks, not out in front
+    for side in SIDES:
+        f = hand_forward(rest, side)
+        if not 0.0 <= f <= REST_HAND_MAX:
+            errs.append("rest: hand_%s is %.2f torso.lx ahead of the shoulder line,"
+                        " want 0..%s (a standing figure's arms hang)" % (side, f, REST_HAND_MAX))
+    for name, c in clips.items():
+        if not c["marks"] or name not in HIT_BLADE_TOL:
+            continue
+        side = attack_side(c)
+        m = c["marks"]
+        at = lambda t: sample(built, name, t)
+        # at the hit mark a held blade points along the facing (thrust) or is
+        # crossing the target in front (swing), never already past it
+        off = blade_off_facing(at(m["hit"]), side)
+        if off > HIT_BLADE_TOL[name]:
+            errs.append("%s: at the hit mark the blade is %.0f degrees off the facing"
+                        " (limit %.0f)" % (name, off, HIT_BLADE_TOL[name]))
+        # the wind-up draws the hand back, never forward of the rest pose,
+        # and no sample on the way there jabs forward
+        rest_f = hand_forward(rest, side)
+        n = 12
+        for i in range(1, n + 1):
+            t = m["windup_end"] * i / n
+            f = hand_forward(at(t), side)
+            if f > rest_f + 0.05:
+                errs.append("%s: the hand goes %.2f torso.lx forward of rest at t=%.3f,"
+                            " during the wind-up (a pre-jab)" % (name, f - rest_f, t))
+                break
+        # the recovery moves: strike_end is not already the rest pose
+        if not _diff(at(m["strike_end"]), at(c["length"]), 1.0):
+            errs.append("%s: the recovery holds still (strike_end equals the end pose)" % name)
     # swing_left is the exact mirror (channel order is not compared)
+    sr = clips.get("swing_right")
     sl = clips.get("swing_left")
     if sr and sl:
         want = mirror_clip(sr)
@@ -739,8 +783,11 @@ def _sine_keys(length, n, fn):
 
 def author_m1(clips):
     """The M1 authoring pass on top of the raw import (package M1-A). It runs
-    as part of `import`, so `import --force` reproduces the first committed
-    sources. Later hand edits live only in Rigs/clips/src."""
+    as part of `import`, so `import --force` reproduces the FIRST committed
+    sources. Those were rejected on sight and re-authored by hand (rest pose,
+    idle, walk, swing_right, thrust: Rigs/clips/README.md "Second pass"); the
+    current sources live only in Rigs/clips/src and `check` no longer accepts
+    what this function writes. Do not run `import --force`."""
     # swings: contact marks, about 10 degrees of torso yaw into the swing
     sr = clips["swing_right"]
     sr["marks"] = {"windup_end": 0.15, "hit": 0.32, "strike_end": 0.48}

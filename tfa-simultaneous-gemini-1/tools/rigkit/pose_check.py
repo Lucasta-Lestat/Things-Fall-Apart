@@ -1,41 +1,49 @@
-"""The posed gate: numbers for every race at four key poses, before anyone looks at pictures
-(docs/design/rig2_animation.md sections 2.3, 10 and 14).
+"""The posed gate for the skinned rig: numbers for every race at five key poses, before anyone
+looks at pictures (docs/design/rig2_skinning.md section 10).
 
-    python -m tools.rigkit.pose_check [--races a,b] [--variant default] [--no-suggest]
+    python -m tools.rigkit.pose_check [--races a,b] [--variant default] [--outfits bare,shirt]
 
-For every race x pose (rest, swing_right windup_end, swing_right hit, thrust hit) x outfit
-(bare, chain = chain_shirt, plate = legionnaires_armor) it draws the animated-mode pieces with
-tools/rigkit/anim_sheet.PosedRig (pose.py arithmetic, design z order) and writes one row to
-tools/rigkit/out/anim/pose_check.json (and .csv):
+For every race x pose (rest, swing_right windup_end, swing_right hit, thrust windup_end, thrust
+hit) x outfit (bare, shirt = peasants_stained_shirt, robes = dark_robes, plate = breastplate;
+each with a longsword, so the main hand is a fist) it draws the skinned pieces with
+tools/rigkit/anim_sheet.PosedRig (pose.py and skin.py arithmetic, the design's draw order) and
+writes one row to tools/rigkit/out/anim/pose_check.json (and .csv):
 
-    shoulder_gap_px, elbow_gap_px     transparent pixels inside the joint discs (radius cap * ly
-                                      round the posed joint) that were opaque at bind, i.e. where
-                                      the joint patch carried there has painting and nothing draws
-    shoulder_notch_px, elbow_notch_px slits and wedges next to the joint: transparent pixels within
-                                      NOTCH_REACH radii of it that a morphological closing of the
-                                      silhouette (kernel NOTCH_KERNEL radii) fills. A narrow armpit
-                                      counts too: it is the same thing to the eye.
-    shoulder_notch_share              the above over the disc's area
-    patch_on_garment_px               bare-skin joint patch pixels left visible on top of a torso
-                                      garment (the patches draw at z 10, garments at 6-9)
-    arm_over_head_px                  arm, hand and sleeve pixels that lie under the head
-    head_uncovered_px                 at bind: pixels of the head label (face, hair) that Bare plus
-                                      Head do not cover (the HeadBox replacement check)
-    head_edge_px                      at bind: head-label pixels Bare plus Head draw fainter than
-                                      the painting (the feathered Head edge over nothing)
-    hand_outside                      sides whose hand centre leaves the padded canvas
+    flipped_tris          triangles of the body mesh and of soft garments whose winding turned
+                          over: the mesh has folded through itself
+    max_stretch           the largest edge length ratio posed / bind over those meshes
+    hole_px               transparent pixels at the posed shoulders and elbows that the drawn
+                          picture encloses and that are thinner than 5 px (within HOLE_REACH
+                          limb half-thicknesses of the joint), minus the same count at bind: a
+                          torn seam, a crack between the rigid core and the mesh, a pinhole.
+    slit_px               the same for slits and notches open to the outside that a 5 px closing
+                          fills. Reported only: a sharp armpit or a folded elbow counts too.
+    skin_through_px       visible skin-mesh pixels that a SOFT garment covered in the bind pose
+                          (the garment's bind alpha, eroded 2 px): bare skin showing through
+                          cloth at a joint
+    skin_through_bind_px  the same at bind (the measure's own noise; should be 0)
+    heel_px               main-hand palm heel pixels of the skin mesh left visible outside the
+                          fist (design 5.2)
+    arm_over_head_px      arm, hand and sleeve pixels that lie under the head
+    hand_outside          sides whose hand centre leaves the padded canvas
+    head_uncovered_px     at bind: head-label pixels that the body, Bare and Head do not cover
 
-Exit code: non-zero only on HARD failures: a pack without the cut-outs, or a head that Bare plus
-Head do not cover (more than HEAD_MAX_SHARE of the head label). Everything else is reported.
+Exit code: non-zero on HARD failures only:
+    a pack that cannot be skinned (no block, no labels, no hand cut-outs),
+    hole_px > HOLE_MAX,
+    skin_through_px > SKIN_MAX at rest, swing hit or thrust hit,
+    a head that the body, Bare and Head do not cover (HEAD_MAX_SHARE of the head label).
+Everything else is reported. The two wind-up poses fold the arm hardest (elbow past 120
+degrees); their see-through is a warning, not a failure.
 
-When a bare shoulder or elbow notch is over NOTCH_WARN of its disc, larger joint caps are tried
-and the smallest that brings it under is printed as a SUGGESTED race.json anim.cap. Nothing is
-written to race.json (it belongs to anim_parts).
+flipped_tris is NOT a failure: linear blend skinning folds the front of the shoulder band over
+itself whenever the upper arm hangs (rest: a 78 degree turn across the band), on every race.
+It reads as the arm lying over the chest; the count is kept so a change in band widths can be
+compared. A row is a warning when the body's count is over FLIP_WARN.
 """
 import argparse
 import csv
 import json
-import math
 import os
 import sys
 import time
@@ -43,17 +51,20 @@ import time
 import cv2
 import numpy as np
 
-from . import core, pose
-from .anim_sheet import OUT, PosedRig, PoseRenderError
+from . import core, pose, skin
+from .anim_sheet import OUT, MeshPiece, PosedRig, PoseRenderError, draw_mesh
 
-OUTFITS = (("bare", []), ("chain", ["chain_shirt"]), ("plate", ["legionnaires_armor"]))
-NOTCH_REACH = 1.6        # joint radii round the posed joint that are searched for slits
-NOTCH_KERNEL = 0.3       # closing kernel radius, in joint radii
-NOTCH_WARN = 0.06        # a notch above this share of the disc's area asks for a larger cap
-CAP_TRIES = (1.15, 1.3, 1.5, 1.75, 2.0)
+OUTFITS = (("bare", ["longsword"]), ("shirt", ["peasants_stained_shirt", "longsword"]),
+           ("robes", ["dark_robes", "longsword"]), ("plate", ["breastplate", "longsword"]))
+HOLE_REACH = 1.6         # limb half-thicknesses round a posed joint that are searched
+HOLE_KERNEL = 5          # px, the closing that finds slits
+HOLE_MAX = 30            # hard failure: more new hole pixels than this at the joints of one row
+FLIP_WARN = 160          # warning: more folded body triangles than this in one row
+SKIN_MAX = 40            # hard failure: more see-through skin pixels than this in a gated pose
+COVER_ERODE = 2          # px the bind coverage of a soft garment is shrunk by
 HEAD_MAX_SHARE = 0.01    # hard failure: more of the head label than this is not covered
 OPAQUE = 128
-JOINTS = (("shoulder", "upperarm"), ("elbow", "forearm"))
+GATED = ("rest", "swing_right_hit", "thrust_hit")
 
 
 def key_poses(clips):
@@ -62,96 +73,116 @@ def key_poses(clips):
     return (("rest", pose.rest_sample(clips)),
             ("swing_right_windup_end", pose.sample(clips, "swing_right", float(sw["windup_end"]))),
             ("swing_right_hit", pose.sample(clips, "swing_right", float(sw["hit"]))),
+            ("thrust_windup_end", pose.sample(clips, "thrust", float(th["windup_end"]))),
             ("thrust_hit", pose.sample(clips, "thrust", float(th["hit"]))))
 
 
-def _disc(shape, centre, radius):
-    """(window slices, bool disc inside the window)."""
-    h, w = shape
-    x0, x1 = max(int(centre[0] - radius) - 1, 0), min(int(centre[0] + radius) + 2, w)
-    y0, y1 = max(int(centre[1] - radius) - 1, 0), min(int(centre[1] + radius) + 2, h)
-    if x1 <= x0 or y1 <= y0:
-        return (slice(0, 0), slice(0, 0)), np.zeros((0, 0), bool), (0, 0)
-    yy, xx = np.mgrid[y0:y1, x0:x1]
-    return (slice(y0, y1), slice(x0, x1)), (xx + 0.5 - centre[0]) ** 2 + (yy + 0.5 - centre[1]) ** 2 <= radius * radius, (x0, y0)
+BODY_TAGS = ("body", "bare", "skin", "arm", "arm_l", "arm_r", "garment", "sleeve")
+MESH_TAGS = ("skin", "arm", "sleeve")
 
 
-def joint_numbers(rig, opaque, aff, cap):
-    """{shoulder_gap_px, elbow_gap_px, shoulder_notch_px, elbow_notch_px, *_share} summed over
-    both sides. `opaque` = the posed picture's alpha >= OPAQUE on the padded canvas."""
-    out = {}
-    bind = rig.painting[:, :, 3] >= OPAQUE
-    H, W = opaque.shape
-    for joint, child in JOINTS:
-        gap = notch = 0
-        area = 0.0
-        for side in "lr":
-            f = rig.frames[child + "_" + side]
-            r = float(cap[joint]) * float(f["ly"])
-            a = aff[joint + "_" + side]
-            p = rig.to_canvas(pose.apply(a, (float(f["o"][0]), float(f["o"][1]))))
-            area += math.pi * r * r
-            # gap: where the patch, carried to the pose, has painting and the picture is empty
-            win, disc, (x0, y0) = _disc((H, W), p, r)
-            if disc.size:
-                ys, xs = np.nonzero(disc & ~opaque[win])
-                if len(xs):
-                    # back through the patch's (rigid) transform to the bind picture
-                    qx = xs + x0 + 0.5 - rig.pad
-                    qy = ys + y0 + 0.5 - rig.pad
-                    det = a[0] * a[3] - a[2] * a[1]
-                    dx, dy = qx - a[4], qy - a[5]
-                    bx = np.floor((a[3] * dx - a[2] * dy) / det + rig.pad).astype(int)
-                    by = np.floor((-a[1] * dx + a[0] * dy) / det + rig.pad).astype(int)
-                    ok = (bx >= 0) & (bx < W) & (by >= 0) & (by < H)
-                    gap += int(bind[by[ok], bx[ok]].sum())
-            # notch: what a closing of the silhouette fills next to the joint
-            kr = max(int(round(NOTCH_KERNEL * r)), 1)
-            win, disc, _ = _disc((H, W), p, NOTCH_REACH * r + kr + 2)
-            if disc.size:
-                sil = opaque[win].astype(np.uint8)
-                k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * kr + 1, 2 * kr + 1))
-                closed = cv2.morphologyEx(np.pad(sil, kr + 1), cv2.MORPH_CLOSE, k)[kr + 1:-kr - 1, kr + 1:-kr - 1]
-                _, near, _ = _disc((H, W), p, NOTCH_REACH * r)
-                inner = np.zeros(disc.shape, bool)
-                # the search disc sits centred in the (larger) window
-                oy, ox = (disc.shape[0] - near.shape[0]) // 2, (disc.shape[1] - near.shape[1]) // 2
-                inner[oy:oy + near.shape[0], ox:ox + near.shape[1]] = near
-                notch += int(((closed > 0) & (sil == 0) & inner).sum())
-        out[joint + "_gap_px"] = gap
-        out[joint + "_notch_px"] = notch
-        out[joint + "_notch_share"] = round(notch / max(area, 1.0), 4)
-    return out
+def joint_holes(rig, tags, aff):
+    """(thin enclosed px, slit px) round the posed shoulders and elbows. The silhouette is the
+    body and its garments only (a gap between an ear or a pommel and the arm is no tear), and a
+    pixel only counts next to something a skinned mesh drew."""
+    H, W = rig.canvas.size
+    sil = np.zeros((H, W), np.uint8)
+    mesh = np.zeros((H, W), np.uint8)
+    for t, a in tags.items():
+        if t in BODY_TAGS:
+            sil |= (a >= OPAQUE).astype(np.uint8)
+        if t in MESH_TAGS:
+            mesh |= (a >= OPAQUE).astype(np.uint8)
+    by_mesh = cv2.dilate(mesh, np.ones((7, 7), np.uint8)) > 0
+    # enclosed: not reachable from the canvas border
+    ff = np.zeros((H + 2, W + 2), np.uint8)
+    flood = sil.copy()
+    cv2.floodFill(flood, ff, (0, 0), 2)
+    enclosed = (flood == 0).astype(np.uint8)
+    # only THIN enclosed gaps are cracks: a gap that survives a 5 px opening is a real opening
+    # between an arm and the trunk (or under a pauldron), not a tear
+    ko = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (HOLE_KERNEL, HOLE_KERNEL))
+    enclosed = (enclosed > 0) & (cv2.morphologyEx(enclosed, cv2.MORPH_OPEN, ko) == 0)
+    k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (HOLE_KERNEL, HOLE_KERNEL))
+    slit = (cv2.morphologyEx(sil, cv2.MORPH_CLOSE, k) > 0) & (sil == 0)
+    near = np.zeros((H, W), np.uint8)
+    enclosed &= by_mesh
+    slit &= by_mesh
+    for side in "lr":
+        for child in ("upperarm_", "forearm_"):
+            f = rig.frames[child + side]
+            p = rig.to_canvas(pose.apply(aff[child + side], (float(f["o"][0]), float(f["o"][1]))))
+            cv2.circle(near, (int(round(p[0])), int(round(p[1]))), int(round(HOLE_REACH * float(f["ly"]))), 1, -1)
+    return int((enclosed & (near > 0)).sum()), int((slit & ~enclosed & (near > 0)).sum())
 
 
-def head_numbers(rig):
-    """(uncovered px, fainter px, head label px) at bind: Bare + Head against the painting."""
+def attr_texture(rig):
+    """(attr texture, has soft garment): R = covered by a soft garment at bind, G = main-hand
+    cut-out (the palm heel), A = the body's alpha; premultiplied, pack px."""
     c = rig.canvas
-    label = c.mask("face", "hair")
-    img = rig.render(pose.zero_sample(), only=("body", "bare", "head"))
-    paint = rig.painting[:, :, 3]
-    drawn = img[:, :, 3].astype(np.float32)
-    inside = label & (paint >= OPAQUE)
-    uncovered = int((inside & (drawn < OPAQUE)).sum())
-    fainter = int((inside & (drawn < paint - 40)).sum())
-    return uncovered, fainter, int(label.sum())
+    h, w = c.body.shape[:2]
+    H, W = c.size
+    cover = np.zeros((H, W, 4), np.float32)
+    zero = pose.fk(rig.frames, pose.zero_sample())
+    soft = False
+    for p in rig.pieces:
+        if isinstance(p, MeshPiece) and p.soft:
+            soft = True
+            draw_mesh(cover, p.tex, p.uvs, p.posed(zero) + rig.pad, p.tris)
+    cov = (cover[c.pad:c.pad + h, c.pad:c.pad + w, 3] >= OPAQUE).astype(np.uint8)
+    if COVER_ERODE:
+        cov = cv2.erode(cov, np.ones((2 * COVER_ERODE + 1, 2 * COVER_ERODE + 1), np.uint8))
+    heel = np.zeros((h, w), np.uint8)
+    for side, hp in rig.hand_poses.items():
+        if hp != "open":
+            for x0, y0, x1, y1 in core.part_quads(rig.data["parts"]["hand_" + side], 0.0):
+                heel[int(y0):int(y1), int(x0):int(x1)] = 1
+    a = c.body[:, :, 3].astype(np.float32)
+    tex = np.zeros((h, w, 4), np.float32)
+    tex[:, :, 0] = cov * a
+    tex[:, :, 1] = heel * a
+    tex[:, :, 3] = a
+    return tex, soft
 
 
-def measure(rig, sample, cap):
-    img, tags, aff = rig.render(sample, want_tags=True)
+def mesh_numbers(rig, aff, only_body=False):
+    flipped = 0
+    hi = 1.0
+    seen = set()
+    for p in rig.pieces:
+        if not isinstance(p, MeshPiece) or (only_body and not p.name.startswith("Skin")):
+            continue
+        if not (p.name.startswith("Skin") or p.soft):
+            continue
+        fl, h, _ = skin.tri_stats(p.verts, p.posed(aff), p.tris)
+        flipped += fl
+        hi = max(hi, h)
+        seen.add(id(p.verts))
+    return flipped, hi
+
+
+def measure(rig, sample, attr, base_holes):
+    H, W = rig.canvas.size
+    top = np.full((H, W), -1, np.int32)
+    img, tags, aff = rig.render(sample, want_tags=True, top=top)
     opaque = img[:, :, 3] >= OPAQUE
-    row = joint_numbers(rig, opaque, aff, cap)
+    row = {}
+    row["flipped_tris"], st = mesh_numbers(rig, aff)
+    row["flipped_body_tris"], _ = mesh_numbers(rig, aff, only_body=True)
+    row["max_stretch"] = round(st, 2)
+    holes, slits = joint_holes(rig, tags, aff)
+    row["hole_px"] = max(holes - base_holes[0], 0)
+    row["slit_px"] = max(slits - base_holes[1], 0)
+    a = rig.render_skin_attr(aff, attr)
+    visible = np.isin(top, rig.skin_pieces()) & (a[:, :, 3] >= OPAQUE)
+    row["skin_through_px"] = int((visible & (a[:, :, 0] >= OPAQUE)).sum())
+    row["heel_px"] = int((visible & (a[:, :, 1] >= OPAQUE)).sum())
     arm = np.zeros(opaque.shape, bool)
-    for t in ("arm_l", "arm_r", "sleeve_l", "sleeve_r"):
+    for t in ("arm", "arm_l", "arm_r", "sleeve"):
         if t in tags:
             arm |= tags[t] >= OPAQUE
     head = tags.get("head")
     row["arm_over_head_px"] = int((arm & (head >= OPAQUE)).sum()) if head is not None else 0
-    patch = tags.get("patch")
-    garment = tags.get("garment")
-    row["patch_on_garment_px"] = (int(((patch >= OPAQUE) & (garment >= OPAQUE) & ~arm).sum())
-                                  if patch is not None and garment is not None else 0)
-    H, W = opaque.shape
     outside = []
     for side in "lr":
         f = rig.frames["hand_" + side]
@@ -163,63 +194,51 @@ def measure(rig, sample, cap):
     return row
 
 
-def suggest_cap(race, variant, skel, poses, have, worst):
-    """The smallest cap per joint that brings the bare notch under NOTCH_WARN, None when the
-    stored cap is fine, "none" when no size up to CAP_TRIES[-1] does it."""
-    out = {}
-    for joint, _ in JOINTS:
-        if worst[joint] <= NOTCH_WARN:
-            continue
-        out[joint] = "none"
-        for k in CAP_TRIES:
-            if k <= float(have[joint]):
-                continue
-            cap = dict(have)
-            cap[joint] = k
-            rig = PosedRig(race, variant, [], skel, cap=cap)
-            w = 0.0
-            for _, s in poses:
-                img, _, aff = rig.render(s, want_tags=True)
-                n = joint_numbers(rig, img[:, :, 3] >= OPAQUE, aff, have)   # same disc as the stored cap
-                w = max(w, n[joint + "_notch_share"])
-            if w <= NOTCH_WARN:
-                out[joint] = k
-                break
-    return out
+def head_numbers(rig):
+    """(uncovered px, head label px) at bind: body + Bare + Head against the painting."""
+    label = rig.canvas.mask("face", "hair")
+    img = rig.render(pose.zero_sample(), only=("body", "bare", "head", "skin", "arm", "arm_l", "arm_r"))
+    paint = rig.painting[:, :, 3]
+    inside = label & (paint >= OPAQUE)
+    return int((inside & (img[:, :, 3] < OPAQUE)).sum()), int(label.sum())
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description="posed gate over every race")
+    ap = argparse.ArgumentParser(description="posed gate over every race (skinned renderer)")
     ap.add_argument("--races", default="", help="comma separated; default every race with labels")
     ap.add_argument("--variant", default="default")
-    ap.add_argument("--no-suggest", action="store_true", help="skip the cap what-if renders")
+    ap.add_argument("--outfits", default="", help="comma separated subset of: " + ", ".join(n for n, _ in OUTFITS))
     ap.add_argument("--out", default=os.path.join(OUT, "pose_check.json"))
     a = ap.parse_args(argv)
     clips = pose.load_clips()
     skel = core.skeleton()
     poses = key_poses(clips)
     want = [r for r in a.races.split(",") if r]
+    want_o = [o for o in a.outfits.split(",") if o]
+    outfits = [(n, i) for n, i in OUTFITS if not want_o or n in want_o]
     races = [r for r, v in core.list_races() if v == a.variant and (not want or r in want)]
-    if not races:
-        print("no race matches")
+    if not races or not outfits:
+        print("no race or outfit matches")
         return 2
     rows = []
     per_race = {}
     hard = []
+    warn = 0
     t0 = time.time()
     for race in races:
-        info = {"hard": [], "suggest_cap": {}, "skipped_items": []}
+        info = {"hard": [], "warn": [], "skipped_items": []}
         per_race[race] = info
         data = core.load_race(race, a.variant)
         if not data.get("labels"):
             info["hard"].append("no labels")
             hard.append("%s: no labels.png" % race)
             continue
-        cap = dict({"shoulder": 1.0, "elbow": 1.0}, **(data.get("anim", {}).get("cap") or {}))
-        info["cap"] = cap
-        worst = {"shoulder": 0.0, "elbow": 0.0}
+        if skin.KEY not in data:
+            info["hard"].append("no %s block" % skin.KEY)
+            hard.append("%s: no %s block (run tools.rigkit.skin)" % (race, skin.KEY))
+            continue
         line = []
-        for oname, items in OUTFITS:
+        for oname, items in outfits:
             try:
                 rig = PosedRig(race, a.variant, items, skel)
             except (PoseRenderError, KeyError, FileNotFoundError) as e:
@@ -228,54 +247,69 @@ def main(argv=None):
                 break
             for iid, miss in rig.skipped:
                 info["skipped_items"].append("%s (no %s)" % (iid, ", ".join(miss)))
-            if oname == "bare":
-                unc, faint, n_head = head_numbers(rig)
-                info.update(head_uncovered_px=unc, head_edge_px=faint, head_label_px=n_head, notes=list(rig.notes))
+            if oname == outfits[0][0]:
+                unc, n_head = head_numbers(rig)
+                info.update(head_uncovered_px=unc, head_label_px=n_head, notes=list(rig.notes))
                 if unc > HEAD_MAX_SHARE * max(n_head, 1):
-                    msg = "head not covered by Bare + Head: %d of %d head px" % (unc, n_head)
+                    msg = "head not covered by body + Bare + Head: %d of %d head px" % (unc, n_head)
                     info["hard"].append(msg)
                     hard.append("%s: %s" % (race, msg))
+            attr, soft = attr_texture(rig)
+            zero = pose.zero_sample()
+            ztop = np.full(rig.canvas.size, -1, np.int32)
+            zimg, ztags, zaff = rig.render(zero, want_tags=True, top=ztop)
+            base_holes = joint_holes(rig, ztags, zaff)
+            za = rig.render_skin_attr(zaff, attr)
+            through0 = int((np.isin(ztop, rig.skin_pieces()) & (za[:, :, 3] >= OPAQUE) & (za[:, :, 0] >= OPAQUE)).sum())
+            mine = []
             for pname, s in poses:
                 row = {"race": race, "variant": a.variant, "pose": pname, "outfit": oname,
                        "items": "+".join(i["id"] for i in rig.items)}
-                row.update(measure(rig, s, cap))
+                row.update(measure(rig, s, attr, base_holes))
+                row["skin_through_bind_px"] = through0
                 row["head_uncovered_px"] = info.get("head_uncovered_px", 0)
-                row["head_edge_px"] = info.get("head_edge_px", 0)
                 rows.append(row)
-                if oname == "bare":
-                    for j in worst:
-                        worst[j] = max(worst[j], row[j + "_notch_share"])
-            r_rest = [r for r in rows if r["race"] == race and r["outfit"] == oname]
-            line.append("%s sh-notch %4.1f%% el %4.1f%% gap %d pog %d" % (
-                oname, 100 * max(r["shoulder_notch_share"] for r in r_rest),
-                100 * max(r["elbow_notch_share"] for r in r_rest),
-                max(r["shoulder_gap_px"] + r["elbow_gap_px"] for r in r_rest),
-                max(r["patch_on_garment_px"] for r in r_rest)))
-        if info["hard"]:
-            print("[HARD] %-22s %s" % (race, "; ".join(info["hard"])))
-            if not line:
-                continue
-        info["worst_bare_notch_share"] = worst
-        if not a.no_suggest and not info["hard"]:
-            info["suggest_cap"] = suggest_cap(race, a.variant, skel, poses, cap, worst)
-        tail = ""
-        if info["suggest_cap"]:
-            tail = "  SUGGEST anim.cap " + json.dumps(info["suggest_cap"])
-        print("[%s] %-22s %s | head uncovered %d edge %d%s" % (
-            "warn" if info["suggest_cap"] else " ok ", race, " | ".join(line),
-            info.get("head_uncovered_px", 0), info.get("head_edge_px", 0), tail))
+                mine.append(row)
+                gated = pname in GATED
+                probs = []
+                if row["hole_px"] > HOLE_MAX:
+                    probs.append((True, "%d hole px at the joints" % row["hole_px"]))
+                if row["skin_through_px"] > SKIN_MAX:
+                    probs.append((gated, "%d skin px through a soft garment" % row["skin_through_px"]))
+                if row["flipped_body_tris"] > FLIP_WARN:
+                    probs.append((False, "%d body triangles folded" % row["flipped_body_tris"]))
+                for is_hard, msg in probs:
+                    msg = "%s/%s: %s" % (oname, pname, msg)
+                    if is_hard:
+                        info["hard"].append(msg)
+                        hard.append("%s: %s" % (race, msg))
+                    else:
+                        info["warn"].append(msg)
+                        warn += 1
+            line.append("%s hole %d slit %d thru %d fold %d/%d heel %d str %.1f" % (
+                oname, max(r["hole_px"] for r in mine), max(r["slit_px"] for r in mine), max(r["skin_through_px"] for r in mine),
+                max(r["flipped_body_tris"] for r in mine), max(r["flipped_tris"] for r in mine),
+                max(r["heel_px"] for r in mine), max(r["max_stretch"] for r in mine)))
+        tag = "HARD" if info["hard"] else ("warn" if info["warn"] else " ok ")
+        print("[%s] %-22s %s | head uncovered %d" % (tag, race, " | ".join(line), info.get("head_uncovered_px", 0)))
+        for m in info["hard"]:
+            print("        HARD %s" % m)
         sys.stdout.flush()
     os.makedirs(os.path.dirname(a.out), exist_ok=True)
-    summary = {"races": len(races), "rows": len(rows), "hard_failures": len(hard),
-               "races_with_cap_suggestion": sum(1 for i in per_race.values() if i["suggest_cap"]),
-               "rows_with_patch_on_garment": sum(1 for r in rows if r["patch_on_garment_px"] > 0),
+    summary = {"races": len(races), "rows": len(rows), "hard_failures": len(hard), "warnings": warn,
+               "rows_with_holes": sum(1 for r in rows if r["hole_px"] > 0),
+               "rows_with_skin_through": sum(1 for r in rows if r["skin_through_px"] > SKIN_MAX),
+               "rows_with_flipped_body_tris": sum(1 for r in rows if r["flipped_body_tris"] > 0),
+               "rows_with_flipped_garment_tris": sum(1 for r in rows if r["flipped_tris"] > r["flipped_body_tris"]),
+               "rows_with_heel": sum(1 for r in rows if r["heel_px"] > 0),
                "rows_with_arm_over_head": sum(1 for r in rows if r["arm_over_head_px"] > 0),
-               "rows_with_gap": sum(1 for r in rows if r["shoulder_gap_px"] + r["elbow_gap_px"] > 0),
-               "rows_with_hand_outside": sum(1 for r in rows if r["hand_outside"])}
+               "rows_with_hand_outside": sum(1 for r in rows if r["hand_outside"]),
+               "max_stretch": max([r["max_stretch"] for r in rows] or [1.0])}
     with open(a.out, "w", encoding="utf-8", newline="\n") as f:
-        json.dump({"version": 1, "poses": [p for p, _ in poses], "outfits": {n: i for n, i in OUTFITS},
-                   "thresholds": {"notch_warn": NOTCH_WARN, "notch_reach": NOTCH_REACH, "notch_kernel": NOTCH_KERNEL,
-                                  "head_max_share": HEAD_MAX_SHARE},
+        json.dump({"version": 2, "renderer": "skin", "poses": [p for p, _ in poses], "outfits": {n: i for n, i in outfits},
+                   "thresholds": {"hole_max": HOLE_MAX, "skin_max": SKIN_MAX, "flip_warn": FLIP_WARN, "hole_reach": HOLE_REACH,
+                                  "hole_kernel": HOLE_KERNEL, "cover_erode": COVER_ERODE,
+                                  "head_max_share": HEAD_MAX_SHARE, "gated_poses": list(GATED)},
                    "summary": summary, "hard": hard, "races": per_race, "rows": rows}, f, indent=1)
         f.write("\n")
     if rows:
@@ -284,8 +318,8 @@ def main(argv=None):
             w.writeheader()
             w.writerows(rows)
     print("pose_check: %s" % json.dumps(summary))
-    print("%s pose_check: %d races, %d rows, %d hard failures, %.0f s; wrote %s" % (
-        "FAIL" if hard else "PASS", len(races), len(rows), len(hard), time.time() - t0,
+    print("%s pose_check: %d races, %d rows, %d hard failures, %d warnings, %.0f s; wrote %s" % (
+        "FAIL" if hard else "PASS", len(races), len(rows), len(hard), warn, time.time() - t0,
         os.path.relpath(a.out, core.ROOT).replace("\\", "/")))
     return 1 if hard else 0
 

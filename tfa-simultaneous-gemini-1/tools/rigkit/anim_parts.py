@@ -19,6 +19,10 @@ Adds to a pack's race.json, and touches nothing else in it:
 Same {"step", "runs"} format and PART_STEP grid as the hand and foot cut-outs (derive.hand_parts).
 Variants without their own labels.png are skipped: they inherit `parts` and `anim` from their
 parent. build_race.py calls `apply` at the end of a pack rebuild, so a rebuild keeps these keys.
+
+SUPERSEDED for drawing by mesh skinning (docs/design/rig2_skinning.md, tools/rigkit/skin.py): the
+arm cut-outs and joint patches are now only read by anim_sheet's `--cutout` before/after mode and
+by RigCharacter until its skinned twin lands. They are kept one wave, then deleted together.
 """
 import hashlib
 import os
@@ -39,6 +43,7 @@ JOINTS = {"shoulder_l": ("upperarm_l", "shoulder"), "shoulder_r": ("upperarm_r",
           "elbow_l": ("forearm_l", "elbow"), "elbow_r": ("forearm_r", "elbow")}
 PART_NAMES = ARM_LABELS + tuple(JOINTS)
 DEFAULT_CAP = {"shoulder": 1.0, "elbow": 1.0}
+SKIN_KEY = "skinning"      # race.json key of the skinning block (skin.KEY)
 MIN_COVER = 0.97          # --check: share of an arm label's pixels its cut-out must hold
 
 
@@ -189,6 +194,9 @@ def apply(own, labels_rgb, path):
     parts.update(new)
     own.pop("anim", None)
     own["anim"] = {"version": VERSION, "labels_sha": labels_sha(path), "cap": cap}
+    if SKIN_KEY in own:
+        # tools/rigkit/skin.py's block stays the file's last key, whichever tool ran last
+        own[SKIN_KEY] = own.pop(SKIN_KEY)
     return own
 
 

@@ -1,6 +1,7 @@
 {
  "shell": "hood",
  "encloses": false,
+ "over_hair": true,
  "pad": 0.02,
  "wide": 0.012,
  "drape": 1.0,

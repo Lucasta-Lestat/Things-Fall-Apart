@@ -3,6 +3,7 @@
  "build": "neutral",
  "sleeve": "short",
  "layer": 3,
+ "skin": "soft",
  "inflate": 0.016,
  "hole_clear": 0.024,
  "ring_r": 0.012,

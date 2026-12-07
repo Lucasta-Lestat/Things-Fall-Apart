@@ -1,0 +1,787 @@
+"""Mesh skinning for the animated rig: the REFERENCE (docs/design/rig2_skinning.md).
+
+    python -m tools.rigkit.skin --all                      bake every pack with its own labels.png
+    python -m tools.rigkit.skin <race>[/<variant>] ...     only these
+    python -m tools.rigkit.skin --check [targets]          verify, write nothing
+    python -m tools.rigkit.skin export-fixture             tests/fixtures/rig2_skin_fixture.json
+
+The arms, the shoulder bands of the trunk and every soft garment are drawn as meshes whose
+vertices blend linearly between the posed frame transforms of pose.fk (torso, upperarm_s,
+forearm_s, hand_s). This file is the arithmetic; Characters/rig2/rig_skin.gd is to be its twin.
+
+Adds ONE key to a pack's race.json and touches nothing else in it:
+
+    skinning  {"version", "labels_sha", "tune", "field", "mesh", "lift"}
+
+    (The design page calls the block "skin". race.json already has a "skin" key, the skin
+    colour ramp, so the block is stored as "skinning".)
+
+    tune    {"b_in", "b_out", "b_el", "b_wr"}: band half-widths in limb half-thicknesses; the
+            per-pack knob, kept across rebuilds (edit it in the file and re-run).
+    field   the chain coordinate c (0 trunk, 1 upper arm, 2 forearm, 3 hand) on a FIELD_STEP
+            grid: {"x0", "y0", "step", "nx", "ny", "data"}; data = base64 of nx*ny little-endian
+            uint16, row-major, c * C_SCALE.
+    mesh    the body's skin mesh: {"xs", "ys"} grid lines (pack px), "cells" [[i, j]] row-major
+            (deforming cells M0 plus a rigid one-cell ring), "core" [[j, i0, i1]] = M0 as row
+            runs, the rectangles cut out of Body and Bare in animated mode.
+    lift    {side: {"upper": t, "fore": t}}: the two straight lines per arm (distance along the
+            limb axis from its joint) where a mesh is split into draw tiers.
+
+SPACE   pack pixels, +Y down, as pose.py.
+"""
+import base64
+import hashlib
+import json
+import math
+import os
+import sys
+
+import cv2
+import numpy as np
+from PIL import Image
+
+from . import anim_parts, core, pose
+from .derive import PART_REACH, label_masks
+
+KEY = "skinning"
+VERSION = 1
+SIDES = ("l", "r")
+DEFAULT_TUNE = {"b_in": 0.45, "b_out": 1.10, "b_el": 0.60, "b_wr": 0.45}
+SH_OUT_MAX = 0.45         # shoulder band, far side: at most this share of the upper arm's length
+JOINT_MAX = 0.30          # elbow and wrist bands: at most this share of the limb they lie on
+FIELD_STEP = 8
+FIELD_MARGIN = 64
+R_EXT = 1.5               # field outside the silhouette dies this many upper-arm ly from the arm
+HARMONIC_PASSES = 400
+C_SCALE = 10000
+SKIN_STEP = 12
+LINE_SNAP = 2.0           # a regular grid line this close to a forced line is dropped
+ALPHA_MIN = 8
+GARMENT_CELL = 18.0
+GARMENT_K_MAX = 4
+CLIP_EPS = 1e-4
+MIN_RIGID = 4.0           # px of rigid zone a limb must keep between its two bands
+FIT_RIGID = 8.0           # bands on a short limb are narrowed until its rigid zone is this long
+SHRINK_STEP = 0.85
+SHRINK_TRIES = 16
+FOREIGN = "over_garment"  # label that is neither trunk nor arm for the field and the mesh
+SKIN_MODES = ("soft", "rigid", "pieces")
+
+
+class SkinError(Exception):
+    pass
+
+
+# ------------------------------------------------------------------ the field (offline)
+
+def _union(masks, names, shape):
+    out = np.zeros(shape, bool)
+    for n in names:
+        if n in masks:
+            out |= masks[n]
+    return out
+
+
+def _bands(frames, side, tune):
+    """{joint: (b_in, b_out)} in pack px (design 4.2)."""
+    fu, ff = frames["upperarm_" + side], frames["forearm_" + side]
+    lxu, lyu, lxf, lyf = float(fu["lx"]), float(fu["ly"]), float(ff["lx"]), float(ff["ly"])
+    return {"sh": (tune["b_in"] * lyu, min(tune["b_out"] * lyu, SH_OUT_MAX * lxu)),
+            "el": (min(tune["b_el"] * lyf, JOINT_MAX * lxu), min(tune["b_el"] * lyf, JOINT_MAX * lxf)),
+            "wr": (min(tune["b_wr"] * lyf, JOINT_MAX * lxf), tune["b_wr"] * lyf)}
+
+
+def _seams(masks, side, shape):
+    """{joint: bool seam set}: far-label pixels that touch the near label (derive._seam's touch
+    set, 7 px elliptical dilation)."""
+    arm = ["upperarm_" + side, "forearm_" + side, "hand_" + side]
+    k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (7, 7))
+    out = {}
+    # The shoulder's near label is the trunk alone: over-garment anatomy often lies along an arm
+    # (a naga's tail coil under the upper arm) and is no seam.
+    for joint, far, near in (("sh", arm, ["body"]), ("el", arm[1:], arm[:1]), ("wr", arm[2:], arm[1:2])):
+        farm = _union(masks, far, shape)
+        nearm = _union(masks, near, shape)
+        seam = farm & (cv2.dilate(nearm.astype(np.uint8), k) > 0)
+        if joint == "sh" and int(seam.sum()) < 3:
+            # the arm does not touch the trunk at all (hair or a fin over the shoulder)
+            other = _union(masks, [n for n in masks if n not in arm], shape)
+            seam = farm & (cv2.dilate(other.astype(np.uint8), k) > 0)
+        if int(seam.sum()) < 3:
+            raise SkinError("no %s seam on side %s (labels do not touch)" % (joint, side))
+        out[joint] = seam
+    return out
+
+
+def _lift(frames, side, seams, bands):
+    """(t_upper, t_fore, rigid zone upper, rigid zone fore): design 4.6."""
+    fu, ff, fh = frames["upperarm_" + side], frames["forearm_" + side], frames["hand_" + side]
+
+    def along(seam, f, ax):
+        ys, xs = np.nonzero(seam)
+        return (xs + 0.5 - float(f["o"][0])) * float(ax[0]) + (ys + 0.5 - float(f["o"][1])) * float(ax[1])
+
+    a = float(along(seams["sh"], fu, fu["ax"]).max()) + bands["sh"][1]
+    b = float(fu["lx"]) - bands["el"][0] - float(np.abs(along(seams["el"], ff, fu["ax"])).max())
+    a2 = float(along(seams["el"], ff, ff["ax"]).max()) + bands["el"][1]
+    b2 = float(ff["lx"]) - bands["wr"][0] - float(np.abs(along(seams["wr"], fh, ff["ax"])).max())
+    return (a + b) * 0.5, (a2 + b2) * 0.5, b - a, b2 - a2
+
+
+def _field(lab, frames, tune):
+    """(grid dict, lift, info) for one pack."""
+    masks = label_masks(lab)
+    h, w = lab.shape[:2]
+    idx, dist, names = anim_parts._nearest_label(masks)
+    sil = dist <= PART_REACH
+    # Over-garment anatomy (a tail coil lying along an arm) is rigid and drawn again by its own
+    # overlay: for the field it is OUTSIDE the silhouette, so the arm's value runs on into it
+    # instead of jumping to 0 inside one mesh cell (which smears the cell into a wedge).
+    if FOREIGN in names:
+        sil = sil & (idx != names.index(FOREIGN))
+    tor = frames["torso"]
+    yy, xx = np.mgrid[0:h, 0:w]
+    right = ((xx + 0.5 - float(tor["o"][0])) * float(tor["ax"][0]) + (yy + 0.5 - float(tor["o"][1])) * float(tor["ax"][1])) >= 0
+    c = np.zeros((h, w), np.float64)
+    lift = {}
+    info = {"overlap_px": 0, "rigid": {}, "seam_off": {}, "bands": {}, "shrink": {}}
+    lyu = []
+    for side in SIDES:
+        if not pose.has_arm(frames, side):
+            raise SkinError("pack has no arm frames on side %s" % side)
+        arm = ["upperarm_" + side, "forearm_" + side, "hand_" + side]
+        for n in arm:
+            if n not in masks:
+                raise SkinError("label map has no %r region" % n)
+        bands = _bands(frames, side, tune)
+        seams = _seams(masks, side, (h, w))
+        # a short limb: narrow the two bands on it until a rigid zone is left for the lift line
+        shrink = [1.0, 1.0]
+        for _ in range(SHRINK_TRIES):
+            _, _, zu, zf = _lift(frames, side, seams, bands)
+            if zu >= FIT_RIGID and zf >= FIT_RIGID:
+                break
+            if zu < FIT_RIGID:
+                shrink[0] *= SHRINK_STEP
+                bands["sh"] = (bands["sh"][0], bands["sh"][1] * SHRINK_STEP)
+                bands["el"] = (bands["el"][0] * SHRINK_STEP, bands["el"][1])
+            if zf < FIT_RIGID:
+                shrink[1] *= SHRINK_STEP
+                bands["el"] = (bands["el"][0], bands["el"][1] * SHRINK_STEP)
+                bands["wr"] = (bands["wr"][0] * SHRINK_STEP, bands["wr"][1])
+        info["shrink"][side] = (round(shrink[0], 3), round(shrink[1], 3))
+        g = {}
+        for joint, far in (("sh", arm), ("el", arm[1:]), ("wr", arm[2:])):
+            d = cv2.distanceTransform((~seams[joint]).astype(np.uint8), cv2.DIST_L2, 5).astype(np.float64)
+            is_far = np.isin(idx, [names.index(n) for n in far if n in names])
+            g[joint] = core.smoothstep(-bands[joint][0], bands[joint][1], np.where(is_far, d, -d))
+        on_arm = np.isin(idx, [names.index(n) for n in arm if n in names])
+        g["el"] = g["el"] * on_arm
+        g["wr"] = g["wr"] * on_arm
+        mine = sil & (right if side == "r" else ~right)
+        info["overlap_px"] += int((mine & (((g["el"] > 0) & (g["sh"] < 1)) | ((g["wr"] > 0) & (g["el"] < 1)))).sum())
+        c = np.where(mine, g["sh"] + g["el"] + g["wr"], c)
+        tu, tf, zu, zf = _lift(frames, side, seams, bands)
+        lift[side] = {"upper": round(tu, 2), "fore": round(tf, 2)}
+        info["rigid"][side] = (round(zu, 1), round(zf, 1))
+        ys, xs = np.nonzero(seams["sh"])
+        ju = frames["upperarm_" + side]["o"]
+        info["seam_off"][side] = float(np.hypot(xs.mean() + 0.5 - ju[0], ys.mean() + 0.5 - ju[1])) / float(frames["upperarm_" + side]["ly"])
+        info["bands"][side] = {k: (round(v[0], 1), round(v[1], 1)) for k, v in bands.items()}
+        lyu.append(float(frames["upperarm_" + side]["ly"]))
+    # the node grid
+    x0 = y0 = -FIELD_MARGIN
+    nx = int(math.ceil((w + 2 * FIELD_MARGIN) / float(FIELD_STEP))) + 1
+    ny = int(math.ceil((h + 2 * FIELD_MARGIN) / float(FIELD_STEP))) + 1
+    gx = x0 + FIELD_STEP * np.arange(nx)
+    gy = y0 + FIELD_STEP * np.arange(ny)
+    inx = (gx >= 0) & (gx <= w)
+    iny = (gy >= 0) & (gy <= h)
+    px = np.clip(gx, 0, w - 1)
+    py = np.clip(gy, 0, h - 1)
+    node_sil = sil[np.ix_(py, px)] & iny[:, None] & inx[None, :]
+    node_c = np.where(node_sil, c[np.ix_(py, px)], 0.0)
+    if not node_sil.any():
+        raise SkinError("empty silhouette")
+    # harmonic extension: start from the nearest silhouette node, relax with those held fixed
+    _, lab_near = cv2.distanceTransformWithLabels((~node_sil).astype(np.uint8), cv2.DIST_L2, 5,
+                                                  labelType=cv2.DIST_LABEL_PIXEL)
+    lut = np.zeros(int(lab_near.max()) + 1, np.float64)
+    lut[lab_near[node_sil]] = node_c[node_sil]
+    f = lut[lab_near]
+    for _ in range(HARMONIC_PASSES):
+        f = cv2.blur(f, (3, 3), borderType=cv2.BORDER_REPLICATE)
+        f[node_sil] = node_c[node_sil]
+    # fade away from the arm so nothing creeps along the trunk outline
+    src = node_sil & (node_c > 0)
+    d = cv2.distanceTransform((~src).astype(np.uint8), cv2.DIST_L2, 5).astype(np.float64) * FIELD_STEP
+    r = R_EXT * float(np.mean(lyu))
+    f = np.where(node_sil, f, f * (1.0 - core.smoothstep(0.5 * r, r, d)))
+    q = np.clip(np.round(f * C_SCALE), 0, 65535).astype("<u2")
+    grid = {"x0": x0, "y0": y0, "step": FIELD_STEP, "nx": nx, "ny": ny,
+            "data": base64.b64encode(q.tobytes()).decode("ascii")}
+    return grid, lift, info
+
+
+_FIELD_CACHE = {}
+
+
+def field_array(block):
+    """The stored field as a (ny, nx) float array of c."""
+    f = block["field"]
+    key = (f["nx"], f["ny"], hashlib.sha1(f["data"].encode("ascii")).hexdigest())
+    if key not in _FIELD_CACHE:
+        raw = np.frombuffer(base64.b64decode(f["data"]), dtype="<u2")
+        _FIELD_CACHE[key] = raw.reshape(int(f["ny"]), int(f["nx"])).astype(np.float64) / C_SCALE
+    return _FIELD_CACHE[key]
+
+
+def sample_c(block, pts):
+    """The chain coordinate at pack points (N, 2): bilinear, clamped to the grid (design 4.4)."""
+    f = block["field"]
+    arr = field_array(block)
+    nx, ny = int(f["nx"]), int(f["ny"])
+    pts = np.asarray(pts, float).reshape(-1, 2)
+    fx = np.clip((pts[:, 0] - f["x0"]) / float(f["step"]), 0.0, nx - 1.0)
+    fy = np.clip((pts[:, 1] - f["y0"]) / float(f["step"]), 0.0, ny - 1.0)
+    i = np.minimum(np.floor(fx).astype(int), nx - 2)
+    j = np.minimum(np.floor(fy).astype(int), ny - 2)
+    tx, ty = fx - i, fy - j
+    return ((arr[j, i] * (1 - tx) + arr[j, i + 1] * tx) * (1 - ty)
+            + (arr[j + 1, i] * (1 - tx) + arr[j + 1, i + 1] * tx) * ty)
+
+
+def side_of(frames, pts):
+    """0 = l, 1 = r per point: which arm chain a vertex blends toward (design 4.1)."""
+    tor = frames["torso"]
+    pts = np.asarray(pts, float).reshape(-1, 2)
+    d = (pts[:, 0] - float(tor["o"][0])) * float(tor["ax"][0]) + (pts[:, 1] - float(tor["o"][1])) * float(tor["ax"][1])
+    return (d >= 0).astype(np.uint8)
+
+
+def weights(frames, pts, c):
+    """(side[N] 0/1, W[N, 4]) over (torso, upperarm_s, forearm_s, hand_s)."""
+    c = np.asarray(c, float)
+    g_sh = np.clip(c, 0.0, 1.0)
+    g_el = np.clip(c - 1.0, 0.0, 1.0)
+    g_wr = np.clip(c - 2.0, 0.0, 1.0)
+    W = np.stack([1.0 - g_sh, g_sh * (1.0 - g_el), g_sh * g_el * (1.0 - g_wr), g_sh * g_el * g_wr], axis=1)
+    return side_of(frames, pts), W
+
+
+def deform(affines, verts, side, W):
+    """Linear blend skinning: v' = sum_i W_i * M_i(v) over the four frames of the vertex's side.
+    `affines` = pose.fk output; a frame the pose lacks is the identity."""
+    verts = np.asarray(verts, float)
+    out = np.zeros_like(verts)
+    for s, sn in enumerate(SIDES):
+        sel = side == s
+        if not sel.any():
+            continue
+        v = verts[sel]
+        acc = np.zeros_like(v)
+        for k, name in enumerate(("torso", "upperarm_" + sn, "forearm_" + sn, "hand_" + sn)):
+            a = affines.get(name, pose.identity())
+            w = W[sel, k:k + 1]
+            acc += w * np.stack([a[0] * v[:, 0] + a[2] * v[:, 1] + a[4], a[1] * v[:, 0] + a[3] * v[:, 1] + a[5]], axis=1)
+        out[sel] = acc
+    return out
+
+
+# ------------------------------------------------------------------ lift lines and tiers
+
+def lift_lines(frames, block):
+    """[(upper line, fore line)] per side; a line is (ox, oy, ax, ay, t): beyond it means
+    (p - o) . a > t."""
+    out = []
+    for s in SIDES:
+        fu, ff = frames["upperarm_" + s], frames["forearm_" + s]
+        lt = block["lift"][s]
+        out.append(((float(fu["o"][0]), float(fu["o"][1]), float(fu["ax"][0]), float(fu["ax"][1]), float(lt["upper"])),
+                    (float(ff["o"][0]), float(ff["o"][1]), float(ff["ax"][0]), float(ff["ax"][1]), float(lt["fore"]))))
+    return out
+
+
+def _clip(verts, uvs, c, tris, line, c_on_line):
+    """Split triangles along one line (design 5.3). Returns (before, beyond) triangle lists;
+    appends new vertices to the three lists in place."""
+    ox, oy, ax, ay, t = line
+    d = [(v[0] - ox) * ax + (v[1] - oy) * ay - t for v in verts]
+    pos = [(x > 0.0) or (abs(x) < CLIP_EPS) for x in d]
+    made = {}
+
+    def cut(a, b):
+        key = (a, b) if a < b else (b, a)
+        if key not in made:
+            k = d[a] / (d[a] - d[b])
+            verts.append((verts[a][0] + (verts[b][0] - verts[a][0]) * k, verts[a][1] + (verts[b][1] - verts[a][1]) * k))
+            uvs.append((uvs[a][0] + (uvs[b][0] - uvs[a][0]) * k, uvs[a][1] + (uvs[b][1] - uvs[a][1]) * k))
+            c.append(c_on_line)
+            d.append(0.0)
+            pos.append(True)
+            made[key] = len(verts) - 1
+        return made[key]
+
+    before, beyond = [], []
+    for tri in tris:
+        n = pos[tri[0]] + pos[tri[1]] + pos[tri[2]]
+        if n == 3:
+            beyond.append(tuple(tri))
+        elif n == 0:
+            before.append(tuple(tri))
+        else:
+            want = n == 1                       # the lone corner is the positive one
+            i = [k for k in range(3) if pos[tri[k]] == want][0]
+            a, b, e = tri[i], tri[(i + 1) % 3], tri[(i + 2) % 3]
+            ab, ea = cut(a, b), cut(e, a)
+            (beyond if want else before).append((a, ab, ea))
+            rest = before if want else beyond
+            rest.append((ab, b, e))
+            rest.append((ab, e, ea))
+    return before, beyond
+
+
+def clip_tiers(verts, uvs, c, tris, lines):
+    """Split a mesh into the three draw tiers along the lift lines of both sides.
+    Returns (verts[N', 2], uvs[N', 2], c[N'], [tris0, tris1, tris2]). New vertices on an upper
+    line get c = 1, on a fore line c = 2 (one frame, so the line stays straight). Each tier is
+    ordered by ascending summed c of its corners (stable), so a shoulder cap draws over the chest
+    and a forearm over the upper arm."""
+    V = [tuple(map(float, v)) for v in np.asarray(verts, float)]
+    U = [tuple(map(float, v)) for v in np.asarray(uvs, float)]
+    C = [float(x) for x in np.asarray(c, float)]
+    t0 = [tuple(int(k) for k in t) for t in tris]
+    t1, t2 = [], []
+    for upper, fore in lines:
+        t0, beyond = _clip(V, U, C, t0, upper, 1.0)
+        mid, far = _clip(V, U, C, beyond, fore, 2.0)
+        t1 += mid
+        t2 += far
+    cq = [int(round(x * C_SCALE)) for x in C]
+    tiers = []
+    for ts in (t0, t1, t2):
+        ts = sorted(ts, key=lambda t: cq[t[0]] + cq[t[1]] + cq[t[2]])
+        tiers.append(np.array(ts, int).reshape(-1, 3))
+    return np.array(V, float).reshape(-1, 2), np.array(U, float).reshape(-1, 2), np.array(C, float), tiers
+
+
+# ------------------------------------------------------------------ the body mesh
+
+def _lines(size, forced):
+    reg = list(range(0, int(size) + 1, SKIN_STEP))
+    forced = sorted(set(float(v) for v in forced if 0.0 <= v <= size) | {float(size)})
+    out = [float(v) for v in reg if all(abs(v - f) > LINE_SNAP for f in forced)] + forced
+    return sorted(set(out))
+
+
+def _body_cells(body_rgba, race, block_field, lab):
+    """(xs, ys, cells M row-major, core runs of M0). A cell that holds only over-garment
+    anatomy is never part of the mesh: it stays in the rigid body."""
+    h, w = body_rgba.shape[:2]
+    box = core.head_box(race)
+    xs = _lines(w, [box[0], box[2]] if box else [])
+    ys = _lines(h, [box[1], box[3]] if box else [])
+    solid = body_rgba[:, :, 3] > ALPHA_MIN
+    masks = label_masks(lab)
+    if FOREIGN in masks:
+        idx, _, names = anim_parts._nearest_label(masks)
+        solid &= idx != names.index(FOREIGN)
+    parts = race.get("parts", {})
+    for n, part in parts.items():
+        if n.startswith("hand_") or n.startswith("foot_"):
+            for x0, y0, x1, y1 in core.part_quads(part, 0.0):
+                solid[int(y0):int(y1), int(x0):int(x1)] = False
+    nxc, nyc = len(xs) - 1, len(ys) - 1
+    occ = np.zeros((nyc, nxc), bool)
+    for j in range(nyc):
+        ya, yb = int(math.floor(ys[j])), int(math.ceil(ys[j + 1]))
+        rows = solid[ya:yb]
+        if not rows.any():
+            continue
+        for i in range(nxc):
+            occ[j, i] = rows[:, int(math.floor(xs[i])):int(math.ceil(xs[i + 1]))].any()
+    gx, gy = np.meshgrid(xs, ys)
+    cn = sample_c({"field": block_field}, np.stack([gx.ravel(), gy.ravel()], axis=1)).reshape(gx.shape) > 0
+    moving = occ & (cn[:-1, :-1] | cn[:-1, 1:] | cn[1:, :-1] | cn[1:, 1:])
+    ring = cv2.dilate(moving.astype(np.uint8), np.ones((3, 3), np.uint8)) > 0
+    M = occ & ring
+    cells = [[int(i), int(j)] for j in range(nyc) for i in range(nxc) if M[j, i]]
+    return xs, ys, cells, anim_parts._runs(moving)
+
+
+def _box(race):
+    return core.head_box(race) if race.get("overlays", {}).get("bare") else None
+
+
+def body_mesh(race, block=None):
+    """The body's skin mesh from a pack's stored block: dict(verts[N, 2] pack px, tris[M, 3]).
+    Vertices in first-use order over mesh.cells, corners clockwise from top-left, triangles
+    (a, b, c) and (a, c, d): core.mesh_from_cells' convention."""
+    block = block or race[KEY]
+    m = block["mesh"]
+    xs, ys = m["xs"], m["ys"]
+    index, verts, tris = {}, [], []
+
+    def vid(i, j):
+        if (i, j) not in index:
+            index[(i, j)] = len(verts)
+            verts.append((xs[i], ys[j]))
+        return index[(i, j)]
+
+    for i, j in m["cells"]:
+        a, b, c, d = vid(i, j), vid(i + 1, j), vid(i + 1, j + 1), vid(i, j + 1)
+        tris += [(a, b, c), (a, c, d)]
+    return {"verts": np.array(verts, float), "tris": np.array(tris, int)}
+
+
+def core_rects(block):
+    """[(x0, y0, x1, y1)] pack px: the M0 cells, one rectangle per row run (the cut list)."""
+    m = block["mesh"]
+    return [(m["xs"][a], m["ys"][j], m["xs"][b], m["ys"][j + 1]) for j, a, b in m["core"]]
+
+
+def body_tiers(race, block=None):
+    """The body mesh weighted and split: dict(verts, uvs, c, side, W, tiers, bare). uvs = pack
+    positions. bare = per tier, bool per triangle: it lies in the head's box and is drawn from
+    bare.png (the engine subtracts the overlay's offset from its UVs). Grid lines run along the
+    box, so a triangle is wholly inside or outside it; its centroid decides."""
+    block = block or race[KEY]
+    bm = body_mesh(race, block)
+    c = sample_c(block, bm["verts"])
+    verts, uvs, c2, tiers = clip_tiers(bm["verts"], bm["verts"], c, bm["tris"], lift_lines(race["frames"], block))
+    box = _box(race)
+    flags = []
+    for ts in tiers:
+        if box is None or not len(ts):
+            flags.append(np.zeros(len(ts), bool))
+            continue
+        cen = verts[ts].mean(axis=1)
+        flags.append((cen[:, 0] > box[0]) & (cen[:, 0] < box[2]) & (cen[:, 1] > box[1]) & (cen[:, 1] < box[3]))
+    side, W = weights(race["frames"], verts, c2)
+    return {"verts": verts, "uvs": uvs, "c": c2, "side": side, "W": W, "tiers": tiers, "bare": flags}
+
+
+# ------------------------------------------------------------------ garments
+
+def skin_mode(item, skel):
+    """"soft", "rigid" or "pieces" (design 6.1): item.json "skin", else the slot's default."""
+    v = item.get("skin")
+    if v is not None:
+        if v not in SKIN_MODES:
+            raise SkinError("%s: skin must be one of %s, is %r" % (item.get("id"), ", ".join(SKIN_MODES), v))
+        return v
+    return "soft" if item.get("slot") == "torso" and core.is_skinned(item, skel) else "rigid"
+
+
+def subdivide(mesh, k, size=None):
+    """A stored cell mesh with every cell split k x k (rows first inside a cell). Sub-cells whose
+    top-left corner lies outside the art (`size` = [w, h]) are dropped."""
+    k = int(k)
+    step = float(mesh["step"]) / k
+    cells = []
+    for i, j in mesh["cells"]:
+        for b in range(k):
+            for a in range(k):
+                ci, cj = i * k + a, j * k + b
+                if size is not None and (mesh["x0"] + ci * step >= size[0] or mesh["y0"] + cj * step >= size[1]):
+                    continue
+                cells.append([ci, cj])
+    return {"x0": mesh["x0"], "y0": mesh["y0"], "step": step, "cells": cells}
+
+
+def garment_k(item, skel, race):
+    root = core.root_frame_name(item, skel)
+    along = core.frame_stretch(item, skel, race, root)[0]
+    return int(min(max(math.ceil(float(item["mesh"]["step"]) * along / GARMENT_CELL), 1), GARMENT_K_MAX))
+
+
+def garment(item, skel, race, block=None):
+    """A torso garment for animated mode: dict(mode, verts (fitted, pack px), uvs (item px), c,
+    side, W, tiers). "soft": weights from the body's field at the fitted positions. "rigid":
+    every vertex on the torso; the tiers still split it along the upper lift lines, so the
+    overhang past them can be drawn over the arm."""
+    block = block or race[KEY]
+    mode = skin_mode(item, skel)
+    mesh = subdivide(item["mesh"], garment_k(item, skel, race), item.get("size")) if mode == "soft" else item["mesh"]
+    src, tris = core.mesh_from_cells(mesh)
+    dst, _, _ = core.fit_points(item, skel, race, src, None)
+    lines = lift_lines(race["frames"], block)
+    if mode != "soft":
+        # rigid: one cut per side (the upper line); nothing is put on an arm frame
+        V, U, C = [tuple(v) for v in dst], [tuple(v) for v in src], [0.0] * len(dst)
+        t0 = [tuple(int(k) for k in t) for t in tris]
+        t1 = []
+        for upper, _ in lines:
+            t0, beyond = _clip(V, U, C, t0, upper, 0.0)
+            t1 += beyond
+        verts, uvs, c = np.array(V, float), np.array(U, float), np.zeros(len(V))
+        tiers = [np.array(t0, int).reshape(-1, 3), np.array(t1, int).reshape(-1, 3), np.zeros((0, 3), int)]
+    else:
+        verts, uvs, c, tiers = clip_tiers(dst, src, sample_c(block, dst), tris, lines)
+    side, W = weights(race["frames"], verts, c)
+    return {"mode": mode, "verts": verts, "uvs": uvs, "c": c, "side": side, "W": W, "tiers": tiers}
+
+
+# ------------------------------------------------------------------ measures
+
+def tri_stats(bind, posed, tris):
+    """(flipped triangles, largest edge stretch, smallest edge stretch) of a deformed mesh."""
+    if not len(tris):
+        return 0, 1.0, 1.0
+    a, b, c = bind[tris[:, 0]], bind[tris[:, 1]], bind[tris[:, 2]]
+    pa, pb, pc = posed[tris[:, 0]], posed[tris[:, 1]], posed[tris[:, 2]]
+    ar = (b[:, 0] - a[:, 0]) * (c[:, 1] - a[:, 1]) - (b[:, 1] - a[:, 1]) * (c[:, 0] - a[:, 0])
+    pr = (pb[:, 0] - pa[:, 0]) * (pc[:, 1] - pa[:, 1]) - (pb[:, 1] - pa[:, 1]) * (pc[:, 0] - pa[:, 0])
+    ok = np.abs(ar) > 1e-6
+    flipped = int((ok & (np.sign(ar) != np.sign(pr))).sum())
+    hi, lo = 1.0, 1.0
+    for p, q, pp, pq in ((a, b, pa, pb), (b, c, pb, pc), (c, a, pc, pa)):
+        l0 = np.hypot(*(q - p).T)
+        l1 = np.hypot(*(pq - pp).T)
+        r = l1[l0 > 1.0] / l0[l0 > 1.0]
+        if len(r):
+            hi, lo = max(hi, float(r.max())), min(lo, float(r.min()))
+    return flipped, hi, lo
+
+
+# ------------------------------------------------------------------ race.json
+
+def bake(lab, body_rgba, race, tune=None, sha=""):
+    """(block, info) for one pack. `race` needs frames, parts and overlays (the merged pack)."""
+    tune = dict(DEFAULT_TUNE, **(tune or {}))
+    grid, lift, info = _field(lab, race["frames"], tune)
+    xs, ys, cells, runs = _body_cells(body_rgba, race, grid, lab)
+    block = {"version": VERSION, "labels_sha": sha, "tune": tune, "field": grid,
+             "mesh": {"xs": xs, "ys": ys, "cells": cells, "core": runs}, "lift": lift}
+    return block, info
+
+
+def _load(race, variant):
+    folder = core.race_dir(race, variant)
+    path = os.path.join(folder, "race.json")
+    own = core.load_json(path)
+    lp = anim_parts.labels_path(folder, own)
+    if lp is None:
+        return path, own, None, None, None, None
+    anim_parts._read_labels(lp)
+    lab = np.array(Image.open(lp).convert("RGB"))
+    merged = core.load_race(race, variant)
+    body = np.array(Image.open(core.race_file(merged, "art")).convert("RGBA"))
+    return path, own, lp, lab, body, merged
+
+
+def apply(own, merged, lab, body_rgba, labels_file):
+    """Add the block to a pack's own race.json data in place (as the last key). An existing
+    skinning.tune is kept and used. Returns (own, info)."""
+    tune = dict(DEFAULT_TUNE)
+    for k, v in ((own.get(KEY) or {}).get("tune") or {}).items():
+        tune[k] = float(v)
+    block, info = bake(lab, body_rgba, merged, tune, anim_parts.labels_sha(labels_file))
+    own.pop(KEY, None)
+    own[KEY] = block
+    return own, info
+
+
+def _info_problems(info):
+    bad = []
+    if info["overlap_px"]:
+        bad.append("joint bands overlap on %d px: lower skinning.tune" % info["overlap_px"])
+    for s in SIDES:
+        zu, zf = info["rigid"][s]
+        if zu < MIN_RIGID:
+            bad.append("no rigid zone on the upper arm (%s: %.1f px): lower skinning.tune b_out / b_el" % (s, zu))
+        if zf < MIN_RIGID:
+            bad.append("no rigid zone on the forearm (%s: %.1f px): lower skinning.tune b_el / b_wr" % (s, zf))
+        if info["seam_off"][s] > 1.5:
+            bad.append("shoulder seam is %.1f upper-arm ly from the %s shoulder joint (arm touches the trunk elsewhere?)"
+                       % (info["seam_off"][s], s))
+    return bad
+
+
+def build(race, variant):
+    path, own, lp, lab, body, merged = _load(race, variant)
+    if lp is None:
+        return None
+    _, info = apply(own, merged, lab, body, lp)
+    bad = _info_problems(info)
+    core.save_json(path, own)
+    m = own[KEY]["mesh"]
+    msg = "field %dx%d, %d cells (%d moving), rigid zones %s%s" % (
+        own[KEY]["field"]["nx"], own[KEY]["field"]["ny"], len(m["cells"]),
+        sum(b - a for _, a, b in m["core"]), info["rigid"],
+        "" if all(v == (1.0, 1.0) for v in info["shrink"].values()) else ", bands narrowed x%s" % info["shrink"])
+    if bad:
+        raise SkinError(msg + "; " + "; ".join(bad))
+    return msg
+
+
+def check(race, variant):
+    path, own, lp, lab, body, merged = _load(race, variant)
+    if lp is None:
+        return None
+    blk = own.get(KEY)
+    if not isinstance(blk, dict):
+        return ["no %s block (run tools.rigkit.skin)" % KEY]
+    bad = []
+    if blk.get("version") != VERSION:
+        bad.append("%s.version is %r, expected %d" % (KEY, blk.get("version"), VERSION))
+    if blk.get("labels_sha") != anim_parts.labels_sha(lp):
+        bad.append("%s.labels_sha does not match labels.png: the field is stale" % KEY)
+    with open(path, "rb") as fh:
+        raw = fh.read()
+    again, info = apply(core.load_json(path), merged, lab, body, lp)
+    bad += _info_problems(info)
+    if anim_parts._dump(again) != raw:
+        bad.append("a re-run would change race.json (not byte-stable): run tools.rigkit.skin for this pack")
+    fr = merged["frames"]
+    c0 = float(sample_c(blk, [fr["torso"]["o"]])[0])
+    if c0 != 0.0:
+        bad.append("field at the torso origin is %.4f, expected 0" % c0)
+    for s in SIDES:
+        fu = fr["upperarm_" + s]
+        t = blk["lift"][s]["upper"]
+        cu = float(sample_c(blk, [[fu["o"][0] + fu["ax"][0] * t, fu["o"][1] + fu["ax"][1] * t]])[0])
+        if abs(cu - 1.0) > 2e-3:
+            bad.append("field on the %s upper lift line is %.4f, expected 1" % (s, cu))
+        ff = fr["forearm_" + s]
+        t = blk["lift"][s]["fore"]
+        cf = float(sample_c(blk, [[ff["o"][0] + ff["ax"][0] * t, ff["o"][1] + ff["ax"][1] * t]])[0])
+        if abs(cf - 2.0) > 2e-3:
+            bad.append("field on the %s fore lift line is %.4f, expected 2" % (s, cf))
+    if float(field_array(blk).max()) < 3.0 - 1e-3:
+        bad.append("field never reaches 3 (no hand)")
+    bt = body_tiers(merged, blk)
+    if any(len(t) == 0 for t in bt["tiers"]):
+        bad.append("a body tier is empty: %s" % [len(t) for t in bt["tiers"]])
+    return bad
+
+
+# ------------------------------------------------------------------ fixture
+
+FIXTURE = os.path.join(core.ROOT, "tests", "fixtures", "rig2_skin_fixture.json")
+FIXTURE_RACES = ("human", "orc", "dwarf_male", "elf", "naga_male", "half_elf_female")
+FIXTURE_ITEMS = ("peasants_stained_shirt", "dark_robes", "breastplate")
+FIXTURE_ITEM_RACES = FIXTURE_RACES
+FIXTURE_POINTS = 200
+
+
+def _rl(a, nd=4):
+    return [round(float(x), nd) for x in np.asarray(a, float).ravel()]
+
+
+def fixture_poses(clips):
+    sw = clips["clips"]["swing_right"]["marks"]
+    th = clips["clips"]["thrust"]["marks"]
+    wl = float(clips["clips"]["walk"]["length"])
+    return [("zero", pose.zero_sample()), ("rest", pose.rest_sample(clips)),
+            ("walk_a", pose.sample(clips, "walk", wl * 0.25)), ("walk_b", pose.sample(clips, "walk", wl * 0.75)),
+            ("swing_windup", pose.sample(clips, "swing_right", float(sw["windup_end"]))),
+            ("swing_hit", pose.sample(clips, "swing_right", float(sw["hit"]))),
+            ("thrust_windup", pose.sample(clips, "thrust", float(th["windup_end"]))),
+            ("thrust_hit", pose.sample(clips, "thrust", float(th["hit"])))]
+
+
+def build_fixture():
+    """The data tests/rig2_skin_test (the GDScript twin's gate) is checked against: per race the
+    field at random points, the body mesh (vertices, c, side, weights, tiers, bare flags, core
+    rectangles), its deformed vertices at every pose and which arms are behind the shoulder line
+    there (anim_sheet's ORD_UNDER rule); per item and race the garment mesh and its deformed
+    vertices at three poses."""
+    import types
+    from . import anim_sheet           # late: anim_sheet imports this module
+    clips = pose.load_clips()
+    skel = core.skeleton()
+    poses = fixture_poses(clips)
+    rng = np.random.RandomState(7)
+    out = {"version": VERSION, "key": KEY, "tolerance_px": 0.02,
+           "poses": [{"name": n, "sample": pose._sample_out(s)} for n, s in poses], "races": {}, "garments": []}
+    for race in FIXTURE_RACES:
+        data = core.load_race(race)
+        blk = data[KEY]
+        w, h = data["size"]
+        pts = np.stack([rng.uniform(-80, w + 80, FIXTURE_POINTS), rng.uniform(-80, h + 80, FIXTURE_POINTS)], axis=1).round(2)
+        bt = body_tiers(data, blk)
+        entry = {"points": _rl(pts, 2), "c": _rl(sample_c(blk, pts), 6),
+                 "verts": _rl(bt["verts"]), "c_verts": _rl(bt["c"], 6), "side": [int(x) for x in bt["side"]],
+                 "W": _rl(bt["W"], 6), "tiers": [[int(x) for x in t.ravel()] for t in bt["tiers"]],
+                 "bare": [[int(x) for x in f] for f in bt["bare"]],
+                 "core_rects": [[float(v) for v in r] for r in core_rects(blk)], "deform": {}, "behind": {}}
+        rig = types.SimpleNamespace(frames=data["frames"])
+        for name, s in poses:
+            aff = pose.fk(data["frames"], s)
+            entry["deform"][name] = _rl(deform(aff, bt["verts"], bt["side"], bt["W"]))
+            behind = anim_sheet.PosedRig.arms_behind(rig, aff)
+            entry["behind"][name] = [int(bool(behind[sn])) for sn in SIDES]
+        out["races"][race] = entry
+    for iid in FIXTURE_ITEMS:
+        item = core.load_item(iid)
+        for race in FIXTURE_ITEM_RACES:
+            data = core.load_race(race)
+            g = garment(item, skel, data)
+            e = {"item": iid, "race": race, "mode": g["mode"], "k": garment_k(item, skel, data),
+                 "verts": _rl(g["verts"]), "uvs": _rl(g["uvs"]), "c": _rl(g["c"], 6),
+                 "side": [int(x) for x in g["side"]], "tiers": [[int(x) for x in t.ravel()] for t in g["tiers"]],
+                 "deform": {}}
+            for name, s in poses:
+                if name in ("rest", "swing_hit", "thrust_windup"):
+                    e["deform"][name] = _rl(deform(pose.fk(data["frames"], s), g["verts"], g["side"], g["W"]))
+            out["garments"].append(e)
+    return out
+
+
+def export_fixture():
+    data = build_fixture()
+    os.makedirs(os.path.dirname(FIXTURE), exist_ok=True)
+    with open(FIXTURE, "w", encoding="utf-8", newline="\n") as f:
+        json.dump(data, f, separators=(",", ":"))
+        f.write("\n")
+    print("wrote %s (%d bytes): %d races, %d garments, %d poses" % (
+        os.path.relpath(FIXTURE, core.ROOT).replace("\\", "/"), os.path.getsize(FIXTURE),
+        len(data["races"]), len(data["garments"]), len(data["poses"])))
+    return 0
+
+
+# ------------------------------------------------------------------ cli
+
+def main(argv=None):
+    args = list(argv if argv is not None else sys.argv[1:])
+    if args[:1] == ["export-fixture"]:
+        return export_fixture()
+    checking = "--check" in args
+    everything = "--all" in args
+    args = [a for a in args if a not in ("--check", "--all")]
+    if [a for a in args if a.startswith("-")] or not (args or everything or checking):
+        print(__doc__)
+        return 2
+    targets = [tuple(a.split("/")) if "/" in a else (a, None) for a in args]
+    todo = [(r, v) for r, v in core.list_races() if not targets or (r, v) in targets or (r, None) in targets]
+    if not todo:
+        print("no pack matches %s" % " ".join(args))
+        return 2
+    done = skipped = failed = 0
+    for r, v in todo:
+        name = r + "/" + v
+        try:
+            res = (check if checking else build)(r, v)
+        except (SkinError, anim_parts.AnimPartsError, FileNotFoundError, KeyError) as e:
+            failed += 1
+            print("[FAIL] %-34s %s" % (name, e))
+            continue
+        if res is None:
+            skipped += 1
+            continue
+        if checking and res:
+            failed += 1
+            for line in res:
+                print("[FAIL] %-34s %s" % (name, line))
+            continue
+        done += 1
+        if not checking:
+            print("[ok ] %-34s %s" % (name, res))
+    print("skin %s: %d packs %s, %d skipped (no labels of their own), %d failed"
+          % ("--check" if checking else "build", done, "ok" if checking else "written", skipped, failed))
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

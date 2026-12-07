@@ -7,6 +7,24 @@
     python -m tools.rigkit.anim_sheet --overview CLIP T      every race at one pose, one sheet
     python -m tools.rigkit.anim_sheet --first-look           the first review batch (sheet + GIFs)
     python -m tools.rigkit.anim_sheet --selftest             all-zero sample == render.compose (orc)
+    python -m tools.rigkit.anim_sheet --skin-look [RACE ..]  skin_look_<race>.jpg: 5 outfits x 14 poses
+    python -m tools.rigkit.anim_sheet --skin-joints [RACE ..]  skin_joints_<race>.jpg close-ups
+    python -m tools.rigkit.anim_sheet --skin-gifs [RACE ..]  <race>_<clip>_skin.gif, dressed
+    add --cutout to any of these for wave 1's rigid arm pieces (the before picture)
+
+MESH SKINNING is the default (docs/design/rig2_skinning.md, tools/rigkit/skin.py): the arms, the
+shoulder bands of the trunk and soft garments are meshes whose vertices blend between the posed
+frames. Draw order in that mode:
+
+    z 0    Body, Bare (minus the deforming cells, hands, feet), SkinTrunk, [arm tiers of a side
+           whose elbow is behind the shoulder line: ORD_UNDER], Foot_s
+    z 5    TrunkOverFeet
+    z 6-9  each torso garment's trunk tier (item.json "skin": soft = skinned, rigid = on the torso)
+    z 10   OverGarment; upper-arm tier: skin, then garments by layer; forearm tier: the same;
+           open Hand_s
+    z 14+  held, fist, glove, head, head items: rigid, as static mode
+
+The rest of this text describes the cut-out mode (--cutout), kept one wave for comparison.
 
 No Godot, no windows. The pose arithmetic is tools/rigkit/pose.py (never re-derived here); the
 pieces are cut and layered the way RigCharacter's animated mode is specified to:
@@ -35,7 +53,7 @@ import cv2
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
-from . import anim_parts, core, pose
+from . import anim_parts, core, pose, skin
 from .render import (RaceCanvas, _image, _item_art, _premul, compose, hand_layer, held_reach,
                      item_layers, overlay_layer, part_mask, warp_mesh)
 
@@ -50,6 +68,14 @@ GIF_SCALE = 3.0           # GIFs are written at game size times this
 ARM_Z = 10                # the arm group's z (design 7)
 # tree order inside the arm group
 ORD_OVER, ORD_SHOULDER, ORD_ELBOW, ORD_UPPER, ORD_FORE, ORD_GARMENT, ORD_HAND = 0, 1, 2, 3, 4, 10, 90
+# skinned mode (rig2_skinning.md 7): tier 1 (skin, then garments by layer), tier 2 (the same), hand
+ORD_T1_SKIN, ORD_T1_GARMENT, ORD_T2_SKIN, ORD_T2_GARMENT = 10, 20, 50, 60
+# An arm whose elbow is drawn back behind the shoulder line (a thrust's wind-up) is UNDER the
+# shoulder seen from above: that side's arm tiers then draw straight after the trunk skin, below
+# every torso garment, instead of in the z 10 group. Without this the bare upper arm past a short
+# sleeve lies on top of the sleeve's root and the shirt reads as torn open at the shoulder.
+ARM_BEHIND = -0.03        # (elbow - shoulder) . front, in upper-arm lengths, below which the arm is "behind"
+ORD_UNDER = 3             # at the body's z: after Body, Bare and SkinTrunk, before the feet
 
 
 class PoseRenderError(Exception):
@@ -63,6 +89,115 @@ class Piece:
     def __init__(self, z, order, frame, name, tag, crop, x0, y0):
         self.z, self.order, self.frame, self.name, self.tag = z, order, frame, name, tag
         self.crop, self.x0, self.y0 = crop, x0, y0
+
+
+class MeshPiece:
+    """One skinned drawable: a textured triangle list whose vertices blend between posed frames
+    (skin.deform). `verts` are bind positions in pack px, `uvs` texture px of `tex`
+    (premultiplied float RGBA), triangles are drawn in order, later ones over earlier ones."""
+    __slots__ = ("z", "order", "name", "tag", "tex", "verts", "uvs", "side", "W", "tris", "frame", "guards", "guard_of",
+                 "arm_side", "soft")
+
+    def __init__(self, z, order, name, tag, tex, verts, uvs, side, W, tris, guards=()):
+        """`guards` = [(frame, line)]: triangles that touch a lift line they lie beyond are only
+        drawn on the far side of that line as posed by `frame`. The offline rasteriser grows
+        every triangle by half a pixel; without this an arm tier would bleed one pixel back over
+        the line onto a garment's trunk tier (the GPU's fill rule has no such overlap)."""
+        self.z, self.order, self.name, self.tag = z, order, name, tag
+        self.tex, self.verts, self.uvs, self.side, self.W, self.tris = tex, verts, uvs, side, W, tris
+        self.frame = None
+        self.arm_side = None        # "l" / "r" for an arm-tier piece (see ORD_UNDER)
+        self.soft = False           # a soft garment's piece (pose_check: skin must not show through it)
+        self.guards = list(guards)
+        self.guard_of = np.full(len(tris), -1, int)
+        for gi, (_, (ox, oy, ax, ay, t)) in enumerate(self.guards):
+            d = (verts[:, 0] - ox) * ax + (verts[:, 1] - oy) * ay - t
+            dt = d[tris] if len(tris) else np.zeros((0, 3))
+            self.guard_of[(dt.min(axis=1) < 1.5) & (dt.max(axis=1) > -1e-3) & (self.guard_of < 0)] = gi
+
+    def posed(self, aff):
+        return skin.deform(aff, self.verts, self.side, self.W)
+
+
+def tier_guards(frames, block, tier):
+    """The guards of a tier-1 or tier-2 mesh piece: its near lift line on each side."""
+    if tier == 0:
+        return []
+    lines = skin.lift_lines(frames, block)
+    return [(("upperarm_" if tier == 1 else "forearm_") + s, lines[i][tier - 1]) for i, s in enumerate(SIDES)]
+
+
+def draw_mesh(out, tex, uvs, dst, tris, tag=None, top=None, top_id=0, guard_of=None, guards=(), pad=0.0):
+    """Composite a textured triangle list into `out` (premultiplied float RGBA), in order.
+    Each triangle is grown by about half a pixel so neighbours leave no crack (render.warp_mesh).
+    The mesh is first drawn into a layer of its own, where a later triangle REPLACES what an
+    earlier one drew (an opaque pixel always; a soft edge pixel only when it is the more opaque
+    one), so the grown overlap of two neighbours never thickens the painted outline; the layer
+    then goes over `out` once. `tag`: uint8 map that takes the max alpha drawn; `top`: int map
+    that takes `top_id` where the mesh drew an opaque pixel."""
+    if not len(tris):
+        return
+    H, W = out.shape[:2]
+    D = np.asarray(dst, np.float32)
+    used = D[np.unique(np.asarray(tris).ravel())]
+    bx0, by0 = max(int(math.floor(used[:, 0].min())) - 3, 0), max(int(math.floor(used[:, 1].min())) - 3, 0)
+    bx1, by1 = min(int(math.ceil(used[:, 0].max())) + 4, W), min(int(math.ceil(used[:, 1].max())) + 4, H)
+    if bx1 <= bx0 or by1 <= by0:
+        return
+    target, ox, oy = out, bx0, by0
+    out = np.zeros((by1 - by0, bx1 - bx0, 4), np.float32)
+    dst = D - np.float32([ox, oy])
+    pad = pad - 0.0
+    _draw_tris(out, tex, uvs, dst, tris, guard_of, guards, pad, ox, oy)
+    region = target[by0:by1, bx0:bx1]
+    a = out[:, :, 3]
+    region *= 1.0 - a[:, :, None] / 255.0
+    region += out
+    if tag is not None:
+        tr = tag[by0:by1, bx0:bx1]
+        np.maximum(tr, np.clip(a, 0, 255).astype(np.uint8), out=tr)
+    if top is not None:
+        top[by0:by1, bx0:bx1][a >= 128] = top_id
+
+
+def _draw_tris(out, tex, uvs, dst, tris, guard_of, guards, pad, ox, oy):
+    H, W = out.shape[:2]
+    th, tw = tex.shape[:2]
+    S = np.asarray(uvs, np.float32)
+    D = np.asarray(dst, np.float32)
+    kern = np.ones((2, 2), np.uint8)
+    for ti, t in enumerate(tris):
+        s = S[t]
+        d = D[t]
+        if abs((d[1, 0] - d[0, 0]) * (d[2, 1] - d[0, 1]) - (d[1, 1] - d[0, 1]) * (d[2, 0] - d[0, 0])) < 1e-3:
+            continue
+        x0, y0 = int(math.floor(d[:, 0].min())) - 1, int(math.floor(d[:, 1].min())) - 1
+        x1, y1 = int(math.ceil(d[:, 0].max())) + 2, int(math.ceil(d[:, 1].max())) + 2
+        x0, y0, x1, y1 = max(x0, 0), max(y0, 0), min(x1, W), min(y1, H)
+        if x1 <= x0 or y1 <= y0:
+            continue
+        sx0, sy0 = max(int(math.floor(s[:, 0].min())) - 2, 0), max(int(math.floor(s[:, 1].min())) - 2, 0)
+        sx1, sy1 = min(int(math.ceil(s[:, 0].max())) + 3, tw), min(int(math.ceil(s[:, 1].max())) + 3, th)
+        if sx1 <= sx0 or sy1 <= sy0:
+            continue
+        m = cv2.getAffineTransform(s - np.float32([sx0, sy0]), d - np.float32([x0, y0]))
+        patch = cv2.warpAffine(tex[sy0:sy1, sx0:sx1], m, (x1 - x0, y1 - y0), flags=cv2.INTER_LINEAR,
+                               borderMode=cv2.BORDER_CONSTANT, borderValue=0)
+        mask = np.zeros((y1 - y0, x1 - x0), np.uint8)
+        cv2.fillConvexPoly(mask, np.round((d - np.float32([x0, y0])) * 16).astype(np.int32), 255,
+                           lineType=cv2.LINE_AA, shift=4)
+        sel = cv2.dilate(mask, kern) > 0
+        if guard_of is not None and guard_of[ti] >= 0:
+            a, (lx, ly, ax, ay, tt) = guards[guard_of[ti]]
+            det = a[0] * a[3] - a[2] * a[1]
+            yy, xx = np.mgrid[y0:y1, x0:x1]
+            qx, qy = xx + ox + 0.5 - pad - a[4], yy + oy + 0.5 - pad - a[5]
+            bx, by = (a[3] * qx - a[2] * qy) / det, (-a[1] * qx + a[0] * qy) / det
+            sel &= ((bx - lx) * ax + (by - ly) * ay) > tt
+        region = out[y0:y1, x0:x1]
+        pa = patch[:, :, 3]
+        take = sel & ((pa >= 250.0) | (pa > region[:, :, 3]))
+        region[take] = patch[take]
 
 
 def missing_parts(race_data):
@@ -95,8 +230,13 @@ class PosedRig:
     at any pose; with pose.zero_sample() the picture is the bind picture."""
 
     def __init__(self, race, variant="default", item_ids=(), skel=None, cap=None, poses=None,
-                 patch_source="painting", patch_z="group"):
-        """`cap` = {"shoulder": k, "elbow": k} re-cuts the joint patches (pose_check's what-if);
+                 patch_source="painting", patch_z="group", mode="skin", block=None, item_skin=None):
+        """`mode` "skin" (default) draws the arms, the shoulder bands and soft garments as skinned
+        meshes (docs/design/rig2_skinning.md); "cutout" draws wave 1's rigid arm pieces and joint
+        patches, kept for the before/after. `block` overrides the pack's stored skinning block
+        (a what-if for band widths); a pack without one gets it baked in memory, with a note.
+        `item_skin` = {item id: "soft" | "rigid" | "pieces"} overrides item.json "skin".
+        The remaining arguments are cut-out mode's. `cap` = {"shoulder": k, "elbow": k} re-cuts the joint patches (pose_check's what-if);
         None uses the stored cut-outs. `patch_source` "painting" is the design (a disc of
         body.png); "bare" takes the patch from the painting with the head's box swapped for the
         `bare` overlay, so no head pixel (an ear, a beard) is copied into a shoulder patch.
@@ -104,12 +244,24 @@ class PosedRig:
         torso garments); "body" is a what-if: patches at z 0 straight after Body and Bare, under
         every garment."""
         self.patch_z = patch_z
+        self.mode = mode
         self.skel = skel or core.skeleton()
         self.race, self.variant = race, variant
         data = core.load_race(race, variant)
-        miss = missing_parts(data)
+        self.notes = []
+        miss = missing_parts(data) if mode == "cutout" else [n for n in ("hand_l", "hand_r") if n not in data.get("parts", {})]
         if miss:
             raise PoseRenderError("%s/%s has no cut-out for %s (run anim_parts)" % (race, variant, ", ".join(miss)))
+        self.block = None
+        if mode == "skin":
+            self.block = block or data.get(skin.KEY)
+            if self.block is None:
+                lab = _image(core.race_file(data, "labels"))[:, :, :3]
+                try:
+                    self.block, _ = skin.bake(lab, _image(core.race_file(data, "art")), data)
+                except skin.SkinError as e:
+                    raise PoseRenderError("%s/%s cannot be skinned: %s" % (race, variant, e))
+                self.notes.append("no stored %s block: baked in memory" % skin.KEY)
         self.frames = data["frames"]
         chain = max(pose.chain_length(self.frames, s) for s in SIDES if pose.has_arm(self.frames, s))
         hand = max(float(self.frames["hand_" + s]["lx"]) for s in SIDES)
@@ -119,10 +271,11 @@ class PosedRig:
         self.data = c.data
         self.world_scale = float(c.data.get("world_scale", 1.0))
         self.skipped = []
-        self.notes = []
         items = []
         for iid in item_ids:
             item = core.load_item(iid)
+            if item_skin and iid in item_skin:
+                item = dict(item, skin=item_skin[iid])
             miss = core.missing_frames(item, self.skel, c.data)
             if miss:
                 self.skipped.append((iid, miss))
@@ -163,6 +316,41 @@ class PosedRig:
         x0, x1, y0, y1 = int(xs.min()), int(xs.max()) + 1, int(ys.min()), int(ys.max()) + 1
         self.pieces.append(Piece(z, order, frame, name, tag, np.ascontiguousarray(layer[y0:y1, x0:x1]), x0, y0))
 
+    def _add_tier(self, z, order, name, tag, tex, m, tier, soft):
+        """One draw tier of a skinned mesh `m` (skin.body_tiers / skin.garment). The trunk tier is
+        one piece; an arm tier is one piece per side, so a side can be drawn under the trunk's
+        garments while its elbow is behind the shoulder (ORD_UNDER)."""
+        tris = m["tiers"][tier]
+        if not len(tris):
+            return
+        guards = tier_guards(self.frames, self.block, tier) if soft else ()
+        if tier == 0:
+            self.pieces.append(MeshPiece(z, order, name, tag, tex, m["verts"], m["uvs"], m["side"], m["W"], tris, guards))
+            self.pieces[-1].soft = bool(soft) and tag != "skin"
+            return
+        ts = m["side"][tris[:, 0]]
+        for si, sn in enumerate(SIDES):
+            if (ts == si).any():
+                mp = MeshPiece(z, order, "%s_%s" % (name, sn), tag, tex, m["verts"], m["uvs"], m["side"], m["W"],
+                               tris[ts == si], guards)
+                mp.arm_side = sn if soft else None
+                mp.soft = bool(soft) and tag != "arm"
+                self.pieces.append(mp)
+
+    def arms_behind(self, aff):
+        """{side: True when the posed elbow is behind the shoulder line} (ORD_UNDER)."""
+        tor = self.frames["torso"]
+        a = aff["torso"]
+        fx, fy = -float(tor["ax"][1]), float(tor["ax"][0])           # the trunk's front in bind space
+        front = (a[0] * fx + a[2] * fy, a[1] * fx + a[3] * fy)
+        out = {}
+        for sn in SIDES:
+            fu, ff = self.frames["upperarm_" + sn], self.frames["forearm_" + sn]
+            pu = pose.apply(aff["upperarm_" + sn], fu["o"])
+            pf = pose.apply(aff["forearm_" + sn], ff["o"])
+            out[sn] = ((pf[0] - pu[0]) * front[0] + (pf[1] - pu[1]) * front[1]) / float(fu["lx"]) < ARM_BEHIND
+        return out
+
     def _build_body(self, patch_source):
         c = self.canvas
         race = c.data
@@ -171,8 +359,14 @@ class PosedRig:
         self.painting = painting
         cut = np.zeros(c.size, bool)
         feet = [n for n, _ in core.foot_parts(race)]
-        for n in ARM_PART_NAMES + ("hand_l", "hand_r") + tuple(feet):
+        skinned_mode = self.mode == "skin"
+        for n in (() if skinned_mode else ARM_PART_NAMES) + ("hand_l", "hand_r") + tuple(feet):
             cut |= self._mask(n)
+        if skinned_mode:
+            # the deforming cells leave Body and Bare (rig2_skinning.md 5.1)
+            for x0, y0, x1, y1 in skin.core_rects(self.block):
+                cut[int(math.floor(y0)) + c.pad:int(math.ceil(y1)) + c.pad,
+                    int(math.floor(x0)) + c.pad:int(math.ceil(x1)) + c.pad] = True
         self.cut = cut
         body = painting.copy()
         box = core.head_box(race)
@@ -193,7 +387,7 @@ class PosedRig:
         self.shod = core.encloses(self.items, "feet")
         if not self.shod:
             for n in feet:
-                self._add(bl["body"], 2, n, "Foot_" + n[-1], "foot", painting * self._mask(n)[:, :, None])
+                self._add(bl["body"], 5, n, "Foot_" + n[-1], "foot", painting * self._mask(n)[:, :, None])
         trunk = overlay_layer(c, "trunk")
         if trunk is not None:
             self._add(bl["trunk_over_feet"], 0, "torso", "TrunkOverFeet", "body", trunk)
@@ -203,7 +397,18 @@ class PosedRig:
         if over is not None:
             self._add(ARM_Z, ORD_OVER, "torso", "OverGarment", "body", over)
         src = skinned if patch_source == "bare" else painting
+        if skinned_mode:
+            h, w = c.body.shape[:2]
+            tex = np.ascontiguousarray(skinned[c.pad:c.pad + h, c.pad:c.pad + w])
+            bt = skin.body_tiers(race, self.block)
+            self.body_skin = bt
+            for tier, (z, order, name, tag) in enumerate(((bl["body"], 2, "SkinTrunk", "skin"),
+                                                          (ARM_Z, ORD_T1_SKIN, "SkinUpper", "arm"),
+                                                          (ARM_Z, ORD_T2_SKIN, "SkinFore", "arm"))):
+                self._add_tier(z, order, name, tag, tex, bt, tier, True)
         for s in SIDES:
+            if skinned_mode:
+                break
             pz, po = (ARM_Z, 0) if self.patch_z == "group" else (bl["body"], 8)
             self._add(pz, po + ORD_SHOULDER, "shoulder_" + s, "Joint_shoulder_" + s, "patch",
                       src * self._mask("shoulder_" + s)[:, :, None])
@@ -213,6 +418,7 @@ class PosedRig:
                       painting * self._mask("upperarm_" + s)[:, :, None])
             self._add(ARM_Z, ORD_FORE, "forearm_" + s, "Arm_fore_" + s, "arm_" + s,
                       painting * self._mask("forearm_" + s)[:, :, None])
+        for s in SIDES:
             if self.hand_poses.get(s, "open") == "open":
                 self._add(ARM_Z, ORD_HAND, "hand_" + s, "Hand_" + s, "arm_" + s,
                           painting * self._mask("hand_" + s)[:, :, None])
@@ -231,6 +437,17 @@ class PosedRig:
         hz = skel["hands"]
         for item in self.items:
             slot = item["slot"]
+            if self.mode == "skin" and slot == "torso" and skin.skin_mode(item, skel) != "pieces":
+                # soft: one cloth on the body's weight field; rigid: on the torso, the overhang
+                # past the upper lift line drawn over the arm (rig2_skinning.md 6)
+                g = skin.garment(item, skel, c.data, self.block)
+                pm = _item_art(os.path.join(item["_dir"], item["art"]))
+                z = core.item_z(item, skel)
+                layer_no = int(item.get("layer", 1))
+                for tier, (pz, order, tag) in enumerate(((z, 0, "garment"), (ARM_Z, ORD_T1_GARMENT + layer_no, "sleeve"),
+                                                         (ARM_Z, ORD_T2_GARMENT + layer_no, "sleeve"))):
+                    self._add_tier(pz, order, "%s__t%d" % (item["id"], tier), tag, pm, g, tier, g["mode"] == "soft")
+                continue
             if core.is_skinned(item, skel):
                 pm = _item_art(os.path.join(item["_dir"], item["art"]))
                 verts, tris = core.mesh_from_cells(item["mesh"])
@@ -242,6 +459,9 @@ class PosedRig:
                     name = "%s__%s" % (item["id"], frame)
                     if frame == "torso":
                         self._add(z, 0, frame, name, "garment", lay)
+                    elif self.mode == "skin":
+                        fore = frame.startswith("forearm")
+                        self._add(ARM_Z, (ORD_T2_GARMENT if fore else ORD_T1_GARMENT) + layer_no, frame, name, "sleeve", lay)
                     else:
                         fore = 1 if frame.startswith("forearm") else 0
                         self._add(ARM_Z, ORD_GARMENT + layer_no * 2 + fore, frame, name, "sleeve_" + frame[-1], lay)
@@ -288,15 +508,23 @@ class PosedRig:
                                borderMode=cv2.BORDER_CONSTANT, borderValue=0)
         return patch, x0, y0
 
-    def render(self, sample, want_tags=False, only=None):
+    def render(self, sample, want_tags=False, only=None, top=None):
         """RGBA uint8 on the padded canvas. `want_tags` also returns {tag: uint8 alpha} (what
-        each group of pieces drew, before anything covered it). `only` = tags to draw."""
+        each group of pieces drew, before anything covered it). `only` = tags to draw. `top` =
+        an int map (canvas size) that receives, per pixel, the index in self.pieces of the last
+        piece that drew it opaque."""
         aff = pose.fk(self.frames, sample)
         H, W = self.canvas.size
         out = np.zeros((H, W, 4), np.float32)
         tags = {}
-        for p in self.pieces:
+        for pi in self.draw_order(aff):
+            p = self.pieces[pi]
             if only is not None and p.tag not in only:
+                continue
+            if isinstance(p, MeshPiece):
+                t = tags.setdefault(p.tag, np.zeros((H, W), np.uint8)) if want_tags else None
+                draw_mesh(out, p.tex, p.uvs, p.posed(aff) + self.pad, p.tris, t, top, pi, p.guard_of,
+                          [(aff.get(fr, pose.identity()), ln) for fr, ln in p.guards], self.pad)
                 continue
             patch, x0, y0 = self._warp(p, aff.get(p.frame))
             if patch is None:
@@ -305,6 +533,8 @@ class PosedRig:
             region = out[y0:y0 + h, x0:x0 + w]
             region *= 1.0 - patch[:, :, 3:4] / 255.0
             region += patch
+            if top is not None:
+                top[y0:y0 + h, x0:x0 + w][patch[:, :, 3] >= 128] = pi
             if want_tags:
                 t = tags.setdefault(p.tag, np.zeros((H, W), np.uint8))
                 tr = t[y0:y0 + h, x0:x0 + w]
@@ -315,6 +545,33 @@ class PosedRig:
         if want_tags:
             return img, tags, aff
         return img
+
+    def draw_order(self, aff):
+        """Indices into self.pieces in the order they are drawn at this pose."""
+        order = list(range(len(self.pieces)))
+        if self.mode == "skin":
+            behind = self.arms_behind(aff)
+            body_z = self.skel["body_layers"]["body"]
+            order.sort(key=lambda i: ((body_z, ORD_UNDER) if getattr(self.pieces[i], "arm_side", None)
+                                      and behind[self.pieces[i].arm_side] else (self.pieces[i].z, self.pieces[i].order)))
+        return order
+
+    def skin_pieces(self):
+        return [i for i, p in enumerate(self.pieces) if isinstance(p, MeshPiece) and p.name.startswith("Skin")]
+
+    def render_skin_attr(self, aff, attr):
+        """The body's skin meshes drawn with another texture (`attr`: premultiplied float RGBA in
+        pack px, same size as body.png) in the pose's draw order: what the visible skin pixel
+        carries. pose_check uses it to ask where a posed skin pixel came from."""
+        H, W = self.canvas.size
+        out = np.zeros((H, W, 4), np.float32)
+        sk = set(self.skin_pieces())
+        for pi in self.draw_order(aff):
+            if pi in sk:
+                p = self.pieces[pi]
+                draw_mesh(out, attr, p.uvs, p.posed(aff) + self.pad, p.tris, None, None, pi, p.guard_of,
+                          [(aff.get(fr, pose.identity()), ln) for fr, ln in p.guards], self.pad)
+        return out
 
     def to_canvas(self, pt):
         return (pt[0] + self.pad, pt[1] + self.pad)
@@ -614,6 +871,142 @@ def write_first_gifs(clips, races=FIRST_RACES, dressed=None, clip_names=FIRST_CL
     return out
 
 
+# ---------------------------------------------------------------------- skinned look
+
+SKIN_RACES = ("human", "orc", "dwarf_male", "elf", "naga_male", "half_elf_female")
+SKIN_OUTFITS = (("bare", ["longsword"]),
+                ("shirt", ["peasants_stained_shirt", "longsword"]),
+                ("robes", ["dark_robes", "longsword"]),
+                ("legionnaire", ["legionnaires_armor", "longsword"]),
+                ("breastplate", ["breastplate", "longsword"]))
+SKIN_GIF_DRESSED = {"human": ["peasants_stained_shirt", "longsword"],
+                    "orc": ["chain_shirt", "longsword"],
+                    "dwarf_male": ["dark_robes", "longsword"],
+                    "elf": ["nobles_blouse", "longsword"],
+                    "naga_male": ["padded_vest", "longsword"],
+                    "half_elf_female": ["dark_robes", "longsword"]}
+# close-ups: (label, outfit); open hands on the bare rows so the wrist seam to the rigid hand shows
+JOINT_OUTFITS = (("bare, open hands", []), ("shirt", ["peasants_stained_shirt", "longsword"]),
+                 ("robes", ["dark_robes", "longsword"]), ("breastplate", ["breastplate", "longsword"]))
+
+
+def joint_columns(clips):
+    sw = clips["clips"]["swing_right"]["marks"]
+    th = clips["clips"]["thrust"]["marks"]
+    wl = float(clips["clips"]["walk"]["length"])
+    return [("rest", pose.rest_sample(clips)), ("walk %.2f" % (wl * 0.25), pose.sample(clips, "walk", wl * 0.25)),
+            ("swing windup_end", pose.sample(clips, "swing_right", float(sw["windup_end"]))),
+            ("swing HIT", pose.sample(clips, "swing_right", float(sw["hit"]))),
+            ("swing strike_end (arm across)", pose.sample(clips, "swing_right", float(sw["strike_end"]))),
+            ("thrust windup_end", pose.sample(clips, "thrust", float(th["windup_end"]))),
+            ("thrust HIT", pose.sample(clips, "thrust", float(th["hit"])))]
+
+
+def write_skin_look(clips, race, path, outfits=SKIN_OUTFITS, zoom=3.5, mode="skin"):
+    """One page for one race: every outfit at rest, 4 walk frames, 5 swing frames and 4 thrust
+    frames, `zoom` x game size with a game-size inset under each tile."""
+    cols = first_look_columns(clips)
+    skel = core.skeleton()
+    f = _font(13)
+    head = 20
+    rigs = [PosedRig(race, "default", items, skel, mode=mode) for _, items in outfits]
+    ims = [[rig.render(pose.sample(clips, c, t)) for _, c, t, _ in cols] for rig in rigs]
+    k = rigs[0].world_scale * zoom
+    k1 = rigs[0].world_scale
+    boxes = {}
+    for g, a, b in FIRST_GROUPS:
+        bs = [pack_bbox(rigs[o], ims[o][a:b]) for o in range(len(rigs))]
+        boxes[g] = (min(x[0] for x in bs), min(x[1] for x in bs), max(x[2] for x in bs), max(x[3] for x in bs))
+    rows = []
+    for o, (oname, items) in enumerate(outfits):
+        for groups in (("move",), ("swing",), ("thrust",)):
+            tiles = []
+            for g in groups:
+                a, b = [(x, y) for n, x, y in FIRST_GROUPS if n == g][0]
+                for i in range(a, b):
+                    crop = pack_crop(rigs[o], ims[o][i], boxes[g])
+                    big = scaled(crop, k)
+                    small = scaled(crop, k1)
+                    sh, sw_ = small.shape[:2]
+                    band = np.zeros((sh + 6, big.shape[1], 3), np.uint8)
+                    band[:] = (58, 62, 57)
+                    band[3:3 + sh, 3:3 + sw_] = small
+                    lab, _, _, hit = cols[i]
+                    tiles.append((np.vstack([big, band]), ("%s | " % oname if not tiles else "") + lab, hit))
+            rows.append(tiles)
+    W = max(sum(t[0].shape[1] for t in r) for r in rows)
+    H = head + sum(max(t[0].shape[0] for t in r) + head for r in rows)
+    page = Image.new("RGB", (W, H), (30, 32, 30))
+    dr = ImageDraw.Draw(page)
+    dr.text((6, 3), "%s   %s   x%.1f game size (band under each tile: game size)   yellow outline = contact frame"
+            % (race, "mesh skinning" if mode == "skin" else "rigid cut-outs (wave 1)", zoom), fill=(240, 240, 230), font=f)
+    y = head
+    for r in rows:
+        x = 0
+        th = max(t[0].shape[0] for t in r)
+        for big, lab, hit in r:
+            tw = big.shape[1]
+            page.paste(Image.fromarray(big), (x, y + head))
+            dr.text((x + 4, y + 3), lab, fill=(255, 210, 90) if hit else (205, 205, 195), font=f)
+            if hit:
+                dr.rectangle((x + 1, y + head + 1, x + tw - 2, y + head + th - 2), outline=(255, 200, 60), width=3)
+            x += tw
+        y += th + head
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    page.save(path, quality=88)
+    return path
+
+
+def write_skin_joints(clips, race, path, outfits=JOINT_OUTFITS, scale=0.8, mode="skin"):
+    """Close-ups of the trunk and arms (pack px x `scale`, about 5.7 x game size): one row per
+    outfit, one column per key pose."""
+    cols = joint_columns(clips)
+    skel = core.skeleton()
+    f = _font(13)
+    head = 20
+    rows = []
+    for oname, items in outfits:
+        rig = PosedRig(race, "default", items, skel, mode=mode)
+        fr = rig.frames
+        tiles = []
+        for lab, s in cols:
+            im, tags, aff = rig.render(s, want_tags=True)
+            # the box of the body, arms and garments (not the weapon), in pack px
+            m = np.zeros(im.shape[:2], bool)
+            for t, a in tags.items():
+                if t != "held":
+                    m |= a > 8
+            ys, xs = np.nonzero(m)
+            box = (int(xs.min()) - rig.pad - 10, int(ys.min()) - rig.pad - 10, int(xs.max()) - rig.pad + 10, int(ys.max()) - rig.pad + 10)
+            tiles.append((scaled(pack_crop(rig, im, box), scale), lab))
+        rows.append((oname, tiles))
+    th = max(t[0].shape[0] for _, r in rows for t in r)
+    widths = [max(r[i][0].shape[1] for _, r in rows) for i in range(len(cols))]
+    page = Image.new("RGB", (sum(widths), head + len(rows) * (th + head)), (30, 32, 30))
+    dr = ImageDraw.Draw(page)
+    dr.text((6, 3), "%s   joints close-up, %s, pack px x%.2f" % (race, "mesh skinning" if mode == "skin" else "rigid cut-outs (wave 1)", scale),
+            fill=(240, 240, 230), font=f)
+    y = head
+    for oname, tiles in rows:
+        x = 0
+        for i, (t, lab) in enumerate(tiles):
+            cell = np.zeros((th, widths[i], 3), np.uint8)
+            cell[:] = BG
+            cell[:t.shape[0], :t.shape[1]] = t
+            page.paste(Image.fromarray(cell), (x, y + head))
+            dr.text((x + 4, y + 3), ("%s | " % oname if i == 0 else "") + lab, fill=(205, 205, 195), font=f)
+            x += widths[i]
+        y += th + head
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    page.save(path, quality=92)
+    return path
+
+
+def write_skin_gifs(clips, race, dressed=None, clip_names=FIRST_CLIPS):
+    rig = PosedRig(race, "default", (dressed or SKIN_GIF_DRESSED)[race], core.skeleton())
+    return [write_gif(rig, clips, c, os.path.join(OUT, "%s_%s_skin.gif" % (race, c))) for c in clip_names]
+
+
 # ---------------------------------------------------------------------- selftest
 
 SELFTEST_OUTFITS = ([], ["peasants_stained_shirt", "leather_boot", "dagger"],
@@ -646,7 +1039,7 @@ def selftest(race="orc", verbose=True):
         drawn = (refp[:, :, 3] > 8) | (mine[:, :, 3] > 8)
         skip = np.zeros(diff.shape, bool)
         if outfit:
-            for t in ("arm_l", "arm_r", "patch", "sleeve_l", "sleeve_r"):
+            for t in ("arm", "sleeve", "arm_l", "arm_r", "patch", "sleeve_l", "sleeve_r"):
                 if t in tags:
                     skip |= tags[t][d:d + h, d:d + w] > 0
         n = int((diff & ~skip).sum())
@@ -677,6 +1070,10 @@ def main(argv=None):
     ap.add_argument("--overview", nargs=2, metavar=("CLIP", "T"))
     ap.add_argument("--first-look", action="store_true")
     ap.add_argument("--selftest", action="store_true")
+    ap.add_argument("--cutout", action="store_true", help="wave 1's rigid arm pieces instead of mesh skinning")
+    ap.add_argument("--skin-look", nargs="*", metavar="RACE", help="skin_look_<race>.jpg (default: the six review races)")
+    ap.add_argument("--skin-joints", nargs="*", metavar="RACE", help="skin_joints_<race>.jpg close-ups")
+    ap.add_argument("--skin-gifs", nargs="*", metavar="RACE", help="<race>_<clip>_skin.gif, dressed")
     ap.add_argument("--out", default=OUT)
     a = ap.parse_args(argv)
     if a.selftest:
@@ -684,6 +1081,24 @@ def main(argv=None):
     clips = pose.load_clips()
     os.makedirs(a.out, exist_ok=True)
     outfit = [s for s in a.outfit.split(",") if s]
+    mode = "cutout" if a.cutout else "skin"
+    did = False
+    for arg, fn, pat in ((a.skin_look, write_skin_look, "skin_look_%s.jpg"), (a.skin_joints, write_skin_joints, "skin_joints_%s.jpg")):
+        if arg is None:
+            continue
+        did = True
+        for race in (arg or SKIN_RACES):
+            p = fn(clips, race, os.path.join(a.out, pat % race if mode == "skin" else pat.replace("skin_", "cutout_") % race), mode=mode)
+            print("wrote %s (%d bytes)" % (p, os.path.getsize(p)))
+            sys.stdout.flush()
+    if a.skin_gifs is not None:
+        did = True
+        for race in (a.skin_gifs or SKIN_RACES):
+            for g in write_skin_gifs(clips, race):
+                print("wrote %s (%d bytes)" % (g, os.path.getsize(g)))
+            sys.stdout.flush()
+    if did:
+        return 0
     if a.overview:
         name, t = a.overview[0], float(a.overview[1])
         if name not in clips["clips"]:
@@ -708,7 +1123,7 @@ def main(argv=None):
         print("no clip %r (have: %s)" % (a.clip, ", ".join(clips["clips"])))
         return 2
     try:
-        rig = PosedRig(a.race, a.variant, outfit)
+        rig = PosedRig(a.race, a.variant, outfit, mode=mode)
     except PoseRenderError as e:
         print("FAIL " + str(e))
         return 1

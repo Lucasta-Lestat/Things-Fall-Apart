@@ -34,6 +34,13 @@ PALETTE = {
 }
 TOL = 40
 HEAD_SKULL_GROW = 1.06    # inscribed circle -> skull outline
+# the skull under the hair (skull_frame): what rigid headwear is fitted to
+SKULL_MIN_HAIR = 0.20     # share of the head label that is hair, below which the head frame IS the skull
+SKULL_BAND = (-0.15, 0.35)  # rows the face is measured on, head radii round the eye line
+SKULL_PER_FACE = 1.42     # skull radius per half face width at the eyes (bald and cropped packs: 1.04 - 1.46)
+SKULL_KEEP = 0.97         # an estimate this close to the head frame leaves the pack alone
+SKULL_FLOOR = 0.55        # a reading below this share of the head frame is no reading: the face is hidden
+SKULL_EYE = 1.10          # the eyes sit this many skull radii in front of the skull's centre
 MIN_PX_FRAC = 0.00025     # ignore label specks smaller than this share of the canvas
 
 
@@ -311,6 +318,61 @@ def derive_frames(labels_rgb, world_scale, grip_u=None, wrist_u=1.0):
         frames.pop("leg_r", None)
         notes.append("legs not visible from above: leg items are hidden on this race")
     return frames, notes
+
+
+# ---------------------------------------------------------------- skull
+
+def skull_radius(masks, head, eye):
+    """The skull's radius read off the face, in px, or None when it cannot be read (no hair
+    label, hardly any hair, no eye line, no face on those rows, a face too narrow to be one): then
+    headwear is fitted to the head frame.
+
+    The one part of the skull a painting always shows is the face: its width, cheek to cheek,
+    over the rows round the eye line (`eye`, head radii in front of the head's centre, as in the
+    pack's `face` block; the ears are behind those rows and the jaw narrows in front of them),
+    times SKULL_PER_FACE, the ratio measured on the packs whose head frame is the skull. Not
+    clamped: check.py's `helm_over` compares a fitted helm with it."""
+    face, hair = masks.get("face"), masks.get("hair")
+    if face is None or hair is None or head is None or eye is None:
+        return None
+    if float(hair.sum()) < SKULL_MIN_HAIR * float(hair.sum() + face.sum()):
+        return None
+    R = float(head["ly"])
+    ox, oy = float(head["o"][0]), float(head["o"][1])
+    ey = oy + float(eye) * R
+    x0, x1 = max(0, int(ox - 1.3 * R)), min(face.shape[1], int(ox + 1.3 * R) + 1)
+    widths = []
+    for y in range(max(0, int(ey + SKULL_BAND[0] * R)), min(face.shape[0], int(ey + SKULL_BAND[1] * R) + 1)):
+        xs = np.nonzero(face[y, x0:x1])[0]
+        if len(xs) >= 3:
+            # cheek to cheek: a fringe hangs over the middle of the face, so the row is two wings
+            widths.append((xs.max() - xs.min() + 1) / 2.0)
+    if not widths:
+        return None
+    r = SKULL_PER_FACE * float(np.percentile(widths, 90))
+    # a skull under about half the hair circle is not a reading: the face is hidden (a legacy
+    # three-quarter painting, whose face hangs in front of the rows measured; a beard over it)
+    return r if r >= SKULL_FLOOR * R else None
+
+
+def skull_frame(masks, head, eye):
+    """The skull under the hair, as a frame like `head` (a circle), or None when the head frame
+    already is the skull.
+
+    The `head` frame is the largest circle inside face + hair. On a bald or cropped head that is
+    the skull; under a mane, a bob or a mop of curls it is the HAIR, up to twice the skull, and a
+    helmet fitted to it is a dish wider than the shoulders. The skull is skull_radius (read off
+    the face), never larger than the head frame. It sits inside
+    the hair circle with the eyes SKULL_EYE radii in front of its centre, as far forward as the
+    hair circle's front edge allows (hair grows back and sideways). An estimate within 3 % of the
+    head frame, or none: None, and headwear is fitted to `head` as before."""
+    r = skull_radius(masks, head, eye)
+    R = float(head["ly"]) if head is not None else 0.0
+    if r is None or r >= SKULL_KEEP * R:
+        return None
+    ox, oy = float(head["o"][0]), float(head["o"][1])
+    cy = min(max(oy + float(eye) * R - SKULL_EYE * r, oy), oy + R - r)
+    return make_frame((ox, cy), ax=(1.0, 0.0), lx=r, ly=r)
 
 
 # ---------------------------------------------------------------- eye line

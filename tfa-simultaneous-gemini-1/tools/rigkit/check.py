@@ -11,6 +11,11 @@ with the race's labels:
            to (high = floating / too big)
   stretch  along:across distortion the fit applied to the art
   clipped  the item ran off the canvas
+  helm_over rigid headwear: the radius it is fitted to, over the skull read off the face
+           (derive.skull_radius; the head frame on a bald or cropped head). Above 1 the helm
+           is sized for the hair, not the head: a dish wider than the shoulders. `helm_w` is
+           its drawn half-width in half shoulder spans, for the reader (no threshold: a
+           goblin's head really is wider than its shoulders)
   toe_peek feet items: share of the bare foot that is still drawn outside the boot
            (toes, claws, webbing showing past it). Enclosing footwear (item.json
            "encloses", docs 3.7) hides the foot cut-outs, so only a pack without
@@ -37,6 +42,7 @@ import cv2
 import numpy as np
 
 from . import core
+from .derive import skull_radius
 from .render import RaceCanvas, hand_layer, held_reach, item_layers, part_mask
 
 # slot -> (cover fail, cover warn, spill warn, spill fail)
@@ -62,6 +68,7 @@ UNDER_FAIL = 0.25                   # share of a held item's tail hidden under t
 BACK_RISE, BACK_RISE_FAIL = 0.35, 1.0   # back items: head radii above the head beyond the item's own `rise`
 TOE_PEEK = (0.05, 0.02)             # feet items: share of the bare foot showing past the boot: fail above, warn above
 EYE_OFF = (0.45, 0.30)       # |eye_off| of open-faced headwear, head radii: FAIL above, WARN above
+HELM_OVER = (1.25, 1.10)     # rigid headwear: fitted radius / the skull's: FAIL above, WARN above
 BACK_LOW = 0.30                     # back items: share shown beside the trunk below the shoulder line: WARN
 
 
@@ -84,7 +91,7 @@ def _target(canvas, item, side):
             near |= canvas.mask("forearm_l", "forearm_r")
         return tgt, near
     if slot == "head":
-        h = f["head"]
+        h = f[core.head_fit(item, canvas.data)]       # the skull a helm is fitted to (docs 3.7)
         disc = _disc(canvas.size, (h["o"][0] + pad, h["o"][1] + pad), h["lx"])
         return disc, None
     if slot == "feet":
@@ -309,12 +316,32 @@ def toe_peek(canvas, item, side, mask, enclosing=None):
 
 def eye_off(item, race):
     """How far an open-faced head item's eye slots end up from the wearer's eye line, in head
-    radii (+ = the slots sit too far forward, toward the chin), after core.face_slide. None when
-    the item pack has no `face.eye` or the race pack has no eye line."""
-    fi, fr = item.get("face") or {}, race.get("face") or {}
-    if fi.get("eye") is None or fr.get("eye") is None:
+    radii of the frame it is fitted to (core.head_fit; + = the slots sit too far forward, toward
+    the chin), after core.face_slide. None when the item pack has no `face.eye` or the race pack
+    has no eye line."""
+    fi = item.get("face") or {}
+    eye = core.race_eye(race, core.head_fit(item, race))
+    if fi.get("eye") is None or eye is None:
         return None
-    return float(fi["eye"]) + core.face_slide(item, race) - float(fr["eye"])
+    return float(fi["eye"]) + core.face_slide(item, race) - eye
+
+
+def helm_over(canvas, item, skel):
+    """Rigid headwear: the radius the item is fitted to over the skull's (derive.skull_radius,
+    read off the face; the head frame when the hair hides nothing or the face cannot be read).
+    1.0 = the helm fits the skull; 1.3 = it was sized for the hair. None for headwear that goes
+    over the hair (`over_hair`: a hood)."""
+    race = canvas.data
+    if item.get("over_hair") or "head" not in item["frames"]:
+        return None
+    head = race["frames"]["head"]
+    R = float(head["lx"])
+    est = skull_radius(canvas.masks, head, core.race_eye(race))
+    est = R if est is None else min(est, R)
+    if "skull" in race.get("pinned", []):
+        est = float(race["frames"]["skull"]["lx"])          # set by a person: that is the skull
+    fr, _, _ = core.target_frame(item, skel, race, "head")
+    return float(fr["lx"]) / est
 
 
 def check_pair(canvas, item, skel):
@@ -403,6 +430,18 @@ def check_pair(canvas, item, skel):
                         row["status"] = "WARN"
                     row["why"].append("%d%% of the bare foot shows past it" % round(100 * peek))
         if slot == "head":
+            over = helm_over(canvas, item, skel)
+            if over is not None:
+                ys, xs = np.nonzero(mask)
+                row["helm_over"] = round(over, 3)
+                row["helm_w"] = round((xs.max() - xs.min() + 1) / 2.0 / half, 3)
+                if over > HELM_OVER[1]:
+                    if over > HELM_OVER[0]:
+                        row["status"] = "FAIL"
+                    elif row["status"] == "ok":
+                        row["status"] = "WARN"
+                    row["why"].append("fitted x%.2f the skull (sized for the hair): %.2f shoulder half-spans wide"
+                                      % (over, row["helm_w"]))
             off = eye_off(item, race)
             if off is not None:
                 row["eye_off"] = round(off, 3)
