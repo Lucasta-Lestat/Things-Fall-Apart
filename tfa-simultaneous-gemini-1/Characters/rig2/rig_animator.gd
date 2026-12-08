@@ -18,8 +18,18 @@ extends RefCounted
 ##      action: it blends out holding its last clip time.
 ##   1b. STANCE  with a two-handed item (set_hold) the guard_2h pose is laid over the
 ##      main arm, ramped over STANCE_BLEND (snapped before the first update).
-##   2b. BOW AIM  during bow_draw (set_bow + set_aim) the torso turns toward the aim, at
-##      most RigPose.BOW_AIM_YAW_MAX degrees, by the action weight.
+##   2a. CAST  set_cast(clip, phase, progress, windup_s, keep) drives the action layer
+##      with a spell cast (cast / cast_left / cast_self) through RigPose.cast_time: the
+##      windup is retimed by the ability's cast time, so the push lands on the effect.
+##      `keep` (RigPose.KEEP_L / KEEP_R bits) masks the arm channels of a busy side out
+##      (mask_slots_kept): that arm keeps its stance, grip or idle; torso, head and root
+##      always follow the cast. A cast kept on the grip's off side lets go of the two-handed
+##      grip by the action weight (layer 4) and takes it again as it blends out. A cast
+##      set under an action still shown (another clip, side or mask, an attack, or the
+##      same clip gone back in time: a new cast during the last one's release) does not
+##      snap: the whole frame blends from the one on screen over CAST_RESTART.
+##   2b. AIM  during bow_draw (set_bow + set_aim) or a cast (set_aim) the torso turns toward
+##      the aim, at most RigPose.BOW_AIM_YAW_MAX degrees, by the action weight.
 ##   3. ARM IK  per arm, a pack-space target with an IK_RAMP ramp in and out
 ##      (RigPose.ik_arm); for attacks and casts that have no clip.
 ##   4. SECOND HAND  the off arm solved onto a point the MAIN hand carries
@@ -60,6 +70,9 @@ extends RefCounted
 const IDLE: String = "idle"
 const WALK: String = "walk"
 const ACTIONS: Array[String] = ["swing_right", "swing_left", "thrust", "swing_2h", "thrust_2h", "bow_draw"]
+## The spell casts (set_cast). Not in ACTIONS: those are the attack clips the old rig's
+## interface lists (Rig2Bridge.actions), and a cast is no attack.
+const CASTS: Array[String] = ["cast", "cast_left", "cast_self"]
 const GUARD_2H: String = "guard_2h"
 const BOW_DRAW: String = "bow_draw"
 const STANCE_BLEND: float = 0.15  ## s, the two-handed guard in and out
@@ -72,6 +85,9 @@ const HIT_REACT: String = "hit_react"
 const DEATH: String = "death"
 const DEATH_MIRROR: String = "death_mirror"
 const DEATH_IN: float = 0.12     ## s, the layered frame -> the death clip
+## s, a cast that restarts under a shown action (a new cast during the last one's release or
+## recovery, a cast over a flick or an attack): the frame shown -> the new cast's frames
+const CAST_RESTART: float = 0.25
 ## rad/s the flinch's push direction may turn when a new hit comes from another side (no
 ## jump of the shoved root: a retrigger moves it no faster than the clip itself does)
 const FLINCH_TURN: float = 8.0
@@ -83,9 +99,12 @@ var walk_speed_min: float = 6.0
 var stride_world: float = 60.0
 ## Poses applied so far (tests, bench).
 var updates: int = 0
+## Cast restarts blended from the frame shown (set_cast; tests).
+var restarts: int = 0
 
 static var _masks: Dictionary = {}   # clip name -> {group: Array of driven channels}
 static var _mask_slots: Dictionary = {}     # clip name -> PackedInt32Array: the flat slots it drives
+static var _mask_kept: Dictionary = {}      # "clip|keep" -> PackedInt32Array (mask_slots_kept)
 static var _loop_flat: Dictionary = {}      # clip name -> Array of flat sample or null, per grid step
 static var _loop_samples: Dictionary = {}   # clip name -> Array of sample or null, per grid step (loop_sample)
 static var _loop_poses: Dictionary = {}     # "race/variant" -> {clip name: Array of pose_xforms array or null}
@@ -105,6 +124,8 @@ var _action: String = ""
 var _action_t: float = 0.0
 var _action_w: float = 0.0
 var _action_on: bool = false
+var _action_keep: int = RigPose.KEEP_BOTH    # the sides the driven (or blending out) action keeps
+var _action_cast: bool = false               # ... and whether it is a cast (set_cast)
 var _ik_on: PackedByteArray = PackedByteArray([0, 0])                           # per side (l, r)
 var _ik_w: PackedFloat64Array = PackedFloat64Array([0.0, 0.0])
 var _ik_target: PackedVector2Array = PackedVector2Array([Vector2.ZERO, Vector2.ZERO])
@@ -122,6 +143,7 @@ var _walk_poses: Array = []
 var _act_name: String = ""                   # the action clip the four below were read for
 var _act_gen: int = 0
 var _act_known: bool = false
+var _act_keep: int = RigPose.KEEP_BOTH       # the keep _act_slots was masked with
 var _act_marks: Dictionary = {}
 var _act_len: float = 0.0
 var _act_plan: RigPose.ClipPlan = null
@@ -156,6 +178,8 @@ var _death_clip: String = ""
 var _death_plan: RigPose.ClipPlan = null
 var _death_len: float = 0.0
 var _death_from: PackedFloat64Array = PackedFloat64Array()   # the frame shown at the kill (DEATH_IN blends from it)
+var _rs_from: PackedFloat64Array = PackedFloat64Array()      # the frame shown when a cast restarted (CAST_RESTART blends from it)
+var _rs_w: float = 1.0                                       # ... and the blend's weight (1 = none)
 var _shown_key: int = -1                     # the plain loop key last posed (as _last_step), -1 = a layered frame (_flat)
 var _seen_hold: RigPose.HoldSpec = null      # the grip _fetch_poses' pack row was posed with (stance 1), else null
 
@@ -196,6 +220,8 @@ func reset() -> void:
 	_action_t = 0.0
 	_action_w = 0.0
 	_action_on = false
+	_action_keep = RigPose.KEEP_BOTH
+	_action_cast = false
 	for i: int in 2:
 		_ik_on[i] = 0
 		_ik_w[i] = 0.0
@@ -212,6 +238,8 @@ func reset() -> void:
 	_death_done = false
 	_death_t = 0.0
 	_death_w = 0.0
+	_rs_from = PackedFloat64Array()
+	_rs_w = 1.0
 
 
 # ------------------------------------------------------------------ locomotion
@@ -271,8 +299,8 @@ static func action_for(damage_type: String, hand: String = "Main", two_handed: b
 ## action instead: any state other than WINDUP / STRIKE / RECOVERY, "" or an unknown clip.
 ## Call it every frame while the attack lasts; nothing here advances on its own.
 func set_attack(action_name: String, state: int, progress: float) -> float:
-	if action_name != _act_name or _act_gen != _gen:
-		_load_action(action_name)
+	if action_name != _act_name or _act_gen != _gen or _act_keep != RigPose.KEEP_BOTH:
+		_load_action(action_name, RigPose.KEEP_BOTH)
 	if not _act_known:
 		_action_on = false
 		return RigPose.NO_PHASE
@@ -285,7 +313,63 @@ func set_attack(action_name: String, state: int, progress: float) -> float:
 	_action = action_name
 	_action_t = t
 	_action_on = true
+	_action_keep = RigPose.KEEP_BOTH
+	_action_cast = false
 	return t
+
+
+## Drive the action layer with a spell cast (layer 2a): `cast_name` one of CASTS, `state`
+## a PHASE (RigPose.cast_phase of the AttackAnimator's CAST_* state), `progress` 0..1 in it,
+## `windup_s` the windup's length (the ability's cast time; RigPose.cast_time retimes the
+## WINDUP by it), `keep` the RigPose.KEEP_* bits of the arms that follow the clip. Returns
+## the clip time, or RigPose.NO_PHASE when this released the action (as set_attack).
+func set_cast(cast_name: String, state: int, progress: float, windup_s: float, keep: int = RigPose.KEEP_BOTH) -> float:
+	var k: int = keep if keep >= RigPose.KEEP_L and keep <= RigPose.KEEP_BOTH else RigPose.KEEP_BOTH
+	if cast_name != _act_name or _act_gen != _gen or _act_keep != k:
+		_load_action(cast_name, k)
+	if not _act_known:
+		_action_on = false
+		return RigPose.NO_PHASE
+	var t: float = RigPose.cast_time(_act_marks, _act_len, state, progress, windup_s)
+	if t == RigPose.NO_PHASE:
+		_action_on = false
+		return t
+	if not _action_on:
+		_settle()
+	# a new cast under an action still shown (another clip, side or mask, or the same clip
+	# gone back in time): no snap, it blends in from the frame on screen
+	if _action_w > 0.0 and _action != "" and (_action != cast_name or _action_keep != k or not _action_cast
+			or t < _action_t - 1e-6):
+		_settle()
+		_restart_from_shown()
+	_action = cast_name
+	_action_t = t
+	_action_on = true
+	_action_keep = k
+	_action_cast = true
+	return t
+
+
+## The next frames blend from the frame on screen to the layers over CAST_RESTART.
+func _restart_from_shown() -> void:
+	_rs_from = _shown_flat()
+	_rs_w = 0.0 if not _rs_from.is_empty() else 1.0
+	restarts += 1
+
+
+## True while a cast restart blends in (CAST_RESTART).
+func restarting() -> bool:
+	return _rs_w < 1.0
+
+
+## True while the action layer shows a cast (driven or blending out).
+func casting() -> bool:
+	return _action_cast and _action != "" and (_action_on or _action_w > 0.0)
+
+
+## The keep bits of the action shown (RigPose.KEEP_BOTH for an attack).
+func action_keep() -> int:
+	return _action_keep
 
 
 ## A ramp is about to start (an action or an arm aim switched on): time held back by
@@ -301,15 +385,16 @@ func _settle() -> void:
 
 
 ## What set_attack and the action layer need of a clip, read once per change of clip.
-func _load_action(action_name: String) -> void:
+func _load_action(action_name: String, keep: int = RigPose.KEEP_BOTH) -> void:
 	_act_name = action_name
 	_act_gen = _gen
+	_act_keep = keep
 	_act_known = action_name != "" and RigClips.has(action_name)
 	if _act_known:
 		_act_marks = RigClips.marks(action_name)
 		_act_len = RigClips.length(action_name)
 		_act_plan = RigClips.plan(action_name)
-		_act_slots = mask_slots(action_name)
+		_act_slots = mask_slots_kept(action_name, keep)
 
 
 ## Release the action (attack finished or interrupted): it blends out over ACTION_OUT.
@@ -565,6 +650,8 @@ func set_dead(on: bool, snap: bool = false, mirror: bool = false) -> void:
 		_death_w = 1.0
 	_action_on = false
 	_action_w = 0.0
+	_rs_from = PackedFloat64Array()
+	_rs_w = 1.0
 	for i: int in 2:
 		_ik_on[i] = 0
 		_ik_w[i] = 0.0
@@ -640,7 +727,7 @@ func resting() -> bool:
 	if _death_on:
 		return _death_done
 	return _walk_w <= 0.0 and _speed <= walk_speed_min and not _action_on and _action_w <= 0.0 and not _ik_any \
-		and (_stance_w <= 0.0 or _stance_w >= 1.0) and not _fl_on
+		and (_stance_w <= 0.0 or _stance_w >= 1.0) and not _fl_on and _rs_w >= 1.0
 
 
 # ---------------------------------------------------------------------- update
@@ -666,8 +753,10 @@ func update(delta: float, force: bool = false) -> bool:
 	_sample_ok = false
 	updates += 1
 	if (_action_w > 0.0 and _action != "") or _ik_any or (_walk_w > 0.0 and _walk_w < 1.0) \
-			or (_hold != null and _stance_w < 1.0) or (_hold == null and _stance_w > 0.0) or _fl_on:
+			or (_hold != null and _stance_w < 1.0) or (_hold == null and _stance_w > 0.0) or _fl_on or _rs_w < 1.0:
 		_flat = _layered()
+		if _rs_w < 1.0:
+			_flat = RigPose.blend_flat(_rs_from, _flat, _smooth(_rs_w))
 		_last_step = -1
 		_shown_key = -1
 		rig.pose_flat(_flat)
@@ -783,6 +872,10 @@ func _advance(dt: float) -> void:
 		if _fl_t >= _fl_len:
 			_fl_on = false
 			_last_step = -1
+	if _rs_w < 1.0:
+		_rs_w = minf(_rs_w + dt / CAST_RESTART, 1.0)
+		if _rs_w >= 1.0:
+			_rs_from = PackedFloat64Array()
 	if _death_on:
 		_death_t = minf(_death_t + dt, _death_len)
 		_death_w = minf(_death_w + dt / DEATH_IN, 1.0)
@@ -867,15 +960,16 @@ func _layered() -> PackedFloat64Array:
 		_overlay_stance(s, _smooth(_stance_w))
 	var aw: float = 0.0
 	if _action_w > 0.0 and _action != "":
-		if _action != _act_name or _act_gen != _gen:
-			_load_action(_action)
+		if _action != _act_name or _act_gen != _gen or _act_keep != _action_keep:
+			_load_action(_action, _action_keep)
 		var over: PackedFloat64Array = RigPose.sample_flat(_act_plan, _action_t)
 		aw = _smooth(_action_w)
 		for k: int in _act_slots:
 			var vb: float = s[k]
 			s[k] = vb + (over[k] - vb) * aw
 	var bow_on: bool = _bow != null and aw > 0.0 and _action == BOW_DRAW
-	if bow_on and _aim_on:
+	var cast_on: bool = _action_cast and aw > 0.0
+	if (bow_on or cast_on) and _aim_on:
 		var jt: Vector2 = _rig.pack_fk_plan().jt
 		var a: float = rad_to_deg((_aim - jt).angle())
 		var yaw: float = clampf(wrapf(a - 90.0, -180.0, 180.0), -RigPose.BOW_AIM_YAW_MAX, RigPose.BOW_AIM_YAW_MAX)
@@ -895,6 +989,8 @@ func _layered() -> PackedFloat64Array:
 			s = aimed if wi >= 1.0 else RigPose.blend_flat(s, aimed, _smooth(wi))
 	if _hold != null:
 		var wh: float = _smooth(_stance_w) * (1.0 - _smooth(_ik_w[_hold.off]))
+		if cast_on and (_action_keep & (1 << _hold.off)) != 0:
+			wh *= 1.0 - aw         # the off hand casts: it lets go of grip2 by the cast's weight
 		if wh > 0.0:
 			var held: PackedFloat64Array = RigPose.second_hand_flat(_rig.pack_fk_plan(), _rig.pack_ik_plan(), s, _hold,
 				_hold.point)
@@ -951,8 +1047,8 @@ func _two_hand_frame(plain: PackedFloat64Array) -> PackedFloat64Array:
 func _update_string() -> void:
 	var pts: PackedVector2Array = PackedVector2Array()
 	if _action == BOW_DRAW and _action_w > 0.0:
-		if _action != _act_name or _act_gen != _gen:
-			_load_action(_action)
+		if _action != _act_name or _act_gen != _gen or _act_keep != _action_keep:
+			_load_action(_action, _action_keep)
 		var aw: float = _smooth(_action_w)
 		var reach: float = RigPose.aux_value(_act_plan, "reach", _action_t) * aw * (1.0 - _smooth(_ik_w[_bow.off]))
 		var org: Vector2 = _rig.origin()
@@ -1003,10 +1099,35 @@ static func mask_slots(clip_name: String) -> PackedInt32Array:
 	return out
 
 
+## mask_slots() without the arm channels (rot upperarm_/forearm_/hand_, elev upperarm_/
+## forearm_) of a side `keep` (RigPose.KEEP_L / KEEP_R bits) leaves out; torso, head,
+## root, feet and scale stay. KEEP_BOTH is mask_slots itself. Cached per "clip|keep".
+static func mask_slots_kept(clip_name: String, keep: int) -> PackedInt32Array:
+	if keep == RigPose.KEEP_BOTH:
+		return mask_slots(clip_name)
+	var key: String = "%s|%d" % [clip_name, keep]
+	if _mask_kept.has(key):
+		var cached: PackedInt32Array = _mask_kept[key]
+		return cached
+	var out: PackedInt32Array = PackedInt32Array()
+	var m: Dictionary = mask(clip_name)
+	for g: String in _GROUPS:
+		var chans: Array = m[g]
+		for c: Variant in chans:
+			var ch: String = str(c)
+			if (ch.begins_with("upperarm_") or ch.begins_with("forearm_") or ch.begins_with("hand_")) \
+					and (keep & (RigPose.KEEP_L if ch.ends_with("_l") else RigPose.KEEP_R)) == 0:
+				continue
+			out.append_array(RigPose.flat_slots(g, ch))
+	_mask_kept[key] = out
+	return out
+
+
 ## Drop everything cached from clips.json and the race packs (after either changed).
 static func clear_cache() -> void:
 	_masks = {}
 	_mask_slots = {}
+	_mask_kept = {}
 	_loop_flat = {}
 	_loop_samples = {}
 	_loop_poses = {}

@@ -50,6 +50,15 @@ const PHASE_WINDUP: int = 1
 const PHASE_STRIKE: int = 2
 const PHASE_RECOVERY: int = 3
 const NO_PHASE: float = -1.0  ## phase_time's answer for any other state
+## AttackAnimator.AttackState's cast states; cast_phase maps them onto WINDUP / STRIKE / RECOVERY
+const PHASE_CAST_WINDUP: int = 4
+const PHASE_CAST_RELEASE: int = 5
+const PHASE_CAST_RECOVERY: int = 6
+const CAST_CLIPS: Array[String] = ["cast", "cast_left", "cast_self"]
+## cast keep bits (RigAnimator.set_cast): the arm channels of that side follow the cast
+const KEEP_L: int = 1
+const KEEP_R: int = 2
+const KEEP_BOTH: int = 3
 
 
 # --------------------------------------------------------------- 2x2 and affine helpers
@@ -1333,3 +1342,65 @@ static func phase_time(marks: Dictionary, length: float, state: int, progress: f
 	if state == PHASE_RECOVERY:
 		return e + (length - e) * p
 	return NO_PHASE
+
+
+## An AttackAnimator state as the phase a cast clip is driven by: CAST_WINDUP /
+## CAST_RELEASE / CAST_RECOVERY (4 / 5 / 6) -> WINDUP / STRIKE / RECOVERY; else PHASE_IDLE.
+static func cast_phase(state: int) -> int:
+	if state >= PHASE_CAST_WINDUP and state <= PHASE_CAST_RECOVERY:
+		return state - (PHASE_CAST_WINDUP - PHASE_WINDUP)
+	return PHASE_IDLE
+
+
+## Clip seconds for a cast clip (design 5, the cast layer; pose.cast_time is the twin):
+## phase_time, except the WINDUP is retimed by its length D = windup_s and the marks
+## charge (c), push (q), windup_end (W). With e = p x D, g = min(c, D/3), r = min(W - q,
+## D/3): the gather 0 -> c takes the first g s, the push q -> W the last r s (the arm comes
+## out as the effect spawns), the hold c -> q what is between. D <= 0 or a clip without
+## the two marks: phase_time.
+static func cast_time(marks: Dictionary, length: float, state: int, progress: float, windup_s: float) -> float:
+	if state != PHASE_WINDUP or windup_s <= 0.0 or not marks.has("charge") or not marks.has("push"):
+		return phase_time(marks, length, state, progress)
+	var p: float = clampf(progress, 0.0, 1.0)
+	var c: float = float(marks["charge"])
+	var q: float = float(marks["push"])
+	var w: float = float(marks.get("windup_end", q))
+	var d: float = windup_s
+	var g: float = minf(c, d / 3.0)
+	var r: float = minf(w - q, d / 3.0)
+	if g <= 0.0 or r <= 0.0:
+		return phase_time(marks, length, state, progress)
+	var e: float = p * d
+	if e < g:
+		return c * e / g
+	if e > d - r:
+		return q + (w - q) * (e - (d - r)) / r
+	return c + (q - c) * (e - g) / (d - g - r)
+
+
+## [clip, keep] a cast plays (pose.cast_pick is the twin). `self_cast`: cast_self, else
+## cast (right arm) / cast_left; `g` "l" / "r": the side gameplay casts with; free_l /
+## free_r: that hand holds nothing or a spell (a two-handed item or a bow leaves the main
+## hand busy, the off hand free).
+##   g free                  -> g; keep both arms when the other is free too, else g's
+##   g busy, the other free  -> the other side, kept alone (a sword in the main hand, a
+##                              two-handed item, a bow: the off hand casts)
+##   neither free            -> g, kept alone (the item rides along)
+## cast_self keeps every free side (both when none is).
+static func cast_pick(self_cast: bool, g: String, free_l: bool, free_r: bool) -> Array:
+	if self_cast:
+		var k: int = (KEEP_L if free_l else 0) | (KEEP_R if free_r else 0)
+		return ["cast_self", k if k != 0 else KEEP_BOTH]
+	var other: String = "l" if g == "r" else "r"
+	var free_g: bool = free_l if g == "l" else free_r
+	var free_o: bool = free_l if other == "l" else free_r
+	var side: String = g
+	var keep: int = 0
+	if free_g:
+		keep = KEEP_BOTH if free_o else (KEEP_L if g == "l" else KEEP_R)
+	elif free_o:
+		side = other
+		keep = KEEP_L if other == "l" else KEEP_R
+	else:
+		keep = KEEP_L if g == "l" else KEEP_R
+	return ["cast" if side == "r" else "cast_left", keep]

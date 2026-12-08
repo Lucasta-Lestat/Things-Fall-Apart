@@ -353,12 +353,18 @@ func test_attack() -> void:
 	var base: Dictionary = RigAnimator.loop_sample("idle", an.idle_time())
 	var base_rot: Dictionary = base["rot"]
 	check(rot["upperarm_r"] == base_rot["upperarm_r"], "interrupt: the pose is the idle pose again")
-	# cast states (4..6) are not melee phases
+	# cast states (4..6) are not melee phases: they play a cast clip (round 3), never a swing
 	aa.current_state = 4
 	aa.attack_timer = 0.05
 	bridge.sync(host, 0.016)
-	check(an.action() == "", "attack: a cast state plays no swing")
+	check(not RigAnimator.ACTIONS.has(an.action()) and RigAnimator.CASTS.has(an.action()),
+		"attack: a cast state plays a cast clip, no swing (%s)" % an.action())
+	check(RigAnimator.ACTIONS.size() == 6 and not bridge.actions().has("cast") and not bridge.actions().has("cast_self"),
+		"attack: the casts are not in ACTIONS / actions() (the old rig's attack list)")
 	aa.current_state = RigPose.PHASE_IDLE
+	bridge.sync(host, 0.016)
+	check(not bridge.casting(), "attack: the cast is over when the state leaves CAST_*")
+	bridge.sync(host, 0.2)
 	# an animator that only has attack_progress
 	var old: FakeAAOld = FakeAAOld.new()
 	host.add_child(old)

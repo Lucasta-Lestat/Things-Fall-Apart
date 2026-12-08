@@ -4,9 +4,9 @@ How the engine uses them: `docs/design/rig2_animation.md` sections 4 and 5.
 
 Built today (`clips.json`): `idle`, `walk`, `swing_right`, `swing_left`, `thrust`,
 `bow_draw`, `guard_2h`, `swing_2h`, `thrust_2h`, `hit_react`, `death`,
-`death_mirror`.
+`death_mirror`, `cast`, `cast_left`, `cast_self`.
 Not built: `shield_guard`, `drink`, `cheer`, `laugh` (drafts in `src/`);
-`cast` and `thrust_left` do not exist.
+`thrust_left` does not exist.
 
 | File | What | Edit by hand? |
 |---|---|---|
@@ -58,7 +58,8 @@ mark, so a change to an attack clip moves its numbers.
   | slashing, bludgeoning | `swing_right` | `swing_2h` | `swing_left` |
   | piercing | `thrust` | `thrust_2h` | `swing_left` |
   | ranged_arrow | `bow_draw` | `bow_draw` | none |
-  | ranged_bullet, spells | none: the arm is aimed by IK | | |
+  | ranged_bullet | none: the arm is aimed by IK | | |
+  | spells | a cast clip (below) | | |
 
 - **The two-handed stance.** A character holding a two-handed item (item.json
   `hold.grip2`) with the off hand free stands and walks with `guard_2h` laid
@@ -152,7 +153,7 @@ mark, so a change to an attack clip moves its numbers.
   whose arms are short against the bow, anchor at the head; every other race
   draws the full depth. A clip edit cannot pull a hand behind the head.
 
-Policies in use: `swing_right`, `thrust`, `bow_draw` "ends"; `idle`, `walk`,
+Policies in use: `swing_right`, `thrust`, `bow_draw`, `cast`, `cast_self` "ends"; `idle`, `walk`,
 `guard_2h`, `swing_2h`, `thrust_2h`, `death` "absolute"; `hit_react`
 "additive".
 
@@ -201,6 +202,42 @@ death_mirror`.
 - In game the clip starts at the rest pose but is cross-faded in over 0.12 s
   from the frame shown at the kill (frozen by `RigAnimator.set_dead`), so a body
   killed mid-swing, in the 2H guard or mid-draw does not snap to rest first.
+
+## Spell casts (`cast`, `cast_left`, `cast_self`)
+
+- 0.9 s, policy `ends`, marks `charge` 0.15, `push` 0.38, `windup_end` 0.45,
+  `hit` 0.5, `strike_end` 0.6. `cast_left` is `{"mirror_of": "cast"}`;
+  `cast_self` is its own source. No foot tracks.
+- **Phase lock with a retimed windup.** AttackAnimator's CAST_WINDUP lasts the
+  ability's `cast_time` (0.3 s to 2 s and more), so the windup is not mapped
+  linearly: the gather `0 -> charge` takes `min(charge, D/3)` s, the push
+  `push -> windup_end` the last `min(windup_end - push, D/3)` s, and the hold
+  `charge -> push` fills the rest (`RigPose.cast_time` / `pose.cast_time`).
+  CAST_RELEASE maps as STRIKE (its midpoint is `hit`), CAST_RECOVERY as
+  RECOVERY. Instant spells (no CAST states) play a short flick from
+  `windup_end`.
+- **Which clip and which arms**: the bridge picks per cast
+  (`Rig2Bridge.cast_pick_for`, docs/design/rig2_animation.md 6.5): the casting
+  hand if it is free (empty or a spell shape), else the other hand; `cast_self`
+  for a self-targeted spell. A hand that holds a weapon is masked out
+  (`RigAnimator.mask_slots_kept`) and keeps idling, walking or guarding; a
+  two-handed wielder's off fist lets go of grip2 for the cast.
+- **Back to back.** The game lets the next cast start in the last one's
+  CAST_RELEASE / RECOVERY (`current_cast` clears at the windup's end), so the
+  animator can go straight back to CAST_WINDUP. The bridge picks the new cast
+  again (a timed `cast_committed`, or CAST_WINDUP after a later state or with
+  its timer gone back) and `RigAnimator.set_cast` blends the whole frame from
+  the one shown over `CAST_RESTART` (0.25 s) instead of snapping to `t` 0.
+- `check` (cast rules): marks in order and on key times; policy `ends`; no
+  feet; |root| at most 0.1; `scale.torso` within 1.0 to 1.06; the casting hand
+  near the midline at `charge` (within 0.6 `torso.lx`); its heading at `hit`
+  within 15 degrees of the facing, elevation at most 5; `cast_self`
+  symmetric and widest at `hit`; `cast_left` the exact mirror; no arm draw tier
+  flip at all.
+- Look at them: `python -m tools.rigkit.anim_sheet --cast-sheet` (six races x
+  bare, robes, longsword, glaive, shortbow, sword and shield, plus cast_self
+  and aimed rows; `out/anim/cast_sheet.jpg`, about 3 minutes) and
+  `--cast-time S` (a strip of one cast with an S-second windup).
 
 ## Rest policy (`_rig.json` `policy`)
 

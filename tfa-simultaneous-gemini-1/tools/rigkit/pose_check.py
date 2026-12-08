@@ -96,7 +96,11 @@ def key_poses(clips):
             ("thrust_windup_end", pose.sample(clips, "thrust", float(th["windup_end"]))),
             ("thrust_hit", pose.sample(clips, "thrust", float(th["hit"])))) + tuple(
         (n + "_end", pose.sample(clips, n, float(clips["clips"][n]["length"])))
-        for n in ("death", "death_mirror") if n in clips["clips"])
+        for n in ("death", "death_mirror") if n in clips["clips"]) + tuple(
+        (name, pose.sample(clips, clip, float(clips["clips"][clip]["marks"][mark])))
+        for name, clip, mark in (("cast_charge", "cast", "charge"), ("cast_hit", "cast", "hit"),
+                                 ("cast_self_hit", "cast_self", "hit"))
+        if clip in clips["clips"])
 
 
 BODY_TAGS = ("body", "bare", "skin", "arm", "arm_l", "arm_r", "garment", "sleeve")

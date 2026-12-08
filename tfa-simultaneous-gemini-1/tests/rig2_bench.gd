@@ -14,7 +14,7 @@ extends Node2D
 #   and, for information: the split of the first line timed back to back; the same
 #   poses through the dictionary API; the animator with everyone walking, everyone
 #   attacking, and at LOD 3; "cpu" skin mode; the build cost per character; one
-#   draw-order change.
+#   draw-order change; the second hand; spell casts (all casting, and mixed).
 #   BENCH rig2 check: the flat path against the dictionary path on every character
 #   (clip samples must be equal to the last bit, node transforms within CHECK_TOL).
 #
@@ -52,6 +52,12 @@ const OUTFITS: Array = [
 const CLIPS: Array[String] = ["walk", "swing_right", "thrust", "idle", "walk", "swing_left"]
 ## One gameplay attack as the animator is fed it: [state, seconds]; then a rest.
 const ATTACK: Array = [[RigPose.PHASE_WINDUP, 0.25], [RigPose.PHASE_STRIKE, 0.25], [RigPose.PHASE_RECOVERY, 0.3], [RigPose.PHASE_IDLE, 0.3]]
+## One timed spell cast as the bridge feeds it (AttackAnimator's cast states, a 1 s windup,
+## mapped to phases 1..3 by RigPose.cast_phase); then a rest.
+const CAST: Array = [[RigPose.PHASE_WINDUP, 1.0], [RigPose.PHASE_STRIKE, 0.2], [RigPose.PHASE_RECOVERY, 0.3], [RigPose.PHASE_IDLE, 0.3]]
+const CAST_WINDUP_S: float = 1.0
+## [clip, keep] by character: both hands, the off hand (a weapon kept), on oneself.
+const CAST_PICKS: Array = [["cast", RigPose.KEEP_BOTH], ["cast_left", RigPose.KEEP_L], ["cast_self", RigPose.KEEP_BOTH]]
 
 var rigs: Array[RigCharacter] = []
 var anims: Array[RigAnimator] = []
@@ -64,6 +70,7 @@ var mix_now: String = "mixed"
 var clock: float = 0.0
 var frame_us: int = 0
 var attack_clip: String = ""   # "anim" mode: every attacker plays this clip ("" = its own)
+var cast_on: bool = false      # "anim" mode: the attackers cast spells instead (CAST, CAST_PICKS)
 
 
 func _ready() -> void:
@@ -120,6 +127,7 @@ func _ready() -> void:
 	print("BENCH rig2 detail build: %.2f ms per dressed character animated (bones), %.2f cpu, %.2f static mode (once, at setup + wear); a draw-order change %.1f us" % [
 		float(bones["build"]), float(cpu["build"]), static_ms, float(bones["reorder_us"])])
 	await _second_hand_bench()
+	await _cast_bench()
 	var ok: bool = worst[0] == 0.0 and worst[1] <= CHECK_TOL and corpse_updates == 0
 	print("BENCH rig2 check: %s; flat clip samples differ from RigPose.sample by %.12f (must be 0), node transforms flat vs dictionary path differ by at most %.6f px (limit %.3f), %d compared" % [
 		"ok" if ok else "FAIL", worst[0], worst[1], CHECK_TOL, int(worst[2])])
@@ -160,6 +168,22 @@ func _second_hand_bench() -> void:
 	_clear()
 	print("BENCH rig2 detail second hand (INFO): greatsword in both hands all idle %.3f, all walking %.3f, all swing_2h %.3f, mixed %.3f; archers all drawing (bow_draw, string) %.3f ms/frame" % [
 		idle_2h, walk_2h, attack_2h, mixed_2h, draw_ms])
+
+
+## INFO: the spell cast's cost (docs/design/rig2_animation.md 4.3). The same 60 dressed
+## characters casting on a loop (a third "cast" with both hands, a third "cast_left" with
+## the weapon arm kept, a third "cast_self"), each posed every frame; and a mix of 20
+## standing, 20 walking and 20 casting while they walk or stand.
+func _cast_bench() -> void:
+	if not _build("bones", true):
+		return
+	cast_on = true
+	var all_ms: float = await _frames("anim", "attack")
+	var mixed_ms: float = await _frames("anim", "mixed")
+	cast_on = false
+	_clear()
+	print("BENCH rig2 detail casts (INFO): 60 characters all casting (cast / cast_left / cast_self, posed every frame) %.3f ms/frame, mixed (20 idle, 20 walking, 20 casting) %.3f ms/frame" % [
+		all_ms, mixed_ms])
 
 
 func _build(mode: String, animated: bool = true) -> bool:
@@ -418,7 +442,20 @@ func _process(_delta: float) -> void:
 			var an: RigAnimator = anims[i]
 			var role: int = _role(i)
 			an.set_speed(70.0 + float(i % 7) * 5.0 if role == 1 or (role == 2 and i % 2 == 1) else 0.0)
-			if role == 2:
+			if role == 2 and cast_on:
+				var ct: float = fposmod(clock + phase_of[i], 1.8)
+				var cstate: int = RigPose.PHASE_IDLE
+				var cprog: float = 0.0
+				for part: Array in CAST:
+					var cspan: float = part[1]
+					if ct < cspan:
+						cstate = part[0]
+						cprog = ct / cspan
+						break
+					ct -= cspan
+				var pick: Array = CAST_PICKS[i % CAST_PICKS.size()]
+				an.set_cast(str(pick[0]), cstate, cprog, CAST_WINDUP_S, int(pick[1]))      # IDLE: blends out
+			elif role == 2:
 				var at: float = fposmod(clock + phase_of[i], 1.1)
 				var state: int = RigPose.PHASE_IDLE
 				var progress: float = 0.0

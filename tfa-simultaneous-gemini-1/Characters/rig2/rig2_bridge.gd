@@ -73,6 +73,18 @@ extends Node2D
 ##     applied, then stops: a finished corpse costs nothing. Out of view (auto_lod) the
 ##     time is kept and the last pose lands once. corpse_body false: hidden at death.
 ##
+## CASTS (docs/design/rig2_animation.md 6.5), visual only: while the host's AttackAnimator is
+##   in CAST_WINDUP / CAST_RELEASE / CAST_RECOVERY the animator plays a cast clip
+##   (RigAnimator.set_cast) phase-locked to it, the windup retimed by cast_windup_duration
+##   (the ability's cast_time). The clip and its mask are picked once per cast
+##   (cast_pick_for: the ability from ability_manager.current_cast, what each hand holds);
+##   an ability with no cast clip (an item's free cast, a multi-step or physical one) shows
+##   none. A hand that casts and holds no pack opens while the cast plays. An instant spell
+##   (cast_time 0: ability_manager's cast_committed) plays a short flick of the same clip
+##   (STRIKE 0.2 s, RECOVERY 0.3 s) along the facing. A cast is gameplay-time like an attack:
+##   busy, and posed every frame with drives_holders. The host's cast arm IK is not needed
+##   for a cast this bridge animates: ProceduralCharacter stops forwarding it.
+##
 ## The old rig's duck-typed calls exist too (set_moving, actions, play_action,
 ## set_arm_ik, clear_arm_ik, garments, set_garment, equipment, set_equipment), so a
 ## bridge stored in ProceduralCharacter.character_rig needs no guard at its call
@@ -247,6 +259,38 @@ const _SIG_KEYS: Array[StringName] = [&"head_equipment", &"torso_equipment", &"b
 const _HAND_FRAME: Array[StringName] = [&"hand_l", &"hand_r"]
 ## AttackAnimator's duration field per AttackState (index 1..3: windup, strike, recovery)
 const _PHASE_DURATION: Array[StringName] = [&"", &"windup_duration", &"strike_duration", &"recovery_duration"]
+const _CAST_DURATION: Array[StringName] = [&"cast_windup_duration", &"cast_release_duration", &"cast_recovery_duration"]
+## a cast at a point this close to the caster (world px) is a cast on the caster: cast_self
+const CAST_SELF_PX: float = 8.0
+## the instant-spell flick: STRIKE then RECOVERY of the cast clip, seconds
+const FLICK_STRIKE: float = 0.2
+const FLICK_RECOVERY: float = 0.3
+## traits of an ability that is no spell: no cast clip
+const CAST_NO_TRAITS: Array[String] = ["physical", "melee", "natural_weapon", "item_proc", "martial", "Martial"]
+static var cast_count: int = 0       # casts that got a clip (tests, the A/B run)
+static var flick_count: int = 0      # instant flicks started
+var _casting: bool = false           # the host's animator is in a CAST_* state (the pick is latched)
+var _cast_clip: String = ""          # the clip picked for it ("" = none)
+var _cast_keep: int = RigPose.KEEP_BOTH
+var _cast_open: PackedByteArray = PackedByteArray([0, 0])   # per side: opened for the cast
+var _flick_on: bool = false
+var _flick_t: float = 0.0
+var _flick_clip: String = ""
+var _flick_keep: int = RigPose.KEEP_BOTH
+var _am_conn: WeakRef = null         # the ability manager whose cast_committed is connected
+# a new cast while the old one's CAST_RELEASE / RECOVERY still runs (AbilityManager lets the
+# next cast start once current_cast clears at the windup's end): it never leaves the CAST_*
+# states, so _cast_new() tells it apart: a cast_committed of a timed spell since the pick,
+# or the animator back in CAST_WINDUP from a later state or with its timer gone back
+var _cast_gen: int = 0               # timed casts committed (cast_committed, cast_time > 0)
+var _cast_seen_gen: int = 0          # ... when the latched pick was made
+var _cast_seen_state: int = RigPose.PHASE_IDLE   # the CAST_* state and the progress in it
+var _cast_seen_p: float = 0.0                    # ... last synced
+# the cast's aim (world), held once the host lets go of its aim point: AbilityManager's
+# cast_completed releases it at the windup's end, while the clip still plays its release and
+# recovery and blends out, so the torso turn stays on the target and goes out with the clip
+var _cast_aim: Vector2 = Vector2.ZERO
+var _cast_aim_ok: bool = false
 static var _hand_index: PackedInt32Array = PackedInt32Array()   # RigPose.POSED index of hand_l, hand_r
 
 
@@ -719,9 +763,20 @@ func _connect_host(host: Variant) -> void:
 		any = true
 	if any:
 		_conn_host = weakref(o)
+	var am: Variant = _rd(o, "ability_manager")
+	if typeof(am) == TYPE_OBJECT and is_instance_valid(am):
+		var amo: Object = am
+		if amo.has_signal(&"cast_committed") and not amo.is_connected(&"cast_committed", _on_cast_committed):
+			amo.connect(&"cast_committed", _on_cast_committed)
+			_am_conn = weakref(amo)
 
 
 func _disconnect_host() -> void:
+	if _am_conn != null:
+		var amo: Object = _am_conn.get_ref()
+		_am_conn = null
+		if amo != null and is_instance_valid(amo) and amo.is_connected(&"cast_committed", _on_cast_committed):
+			amo.disconnect(&"cast_committed", _on_cast_committed)
 	if _conn_host == null:
 		return
 	var o: Object = _conn_host.get_ref()
@@ -788,6 +843,87 @@ func _damaged(host: Variant, attacker: Variant, world_hit: Vector2, amount: floa
 	_rest_skip = false
 
 
+## ability_manager.cast_committed: an INSTANT spell (cast_time 0, no windup, so no CAST_*
+## state follows) plays the flick of its cast clip. A timed cast is left to sync().
+func _on_cast_committed(ability: Variant) -> void:
+	if ability == null:
+		return
+	if float(_rd(ability, "cast_time", 0.0)) > 0.0:
+		_cast_aim_ok = false     # a new timed cast aims afresh (an instant one keeps a held aim fading out)
+		_cast_gen += 1       # a timed cast: sync() picks its clip again even with no IDLE frame between
+		return
+	if _rig == null or _dead or not _active:
+		return
+	var host: Variant = _host.get_ref() if _host != null else null
+	if host == null:
+		return
+	var pick: Dictionary = cast_pick_for(host, ability)
+	if pick.is_empty():
+		return
+	_flick_on = true
+	_flick_t = 0.0
+	_flick_clip = str(pick["clip"])
+	_flick_keep = int(pick["keep"])
+	_rest_skip = false
+	flick_count += 1
+
+
+## {"clip", "keep"} the new rig plays for a cast of `ability` by `host`, or {} for none
+## (also what ProceduralCharacter asks to know whether the cast is the bridge's: it then
+## stops forwarding its cast arm IK). No clip for: an item's cast (meta free_cast), a
+## multi-step ability, an ability with a physical / melee / natural_weapon / item_proc /
+## martial trait, or a clip clips.json lacks. The kind: targeting.type "self", or a
+## `target` (world) within CAST_SELF_PX of the host -> cast_self, else cast / cast_left;
+## the side and the mask: RigPose.cast_pick with g = the host's current_hand and a hand
+## free when it holds nothing or a spell (an AbilityShape: `ability_id`). `ability` null
+## (adopted mid-cast): a targeted cast on the current_hand side.
+static func cast_pick_for(host: Variant, ability: Variant, target: Variant = null) -> Dictionary:
+	var self_cast: bool = false
+	if ability != null:
+		if ability is Object:
+			var ao: Object = ability
+			if not is_instance_valid(ao):
+				return {}
+			if ao.has_meta(&"free_cast") and bool(ao.get_meta(&"free_cast")):
+				return {}
+			if ao.has_method(&"is_multi_step") and bool(ao.call(&"is_multi_step")):
+				return {}
+		elif ability is Dictionary:
+			var ad: Dictionary = ability
+			if bool(ad.get("free_cast", false)) or bool(ad.get("multi_step", false)):
+				return {}
+		var traits: Variant = _rd(ability, "traits", [])
+		for tr: String in CAST_NO_TRAITS:
+			if (traits is Array and (traits as Array).has(tr)) or (traits is Dictionary and (traits as Dictionary).has(tr)):
+				return {}
+		var tg: Variant = _rd(ability, "targeting", {})
+		if tg is Dictionary and str((tg as Dictionary).get("type", "")) == "self":
+			self_cast = true
+	if not self_cast and target is Vector2 and host is Node2D:
+		var tp: Vector2 = target
+		var hn: Node2D = host
+		self_cast = tp.distance_to(hn.global_position) <= CAST_SELF_PX
+	var hand: String = str(_rd(host, "current_hand", "Main"))
+	var g: String = "l" if hand == "Off" or hand == "l" else "r"
+	var pk: Array = RigPose.cast_pick(self_cast, g, _hand_free(host, "Off"), _hand_free(host, "Main"))
+	var clip: String = str(pk[0])
+	if not RigClips.has(clip):
+		return {}
+	return {"clip": clip, "keep": int(pk[1])}
+
+
+## A hand is free to cast: it holds nothing, or a spell (an AbilityShape, `ability_id`).
+static func _hand_free(host: Variant, hand: String) -> bool:
+	var item: Variant = _held_node(host, hand)
+	if item == null:
+		return true
+	if item is Object:
+		return &"ability_id" in (item as Object)
+	if item is Dictionary:
+		return (item as Dictionary).has("ability_id")
+	return false
+
+
 ## The body stays at death: corpse_body, a rig, active, and the death clip is built.
 func _corpse_ok() -> bool:
 	return corpse_body and _rig != null and _active and RigClips.has(RigAnimator.DEATH)
@@ -821,6 +957,11 @@ func _die(snap: bool) -> void:
 	_force = true
 	_has_last_pos = false
 	_sig = -1
+	_casting = false
+	_cast_clip = ""
+	_cast_open = PackedByteArray([0, 0])
+	_cast_aim_ok = false
+	_flick_on = false
 	_anim.clear_action()
 	_anim.clear_arm_ik()
 	_ik_world.clear()
@@ -1035,8 +1176,8 @@ func _poll(host: Variant) -> bool:
 ## be aimed with set_arm_ik.
 func attack_clip(host: Variant) -> String:
 	var aa: Variant = _rd(host, "attack_animator")
-	if aa == null or not bool(_rd(aa, "is_attacking", false)):
-		return ""
+	if aa == null or not bool(_rd(aa, "is_attacking", false)) or bool(_rd(aa, "is_casting", false)):
+		return ""      # (a cast sets is_attacking too: it is no attack)
 	var hand: String = str(_rd(aa, "current_hand", _rd(host, "current_hand", "Main")))
 	return RigAnimator.action_for(str(_rd(aa, "current_damage_type", "slashing")), hand, _anim.hold() != null)
 
@@ -1271,9 +1412,9 @@ func _busy(host: Variant) -> bool:
 	var ao: Object = aa
 	var st: Variant = ao.get(&"current_state")
 	if st == null:
-		return false
+		return _flick_on
 	var state: int = int(st)
-	return state >= RigPose.PHASE_WINDUP and state <= RigPose.PHASE_RECOVERY
+	return (state >= RigPose.PHASE_WINDUP and state <= RigPose.PHASE_CAST_RECOVERY) or _flick_on
 
 
 ## Give every weapon sprite draw_weapons moved its own transform and z back.
@@ -1471,6 +1612,8 @@ func sync(host: Variant, delta: float = -1.0) -> bool:
 		dt = get_process_delta_time() if in_tree else 0.0
 	if in_tree and _tree.paused:
 		dt = 0.0
+	if _flick_on:
+		_flick_t += dt       # (before any return below: the flick keeps game time out of view too)
 	if _unseen and _out_of_view(host, frame) and not (drives_holders and _busy(host)):
 		# out of view a moment ago and still: nothing else is read, but its death
 		if _alive_frame == frame or _host_alive(host):
@@ -1495,6 +1638,7 @@ func sync(host: Variant, delta: float = -1.0) -> bool:
 	elif _h_aa:
 		aa = o.get(&"attack_animator")
 	var no_attack: bool = false
+	var cast_state: bool = false
 	var ao: Object = null
 	var state: int = RigPose.PHASE_IDLE
 	if typeof(aa) == TYPE_OBJECT and is_instance_valid(aa):
@@ -1502,17 +1646,19 @@ func sync(host: Variant, delta: float = -1.0) -> bool:
 		var st: Variant = ao.get(&"current_state")
 		if st != null:
 			state = int(st)
-		no_attack = state < RigPose.PHASE_WINDUP or state > RigPose.PHASE_RECOVERY
+		cast_state = state >= RigPose.PHASE_CAST_WINDUP and state <= RigPose.PHASE_CAST_RECOVERY
+		no_attack = state < RigPose.PHASE_WINDUP or state > RigPose.PHASE_CAST_RECOVERY
 	elif aa == null:
 		no_attack = true
-	# drives_holders: an attack or an aim makes this pose gameplay (the hit area, tip and
-	# projectile origin ride the hand), so none of auto_lod's savings below applies
-	var gp: bool = drives_holders and (not no_attack or not _ik_world.is_empty())
+	# drives_holders: an attack, a cast or an aim makes this pose gameplay (the hit area,
+	# tip and projectile origin ride the hand), so none of auto_lod's savings below applies
+	var gp: bool = drives_holders and (not no_attack or _flick_on or not _ik_world.is_empty())
 	if _rest_skip:
 		# auto_lod, and the last full sync left the character standing, in view, at
 		# the idle rate. While the host still neither moves nor attacks nor aims, a
 		# frame that is not this character's turn to pose has nothing else to do.
-		if o != null and no_attack and _ik_world.is_empty() and not _anim.due() and not bool(o.get(&"is_moving")):
+		if o != null and no_attack and not _flick_on and _ik_world.is_empty() and not _anim.due() \
+				and not bool(o.get(&"is_moving")):
 			_anim.update(dt)
 			return _ok()
 		_rest_skip = false
@@ -1542,19 +1688,39 @@ func sync(host: Variant, delta: float = -1.0) -> bool:
 			_anim.set_speed((pos - _last_pos).length() / dt if moving else 0.0)
 		_last_pos = pos
 		_has_last_pos = true
-	# attack
+	# attack or cast
 	if no_attack:
 		# no attack under way: the same as _sync_attack would do, without the reads
-		_anim.clear_action()
-		if _attacking:
-			_attacking = false
-			action_finished.emit()
+		if _casting:
+			_cast_end()
+		if not (_flick_on and _sync_flick()):
+			_anim.clear_action()
+			if _attacking:
+				_attacking = false
+				action_finished.emit()
 	elif o != null and ao != null:
-		_sync_attack_obj(o, ao, state)
+		_flick_on = false
+		if cast_state:
+			var cp: float = _cast_progress_obj(ao, state)
+			if _cast_new(state, cp):
+				_cast_end()
+			if not _casting:
+				_cast_begin(host)
+			_cast_seen_state = state
+			_cast_seen_p = cp
+			if not _sync_cast_obj(ao, state, cp):
+				_anim.clear_action()
+				if _attacking:
+					_attacking = false
+					action_finished.emit()
+		else:
+			if _casting:
+				_cast_end()
+			_sync_attack_obj(o, ao, state)
 	else:
 		_sync_attack(host)
-	# a bow being drawn turns toward its aim: the host's aim point into pack space
-	if _anim.bow() != null:
+	# a bow being drawn or a spell cast turns toward its aim: the host's aim point into pack space
+	if _anim.bow() != null or _casting or _anim.casting():
 		_sync_aim(host, o, in_tree)
 	# arm IK targets are world points: into pack space each frame
 	if not _ik_world.is_empty() and in_tree:
@@ -1626,7 +1792,10 @@ func _sync_dying(host: Variant, dt: float, in_tree: bool, frame: int) -> bool:
 ## Dictionary host: "aim_point"), a world point, into pack space as the arm IK targets
 ## are; null (along the facing) otherwise.
 func _sync_aim(host: Variant, o: Object, in_tree: bool) -> void:
-	if _anim.action() != RigAnimator.BOW_DRAW or not in_tree:
+	var act: String = _anim.action()
+	var cast: bool = _anim.casting()      # a cast (or flick) driven or blending out
+	var aimed: bool = act == RigAnimator.BOW_DRAW or cast
+	if not aimed or not in_tree:
 		_anim.set_aim(null)
 		return
 	var p: Variant = null
@@ -1635,10 +1804,17 @@ func _sync_aim(host: Variant, o: Object, in_tree: bool) -> void:
 			p = o.call(&"get_attack_aim_point")
 	else:
 		p = _rd(host, "aim_point")
-	if not (p is Vector2):
+	var world: Vector2 = Vector2.ZERO
+	if p is Vector2:
+		world = p
+		if cast:
+			_cast_aim = world
+			_cast_aim_ok = true
+	elif cast and _cast_aim_ok:
+		world = _cast_aim         # the host let go of its aim (the windup ended): held to the end
+	else:
 		_anim.set_aim(null)
 		return
-	var world: Vector2 = p
 	_anim.set_aim(_rig.get_global_transform().affine_inverse() * world + _rig.origin())
 
 
@@ -1675,6 +1851,8 @@ static func attack_phase(aa: Variant) -> Array:
 			key = "strike_duration"
 		elif state == RigPose.PHASE_RECOVERY:
 			key = "recovery_duration"
+		elif state >= RigPose.PHASE_CAST_WINDUP and state <= RigPose.PHASE_CAST_RECOVERY:
+			key = str(_CAST_DURATION[state - RigPose.PHASE_CAST_WINDUP])
 		if key != "" and _hk(aa, key):
 			var dur: float = float(_rd(aa, key, 0.0))
 			if dur > 0.0:
@@ -1691,6 +1869,30 @@ func _sync_attack(host: Variant) -> void:
 		var phase: Array = attack_phase(aa)
 		state = int(phase[0])
 		progress = float(phase[1])
+	if state >= RigPose.PHASE_CAST_WINDUP and state <= RigPose.PHASE_CAST_RECOVERY:
+		# a cast (a Dictionary animator): as sync() does for an object one
+		_flick_on = false
+		if _cast_new(state, progress):
+			_cast_end()
+		if not _casting:
+			_cast_begin(host)
+		_cast_seen_state = state
+		_cast_seen_p = progress
+		if _cast_clip != "" and _drive_cast(RigPose.cast_phase(state), progress,
+				float(_rd(aa, "cast_windup_duration", 0.0))):
+			return
+		_anim.clear_action()
+		if _attacking:
+			action_finished.emit()
+		_attacking = false
+		return
+	if _casting:
+		_cast_end()
+	if state < RigPose.PHASE_WINDUP or state > RigPose.PHASE_RECOVERY:
+		if _flick_on and _sync_flick():
+			return
+	else:
+		_flick_on = false
 		if state >= RigPose.PHASE_WINDUP and state <= RigPose.PHASE_RECOVERY:
 			var hand: String = str(_rd(aa, "current_hand", _rd(host, "current_hand", "Main")))
 			action = RigAnimator.action_for(str(_rd(aa, "current_damage_type", "slashing")), hand, _anim.hold() != null)
@@ -1728,6 +1930,128 @@ func _sync_attack_obj(o: Object, ao: Object, state: int) -> void:
 	if _attacking and not now:
 		action_finished.emit()
 	_attacking = now
+
+
+## A cast begins (the first frame in a CAST_* state): pick and latch its clip and mask
+## (cast_pick_for on ability_manager.current_cast's ability and target), open the hands it
+## casts with that hold no pack.
+func _cast_begin(host: Variant) -> void:
+	_casting = true
+	_cast_seen_gen = _cast_gen
+	_cast_aim_ok = false
+	var ability: Variant = null
+	var target: Variant = null
+	var am: Variant = _rd(host, "ability_manager")
+	if am != null:
+		var cc: Variant = _rd(am, "current_cast")
+		if cc is Dictionary:
+			var cd: Dictionary = cc
+			ability = cd.get("ability")
+			target = cd.get("target_position")
+	var pick: Dictionary = cast_pick_for(host, ability, target)
+	_cast_clip = str(pick.get("clip", ""))
+	_cast_keep = int(pick.get("keep", RigPose.KEEP_BOTH))
+	_rest_skip = false
+	if _cast_clip == "":
+		return
+	cast_count += 1
+	for si: int in 2:
+		var side: String = RigPose.SIDES[si]
+		if (_cast_keep & (1 << si)) != 0 and str(_held[side]) == "" and _rig.hand_pose(side) != "open":
+			_rig.set_hand_pose(side, "open")
+			_cast_open[si] = 1
+
+
+## The cast is over (the animator left its CAST_* states): the hands opened for it go back
+## to the rule (a fist on a held spell). The clip blends out on its own.
+func _cast_end() -> void:
+	_casting = false
+	_cast_clip = ""
+	for si: int in 2:
+		if _cast_open[si] == 1:
+			_cast_open[si] = 0
+			var side: String = RigPose.SIDES[si]
+			_rig.set_hand_pose(side, "grip" if bool(_gripping[side]) else "")
+
+
+## A new cast began while the latched one was still in its CAST_* states (no IDLE frame
+## between, so the latch would keep the old cast's clip, side, mask and open hands): a
+## timed cast_committed since the pick, or the animator in CAST_WINDUP again after a later
+## CAST_* state or with its progress gone back. `state` / `progress`: this frame's.
+func _cast_new(state: int, progress: float) -> bool:
+	if not _casting:
+		return false
+	if _cast_gen != _cast_seen_gen:
+		return true
+	return state == RigPose.PHASE_CAST_WINDUP and (_cast_seen_state > RigPose.PHASE_CAST_WINDUP
+		or progress < _cast_seen_p - 1e-6)
+
+
+## The phase progress of an animator object in a CAST_* `state`: rebuilt from attack_timer
+## and the state's duration (attack_phase's rule), else attack_progress.
+func _cast_progress_obj(ao: Object, state: int) -> float:
+	var timer: Variant = ao.get(&"attack_timer")
+	var dur: Variant = ao.get(_CAST_DURATION[state - RigPose.PHASE_CAST_WINDUP]) if timer != null else null
+	if dur != null and float(dur) > 0.0:
+		return float(timer) / float(dur)
+	var pv: Variant = ao.get(&"attack_progress")
+	return float(pv) if pv != null else 0.0
+
+
+## The cast clip for an animator object in a CAST_* `state` at `progress` (_cast_progress_obj),
+## the windup's length from cast_windup_duration. False when this cast has no clip or the
+## clip let go.
+func _sync_cast_obj(ao: Object, state: int, progress: float) -> bool:
+	if _cast_clip == "":
+		return false
+	var wv: Variant = ao.get(&"cast_windup_duration")
+	var windup: float = float(wv) if wv != null else 0.0
+	return _drive_cast(RigPose.cast_phase(state), progress, windup)
+
+
+func _drive_cast(phase: int, progress: float, windup_s: float) -> bool:
+	var t: float = _anim.set_cast(_cast_clip, phase, clampf(progress, 0.0, 1.0), windup_s, _cast_keep)
+	var now: bool = t != RigPose.NO_PHASE
+	if _attacking and not now:
+		action_finished.emit()
+	_attacking = now
+	return now
+
+
+## The instant-spell flick (no CAST_* state): STRIKE over FLICK_STRIKE s, RECOVERY over
+## FLICK_RECOVERY s, on _flick_t (advanced at the top of sync()). False once it is over.
+func _sync_flick() -> bool:
+	var phase: int = RigPose.PHASE_STRIKE
+	var p: float = _flick_t / FLICK_STRIKE
+	if _flick_t >= FLICK_STRIKE:
+		phase = RigPose.PHASE_RECOVERY
+		p = (_flick_t - FLICK_STRIKE) / FLICK_RECOVERY
+	if _flick_t >= FLICK_STRIKE + FLICK_RECOVERY:
+		_flick_on = false
+		return false
+	var t: float = _anim.set_cast(_flick_clip, phase, p, 0.0, _flick_keep)
+	_attacking = t != RigPose.NO_PHASE
+	if not _attacking:
+		_flick_on = false
+	return _attacking
+
+
+## True while the instant-spell flick plays.
+func flicking() -> bool:
+	return _flick_on
+
+
+## True while the host is in a CAST_* state; cast_clip() is the clip picked ("" = none).
+func casting() -> bool:
+	return _casting
+
+
+func cast_clip() -> String:
+	return _cast_clip
+
+
+func cast_keep() -> int:
+	return _cast_keep
 
 
 ## After every pose (and every change of what is held): the grip anchors are out of

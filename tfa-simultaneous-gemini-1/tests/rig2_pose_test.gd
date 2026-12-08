@@ -31,6 +31,10 @@ extends Node2D
 #              over a base with out-of-range elevations, four pushes, two amplitudes,
 #              three guards; a fully guarded swing_right hit frame leaves every slot but
 #              the head's bit-identical.
+# 15. CAST     RigPose.cast_time (the windup retimed by the cast time: 0.3 / 1.0 / 2.0 s at
+#              the gather's end, the hold's end and D), cast_phase and cast_pick against
+#              pose.py; STRIKE / RECOVERY are phase_time; no windup or no charge/push marks
+#              fall back to phase_time. (The cast LAYER: rig2_cast_test.)
 # Run:  godot --headless --audio-driver Dummy --path . res://tests/rig2_pose_test.tscn
 # Prints `PASS rig2_pose_test checks=<n>` or `FAIL ...`; exit code 1 on failure.
 const FIXTURE: String = "res://tests/fixtures/rig2_pose_fixture.json"
@@ -80,6 +84,7 @@ func _ready() -> void:
 	_bow(fx)
 	_aux(fx)
 	_flinch(fx)
+	_cast(fx)
 	# a GDScript runtime error aborts only the function it happens in, so a crashed
 	# section would otherwise pass silently: assert the check count
 	_check("check count", checks >= MIN_CHECKS, "only %d checks ran, need %d" % [checks, MIN_CHECKS])
@@ -636,3 +641,44 @@ func _aux(fx: Dictionary) -> void:
 		var v: float = RigPose.aux_value(cp, str(c["channel"]), float(c["t"]), float(c.get("fallback", 0.0)))
 		_check("aux %s %s @%.4f" % [str(c["clip"]), str(c["channel"]), float(c["t"])], absf(v - float(c["v"])) <= 1e-6,
 			"%f vs %f" % [v, float(c["v"])])
+
+
+# ------------------------------------------------------------------------------ cast
+
+func _cast(fx: Dictionary) -> void:
+	var rows: Array = fx.get("cast_time", [])
+	_check("cast: fixture has cast_time rows", rows.size() > 100, "%d rows" % rows.size())
+	var worst: float = 0.0
+	for r: Dictionary in rows:
+		var clip: String = str(r["clip"])
+		var t: float = RigPose.cast_time(RigClips.marks(clip), RigClips.length(clip), int(r["state"]),
+			float(r["progress"]), float(r["windup_s"]))
+		var off: float = absf(t - float(r["t"]))
+		worst = maxf(worst, off)
+		_check("cast_time %s state %d p %.4f D %.2f" % [clip, int(r["state"]), float(r["progress"]), float(r["windup_s"])],
+			off <= 1e-6, "got %.9f want %.9f" % [t, float(r["t"])])
+	for r: Array in fx.get("cast_phase", []):
+		_check("cast_phase %d" % int(r[0]), RigPose.cast_phase(int(r[0])) == int(r[1]))
+	var picks: Array = fx.get("cast_pick", [])
+	_check("cast: fixture has 16 cast_pick rows", picks.size() == 16)
+	for r: Array in picks:
+		var got: Array = RigPose.cast_pick(bool(r[0]), str(r[1]), bool(r[2]), bool(r[3]))
+		_check("cast_pick %s" % str(r), str(got[0]) == str(r[4]) and int(got[1]) == int(r[5]), str(got))
+	# the retime's shape on the real clip: monotonic, the gather done at min(charge, D/3),
+	# the push begun at D - min(windup_end - push, D/3), windup_end at D, hit at release 0.5
+	var mk: Dictionary = RigClips.marks("cast")
+	var ln: float = RigClips.length("cast")
+	for d: float in [0.3, 0.8, 2.0]:
+		var prev: float = -1.0
+		var mono: bool = true
+		for i: int in 401:
+			var t: float = RigPose.cast_time(mk, ln, RigPose.PHASE_WINDUP, float(i) / 400.0, d)
+			mono = mono and t >= prev - 1e-12
+			prev = t
+		_check("cast_time D %.1f: monotonic" % d, mono)
+		var g: float = minf(float(mk["charge"]), d / 3.0)
+		var rr: float = minf(float(mk["windup_end"]) - float(mk["push"]), d / 3.0)
+		_check("cast_time D %.1f: charge at g" % d, absf(RigPose.cast_time(mk, ln, 1, g / d, d) - float(mk["charge"])) < 1e-9)
+		_check("cast_time D %.1f: push at D - r" % d, absf(RigPose.cast_time(mk, ln, 1, (d - rr) / d, d) - float(mk["push"])) < 1e-9)
+		_check("cast_time D %.1f: windup_end at D" % d, absf(RigPose.cast_time(mk, ln, 1, 1.0, d) - float(mk["windup_end"])) < 1e-9)
+		_check("cast_time D %.1f: hit at release 0.5" % d, absf(RigPose.cast_time(mk, ln, 2, 0.5, d) - float(mk["hit"])) < 1e-9)

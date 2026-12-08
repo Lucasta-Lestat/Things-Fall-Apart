@@ -61,10 +61,21 @@ POLICIES = ("ends", "start", "relative", "absolute", "none", "additive")
 MARKS = ("windup_end", "hit", "strike_end")
 # clips the game plays as attacks: each one that is built must carry marks.
 ATTACK_CLIPS = ("swing_right", "swing_left", "thrust", "thrust_left",
-                "bow_draw", "cast", "swing_2h", "thrust_2h")
+                "bow_draw", "cast", "cast_left", "cast_self", "swing_2h", "thrust_2h")
 # the arm an attack clip attacks with, where the largest upper-arm sweep would not say
-# it (bow_draw also keys the off arm, as a fallback for an archer with no string hand)
-ATTACK_SIDE = {"bow_draw": "r"}
+# it (bow_draw also keys the off arm, as a fallback for an archer with no string hand;
+# cast's off arm sweeps further than the casting one, in to the chest and back)
+ATTACK_SIDE = {"bow_draw": "r", "cast": "r", "cast_left": "l", "cast_self": "r"}
+# spell casts (docs/design/rig2_animation.md 4.3): phase-locked to the AttackAnimator's
+# CAST_* states through RigPose.cast_time, which retimes the windup by two more marks:
+# charge (the gather is done) and push (the release starts, ahead of windup_end)
+CAST_CLIPS = ("cast", "cast_left", "cast_self")
+CAST_MARKS = ("charge", "push")
+CAST_ROOT_MAX = 0.1           # |pos.root| at every key, torso.lx
+CAST_SCALE = (1.0, 1.06)      # scale.torso (both axes) at every key
+CAST_HIT_HEADING = (90.0, 15.0)   # cast: the casting hand's heading at hit, degrees (the facing) +- tolerance
+CAST_HIT_ELEV_MAX = 5.0       # cast: the casting arm is level at hit
+CAST_CHARGE_MID = 0.6         # at charge the casting hand is this close to the midline, torso.lx
 # two-handed attacks start and end on this clip's pose (the stance layer's guard)
 GUARD_2H = "guard_2h"
 CLIPS_2H = ("swing_2h", "thrust_2h")
@@ -408,8 +419,9 @@ def validate_clip(name, c, errs, built=False, additive=False):
                 errs.append("%s: built clip is missing %r" % (name, k))
     marks = c.get("marks", {})
     if marks:
-        if sorted(marks) != sorted(MARKS):
-            errs.append("%s: marks must be exactly %s" % (name, list(MARKS)))
+        want = MARKS + CAST_MARKS if name in CAST_CLIPS else MARKS
+        if sorted(marks) != sorted(want):
+            errs.append("%s: marks must be exactly %s" % (name, list(want)))
         else:
             w, h, s = (marks[m] for m in MARKS)
             if not 0 <= w <= h <= s <= length:
@@ -504,7 +516,7 @@ def build_data(rig, src):
         length = _num(res["length"])
         clip = {"length": length, "loop": bool(res.get("loop", False)),
                 "hold_last": bool(res.get("hold_last", False)),
-                "marks": ({m: _num(res["marks"][m]) for m in MARKS}
+                "marks": ({m: _num(res["marks"][m]) for m in MARKS + CAST_MARKS if m in res["marks"]}
                           if res.get("marks") else {})}
         if mode == "additive":
             clip["additive"] = True
@@ -730,10 +742,12 @@ def check_data(rig, src, built, errs):
             side = attack_side(c, name)
             ts = key_times(c)
             hit = c["marks"]["hit"]
-            for m in MARKS:
+            for m in c["marks"]:
                 if not any(abs(c["marks"][m] - t) < EPS for t in ts):
                     errs.append("%s: mark %s=%s is not on a key time"
                                 % (name, m, c["marks"][m]))
+            if name == "cast_self":
+                continue      # both hands open out: _check_cast's widest-at-hit rule instead
             fwd = {t: hand_forward(sample(built, name, t), side) for t in ts}
             best = max(fwd, key=lambda t: fwd[t])
             if abs(best - hit) > EPS:
@@ -777,6 +791,7 @@ def check_data(rig, src, built, errs):
             errs.append("%s: the recovery holds still (strike_end equals the end pose)" % name)
     _check_2h(src, built, errs)
     _check_bow(built, errs)
+    _check_cast(rig, built, errs)
     for name, c in clips.items():
         if c.get("additive"):
             _check_additive(name, c, errs)
@@ -976,17 +991,127 @@ def arm_tiers(built, name, race=TIER_RACE):
     return out
 
 
-def _check_arm_tiers(built, name, errs):
+def _check_arm_tiers(built, name, errs, max_flips=1):
     rows = arm_tiers(built, name)
     for sn in SIDES:
         flips = [t for (t0, r0), (t, r1) in zip(rows, rows[1:]) if r0[sn] != r1[sn]]
-        if len(flips) > 1:
-            errs.append("%s: arm %s changes draw tier %d times (at %s), at most once"
-                        % (name, sn, len(flips), ", ".join("%.3f" % t for t in flips)))
+        if len(flips) > max_flips:
+            errs.append("%s: arm %s changes draw tier %d times (at %s), at most %s"
+                        % (name, sn, len(flips), ", ".join("%.3f" % t for t in flips),
+                           "once" if max_flips == 1 else max_flips))
         for t in flips:
             if TIER_QUIET[0] < t < TIER_QUIET[1]:
                 errs.append("%s: arm %s changes draw tier at %.3f s, inside %s s (a pop mid-fall)"
                             % (name, sn, t, TIER_QUIET))
+
+
+def hand_lateral(s, side):
+    """How far out to the side of the midline (pack x) the hand of `side` is, in torso.lx,
+    on the nominal bones of hand_forward (positive: the right, +X)."""
+    sgn = 1.0 if side == "r" else -1.0
+    rad = math.radians
+    yaw = s["rot"]["torso"]
+    th_u = yaw + s["rot"]["upperarm_" + side]
+    th_f = th_u + s["rot"]["forearm_" + side]
+    th_h = th_f + s["rot"]["hand_" + side]
+    k_u = max(math.cos(rad(s["elev"]["upperarm_" + side])), 0.15)
+    k_f = max(math.cos(rad(s["elev"]["forearm_" + side])), 0.15)
+    sx = s["scale"]["torso"][0]
+    x = s["pos"]["root"][0]
+    x += sgn * NOM_SHOULDER * sx * math.cos(rad(yaw))
+    x += sgn * NOM_UPPER * k_u * math.cos(rad(th_u))
+    x += sgn * NOM_FORE * k_f * math.cos(rad(th_f))
+    x += sgn * NOM_HAND * math.cos(rad(th_h))
+    return x
+
+
+def _check_cast(rig, built, errs):
+    """The spell casts (cast, cast_left, cast_self): their two extra marks in order on key
+    times, policy ends, no foot tracks, a small root and a torso swell only; cast level
+    and along the facing at hit, the hand gathered at the midline at charge; cast_self
+    mirror-symmetric with the hands spread widest at hit; cast_left the exact mirror of
+    cast; and no arm changes draw tier at all (the off arm never goes behind the body)."""
+    clips = built["clips"]
+    for name in CAST_CLIPS:
+        c = clips.get(name)
+        if c is None:
+            continue
+        m = c["marks"]
+        if not all(k in m for k in MARKS + CAST_MARKS):
+            errs.append("%s: a cast carries the marks %s" % (name, list(MARKS + CAST_MARKS)))
+            continue
+        length = float(c["length"])
+        order = [0.0, m["charge"], m["push"], m["windup_end"], m["hit"], m["strike_end"], length]
+        if any(b <= a + EPS for a, b in zip(order, order[1:])):
+            errs.append("%s: marks out of order: need 0 < charge < push < windup_end < hit < strike_end < length"
+                        % name)
+        policy = rig["policy"].get(name)
+        if policy is None and name == "cast_left":
+            policy = rig["policy"].get("cast")
+        if policy != "ends":
+            errs.append("%s: policy %r, a cast is \"ends\" (it starts and finishes on the rest pose)" % (name, policy))
+        feet = [ch for ch in c["pos"] if ch.startswith("foot_")]
+        if feet:
+            errs.append("%s: drives %s (a cast leaves the feet to the walk)" % (name, ", ".join(feet)))
+        for k in c["pos"].get("root", []):
+            if math.hypot(k[1], k[2]) > CAST_ROOT_MAX + EPS:
+                errs.append("%s: pos.root key at t=%s is %.3f torso.lx from the stance, limit %s"
+                            % (name, k[0], math.hypot(k[1], k[2]), CAST_ROOT_MAX))
+        for ch, keys in c["scale"].items():
+            if ch != "torso":
+                errs.append("%s: scale.%s (a cast scales the torso only)" % (name, ch))
+                continue
+            for k in keys:
+                if not (CAST_SCALE[0] - EPS <= k[1] <= CAST_SCALE[1] + EPS and CAST_SCALE[0] - EPS <= k[2] <= CAST_SCALE[1] + EPS):
+                    errs.append("%s: scale.torso key at t=%s is (%s, %s), outside %s"
+                                % (name, k[0], k[1], k[2], CAST_SCALE))
+        side = attack_side(c, name)
+        s_charge = sample(built, name, m["charge"])
+        mid = abs(hand_lateral(s_charge, side))
+        if mid > CAST_CHARGE_MID + EPS:
+            errs.append("%s: at charge hand_%s is %.2f torso.lx off the midline, limit %s (gathered at the chest)"
+                        % (name, side, mid, CAST_CHARGE_MID))
+        s_hit = sample(built, name, m["hit"])
+        if name in ("cast", "cast_left"):
+            head = hand_heading(s_hit, side) + (0.0 if side == "r" else 180.0)   # a left bind arm points -X
+            off = abs((head - CAST_HIT_HEADING[0] + 180.0) % 360.0 - 180.0)
+            if off > CAST_HIT_HEADING[1] + EPS:
+                errs.append("%s: at hit hand_%s heads %.1f degrees off the facing, limit %s"
+                            % (name, side, off, CAST_HIT_HEADING[1]))
+            for b in ("upperarm_", "forearm_"):
+                e = s_hit["elev"][b + side]
+                if e > CAST_HIT_ELEV_MAX + EPS:
+                    errs.append("%s: at hit elev.%s%s is %s, limit %s (the arm is level)"
+                                % (name, b, side, e, CAST_HIT_ELEV_MAX))
+        else:
+            for t in key_times(c):
+                s = sample(built, name, t)
+                for b in BONES:
+                    if abs(s["rot"][b + "_l"] + s["rot"][b + "_r"]) > 1e-6:
+                        errs.append("%s: not mirror-symmetric at t=%s: rot.%s_l %s vs rot.%s_r %s"
+                                    % (name, t, b, s["rot"][b + "_l"], b, s["rot"][b + "_r"]))
+                for b in ("upperarm", "forearm"):
+                    if abs(s["elev"][b + "_l"] - s["elev"][b + "_r"]) > 1e-6:
+                        errs.append("%s: not mirror-symmetric at t=%s: elev.%s_l %s vs elev.%s_r %s"
+                                    % (name, t, b, s["elev"][b + "_l"], b, s["elev"][b + "_r"]))
+                if abs(s["rot"]["torso"]) > EPS or abs(s["pos"]["root"][0]) > EPS:
+                    errs.append("%s: turns or shifts sideways at t=%s (a self cast is symmetric)" % (name, t))
+            spread = {t: hand_lateral(sample(built, name, t), "r") - hand_lateral(sample(built, name, t), "l")
+                      for t in key_times(c)}
+            best = max(spread, key=lambda t: spread[t])
+            if abs(best - m["hit"]) > EPS:
+                errs.append("%s: the hands are spread widest at t=%s (%.2f torso.lx), not at hit %s (%.2f)"
+                            % (name, best, spread[best], m["hit"], spread.get(m["hit"], float("nan"))))
+        _check_arm_tiers(built, name, errs, max_flips=0)
+    c, cl = clips.get("cast"), clips.get("cast_left")
+    if c and cl:
+        want = mirror_clip(c)
+        for g in TRACK_KEYS:
+            if want[g] != cl[g]:
+                errs.append("cast_left: %s is not the exact mirror of cast" % g)
+        for k in ("length", "loop", "hold_last", "marks"):
+            if want[k] != cl[k]:
+                errs.append("cast_left: %s differs from cast" % k)
 
 
 def _check_bow(built, errs):
@@ -1081,7 +1206,7 @@ def cmd_check(_args):
         marks = c.get("marks") or {}
         tail = ""
         if marks:
-            tail = "  marks " + " ".join("%s=%s" % (m, marks.get(m)) for m in MARKS)
+            tail = "  marks " + " ".join("%s=%s" % (m, marks.get(m)) for m in MARKS + CAST_MARKS if m in marks)
         src_c = src.get(name, {})
         kind = (("mirror_of " + src_c["mirror_of"]) if "mirror_of" in src_c
                 else rig["policy"].get(name, "none"))

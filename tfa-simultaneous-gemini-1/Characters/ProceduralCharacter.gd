@@ -4407,6 +4407,7 @@ func _sync_character_rig() -> void:
 var _rig2: Node2D = null         # a Rig2Bridge (Characters/rig2/rig2_bridge.gd), untyped on purpose
 var _rig2_on: bool = false       # the new rig is the one on screen
 var _rig2_ik: bool = false       # an arm aim was forwarded to it
+var _rig2_cast_owned: bool = false  # the new rig animates this cast itself (Rig2Bridge.cast_pick_for): no arm IK forwarded
 var _rig2_old_still: float = 0.0  # game seconds the hidden old rig has been stopped
 var _rig2_old_frame: int = -1     # the frame _rig2_old_still was last counted
 const _RIG2_SCRIPT: String = "res://Characters/rig2/rig2_bridge.gd"
@@ -4545,8 +4546,10 @@ func _rig2_tick() -> void:
 			_rig2.visible = false
 		_rig2.set_active(on)         # off: no posing, no _process, weapon sprites put back
 	# Arm IK is forwarded only where the new rig has no clip of its own for the
-	# attack (the old rig may lack a clip the new one has; a cast always aims).
-	if on and _rig_ik_hand != "" and not (_rig_ik_owner == "attack" and _rig2.attack_clip(self) != ""):
+	# attack (the old rig may lack a clip the new one has), nor for a cast it
+	# animates (or an item's free cast, which it leaves alone): _rig2_cast_owned.
+	if on and _rig_ik_hand != "" and not (_rig_ik_owner == "attack" and _rig2.attack_clip(self) != "") \
+			and not (_rig_ik_owner == "cast" and _rig2_cast_owned):
 		_rig2.set_arm_ik(_rig_ik_hand, _rig_aim_fallback_point())
 		_rig2_ik = true
 	elif _rig2_ik:
@@ -4624,6 +4627,7 @@ func _rig_ik_set(side: String, owner: String) -> void:
 	# stale world point.
 	if _rig_ik_hand != "" and _rig_ik_hand != side:
 		rig_aim(_rig_ik_hand, null)
+	_rig2_cast_owned = false
 	_rig_ik_hand = side
 	_rig_ik_owner = owner
 	rig_aim(side, _rig_aim_fallback_point())
@@ -4639,6 +4643,7 @@ func _rig_ik_release(owner: String = "") -> void:
 		rig_aim(_rig_ik_hand, null)
 		_rig_ik_hand = ""
 	_rig_ik_owner = ""
+	_rig2_cast_owned = false
 	attack_aim_point = null
 	attack_aim_node = null
 
@@ -9541,6 +9546,11 @@ func _on_ability_cast_started(ability: Ability, target_position: Vector2) -> voi
 	if character_rig != null and character_rig.has_method("set_arm_ik"):
 		set_attack_aim(target_position)
 		_rig_ik_set(cast_arm, "cast")
+		# The new rig plays a cast clip of its own (or, for an item's free cast, shows
+		# nothing): then it is not handed the arm aim. Flag off: _rig2 is null.
+		if _rig2 != null:
+			var pick: Dictionary = _rig2.call("cast_pick_for", self, ability, target_position)
+			_rig2_cast_owned = not pick.is_empty() or (ability != null and bool(ability.get_meta("free_cast", false)))
 	cast_started.emit(ability, target_position)
 
 ## Which physical arm performs a cast: the hand slot holding this ability's

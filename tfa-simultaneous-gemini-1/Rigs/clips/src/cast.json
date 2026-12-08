@@ -1,0 +1,28 @@
+{
+  "name": "cast",
+  "length": 0.9,
+  "loop": false,
+  "hold_last": false,
+  "rot": {
+    "upperarm_r": [[0, 0], [0.15, 50, "smooth"], [0.38, 47], [0.45, 80, "smooth"], [0.5, 86, "smooth"], [0.6, 84], [0.9, 0, "smooth"]],
+    "forearm_r": [[0, 0], [0.15, 110, "smooth"], [0.38, 114], [0.45, 14, "smooth"], [0.5, 6, "smooth"], [0.6, 8], [0.9, 0, "smooth"]],
+    "hand_r": [[0, 0], [0.15, -30, "smooth"], [0.38, -34], [0.45, -4, "smooth"], [0.5, -2, "smooth"], [0.6, -4], [0.9, 0, "smooth"]],
+    "upperarm_l": [[0, 0], [0.15, -88, "smooth"], [0.38, -80], [0.45, -58, "smooth"], [0.5, -62, "smooth"], [0.6, -64], [0.9, 0, "smooth"]],
+    "forearm_l": [[0, 0], [0.15, -72, "smooth"], [0.38, -78], [0.45, -24, "smooth"], [0.5, -16, "smooth"], [0.6, -16], [0.9, 0, "smooth"]],
+    "hand_l": [[0, 0], [0.15, -10, "smooth"], [0.38, -10], [0.45, 20, "smooth"], [0.5, 28], [0.6, 28], [0.9, 0, "smooth"]],
+    "torso": [[0, 0], [0.15, -12, "smooth"], [0.38, -14], [0.45, 8, "smooth"], [0.5, 14, "smooth"], [0.6, 10], [0.9, 0, "smooth"]],
+    "head": [[0, 0], [0.15, 8, "smooth"], [0.38, 10], [0.45, -4, "smooth"], [0.5, -6, "smooth"], [0.6, -4], [0.9, 0, "smooth"]]
+  },
+  "elev": {
+    "upperarm_r": [[0, 78], [0.15, 62, "smooth"], [0.38, 60], [0.45, 12, "smooth"], [0.5, 0, "smooth"], [0.6, 10], [0.9, 78, "smooth"]],
+    "forearm_r": [[0, 70], [0.15, 18, "smooth"], [0.38, 16], [0.45, 8, "smooth"], [0.5, 0, "smooth"], [0.6, 8], [0.9, 70, "smooth"]],
+    "upperarm_l": [[0, 78], [0.15, 62, "smooth"], [0.38, 58], [0.45, 70, "smooth"], [0.5, 74], [0.6, 74], [0.9, 78, "smooth"]],
+    "forearm_l": [[0, 70], [0.15, 25, "smooth"], [0.38, 20], [0.45, 60, "smooth"], [0.5, 66], [0.6, 66], [0.9, 70, "smooth"]]
+  },
+  "pos": {
+    "root": [[0, 0, 0], [0.15, 0, -0.04, "smooth"], [0.38, 0, -0.04], [0.45, 0, 0.05, "smooth"], [0.5, 0, 0.08, "smooth"], [0.6, 0, 0.05], [0.9, 0, 0, "smooth"]]
+  },
+  "scale": {},
+  "marks": {"charge": 0.15, "push": 0.38, "windup_end": 0.45, "hit": 0.5, "strike_end": 0.6},
+  "notes": "A spell cast, phase-locked to AttackAnimator's CAST_WINDUP / CAST_RELEASE / CAST_RECOVERY through RigPose.cast_time (the windup retimed: gather 0 -> charge in min(charge, D/3), hold charge -> push over the middle, the push -> windup_end in the last min(windup_end - push, D/3) s, so the arm comes out as the effect spawns). The casting (right) hand gathers at the sternum with the off hand cupped over it, then the casting arm drives out along the facing, level (elevation 0) at hit; the off arm drops back to the flank at release (about the rest pose, offset for the torso's turn) and never goes behind the shoulder line. The torso loads back and turns into the push. No foot tracks: the walk keeps the feet. Masked per side when a hand is busy (RigAnimator.mask_slots_kept)."
+}

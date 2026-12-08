@@ -49,6 +49,14 @@ PHASE_WINDUP = 1
 PHASE_STRIKE = 2
 PHASE_RECOVERY = 3
 NO_PHASE = -1.0  # phase_time's answer for any other state: the action layer blends out
+# AttackAnimator.AttackState's cast states; cast_phase maps them onto WINDUP / STRIKE / RECOVERY
+PHASE_CAST_WINDUP = 4
+PHASE_CAST_RELEASE = 5
+PHASE_CAST_RECOVERY = 6
+CAST_CLIPS = ("cast", "cast_left", "cast_self")
+KEEP_L = 1      # cast_keep bits: the arm channels of that side are kept (the other side's dropped)
+KEEP_R = 2
+KEEP_BOTH = 3
 
 
 # --------------------------------------------------------------- 2x2 and affine helpers
@@ -530,19 +538,36 @@ def smooth(w):
     return w * w * (3.0 - 2.0 * w)
 
 
-def overlay(s, clips, name, t, w):
+def side_kept(ch, keep):
+    """False for an arm channel (upperarm_/forearm_/hand_ + l / r) of a side the `keep` bits
+    (KEEP_L / KEEP_R) leave out; True for every other channel (torso, head, root, feet, scale)."""
+    if keep is None or keep == KEEP_BOTH or not ch.startswith(("upperarm_", "forearm_", "hand_")):
+        return True
+    return bool(keep & (KEEP_L if ch.endswith("_l") else KEEP_R))
+
+
+def kept_channels(clips, name, keep=None):
+    """{group: [channels]} clip `name` drives, the arm channels of a side not in `keep` left
+    out (RigAnimator.mask_slots_kept)."""
+    clip = clips.get("clips", {}).get(name, {})
+    return {g: [ch for ch in clip.get(g, {}) if side_kept(ch, keep)] for g in ("rot", "elev", "pos", "scale")}
+
+
+def overlay(s, clips, name, t, w, keep=None):
     """`s` with clip `name` at time t laid over the channels it drives, by weight w (the
-    animator's action and stance layers)."""
+    animator's action and stance layers). `keep` (KEEP_L / KEEP_R bits, a cast's mask): the
+    arm channels of a side not kept are left as they are in `s`."""
     out = copy_sample(s)
     clip = clips.get("clips", {}).get(name)
     if clip is None:
         return out
     o = sample(clips, name, t)
+    ch_of = kept_channels(clips, name, keep)
     for g in ("rot", "elev"):
-        for ch in clip.get(g, {}):
+        for ch in ch_of[g]:
             out[g][ch] = out[g][ch] + (o[g][ch] - out[g][ch]) * w
     for g in ("pos", "scale"):
-        for ch in clip.get(g, {}):
+        for ch in ch_of[g]:
             a = out[g][ch]
             b = o[g][ch]
             out[g][ch] = [a[0] + (b[0] - a[0]) * w, a[1] + (b[1] - a[1]) * w]
@@ -673,13 +698,16 @@ def add_flinch(s, clips, t, push, k, guard, name=HIT_REACT):
 
 
 def layered(frames, clips, base, base_t, action=None, act_t=0.0, act_w=1.0, hold=None,
-            stance_w=1.0, bow=None, aim=None, ik_off_w=0.0, flinch=None, death=None):
+            stance_w=1.0, bow=None, aim=None, ik_off_w=0.0, flinch=None, death=None, cast_keep=None):
     """The animator's layered frame (rig_animator.gd _layered) without the arm IK layer:
     base loop clip, stance (guard_2h, when `hold`), action, bow aim yaw (`aim` = a pack
-    point, bow_draw only), the hit flinch (`flinch` = (t, push, k): add_flinch, guarded by
+    point, bow_draw and the casts), the hit flinch (`flinch` = (t, push, k): add_flinch, guarded by
     the action weight and the off arm's IK weight), then the second hand: the two-handed
     grip (`hold`, a two_hand_spec) or the bow's string hand (`bow`, a bow_spec, during
-    bow_draw). `death` = (clip, t, w) or (clip, t, w, from_sample): the death clip at t
+    bow_draw). A cast (`action` in CAST_CLIPS) is laid over the arm channels of the sides
+    `cast_keep` keeps only (KEEP_L / KEEP_R bits; None = both, RigAnimator.set_cast's keep), and
+    lets go of the two-handed grip by its weight when it keeps the grip's off side (the
+    off hand casts instead). `death` = (clip, t, w) or (clip, t, w, from_sample): the death clip at t
     blended by smooth(w) (w >= 1: the clip alone) over `from_sample`, the frame SHOWN at
     the kill and frozen there (RigAnimator._death_from), or, without one, over the
     layered frame the other arguments describe (pass the kill moment's state, so it IS
@@ -689,9 +717,11 @@ def layered(frames, clips, base, base_t, action=None, act_t=0.0, act_w=1.0, hold
     if sw > 0.0:
         s = overlay(s, clips, "guard_2h", 0.0, sw)
     aw = smooth(act_w) if action else 0.0
+    cast_on = action in CAST_CLIPS and aw > 0.0
+    keep = (KEEP_BOTH if cast_keep is None else cast_keep) if action in CAST_CLIPS else None
     if action:
-        s = overlay(s, clips, action, act_t, aw)
-    if bow is not None and action == "bow_draw" and aim is not None:
+        s = overlay(s, clips, action, act_t, aw, keep)
+    if ((bow is not None and action == "bow_draw") or cast_on) and aim is not None:
         jt = frames["torso"]["o"]
         a = math.degrees(math.atan2(aim[1] - float(jt[1]), aim[0] - float(jt[0])))
         s["rot"]["torso"] += min(max(wrap180(a - 90.0), -BOW_AIM_YAW_MAX), BOW_AIM_YAW_MAX) * aw
@@ -701,6 +731,8 @@ def layered(frames, clips, base, base_t, action=None, act_t=0.0, act_w=1.0, hold
     ik_keep = 1.0 - smooth(ik_off_w)
     if hold is not None:
         w = sw * ik_keep
+        if cast_on and keep & (KEEP_L if hold["off"] == "l" else KEEP_R):
+            w *= 1.0 - aw
         if w > 0.0:
             solved, _got = second_hand(frames, s, hold)
             s = solved if w >= 1.0 else blend(s, solved, w)
@@ -778,6 +810,68 @@ def phase_time(marks, length, state, progress):
     return NO_PHASE
 
 
+def cast_phase(state):
+    """An AttackAnimator state as the phase a cast clip is driven by: CAST_WINDUP /
+    CAST_RELEASE / CAST_RECOVERY (4 / 5 / 6) -> WINDUP / STRIKE / RECOVERY (1 / 2 / 3);
+    anything else PHASE_IDLE."""
+    if PHASE_CAST_WINDUP <= state <= PHASE_CAST_RECOVERY:
+        return state - (PHASE_CAST_WINDUP - PHASE_WINDUP)
+    return PHASE_IDLE
+
+
+def cast_pick(self_cast, g, free_l, free_r):
+    """(clip, keep) a cast plays (Rig2Bridge.cast_pick's table, RigAnimator.cast_pick):
+    `self_cast` = the spell is on the caster (cast_self), else a cast at a target (cast for
+    the right arm, cast_left for the left); `g` = "l" / "r", the side gameplay casts with
+    (ProceduralCharacter pins current_hand to it); free_l / free_r = that hand holds nothing
+    or a spell (a two-handed item or a bow leaves its main hand busy and the off hand free).
+        g free                    -> g, keep both arms when the other is free too, else g's
+        g busy, the other free    -> the other side (a sword in the main hand: the off hand
+                                     casts; a two-handed item / a bow: its off hand), keep it
+        neither free              -> g, keep g only (the item rides along)
+    cast_self keeps every free side (both when none is)."""
+    free = {"l": bool(free_l), "r": bool(free_r)}
+    other = "l" if g == "r" else "r"
+    bit = {"l": KEEP_L, "r": KEEP_R}
+    if self_cast:
+        keep = (KEEP_L if free["l"] else 0) | (KEEP_R if free["r"] else 0)
+        return "cast_self", keep or KEEP_BOTH
+    if free[g]:
+        side, keep = g, (KEEP_BOTH if free[other] else bit[g])
+    elif free[other]:
+        side, keep = other, bit[other]
+    else:
+        side, keep = g, bit[g]
+    return ("cast" if side == "r" else "cast_left"), keep
+
+
+def cast_time(marks, length, state, progress, windup_s):
+    """Clip seconds for a cast clip (design 5, the cast layer): phase_time, except that the
+    WINDUP is retimed by the windup's length D = windup_s (the ability's cast_time) and the
+    marks charge (c), push (q) and windup_end (W). With e = p x D, g = min(c, D/3) and
+    r = min(W - q, D/3): the gather 0 -> c takes the first g seconds, the push q -> W the
+    last r seconds (so the arm comes out as the effect spawns, whatever the cast time), and
+    the hold c -> q stretches over what is between. Monotonic, continuous at g and D - r,
+    W at p = 1. D <= 0 or a clip without the two marks: phase_time."""
+    if state != PHASE_WINDUP or windup_s <= 0.0 or "charge" not in marks or "push" not in marks:
+        return phase_time(marks, length, state, progress)
+    p = min(max(progress, 0.0), 1.0)
+    c = float(marks["charge"])
+    q = float(marks["push"])
+    w = float(marks.get("windup_end", q))
+    d = float(windup_s)
+    g = min(c, d / 3.0)
+    r = min(w - q, d / 3.0)
+    if g <= 0.0 or r <= 0.0:
+        return phase_time(marks, length, state, progress)
+    e = p * d
+    if e < g:
+        return c * e / g
+    if e > d - r:
+        return q + (w - q) * (e - (d - r)) / r
+    return c + (q - c) * (e - g) / (d - g - r)
+
+
 # ---------------------------------------------------------------------------- clips
 
 CLIPS_JSON = os.path.join(core.RIGS, "clips", "clips.json")
@@ -795,7 +889,16 @@ FIXTURE_TIMES = 9
 # AttackAnimator._configure durations (windup, strike, recovery) for its five damage branches
 PHASE_DURATIONS = ((0.18, 0.10, 0.22), (0.22, 0.06, 0.25), (0.28, 0.08, 0.30),
                    (0.35, 0.05, 0.25), (0.20, 0.06, 0.20))
-ATTACK_CLIPS = ("swing_right", "swing_left", "thrust", "swing_2h", "thrust_2h", "bow_draw")
+ATTACK_CLIPS = ("swing_right", "swing_left", "thrust", "swing_2h", "thrust_2h", "bow_draw",
+                "cast", "cast_left", "cast_self")
+FIXTURE_CAST_WINDUPS = (0.3, 1.0, 2.0)
+# (race, held item or None, clip, keep): a free main hand, the off hand next to a glaive (the
+# grip let go), the string hand of a bow, a self cast with one hand busy
+FIXTURE_CAST_LAYERS = (("human", None, "cast", KEEP_BOTH), ("orc", None, "cast_left", KEEP_L),
+                       ("human", "glaive", "cast_left", KEEP_L), ("dwarf_male", "glaive", "cast_left", KEEP_L),
+                       ("human", "shortbow", "cast_left", KEEP_L), ("naga_male", None, "cast_self", KEEP_BOTH),
+                       ("orc", "glaive", "cast_self", KEEP_L), ("human", None, "cast", KEEP_R))
+FIXTURE_CAST_TIMES = (0.15, 0.38, 0.45, 0.5, 0.75)
 FIXTURE_2H_ITEMS = ("greatsword", "glaive", "maul")
 FIXTURE_2H_RACES = ("human", "orc", "dwarf_male", "high_elf_female")
 FIXTURE_BOW_RACES = ("human", "orc", "dwarf_male", "naga_male")  # naga_male: the anchor clamp bites
@@ -875,7 +978,8 @@ def build_fixture():
     names = list(clips["clips"])
     fx = {"version": 1, "races": list(FIXTURE_RACES), "clips": names,
           "sample": [], "fk": [], "pose": [], "blend": [], "ik": [], "phase": [], "resolve": [],
-          "ik_fs": [], "two_hand": [], "bow": [], "aux": [], "flinch": []}
+          "ik_fs": [], "two_hand": [], "bow": [], "aux": [], "flinch": [], "cast_time": [], "cast_phase": [],
+          "cast_layer": []}
 
     # sample(): every clip at 9 even times, plus wraps and clamps outside [0, length]
     for name in names:
@@ -1066,6 +1170,71 @@ def build_fixture():
                                  "in": _sample_out(base),
                                  "sample": _sample_out(add_flinch(base, clips, 0.06, push, 1.3, 1.0))})
 
+    # cast_time(): the three windups at 0, inside the gather, at its end g, inside the hold,
+    # at the hold's end D - r, inside the push and at D (and past it); STRIKE / RECOVERY;
+    # the fallbacks (no windup length, a clip without charge / push)
+    for name in ("cast", "cast_self"):
+        if name not in clips["clips"]:
+            continue
+        clip = clips["clips"][name]
+        mk = clip["marks"]
+        length = float(clip["length"])
+        for d in FIXTURE_CAST_WINDUPS:
+            g = min(mk["charge"], d / 3.0)
+            r = min(mk["windup_end"] - mk["push"], d / 3.0)
+            for e in (0.0, g * 0.5, g, (g + d - r) * 0.5, d - r, d - r * 0.5, d, d * 1.2):
+                p = _r(e / d, 9)
+                fx["cast_time"].append({"clip": name, "state": PHASE_WINDUP, "progress": p, "windup_s": d,
+                                        "t": _r(cast_time(mk, length, PHASE_WINDUP, p, d), 9)})
+            for state in (PHASE_STRIKE, PHASE_RECOVERY, PHASE_IDLE):
+                for p in (0.0, 0.25, 0.5, 0.75, 1.0):
+                    fx["cast_time"].append({"clip": name, "state": state, "progress": p, "windup_s": d,
+                                            "t": _r(cast_time(mk, length, state, p, d), 9)})
+        for p in (0.0, 0.4, 1.0):
+            fx["cast_time"].append({"clip": name, "state": PHASE_WINDUP, "progress": p, "windup_s": 0.0,
+                                    "t": _r(cast_time(mk, length, PHASE_WINDUP, p, 0.0), 9)})
+    sw = clips["clips"]["swing_right"]
+    for p in (0.0, 0.5, 1.0):
+        fx["cast_time"].append({"clip": "swing_right", "state": PHASE_WINDUP, "progress": p, "windup_s": 1.0,
+                                "t": _r(cast_time(sw["marks"], float(sw["length"]), PHASE_WINDUP, p, 1.0), 9)})
+    for state in range(-1, 9):
+        fx["cast_phase"].append([state, cast_phase(state)])
+    fx["cast_pick"] = []
+    for self_cast in (False, True):
+        for g in SIDES:
+            for free_l in (False, True):
+                for free_r in (False, True):
+                    clip, keep = cast_pick(self_cast, g, free_l, free_r)
+                    fx["cast_pick"].append([self_cast, g, free_l, free_r, clip, keep])
+
+    # the cast layer (RigAnimator._layered with set_cast): idle at 0, the stance and the
+    # grip with a glaive, the cast clip laid over the kept sides at half and full weight,
+    # with and without an aim 35 degrees off the facing; the grip let go by the weight
+    if "cast" in clips["clips"]:
+        for race_id, item_id, name, keep in FIXTURE_CAST_LAYERS:
+            race = core.load_race(race_id)
+            frames = race["frames"]
+            hold = None
+            if item_id:
+                tf = core.two_hand_frames(core.load_item(item_id), skel, race, "r")
+                if tf["g2"] is not None and item_id != "shortbow":
+                    hold = two_hand_spec(tf)
+            jt = frames["torso"]["o"]
+            for t in FIXTURE_CAST_TIMES:
+                for act_w in (0.5, 1.0):
+                    for aim_deg in (None, 35.0, -35.0):
+                        aim = None
+                        if aim_deg is not None:
+                            a = math.radians(90.0 + aim_deg)
+                            aim = [round((float(jt[0]) + math.cos(a) * 300.0) * 8.0) / 8.0,
+                                   round((float(jt[1]) + math.sin(a) * 300.0) * 8.0) / 8.0]
+                        s = layered(frames, clips, "idle", 0.0, action=name, act_t=t, act_w=act_w, hold=hold,
+                                    aim=aim, cast_keep=keep)
+                        fx["cast_layer"].append({"race": race_id, "item": item_id or "", "clip": name, "keep": keep,
+                                                 "t": t, "w": act_w, "aim": aim,
+                                                 "spec": _spec_out(hold) if hold else None,
+                                                 "sample": _sample_out(s)})
+
     # resolve_frame(): every skeleton frame and bone name, the aliases, and unknowns
     seen = []
     for n in list(skel["frames"]) + list(skel["bones"]) + list(POSED) + ["back", "head_full", "tail", ""]:
@@ -1095,7 +1264,8 @@ def export_fixture():
         f.write("}\n")
     print("wrote %s: %s" % (os.path.relpath(FIXTURE, core.ROOT).replace("\\", "/"),
                             ", ".join("%s=%d" % (k, len(fx[k])) for k in ("sample", "fk", "pose", "blend", "ik", "phase", "resolve",
-                                                          "ik_fs", "two_hand", "bow", "aux", "flinch"))))
+                                                          "ik_fs", "two_hand", "bow", "aux", "flinch",
+                                                          "cast_time", "cast_phase", "cast_pick", "cast_layer"))))
     return 0
 
 

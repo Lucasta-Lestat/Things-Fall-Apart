@@ -326,6 +326,10 @@ class PosedRig:
         # None = idle at 0 / an attack at its hit mark), pushed toward flinch_push (pack)
         self.flinch_push = (0.0, -1.0)
         self.flinch_over = "idle"
+        # a cast clip is laid over idle at 0 on the arms cast_keep keeps (pose.KEEP_* bits,
+        # None = both), the torso turned toward cast_aim (a pack point, None = along the facing)
+        self.cast_keep = None
+        self.cast_aim = None
         held = {self.skel["slots"][it["slot"]]["side"]: it for it in items if it["slot"] in core.HELD_SLOTS}
         if ("r" in held and "l" not in held and all(core.hand_rig_ok(c.data, sd) and pose.has_arm(self.frames, sd)
                                                      for sd in SIDES)):
@@ -587,6 +591,11 @@ class PosedRig:
         clip = clips["clips"][clip_name]
         if clip.get("additive"):
             return self.flinch_sample(clips, clip_name, t)
+        if clip_name in pose.CAST_CLIPS:
+            # the cast layer (RigAnimator.set_cast): over idle, the masked sides keep the
+            # stance and grip they had; no bow string (a bow is only held while casting)
+            return pose.layered(self.frames, clips, "idle", 0.0, action=clip_name, act_t=t,
+                                hold=self.hold_spec, aim=self.cast_aim, cast_keep=self.cast_keep)
         if self.hold_spec is None and self.bow is None:
             return pose.sample(clips, clip_name, t)
         if clip.get("loop"):
@@ -880,6 +889,156 @@ def write_overview(clips, clip_name, t, path, races=None, tile=(250, 190), cols=
     os.makedirs(os.path.dirname(path), exist_ok=True)
     sheet.save(path, quality=90)
     return path, problems
+
+
+# ---------------------------------------------------------------------- cast sheet
+
+CAST_RACES = ("human", "orc", "dwarf_male", "naga_male", "human_female", "half_elf_female")
+# (label, items, free_l, free_r): what the hands hold decides the clip and its mask
+# (pose.cast_pick with g = "r": the main hand pinned by the game when no spell is held)
+CAST_OUTFITS = (("bare", [], True, True),
+                ("robes", ["dark_robes"], True, True),
+                ("longsword", ["longsword"], True, False),
+                ("glaive 2H", ["glaive"], True, False),
+                ("shortbow", ["shortbow"], True, False),
+                ("sword+shield", ["longsword", "iron_shield"], False, False))
+CAST_TIMES = (0.0, 0.15, 0.38, 0.45, 0.5, 0.6, 0.75, 0.9)
+CAST_MARK_LABEL = {0.15: "charge", 0.38: "push", 0.45: "windup_end", 0.5: "HIT", 0.6: "strike_end"}
+# extra rows: (race, label, items, free_l, free_r, self_cast, aim degrees off the facing or None)
+CAST_EXTRA = (("human", "self, bare", [], True, True, True, None),
+              ("orc", "self, glaive", ["glaive"], True, False, True, None),
+              ("naga_male", "self, bare", [], True, True, True, None),
+              ("dwarf_male", "self, sword+shield", ["longsword", "iron_shield"], False, False, True, None),
+              ("human", "aim +35", [], True, True, False, 35.0),
+              ("human", "aim -35", [], True, True, False, -35.0),
+              ("orc", "aim +35, longsword", ["longsword"], True, False, False, 35.0),
+              ("orc", "aim -35, longsword", ["longsword"], True, False, False, -35.0))
+
+
+def cast_rows(races=CAST_RACES):
+    """[(race, label, items, clip, keep, aim_deg)] of the cast sheet."""
+    rows = []
+    for race in races:
+        for label, items, fl, fr in CAST_OUTFITS:
+            clip, keep = pose.cast_pick(False, "r", fl, fr)
+            rows.append((race, label, items, clip, keep, None))
+    for race, label, items, fl, fr, self_cast, aim in CAST_EXTRA:
+        clip, keep = pose.cast_pick(self_cast, "r", fl, fr)
+        rows.append((race, label, items, clip, keep, aim))
+    return rows
+
+
+def cast_rig(race, items, clip, keep, aim_deg, skel=None):
+    """A PosedRig set up to show a cast as the game does: the kept sides open their hands
+    when they hold no pack (Rig2Bridge's open hand), the mask and the aim set."""
+    rig = PosedRig(race, "default", items, skel)
+    held = {skel_side: True for skel_side in [rig.skel["slots"][it["slot"]]["side"] for it in rig.items
+                                               if it["slot"] in core.HELD_SLOTS]}
+    poses = {}
+    for side in SIDES:
+        if keep & (pose.KEEP_L if side == "l" else pose.KEEP_R) and not held.get(side):
+            poses[side] = "open"
+    if poses and any(rig.hand_poses.get(s) != p for s, p in poses.items()):
+        rig = PosedRig(race, "default", items, skel, poses=poses)
+    rig.cast_keep = keep
+    if aim_deg is not None:
+        jt = rig.frames["torso"]["o"]
+        a = math.radians(90.0 + aim_deg)
+        rig.cast_aim = (float(jt[0]) + math.cos(a) * 300.0, float(jt[1]) + math.sin(a) * 300.0)
+    return rig
+
+
+def write_cast_sheet(clips, path, rows=None, zoom=3.0):
+    """cast_sheet.jpg: per row a race, what it holds, the clip and mask the game picks, the
+    clip at CAST_TIMES at `zoom` x game size, each tile with a 1x game-size band under it."""
+    rows = rows or cast_rows()
+    skel = core.skeleton()
+    f = _font(13)
+    head = 20
+    blocks = []
+    for race, label, items, clip, keep, aim in rows:
+        rig = cast_rig(race, items, clip, keep, aim, skel)
+        ims = [rig.render(rig.frame_sample(clips, clip, t)) for t in CAST_TIMES]
+        box = pack_bbox(rig, ims)
+        k = rig.world_scale * zoom
+        tiles = []
+        for im in ims:
+            crop = pack_crop(rig, im, box)
+            big = scaled(crop, k)
+            small = scaled(crop, rig.world_scale)
+            sh, sw_ = small.shape[:2]
+            band = np.zeros((sh + 6, big.shape[1], 3), np.uint8)
+            band[:] = (58, 62, 57)
+            band[3:3 + sh, 3:3 + sw_] = small
+            tiles.append(np.vstack([big, band]))
+        keep_s = {pose.KEEP_L: "l", pose.KEEP_R: "r", pose.KEEP_BOTH: "both"}[keep]
+        title = "%s | %s | %s keep %s%s" % (race, label, clip, keep_s, "" if aim is None else " | aim %+d deg" % aim)
+        blocks.append((title, tiles))
+    cw = max(t.shape[1] for _, ts in blocks for t in ts)
+    W = cw * len(CAST_TIMES)
+    H = head + sum(head * 2 + max(t.shape[0] for t in ts) for _, ts in blocks)
+    sheet = Image.new("RGB", (W, H), (30, 32, 30))
+    dr = ImageDraw.Draw(sheet)
+    dr.text((6, 3), "cast clips (pose.layered over idle 0, the mask and second hand as RigAnimator.set_cast), x%.1f game size, "
+                    "band = game size; columns = clip t" % zoom, fill=(240, 240, 230), font=f)
+    y = head
+    for title, tiles in blocks:
+        th = max(t.shape[0] for t in tiles)
+        dr.text((6, y + 3), title, fill=(235, 235, 225), font=f)
+        for i, t in enumerate(tiles):
+            x = i * cw
+            lab = "%.2f %s" % (CAST_TIMES[i], CAST_MARK_LABEL.get(CAST_TIMES[i], ""))
+            hit = CAST_TIMES[i] == 0.5
+            dr.text((x + 4, y + head + 2), lab, fill=(255, 210, 90) if hit else (200, 200, 190), font=f)
+            sheet.paste(Image.fromarray(t), (x, y + head * 2))
+            if hit:
+                dr.rectangle((x + 1, y + head * 2 + 1, x + t.shape[1] - 2, y + head * 2 + t.shape[0] - 2),
+                             outline=(255, 200, 60), width=2)
+        y += head * 2 + th
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    sheet.save(path, quality=88)
+    return path
+
+
+def cast_timeline(clips, clip_name, windup_s, n, release_s=0.2, recovery_s=0.3):
+    """[(game s, clip t)] at n even game times through a cast whose windup lasts windup_s
+    (AbilityManager: the ability's cast_time, release 0.2 s, recovery 0.3 s), mapped as
+    Rig2Bridge maps the AttackAnimator's CAST_* states (pose.cast_time)."""
+    clip = clips["clips"][clip_name]
+    total = windup_s + release_s + recovery_s
+    out = []
+    for i in range(n):
+        gt = total * i / max(n - 1, 1)
+        if gt < windup_s:
+            st, p = pose.PHASE_WINDUP, gt / windup_s
+        elif gt < windup_s + release_s:
+            st, p = pose.PHASE_STRIKE, (gt - windup_s) / release_s
+        else:
+            st, p = pose.PHASE_RECOVERY, min((gt - windup_s - release_s) / recovery_s, 1.0)
+        out.append((gt, pose.cast_time(clip["marks"], float(clip["length"]), st, p, windup_s)))
+    return out
+
+
+def write_cast_strip(rig, clips, clip_name, windup_s, n, path):
+    """An n-frame strip of a cast over its gameplay timeline (cast_timeline)."""
+    tl = cast_timeline(clips, clip_name, windup_s, n)
+    frames = [rig.render(rig.frame_sample(clips, clip_name, t)) for _, t in tl]
+    box = alpha_bbox(frames)
+    k = rig.world_scale * GIF_SCALE
+    tiles = [scaled(flatten(fr[box[1]:box[3], box[0]:box[2]]), k) for fr in frames]
+    th, tw = tiles[0].shape[:2]
+    head = 18
+    sheet = Image.new("RGB", (tw * n, th + head * 2), (30, 32, 30))
+    dr = ImageDraw.Draw(sheet)
+    f = _font(12)
+    dr.text((4, 2), "%s/%s  %s  %s  cast_time %.2f s (+0.2 release +0.3 recovery)" % (
+        rig.race, rig.variant, clip_name, outfit_name([i["id"] for i in rig.items]), windup_s), fill=(230, 230, 220), font=f)
+    for i, t in enumerate(tiles):
+        sheet.paste(Image.fromarray(t), (i * tw, head * 2))
+        dr.text((i * tw + 4, head + 2), "%.2fs t%.2f" % tl[i], fill=(200, 200, 190), font=f)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    sheet.save(path)
+    return path
 
 
 # ---------------------------------------------------------------------- first look
@@ -1278,12 +1437,19 @@ def main(argv=None):
     ap.add_argument("--skin-gifs", nargs="*", metavar="RACE", help="<race>_<clip>_skin.gif, dressed")
     ap.add_argument("--push", default="0,-1", help="an additive clip's push, pack x,y (default 0,-1: straight back)")
     ap.add_argument("--over", default="idle", help="what an additive clip is laid over: idle, walk or an attack clip (held at its hit mark)")
+    ap.add_argument("--cast-sheet", action="store_true", help="cast_sheet.jpg: the cast clips on six races and five outfits")
+    ap.add_argument("--cast-time", type=float, default=None, metavar="S",
+                    help="with --race/--clip (a cast clip): the strip over a gameplay cast of S s windup")
     ap.add_argument("--out", default=OUT)
     a = ap.parse_args(argv)
     if a.selftest:
         return selftest()
     clips = pose.load_clips()
     os.makedirs(a.out, exist_ok=True)
+    if a.cast_sheet:
+        p = write_cast_sheet(clips, os.path.join(a.out, "cast_sheet.jpg"))
+        print("wrote %s (%d bytes)" % (p, os.path.getsize(p)))
+        return 0
     outfit = [s for s in a.outfit.split(",") if s]
     mode = "cutout" if a.cutout else "skin"
     did = False
@@ -1337,6 +1503,13 @@ def main(argv=None):
     rig.flinch_push = (px, py)
     rig.flinch_over = a.over
     stem = os.path.join(a.out, file_stem(a.race, a.variant, a.clip, outfit))
+    if a.cast_time is not None:
+        if a.clip not in pose.CAST_CLIPS:
+            print("--cast-time wants a cast clip (%s)" % ", ".join(pose.CAST_CLIPS))
+            return 2
+        p = write_cast_strip(rig, clips, a.clip, a.cast_time, a.frames, stem + "_cast%.2fs_strip.png" % a.cast_time)
+        print("wrote %s (%d bytes)" % (p, os.path.getsize(p)))
+        return 0
     if clips["clips"][a.clip].get("additive") and (a.push != "0,-1" or a.over != "idle"):
         stem += "_over_%s_push%s" % (a.over, a.push.replace(",", "_").replace("-", "m").replace(".", "p"))
     p = write_strip(rig, clips, a.clip, a.frames, stem + "_strip.png")

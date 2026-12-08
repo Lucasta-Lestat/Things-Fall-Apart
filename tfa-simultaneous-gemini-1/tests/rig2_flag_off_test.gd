@@ -11,8 +11,9 @@
 # the place ProceduralCharacter._rig2_enabled reads it.
 #
 #  1. FLAG OFF  a real ProceduralCharacter is built by the character database, given a
-#               sword, idles, swings, has its visuals rebuilt, puts a backpack on and
-#               dies. After every step: ResourceLoader.has_cached() is false for all
+#               sword, idles, swings, casts a timed spell (oil_well; the cast's rig2
+#               ownership flag _rig2_cast_owned stays false), has its visuals rebuilt,
+#               puts a backpack on and dies. After every step: ResourceLoader.has_cached() is false for all
 #               rig2 scripts (every .gd file found in Characters/rig2, at least 8),
 #               and the character has no "Rig2Bridge" child.
 #  2. CONTROL   the switch is turned on and a second character is built: now the
@@ -120,6 +121,20 @@ func _ready() -> void:
 		guard += 1
 	_check(guard > 3 and guard < 400, "flag off: the swing ran and ended (%d frames)" % guard)
 	_none_loaded("after a swing")
+	c.npc_unlimited_resources = true
+	var spell: Ability = Ability.from_dict(AbilityDatabase.get_ability_data("oil_well"))
+	c.use_ability(spell, {"position": c.global_position + Vector2(60, -60)})
+	var cast_seen: bool = false
+	var owned: bool = false
+	guard = 0
+	while guard < 30 or (c.attack_animator.is_casting and guard < 400):
+		await get_tree().process_frame
+		cast_seen = cast_seen or c.attack_animator.is_casting
+		owned = owned or c._rig2_cast_owned
+		guard += 1
+	_check(cast_seen and guard < 400, "flag off: the cast ran and ended (%d frames)" % guard)
+	_check(not owned, "flag off: the cast never handed its arm to rig2 (_rig2_cast_owned stayed false)")
+	_none_loaded("after a cast")
 	c.rebuild_visuals()
 	await _wait(5)
 	_check(c.get_node_or_null("Rig2Bridge") == null and c._rig2 == null, "flag off: no bridge after rebuild_visuals")

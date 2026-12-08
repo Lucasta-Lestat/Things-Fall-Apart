@@ -46,6 +46,10 @@
 #   S7  zoom 0.4 (below FAR_ZOOM): everybody standing comes into view at the far rate;
 #       Z1 walks in; Z2 walks in in mid-attack; the camera leaves and returns while L
 #       attacks
+#   S10 R (holding a sword) casts a timed spell (oil_well, 0.8 s) OUT OF VIEW with the
+#       off hand (cast_left); the camera pans and R comes into view in mid-cast. A cast
+#       is is_attacking, so it is posed every frame out of view like a swing, and its
+#       first frame in view shows the same clip and clip time as the never-culled run
 #
 # PICTURE STATE (flag on, every frame, every character). The test works out for itself
 # whether a character is in the camera rectangle and where the weapon's sprite must be
@@ -963,6 +967,18 @@ func _run(rig2: bool, paced: bool, cull: bool) -> Array:
 	_ev("S7 T attacks, zoomed out")
 	t.attack("Main", _ahead(t), null)
 	await _wait_idle(["T"], "S7 T")
+	await _wait(6)
+	_camera(CAM_HOME, 1.0)
+	await _wait(8)
+
+	# S10: a timed spell cast out of view, seen from the middle of it on
+	var rr: ProceduralCharacter = _by["R"]
+	rr.npc_unlimited_resources = true
+	_ev("S10 R casts oil_well out of view")
+	rr.use_ability(Ability.from_dict(AbilityDatabase.get_ability_data("oil_well")), {"position": rr.global_position + Vector2(0, -90)})
+	await _wait(25)
+	_camera(CAM_PAN, 1.0)
+	await _wait_idle(["R"], "S10")
 	await _wait(6)
 	_camera(CAM_HOME, 1.0)
 	await _wait(8)

@@ -21,6 +21,8 @@
     "death": "absolute",
     "guard_2h": "absolute",
     "swing_2h": "absolute",
-    "thrust_2h": "absolute"
+    "thrust_2h": "absolute",
+    "cast": "ends",
+    "cast_self": "ends"
   }
 }
