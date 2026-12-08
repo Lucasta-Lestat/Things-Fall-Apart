@@ -56,14 +56,18 @@ const CASES: Array = [
 	["orc", "longsword", "", "Main"],
 	["orc", "spear", "", "Main"],
 	["orc", "dagger", "", "Main"],
-	# off hand: the second weapon attacks (swing_left on the new rig)
+	# off hand: the second weapon attacks (swing_left on the new rig; a dagger, piercing:
+	# thrust_left)
 	["human", "longsword", "handaxe", "Off"],
 	["dwarf_male", "mace", "dagger", "Off"],
 	["orc", "handaxe", "dagger", "Off"],
-	# ranged: the projectile origin is the drawn muzzle / bow
+	["human", "longsword", "stilleto", "Off"],
+	# ranged: the projectile origin is the drawn muzzle / bow (pistols: shoot / shoot_left)
 	["dwarf_male", "pistol", "", "Main"],
 	["human", "shortbow", "", "Main"],
 	["orc", "pistol", "", "Main"],
+	["human", "longsword", "pistol", "Off"],
+	["dwarf_male", "pistol", "pistol", "Off"],
 ]
 const ROUNDS: int = 2
 
@@ -204,7 +208,10 @@ func _spawn(overrides: Dictionary, main_id: String, off_id: String) -> Procedura
 		for i: int in ROUNDS + 2:
 			c.inventory.add_item(ItemDatabase.get_item_data(held.ammo_type).duplicate(true))
 	if off_id != "":
-		c.inventory.equip_weapon_from_data(ItemDatabase.get_item_data(off_id).duplicate(true), "Off")
+		var off_held: WeaponShape = c.inventory.equip_weapon_from_data(ItemDatabase.get_item_data(off_id).duplicate(true), "Off")
+		if off_held != null and off_held.ammo_type != "":
+			for i: int in ROUNDS + 2:
+				c.inventory.add_item(ItemDatabase.get_item_data(off_held.ammo_type).duplicate(true))
 	for i: int in 10:
 		await get_tree().process_frame
 	c.global_position = Vector2.ZERO
@@ -226,6 +233,9 @@ func _run_case(case: Array, rig2: bool) -> Dictionary:
 	out["rest"] = _measure(c, true)
 	var frames_off: float = 0.0      # the most the drawn tip is off the hit-area tip on any frame of the attacks
 	c.attack_animator.attack_hit_frame.connect(_on_hit_frame)
+	# the hand that attacks, as the game's action queue sets it before an attack (an off-hand
+	# gun's projectile origin and the clip both read current_hand)
+	c.current_hand = _hand
 	for r: int in ROUNDS:
 		c.attack(_hand, c.global_position + Vector2(10 * r, -200), null)
 		var guard: int = 0
@@ -291,7 +301,7 @@ func _ready() -> void:
 			continue
 		var s_on: Array = on["samples"]
 		var s_off: Array = off["samples"]
-		var ranged: bool = str(case[1]) in ["pistol", "shortbow"]
+		var ranged: bool = str(case[2] if str(case[3]) == "Off" else case[1]) in ["pistol", "shortbow"]
 		var kind: String = "shot" if ranged else "hit"
 		var n: int = 0
 		var worst_drawn: float = 0.0

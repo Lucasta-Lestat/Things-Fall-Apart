@@ -2,11 +2,10 @@
 
 How the engine uses them: `docs/design/rig2_animation.md` sections 4 and 5.
 
-Built today (`clips.json`): `idle`, `walk`, `swing_right`, `swing_left`, `thrust`,
-`bow_draw`, `guard_2h`, `swing_2h`, `thrust_2h`, `hit_react`, `death`,
-`death_mirror`, `cast`, `cast_left`, `cast_self`.
-Not built: `shield_guard`, `drink`, `cheer`, `laugh` (drafts in `src/`);
-`thrust_left` does not exist.
+Built today (`clips.json`, 18 clips): `idle`, `walk`, `swing_right`, `swing_left`,
+`thrust`, `thrust_left`, `shoot`, `shoot_left`, `bow_draw`, `guard_2h`, `swing_2h`,
+`thrust_2h`, `hit_react`, `death`, `death_mirror`, `cast`, `cast_left`, `cast_self`.
+Not built: `shield_guard`, `drink`, `cheer`, `laugh` (drafts in `src/`).
 
 | File | What | Edit by hand? |
 |---|---|---|
@@ -56,9 +55,13 @@ mark, so a change to an attack clip moves its numbers.
   | damage type | main hand | main hand, two-handed item held in both hands | off hand |
   |---|---|---|---|
   | slashing, bludgeoning | `swing_right` | `swing_2h` | `swing_left` |
-  | piercing | `thrust` | `thrust_2h` | `swing_left` |
+  | piercing | `thrust` | `thrust_2h` | `thrust_left` |
   | ranged_arrow | `bow_draw` | `bow_draw` | none |
-  | ranged_bullet | none: the arm is aimed by IK | | |
+  | ranged_bullet | `shoot` | none: the arm is aimed by IK | `shoot_left` |
+
+  `thrust_left` falls back to `swing_left` if the clip is missing. For a
+  bullet the bridge draws the hand that holds the gun when the attacking hand
+  holds none and the other one does (`Rig2Bridge.attack_pick` / `gun_hand`).
   | spells | a cast clip (below) | | |
 
 - **The two-handed stance.** A character holding a two-handed item (item.json
@@ -109,14 +112,15 @@ mark, so a change to an attack clip moves its numbers.
   `drink`, `cheer` and `laugh` are raw imports parked this way; `check` lists
   them.
 - **`"aux"`**: named scalar tracks with no pose channel, keyed like the others:
-  `reach`, `hand`, `string`, `twang` (only these names; times sorted inside
+  `reach`, `hand`, `string`, `twang`, `aim` (only these names; times sorted inside
   `[0, length]`; `build` adds the end holds; `mirror_of` copies them; `clips
   dump NAME` shows them). `bow_draw` uses them for the string hand:
   `reach` = weight of the string hand's IK, `hand` = draw depth (0 = the string
   at rest, 1 = full draw, `hold.string.draw` world px, capped by the pack's
   `max_draw_ratio` and by the anchor clamp below), `string` = 1 while the
   string runs through the fingers, `twang` = the released string's middle as a
-  share of the draw depth.
+  share of the draw depth. `shoot` uses `aim` = the weight of the bullet's
+  aim yaw on the torso (below).
 
 ## Two-handed clips (`guard_2h`, `swing_2h`, `thrust_2h`)
 
@@ -153,7 +157,7 @@ mark, so a change to an attack clip moves its numbers.
   whose arms are short against the bow, anchor at the head; every other race
   draws the full depth. A clip edit cannot pull a hand behind the head.
 
-Policies in use: `swing_right`, `thrust`, `bow_draw`, `cast`, `cast_self` "ends"; `idle`, `walk`,
+Policies in use: `swing_right`, `thrust`, `thrust_left`, `shoot`, `bow_draw`, `cast`, `cast_self` "ends"; `idle`, `walk`,
 `guard_2h`, `swing_2h`, `thrust_2h`, `death` "absolute"; `hit_react`
 "additive".
 
@@ -239,6 +243,43 @@ death_mirror`.
   and aimed rows; `out/anim/cast_sheet.jpg`, about 3 minutes) and
   `--cast-time S` (a strip of one cast with an S-second windup).
 
+## Guns (`shoot`, `shoot_left`)
+
+- 0.46 s, policy `ends`, marks `windup_end` 0.20, `hit` 0.23, `strike_end`
+  0.26. `shoot_left` is `{"mirror_of": "shoot"}`. Main arm, torso and head
+  only: no foot tracks, so the feet keep idling or walking.
+- **Phase lock.** ranged_bullet's phases are 0.20 / 0.06 / 0.20 s (scaled by
+  the attacker's speed) and the bullet leaves at WINDUP -> STRIKE, so the SHOT
+  pose is `windup_end`. The arm is up and level on the facing from 0.15 to 0.20
+  (the plateau: the bullet direction is read off the drawn muzzle there).
+  `hit` 0.23 is the KICK: the hand back about 0.8 `torso.lx`, the forearm
+  foreshortened and the muzzle about 16 degrees outward. 0.26 settles, the
+  recovery lowers the arm to rest.
+- **Muzzle heading** = `torso + upperarm_r + forearm_r + hand_r + hold.angle`
+  (pistol -10); 90 is the facing.
+- **Aim yaw (engine, not clip data).** The bullet flies along the facing, or
+  along the weapon tip -> aim point line if that is within 0.35 rad of it
+  (gameplay's rule). The bridge works out that angle each frame
+  (`RigPose.gun_aim_target` / `pose.gun_aim_target`) and the animator adds it to
+  the torso yaw, weighted by the aux `aim` track (0 at rest, 1 over the plateau
+  and the kick), turning at most 360 degrees a second; a new attack snaps to it.
+  So the drawn muzzle points where the bullet goes. The target is never fed
+  back from the moving drawn tip: one target for the raise, one solved on the
+  plateau (`Rig2Bridge.gun_settle`, the yaw whose turned tip the rule agrees
+  with), the bullet's own angle latched from the shot on (rig2_animation.md 6.6).
+  A gun with no item pack (`chrome_smoker`) plays no clip and keeps the arm IK.
+- `check` (gun rules): marks in order and on key times; policy `ends`; no feet;
+  the plateau (the last 25 % of the windup) moves the hand under 0.02 `torso.lx`
+  and the muzzle under 1 degree; the muzzle within 3 degrees of the facing and
+  elevation at most 5 at `windup_end`; at `hit` the hand 0.5 to 0.9 `torso.lx`
+  back and the muzzle 10 to 20 degrees out; aux `aim` 1 at `windup_end` and
+  `hit`, 0 at both ends; no arm draw tier flip; `shoot_left` the exact mirror.
+- Look at them: `python -m tools.rigkit.anim_sheet --sheet gun`
+  (`out/anim/gun_sheet.jpg`: six races x pistol, pistol + iron_shield, pistol
+  in the off hand with a longsword, a pistol in each hand; plus aimed rows that
+  turn the torso +/-15 degrees). `--sheet thrust_left`
+  (`out/anim/thrust_left_sheet.jpg`) draws the off-hand thrust the same way.
+
 ## Rest policy (`_rig.json` `policy`)
 
 Clips are authored from the T-pose (0 = arms straight out). The policy says how
@@ -301,8 +342,8 @@ walk are `absolute`, so their arm keys must be edited to match.
 - `check` invariants: at `hit` the blade is within 12 degrees (thrust) or
   30 degrees (swing) of the facing; no sample of the wind-up puts the hand
   forward of rest; `strike_end` is not the end pose; the rest hand is 0 to 1.25
-  `torso.lx` ahead of the shoulder line; `swing_left` is the exact mirror of
-  `swing_right`.
+  `torso.lx` ahead of the shoulder line; `swing_left`, `thrust_left` and
+  `shoot_left` are the exact mirrors of `swing_right`, `thrust` and `shoot`.
 - **Tuned on the human.** The attack clips extend the arm at `hit`. On a race
   drawn larger than its `body_size_mod` says (the orc) the weapon is drawn 16 to
   29 px past its melee reach (`docs/rig2_in_game_testing.md` section 0.6).

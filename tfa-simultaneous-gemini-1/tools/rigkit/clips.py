@@ -52,8 +52,9 @@ TRACK_KEYS = ("rot", "elev", "pos", "scale")
 # per-clip scalar tracks the animator reads by name (RigPose.aux_value): no flat-sample
 # slot, never laid over a pose. bow_draw: reach (how much the off hand works the
 # string), hand (draw depth 0..1), string (>= 0.5: the string is drawn to the fingers),
-# twang (the released string's overshoot, in draw depths).
-AUX_CHANNELS = ("reach", "hand", "string", "twang")
+# twang (the released string's overshoot, in draw depths). shoot: aim (0..1, how much of the
+# bullet's aim yaw the torso takes, RigAnimator.set_gun_yaw).
+AUX_CHANNELS = ("reach", "hand", "string", "twang", "aim")
 # "additive": the clip is a set of OFFSETS laid over whatever plays (hit_react, through
 # RigPose.add_flinch_flat): rot / elev / pos kept exactly as written, no rest merge, no
 # elevation fill; build marks the built clip "additive": true.
@@ -61,11 +62,28 @@ POLICIES = ("ends", "start", "relative", "absolute", "none", "additive")
 MARKS = ("windup_end", "hit", "strike_end")
 # clips the game plays as attacks: each one that is built must carry marks.
 ATTACK_CLIPS = ("swing_right", "swing_left", "thrust", "thrust_left",
-                "bow_draw", "cast", "cast_left", "cast_self", "swing_2h", "thrust_2h")
+                "bow_draw", "cast", "cast_left", "cast_self", "swing_2h", "thrust_2h",
+                "shoot", "shoot_left")
 # the arm an attack clip attacks with, where the largest upper-arm sweep would not say
 # it (bow_draw also keys the off arm, as a fallback for an archer with no string hand;
 # cast's off arm sweeps further than the casting one, in to the chest and back)
-ATTACK_SIDE = {"bow_draw": "r", "cast": "r", "cast_left": "l", "cast_self": "r"}
+ATTACK_SIDE = {"bow_draw": "r", "cast": "r", "cast_left": "l", "cast_self": "r",
+               "shoot": "r", "shoot_left": "l"}
+# one-handed firearm shots (docs/design/rig2_animation.md 4.3), phase-locked to ranged_bullet:
+# windup_end is the shot (the projectile leaves at WINDUP -> STRIKE), hit the kick's peak
+GUN_CLIPS = ("shoot", "shoot_left")
+GUN_ITEM = "pistol"            # Rigs/items/<id>/item.json: its hold.angle turns the hand axis to the muzzle
+GUN_MARKS = (0.20, 0.06, 0.20)    # ranged_bullet's WINDUP / STRIKE / RECOVERY seconds (AttackAnimator)
+GUN_MARK_TOL = 0.01           # the marks split the clip in those proportions, within this share
+GUN_PLATEAU = 0.75            # every channel holds still over [GUN_PLATEAU x windup_end, windup_end]
+GUN_PLATEAU_MOVE = 0.02       # ... the hand moves less than this (torso.lx)
+GUN_PLATEAU_TURN = 1.0        # ... and the muzzle turns less than this (degrees)
+GUN_AIM_TOL = 3.0             # at windup_end the muzzle is within this of the facing (degrees)
+GUN_AIM_ELEV_MAX = 5.0        # ... with the arm level
+GUN_KICK_BACK = (0.5, 0.9)    # at hit the hand is this far behind its windup_end position (torso.lx)
+GUN_KICK_TURN = (10.0, 20.0)  # ... and the muzzle this far outward (degrees)
+# clips that must be the exact mirror of another (the left-hand twins)
+MIRROR_PAIRS = (("swing_left", "swing_right"), ("thrust_left", "thrust"), ("shoot_left", "shoot"))
 # spell casts (docs/design/rig2_animation.md 4.3): phase-locked to the AttackAnimator's
 # CAST_* states through RigPose.cast_time, which retimes the windup by two more marks:
 # charge (the gather is done) and push (the release starts, ahead of windup_end)
@@ -746,8 +764,8 @@ def check_data(rig, src, built, errs):
                 if not any(abs(c["marks"][m] - t) < EPS for t in ts):
                     errs.append("%s: mark %s=%s is not on a key time"
                                 % (name, m, c["marks"][m]))
-            if name == "cast_self":
-                continue      # both hands open out: _check_cast's widest-at-hit rule instead
+            if name == "cast_self" or name in GUN_CLIPS:
+                continue      # cast_self: _check_cast's widest-at-hit rule; a shot: _check_gun's
             fwd = {t: hand_forward(sample(built, name, t), side) for t in ts}
             best = max(fwd, key=lambda t: fwd[t])
             if abs(best - hit) > EPS:
@@ -798,17 +816,19 @@ def check_data(rig, src, built, errs):
         elif name == HIT_CLIP:
             errs.append("%s: must be built additive (policy \"additive\" in _rig.json)" % name)
     _check_death(built, errs)
-    # swing_left is the exact mirror (channel order is not compared)
-    sr = clips.get("swing_right")
-    sl = clips.get("swing_left")
-    if sr and sl:
-        want = mirror_clip(sr)
-        for g in TRACK_KEYS:
-            if want[g] != sl[g]:
-                errs.append("swing_left: %s is not the exact mirror of swing_right" % g)
+    _check_gun(rig, built, errs)
+    # the left-hand twins are the exact mirror (channel order is not compared)
+    for left, right in MIRROR_PAIRS:
+        cr, cl = clips.get(right), clips.get(left)
+        if not (cr and cl):
+            continue
+        want = mirror_clip(cr)
+        for g in TRACK_KEYS + ("aux",):
+            if want.get(g, {}) != cl.get(g, {}):
+                errs.append("%s: %s is not the exact mirror of %s" % (left, g, right))
         for k in ("length", "loop", "hold_last", "marks"):
-            if want[k] != sl[k]:
-                errs.append("swing_left: %s differs from swing_right" % k)
+            if want[k] != cl[k]:
+                errs.append("%s: %s differs from %s" % (left, k, right))
     # a mirrored attack drives the other hand
     for name, c in src.items():
         base = c.get("mirror_of")
@@ -1168,6 +1188,128 @@ def _check_bow(built, errs):
                     % (ahead, BOW_REACH_MIN * (NOM_UPPER + NOM_FORE)))
 
 
+def gun_hold_angle(item_id=GUN_ITEM):
+    """hold.angle of a firearm's pack (Rigs/items/<id>/item.json): degrees from the hand axis to
+    the muzzle, positive toward the front (core.hold_angle)."""
+    path = os.path.join(PROJECT, "Rigs", "items", item_id, "item.json")
+    item = _load(path)
+    return float(item.get("hold", {}).get("angle", 0.0))
+
+
+def muzzle_off_facing(s, side, hold_deg):
+    """Signed degrees a gun held in `side` points away from the facing: + = outward (away
+    from the body's midline: toward +X for the right hand, -X for the left)."""
+    sgn = 1.0 if side == "r" else -1.0
+    a = sgn * hand_heading(s, side) + hold_deg - 90.0
+    return -((a + 180.0) % 360.0 - 180.0)
+
+
+def hand_point(s, side):
+    """(lateral, forward) of the hand of `side` on hand_forward's nominal bones, torso.lx."""
+    return hand_lateral(s, side), hand_forward(s, side)
+
+
+def _check_gun(rig, built, errs):
+    """shoot (shoot_left is held to be its exact mirror): marks in ranged_bullet's proportions,
+    a still aim plateau that ends on the shot with the muzzle on the facing and the arm level,
+    the hand furthest forward there; at hit the kick (the hand back, the muzzle out), settling
+    at strike_end; no feet, root or head pos; aux aim on through the shot; no arm tier flip."""
+    c = built["clips"].get("shoot")
+    if c is None:
+        return
+    name = "shoot"
+    m = c["marks"]
+    length = float(c["length"])
+    if not all(k in m for k in MARKS):
+        errs.append("%s: a shot carries the marks %s" % (name, list(MARKS)))
+        return
+    w, h, e = float(m["windup_end"]), float(m["hit"]), float(m["strike_end"])
+    tot = sum(GUN_MARKS)
+    for got, want, what in ((w / length, GUN_MARKS[0] / tot, "windup_end / length"),
+                            ((e - w) / length, GUN_MARKS[1] / tot, "(strike_end - windup_end) / length"),
+                            ((length - e) / length, GUN_MARKS[2] / tot, "(length - strike_end) / length")):
+        if abs(got - want) > GUN_MARK_TOL + EPS:
+            errs.append("%s: %s is %.3f, ranged_bullet's phases want %.3f (+- %s)" % (name, what, got, want, GUN_MARK_TOL))
+    if abs(h - (w + e) * 0.5) > EPS:
+        errs.append("%s: hit %s is not the middle of STRIKE (%s)" % (name, h, (w + e) * 0.5))
+    policy = rig["policy"].get(name)
+    if policy != "ends":
+        errs.append("%s: policy %r, a shot is \"ends\" (it starts and finishes on the rest pose)" % (name, policy))
+    for ch in c["pos"]:
+        errs.append("%s: drives pos.%s (a shot leaves the root, the head and the feet to the walk)" % (name, ch))
+    try:
+        hold = gun_hold_angle()
+    except (OSError, ValueError) as ex:
+        errs.append("%s: cannot read the %s pack's hold.angle: %s" % (name, GUN_ITEM, ex))
+        return
+    side = "r"
+    at = lambda t: sample(built, name, t)
+    # the plateau: nothing moves over [GUN_PLATEAU x w, w]
+    s_w = at(w)
+    p_w = hand_point(s_w, side)
+    mz_w = muzzle_off_facing(s_w, side, hold)
+    n = 10
+    for i in range(n + 1):
+        t = w * (GUN_PLATEAU + (1.0 - GUN_PLATEAU) * i / n)
+        s = at(t)
+        p = hand_point(s, side)
+        if math.hypot(p[0] - p_w[0], p[1] - p_w[1]) > GUN_PLATEAU_MOVE + EPS:
+            errs.append("%s: the hand moves %.3f torso.lx at t=%.3f, inside the aim plateau [%.3f, %s] (limit %s)"
+                        % (name, math.hypot(p[0] - p_w[0], p[1] - p_w[1]), t, GUN_PLATEAU * w, w, GUN_PLATEAU_MOVE))
+            break
+        if abs(muzzle_off_facing(s, side, hold) - mz_w) > GUN_PLATEAU_TURN + EPS:
+            errs.append("%s: the muzzle turns %.2f degrees at t=%.3f, inside the aim plateau (limit %s)"
+                        % (name, abs(muzzle_off_facing(s, side, hold) - mz_w), t, GUN_PLATEAU_TURN))
+            break
+    # the shot: muzzle on the facing, arm level, the hand furthest forward
+    if abs(mz_w) > GUN_AIM_TOL + EPS:
+        errs.append("%s: at windup_end (the shot) the muzzle is %.1f degrees off the facing, limit %s"
+                    % (name, mz_w, GUN_AIM_TOL))
+    for b in ("upperarm_", "forearm_"):
+        ev = s_w["elev"][b + side]
+        if ev > GUN_AIM_ELEV_MAX + EPS:
+            errs.append("%s: at windup_end elev.%s%s is %s, limit %s (the arm is level)"
+                        % (name, b, side, ev, GUN_AIM_ELEV_MAX))
+    fwd = {t: hand_forward(at(t), side) for t in key_times(c)}
+    best = max(fwd.values())
+    if fwd.get(w, -1e9) < best - 1e-6:
+        errs.append("%s: the hand is furthest forward at t=%s (%.3f torso.lx), not at the shot %s (%.3f)"
+                    % (name, max(fwd, key=lambda t: fwd[t]), best, w, fwd.get(w, float("nan"))))
+    # the kick
+    s_h = at(h)
+    back = hand_forward(s_w, side) - hand_forward(s_h, side)
+    if not GUN_KICK_BACK[0] - EPS <= back <= GUN_KICK_BACK[1] + EPS:
+        errs.append("%s: at hit the hand is %.3f torso.lx behind the shot, want %s" % (name, back, GUN_KICK_BACK))
+    turn = muzzle_off_facing(s_h, side, hold)
+    if not GUN_KICK_TURN[0] - EPS <= turn <= GUN_KICK_TURN[1] + EPS:
+        errs.append("%s: at hit the muzzle is %.1f degrees outward, want %s" % (name, turn, GUN_KICK_TURN))
+    f_e = hand_forward(at(e), side)
+    if not hand_forward(s_h, side) - EPS <= f_e <= hand_forward(s_w, side) + EPS:
+        errs.append("%s: at strike_end the hand (%.3f) is not between the kick (%.3f) and the shot (%.3f)"
+                    % (name, f_e, hand_forward(s_h, side), hand_forward(s_w, side)))
+    # aux aim: 0 at the ends, 1 from the shot through strike_end, never falling in the windup
+    aux = c.get("aux", {}).get("aim")
+    if not aux:
+        errs.append("%s: aux.aim is missing" % name)
+    else:
+        av = lambda t: sample_keys(aux, t, 1)[0]
+        if abs(av(0.0)) > EPS or abs(av(length)) > EPS:
+            errs.append("%s: aux.aim must be 0 at the start and the end" % name)
+        for i in range(11):
+            t = w + (e - w) * i / 10.0
+            if abs(av(t) - 1.0) > EPS:
+                errs.append("%s: aux.aim is %.3f at t=%.3f, want 1 from the shot through strike_end" % (name, av(t), t))
+                break
+        prev = -1.0
+        for i in range(25):
+            t = w * i / 24.0
+            if av(t) < prev - 1e-9:
+                errs.append("%s: aux.aim falls during the windup at t=%.3f" % (name, t))
+                break
+            prev = av(t)
+    _check_arm_tiers(built, name, errs, max_flips=0)
+
+
 def cmd_dump(args):
     """Print one built clip as build writes it (fresh from src/, not from clips.json)."""
     rig, src = load_src()
@@ -1226,8 +1368,9 @@ def cmd_check(_args):
         for e in errs:
             print("  " + e)
         return 1
-    print("PASS clips check: %d clips; swing_left is the exact mirror of swing_right"
-          % len(built["clips"]))
+    print("PASS clips check: %d clips; %s are the exact mirrors of %s"
+          % (len(built["clips"]), ", ".join(l for l, r in MIRROR_PAIRS if l in built["clips"]),
+             ", ".join(r for l, r in MIRROR_PAIRS if l in built["clips"])))
     return 0
 
 

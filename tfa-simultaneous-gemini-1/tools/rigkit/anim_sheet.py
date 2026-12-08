@@ -285,7 +285,11 @@ class PosedRig:
         self.frames = data["frames"]
         chain = max(pose.chain_length(self.frames, s) for s in SIDES if pose.has_arm(self.frames, s))
         hand = max(float(self.frames["hand_" + s]["lx"]) for s in SIDES)
-        self.canvas = RaceCanvas(race, variant, held_reach(data, item_ids) + chain + hand)
+        # an outfit token "id@l" is the item held in the OFF hand (slot off_hand): a dagger, a
+        # pistol in the left hand next to whatever the main hand holds
+        item_ids = list(item_ids)
+        base_ids = [i[:-2] if i.endswith("@l") else i for i in item_ids]
+        self.canvas = RaceCanvas(race, variant, held_reach(data, base_ids) + chain + hand)
         c = self.canvas
         self.pad = c.pad
         self.data = c.data
@@ -293,7 +297,12 @@ class PosedRig:
         self.skipped = []
         items = []
         for iid in item_ids:
+            off = iid.endswith("@l")
+            if off:
+                iid = iid[:-2]
             item = core.load_item(iid)
+            if off:
+                item = dict(item, slot="off_hand")
             if item_skin and iid in item_skin:
                 item = dict(item, skin=item_skin[iid])
             miss = core.missing_frames(item, self.skel, c.data)
@@ -330,6 +339,9 @@ class PosedRig:
         # None = both), the torso turned toward cast_aim (a pack point, None = along the facing)
         self.cast_keep = None
         self.cast_aim = None
+        # a shot (pose.GUN_CLIPS) turns the torso by this many degrees x its aux aim (the
+        # bullet's aim yaw, RigAnimator.set_gun_yaw); None / 0 = along the facing
+        self.gun_yaw = None
         held = {self.skel["slots"][it["slot"]]["side"]: it for it in items if it["slot"] in core.HELD_SLOTS}
         if ("r" in held and "l" not in held and all(core.hand_rig_ok(c.data, sd) and pose.has_arm(self.frames, sd)
                                                      for sd in SIDES)):
@@ -596,6 +608,11 @@ class PosedRig:
             # stance and grip they had; no bow string (a bow is only held while casting)
             return pose.layered(self.frames, clips, "idle", 0.0, action=clip_name, act_t=t,
                                 hold=self.hold_spec, aim=self.cast_aim, cast_keep=self.cast_keep)
+        if clip_name in pose.GUN_CLIPS or clip_name == "thrust_left":
+            # a shot or an off-hand thrust laid over idle at 0 (the other arm idles), the
+            # shot's torso turned by gun_yaw x aux aim
+            return pose.layered(self.frames, clips, "idle", 0.0, action=clip_name, act_t=t,
+                                gun_yaw=self.gun_yaw if clip_name in pose.GUN_CLIPS else None)
         if self.hold_spec is None and self.bow is None:
             return pose.sample(clips, clip_name, t)
         if clip.get("loop"):
@@ -953,12 +970,26 @@ def write_cast_sheet(clips, path, rows=None, zoom=3.0):
     clip at CAST_TIMES at `zoom` x game size, each tile with a 1x game-size band under it."""
     rows = rows or cast_rows()
     skel = core.skeleton()
+    out = []
+    for race, label, items, clip, keep, aim in rows:
+        keep_s = {pose.KEEP_L: "l", pose.KEEP_R: "r", pose.KEEP_BOTH: "both"}[keep]
+        title = "%s | %s | %s keep %s%s" % (race, label, clip, keep_s, "" if aim is None else " | aim %+d deg" % aim)
+        out.append((title, cast_rig(race, items, clip, keep, aim, skel), clip))
+    return write_clip_sheet(clips, path, out, CAST_TIMES, CAST_MARK_LABEL, zoom,
+                            "cast clips (pose.layered over idle 0, the mask and second hand as RigAnimator.set_cast), "
+                            "x%.1f game size, band = game size; columns = clip t" % zoom, hit=0.5)
+
+
+def write_clip_sheet(clips, path, rows, times, labels, zoom=3.0, heading="", hit=None, panels=1):
+    """A sheet of clip rows: `rows` = [(title, PosedRig, clip)], each drawn at `times` (clip s)
+    through rig.frame_sample at `zoom` x game size, each tile with a 1x game-size band under it.
+    `labels` = {t: mark name} heads the columns; the column at `hit` is framed. `panels` > 1
+    lays the rows out in that many side-by-side panels (a long sheet stays under 8000 px)."""
     f = _font(13)
     head = 20
     blocks = []
-    for race, label, items, clip, keep, aim in rows:
-        rig = cast_rig(race, items, clip, keep, aim, skel)
-        ims = [rig.render(rig.frame_sample(clips, clip, t)) for t in CAST_TIMES]
+    for title, rig, clip in rows:
+        ims = [rig.render(rig.frame_sample(clips, clip, t)) for t in times]
         box = pack_bbox(rig, ims)
         k = rig.world_scale * zoom
         tiles = []
@@ -971,33 +1002,93 @@ def write_cast_sheet(clips, path, rows=None, zoom=3.0):
             band[:] = (58, 62, 57)
             band[3:3 + sh, 3:3 + sw_] = small
             tiles.append(np.vstack([big, band]))
-        keep_s = {pose.KEEP_L: "l", pose.KEEP_R: "r", pose.KEEP_BOTH: "both"}[keep]
-        title = "%s | %s | %s keep %s%s" % (race, label, clip, keep_s, "" if aim is None else " | aim %+d deg" % aim)
         blocks.append((title, tiles))
     cw = max(t.shape[1] for _, ts in blocks for t in ts)
-    W = cw * len(CAST_TIMES)
-    H = head + sum(head * 2 + max(t.shape[0] for t in ts) for _, ts in blocks)
+    pw = cw * len(times) + 12
+    per = int(math.ceil(len(blocks) / float(max(panels, 1))))
+    groups = [blocks[i:i + per] for i in range(0, len(blocks), per)]
+    gh = [sum(head * 2 + max(t.shape[0] for t in ts) for _, ts in g) for g in groups]
+    W = pw * len(groups)
+    H = head + max(gh)
     sheet = Image.new("RGB", (W, H), (30, 32, 30))
     dr = ImageDraw.Draw(sheet)
-    dr.text((6, 3), "cast clips (pose.layered over idle 0, the mask and second hand as RigAnimator.set_cast), x%.1f game size, "
-                    "band = game size; columns = clip t" % zoom, fill=(240, 240, 230), font=f)
-    y = head
-    for title, tiles in blocks:
-        th = max(t.shape[0] for t in tiles)
-        dr.text((6, y + 3), title, fill=(235, 235, 225), font=f)
-        for i, t in enumerate(tiles):
-            x = i * cw
-            lab = "%.2f %s" % (CAST_TIMES[i], CAST_MARK_LABEL.get(CAST_TIMES[i], ""))
-            hit = CAST_TIMES[i] == 0.5
-            dr.text((x + 4, y + head + 2), lab, fill=(255, 210, 90) if hit else (200, 200, 190), font=f)
-            sheet.paste(Image.fromarray(t), (x, y + head * 2))
-            if hit:
-                dr.rectangle((x + 1, y + head * 2 + 1, x + t.shape[1] - 2, y + head * 2 + t.shape[0] - 2),
-                             outline=(255, 200, 60), width=2)
-        y += head * 2 + th
+    dr.text((6, 3), heading, fill=(240, 240, 230), font=f)
+    for gi, g in enumerate(groups):
+        y = head
+        x0 = gi * pw
+        for title, tiles in g:
+            th = max(t.shape[0] for t in tiles)
+            dr.text((x0 + 6, y + 3), title, fill=(235, 235, 225), font=f)
+            for i, t in enumerate(tiles):
+                x = x0 + i * cw
+                lab = "%.3g %s" % (times[i], labels.get(times[i], ""))
+                is_hit = hit is not None and abs(times[i] - hit) < 1e-9
+                dr.text((x + 4, y + head + 2), lab, fill=(255, 210, 90) if is_hit else (200, 200, 190), font=f)
+                sheet.paste(Image.fromarray(t), (x, y + head * 2))
+                if is_hit:
+                    dr.rectangle((x + 1, y + head * 2 + 1, x + t.shape[1] - 2, y + head * 2 + t.shape[0] - 2),
+                                 outline=(255, 200, 60), width=2)
+            y += head * 2 + th
     os.makedirs(os.path.dirname(path), exist_ok=True)
     sheet.save(path, quality=88)
     return path
+
+
+# ------------------------------------------------- off-hand thrust and gun sheets
+
+CLIP_SHEET_RACES = ("human", "orc", "dwarf_male", "naga_male", "human_female", "halfling_female")
+# (label, outfit tokens, clip): "id@l" = held in the off hand
+THRUST_LEFT_OUTFITS = (("dagger@l + longsword", ["longsword", "dagger@l"], "thrust_left"),
+                       ("stilleto@l + mace", ["mace", "stilleto@l"], "thrust_left"),
+                       ("rapier@l", ["rapier@l"], "thrust_left"),
+                       ("empty off hand", [], "thrust_left"),
+                       ("longsword (main) thrust, for comparison", ["longsword"], "thrust"))
+THRUST_LEFT_TIMES = (0.0, 0.08, 0.16, 0.23, 0.30, 0.37, 0.44, 0.52, 0.60)
+THRUST_LEFT_LABELS = {0.16: "windup_end", 0.30: "HIT", 0.44: "strike_end"}
+# (label, outfit tokens, clip, gun yaw degrees or None)
+GUN_OUTFITS = (("pistol", ["pistol"], "shoot", None),
+               ("pistol + iron_shield@l", ["pistol", "iron_shield"], "shoot", None),
+               ("pistol@l + longsword", ["longsword", "pistol@l"], "shoot_left", None),
+               ("pistol + pistol@l", ["pistol", "pistol@l"], "shoot", None))
+GUN_EXTRA = (("human", "pistol, aim yaw +15", ["pistol"], "shoot", 15.0),
+             ("human", "pistol, aim yaw -15", ["pistol"], "shoot", -15.0),
+             ("orc", "pistol@l + longsword, aim yaw +15", ["longsword", "pistol@l"], "shoot_left", 15.0),
+             ("orc", "pistol@l + longsword, aim yaw -15", ["longsword", "pistol@l"], "shoot_left", -15.0))
+GUN_TIMES = (0.0, 0.07, 0.15, 0.20, 0.215, 0.23, 0.26, 0.30, 0.38, 0.46)
+GUN_LABELS = {0.15: "aim", 0.20: "SHOT", 0.23: "KICK", 0.26: "strike_end"}
+
+
+def clip_sheet_rows(kind, races=CLIP_SHEET_RACES, skel=None):
+    """[(title, PosedRig, clip)] of the thrust_left or gun sheet."""
+    skel = skel or core.skeleton()
+    rows = []
+    if kind == "thrust_left":
+        for race in races:
+            for label, items, clip in THRUST_LEFT_OUTFITS:
+                rows.append(("%s | %s | %s" % (race, label, clip), PosedRig(race, "default", items, skel), clip))
+        return rows
+    for race in races:
+        for label, items, clip, yaw in GUN_OUTFITS:
+            rows.append(("%s | %s | %s" % (race, label, clip), PosedRig(race, "default", items, skel), clip))
+    for race, label, items, clip, yaw in GUN_EXTRA:
+        rig = PosedRig(race, "default", items, skel)
+        rig.gun_yaw = yaw
+        rows.append(("%s | %s | %s" % (race, label, clip), rig, clip))
+    return rows
+
+
+def write_kind_sheet(clips, kind, path, zoom=3.0, races=CLIP_SHEET_RACES):
+    """thrust_left_sheet.jpg or gun_sheet.jpg (--sheet thrust_left|gun)."""
+    rows = clip_sheet_rows(kind, races)
+    if kind == "thrust_left":
+        return write_clip_sheet(clips, path, rows, THRUST_LEFT_TIMES, THRUST_LEFT_LABELS, zoom,
+                                "thrust_left (the mirror of thrust) over idle 0, x%.1f game size, band = game size; "
+                                "columns = clip t; the last row of each race is the main-hand thrust" % zoom,
+                                hit=0.30, panels=2)
+    return write_clip_sheet(clips, path, rows, GUN_TIMES, GUN_LABELS, zoom,
+                            "shoot / shoot_left over idle 0 (RigAnimator: aux aim x gun yaw on the torso), x%.1f game size, "
+                            "band = game size; SHOT = windup_end (the projectile), KICK = hit" % zoom,
+                            hit=0.20, panels=2)
 
 
 def cast_timeline(clips, clip_name, windup_s, n, release_s=0.2, recovery_s=0.3):
@@ -1438,6 +1529,8 @@ def main(argv=None):
     ap.add_argument("--push", default="0,-1", help="an additive clip's push, pack x,y (default 0,-1: straight back)")
     ap.add_argument("--over", default="idle", help="what an additive clip is laid over: idle, walk or an attack clip (held at its hit mark)")
     ap.add_argument("--cast-sheet", action="store_true", help="cast_sheet.jpg: the cast clips on six races and five outfits")
+    ap.add_argument("--sheet", choices=("thrust_left", "gun"),
+                    help="thrust_left_sheet.jpg / gun_sheet.jpg: the off-hand thrust or the shots on six races")
     ap.add_argument("--cast-time", type=float, default=None, metavar="S",
                     help="with --race/--clip (a cast clip): the strip over a gameplay cast of S s windup")
     ap.add_argument("--out", default=OUT)
@@ -1449,6 +1542,11 @@ def main(argv=None):
     if a.cast_sheet:
         p = write_cast_sheet(clips, os.path.join(a.out, "cast_sheet.jpg"))
         print("wrote %s (%d bytes)" % (p, os.path.getsize(p)))
+        return 0
+    if a.sheet:
+        p = write_kind_sheet(clips, a.sheet, os.path.join(a.out, "%s_sheet.jpg" % a.sheet))
+        im = Image.open(p)
+        print("wrote %s (%d bytes, %dx%d)" % (p, os.path.getsize(p), im.size[0], im.size[1]))
         return 0
     outfit = [s for s in a.outfit.split(",") if s]
     mode = "cutout" if a.cutout else "skin"

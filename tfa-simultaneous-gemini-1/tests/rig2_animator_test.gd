@@ -359,7 +359,7 @@ func test_attack() -> void:
 	bridge.sync(host, 0.016)
 	check(not RigAnimator.ACTIONS.has(an.action()) and RigAnimator.CASTS.has(an.action()),
 		"attack: a cast state plays a cast clip, no swing (%s)" % an.action())
-	check(RigAnimator.ACTIONS.size() == 6 and not bridge.actions().has("cast") and not bridge.actions().has("cast_self"),
+	check(RigAnimator.ACTIONS.size() == 9 and not bridge.actions().has("cast") and not bridge.actions().has("cast_self"),
 		"attack: the casts are not in ACTIONS / actions() (the old rig's attack list)")
 	aa.current_state = RigPose.PHASE_IDLE
 	bridge.sync(host, 0.016)
@@ -389,11 +389,12 @@ func test_attack() -> void:
 	var table: Array = [
 		["slashing", "Main", false, "swing_right"], ["slashing", "Off", false, "swing_left"],
 		["bludgeoning", "Main", false, "swing_right"], ["piercing", "Main", false, "thrust"],
-		["piercing", "Off", false, "swing_left"], ["ranged_arrow", "Main", false, "bow_draw"],
-		["ranged_arrow", "Off", false, ""], ["ranged_bullet", "Main", false, ""],
+		["piercing", "Off", false, "thrust_left"], ["ranged_arrow", "Main", false, "bow_draw"],
+		["ranged_arrow", "Off", false, ""], ["ranged_bullet", "Main", false, "shoot"],
+		["ranged_bullet", "Off", false, "shoot_left"],
 		["slashing", "Main", true, "swing_2h"], ["bludgeoning", "Main", true, "swing_2h"],
 		["piercing", "Main", true, "thrust_2h"], ["slashing", "Off", true, "swing_left"],
-		["piercing", "Off", true, "swing_left"], ["ranged_arrow", "Main", true, "bow_draw"],
+		["piercing", "Off", true, "thrust_left"], ["ranged_arrow", "Main", true, "bow_draw"],
 		["ranged_bullet", "Main", true, ""], ["acid", "Main", true, ""]]
 	for row: Array in table:
 		var got: String = RigAnimator.action_for(str(row[0]), str(row[1]), bool(row[2]))
@@ -454,7 +455,7 @@ static func _with_guard(f: PackedFloat64Array) -> PackedFloat64Array:
 
 func attack_case(host: FakeHost, aa: FakeAA, bridge: Rig2Bridge, an: RigAnimator, dmg: String, hand: String, tag: String) -> void:
 	var clip: String = RigAnimator.action_for(dmg, hand)
-	if dmg == "ranged_bullet" or (dmg == "ranged_arrow" and hand == "Off"):
+	if dmg == "ranged_arrow" and hand == "Off":
 		check(clip == "", "attack %s: no clip (arm IK instead)" % tag)
 		aa.current_state = RigPose.PHASE_STRIKE
 		aa.attack_timer = aa.strike_duration * 0.5
@@ -466,8 +467,10 @@ func attack_case(host: FakeHost, aa: FakeAA, bridge: Rig2Bridge, an: RigAnimator
 	var want_clip: String = "swing_right"
 	if dmg == "ranged_arrow":
 		want_clip = "bow_draw"     # (Main; the archer holds no bow pack here: the clip's own fallback pose)
+	elif dmg == "ranged_bullet":
+		want_clip = "shoot_left" if hand == "Off" else "shoot"
 	elif hand == "Off":
-		want_clip = "swing_left"
+		want_clip = "thrust_left" if dmg == "piercing" else "swing_left"
 	elif dmg == "piercing":
 		want_clip = "thrust"
 	check(clip == want_clip, "attack %s: clip %s (got %s)" % [tag, want_clip, clip])
@@ -534,7 +537,7 @@ func check_hit_pose(an: RigAnimator, clip: String, hit: float, tag: String) -> v
 	# and the rig was posed with exactly that sample
 	var rig: RigCharacter = an.rig()
 	var fk: Dictionary = rig.fk(got)
-	var hand: String = "hand_l" if clip == "swing_left" else "hand_r"
+	var hand: String = "hand_l" if clip.ends_with("_left") else "hand_r"
 	var x: Transform2D = fk[hand]
 	var o: Vector2 = rig.origin()
 	var want: Transform2D = Transform2D(x.x, x.y, x.basis_xform(o) + x.origin - o)
@@ -615,7 +618,8 @@ func test_bridge() -> void:
 	check(near(bridge.rotation, PI), "bridge: constant facing offset")
 	check(near(wrapf(bridge.global_rotation - (0.7 + PI), -PI, PI), 0.0, 1e-5), "bridge: the host's rotation is the facing")
 	check(bridge.holder_z() == 18, "bridge: holder z 18 (weapon at 15, under the fist at 16)")
-	check(bridge.actions() == PackedStringArray(["swing_right", "swing_left", "thrust", "swing_2h", "thrust_2h", "bow_draw"]),
+	check(bridge.actions() == PackedStringArray(["swing_right", "swing_left", "thrust", "swing_2h", "thrust_2h", "bow_draw",
+		"thrust_left", "shoot", "shoot_left"]),
 		"bridge: actions()")
 	check(rig.hand_pose("r") == "open" and rig.hand_pose("l") == "open", "bridge: empty hands are open")
 	check(bridge.sync(host, 0.016), "bridge: sync ok")

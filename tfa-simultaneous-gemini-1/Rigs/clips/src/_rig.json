@@ -10,6 +10,8 @@
     "swing_right": "ends",
     "swing_left": "ends",
     "thrust": "ends",
+    "thrust_left": "ends",
+    "shoot": "ends",
     "bow_draw": "ends",
     "idle": "absolute",
     "walk": "absolute",

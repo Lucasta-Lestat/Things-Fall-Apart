@@ -49,6 +49,8 @@ const RACES: Array = [
 	["orc", "orc", {"race": "orc", "gender": "male"}],
 ]
 const WEAPONS: Array[String] = ["longsword", "spear", "dagger"]
+## Off-hand rows: [the off-hand weapon that attacks (thrust_left), the main-hand weapon held].
+const OFF_WEAPONS: Array = [["dagger", "longsword"], ["stilleto", "mace"]]
 ## Documented findings: "race/weapon" -> the dr recorded (world px). Empty since
 ## 2026-12-07: the three orc rows (recorded +19.1 / +15.6 / +28.7 on 2026-12-06, the orc
 ## drawn 1.37x a human at the same body_size_mod while its hand reach was the human's 48)
@@ -67,6 +69,7 @@ var _hit_gameplay: Vector2 = Vector2.ZERO   # the gameplay tip at the hit frame
 var _hit_rule: Vector2 = Vector2.ZERO       # the drawn tip by the documented rule
 var _hit_moved: bool = false                # the weapon's sprite is off its own rest transform
 var _subject: ProceduralCharacter = null
+var _hand: String = "Main"                  # the hand that attacks
 
 
 func can_hit_target(_a: Node2D, _t: Node2D) -> bool: return false
@@ -85,7 +88,7 @@ func _check(ok: bool, label: String) -> void:
 		print("    FAIL %s" % label)
 
 
-func _spawn(overrides: Dictionary, weapon_id: String) -> ProceduralCharacter:
+func _spawn(overrides: Dictionary, weapon_id: String, off_id: String = "") -> ProceduralCharacter:
 	var c: ProceduralCharacter = CHAR_SCENE.instantiate()
 	add_child(c)
 	TopDownCharacterDatabase.build_character(c, "default_human", overrides.duplicate(true))
@@ -99,6 +102,8 @@ func _spawn(overrides: Dictionary, weapon_id: String) -> ProceduralCharacter:
 		await get_tree().process_frame
 	var data: Dictionary = ItemDatabase.get_item_data(weapon_id)
 	c.inventory.equip_weapon_from_data(data.duplicate(true), "Main")
+	if off_id != "":
+		c.inventory.equip_weapon_from_data(ItemDatabase.get_item_data(off_id).duplicate(true), "Off")
 	for i: int in 10:
 		await get_tree().process_frame
 	c.global_position = Vector2.ZERO
@@ -127,7 +132,7 @@ static func _sprite_rest(w: WeaponShape) -> Transform2D:
 func _tip(c: ProceduralCharacter) -> Vector2:
 	var world: Vector2 = c.get_weapon_tip_world_position()
 	if c._rig2 != null and c._rig2_on:
-		var w: WeaponShape = c.current_main_hand_item as WeaponShape
+		var w: WeaponShape = _weapon(c)
 		if w != null and w.sprite != null:
 			var gameplay_sprite: Transform2D = w.global_transform * _sprite_rest(w)
 			world = w.sprite.get_global_transform() * (gameplay_sprite.affine_inverse() * world)
@@ -139,8 +144,8 @@ func _tip(c: ProceduralCharacter) -> Vector2:
 ## with _tip: the two must agree, or the sprite is not where the rule says.
 func _rule_tip(c: ProceduralCharacter) -> Vector2:
 	var world: Vector2 = c.get_weapon_tip_world_position()
-	var holder: Node2D = c.main_hand_holder
-	world = c._rig2.drawn_holder_xform("r", holder.global_scale) * (holder.global_transform.affine_inverse() * world)
+	var holder: Node2D = c.off_hand_holder if _hand == "Off" else c.main_hand_holder
+	world = c._rig2.drawn_holder_xform("l" if _hand == "Off" else "r", holder.global_scale) * (holder.global_transform.affine_inverse() * world)
 	return c.to_local(world)
 
 
@@ -156,19 +161,25 @@ func _measure_hit() -> void:
 		_hit_action = _subject._rig2.animator().action()
 		if _subject._rig2_on:
 			_hit_rule = _rule_tip(_subject)
-			var w: WeaponShape = _subject.current_main_hand_item as WeaponShape
+			var w: WeaponShape = _weapon(_subject)
 			_hit_moved = w != null and w.sprite != null and w.sprite.transform != _sprite_rest(w)
+
+
+func _weapon(c: ProceduralCharacter) -> WeaponShape:
+	return (c.current_off_hand_item if _hand == "Off" else c.current_main_hand_item) as WeaponShape
 
 
 ## One attack straight ahead. Returns {"tip": local tip at the hit frame, "max_r",
 ## "action", "reach", "half_arc_deg", "rig2": the new rig was the one drawn}.
-func _swing(overrides: Dictionary, weapon_id: String, rig2: bool) -> Dictionary:
+func _swing(overrides: Dictionary, weapon_id: String, rig2: bool, off_id: String = "") -> Dictionary:
 	Rig2Bridge.force_enabled = rig2
-	var c: ProceduralCharacter = await _spawn(overrides, weapon_id)
+	# an off-hand row: weapon_id attacks from the off hand, off_id is held in the main hand
+	var c: ProceduralCharacter = await _spawn(overrides, off_id if _hand == "Off" else weapon_id,
+		weapon_id if _hand == "Off" else "")
 	_subject = c
 	_hit_seen = false
 	_hit_action = ""
-	var w: WeaponShape = c.current_main_hand_item as WeaponShape
+	var w: WeaponShape = _weapon(c)
 	var out: Dictionary = {"ok": w != null, "rig2": c._rig2 != null and c._rig2_on,
 		"pack": c._rig2.rig().race_id if (c._rig2 != null and c._rig2.rig() != null) else ""}
 	if w == null:
@@ -181,12 +192,13 @@ func _swing(overrides: Dictionary, weapon_id: String, rig2: bool) -> Dictionary:
 	out["hand_reach"] = MeleeReach.hand_reach_px(c)
 	out["arm"] = 0.0
 	if c._rig2 != null and c._rig2.rig() != null:
-		var grip: Dictionary = c._rig2.rig().grip("r")
+		var grip: Dictionary = c._rig2.rig().grip("l" if _hand == "Off" else "r")
 		if not grip.is_empty():
 			var gp: Vector2 = grip["position"]
 			out["arm"] = gp.length() * c._rig2.rig().world_scale()
 	c.attack_animator.attack_hit_frame.connect(_on_hit_frame)
-	c.attack("Main", c.global_position + Vector2(0, -200), null)
+	c.current_hand = _hand          # as the game's action queue sets it
+	c.attack(_hand, c.global_position + Vector2(0, -200), null)
 	var max_r: float = 0.0
 	var frames: int = 0
 	while c.attack_animator.is_attacking and frames < 400:
@@ -247,12 +259,21 @@ func _ready() -> void:
 		"reach", "tip r", "dr", "bearing", "end", "max r", "old r", "old dr", "old brg", "arm", "rule", "verdict"])
 	var sum_dr: Dictionary = {}
 	var n_dr: Dictionary = {}
+	var rows: Array = []
 	for race: Array in RACES:
 		for weapon_id: String in WEAPONS:
-			var label: String = "%s/%s" % [str(race[0]), weapon_id]
+			rows.append([race, weapon_id, "Main", ""])
+		for pair: Array in OFF_WEAPONS:
+			rows.append([race, str(pair[0]), "Off", str(pair[1])])
+	for row: Array in rows:
+		if true:
+			var race: Array = row[0]
+			var weapon_id: String = str(row[1])
+			_hand = str(row[2])
+			var label: String = "%s/%s%s" % [str(race[0]), weapon_id, "@l" if _hand == "Off" else ""]
 			var overrides: Dictionary = race[2]
-			var on: Dictionary = await _swing(overrides, weapon_id, true)
-			var off: Dictionary = await _swing(overrides, weapon_id, false)
+			var on: Dictionary = await _swing(overrides, weapon_id, true, str(row[3]))
+			var off: Dictionary = await _swing(overrides, weapon_id, false, str(row[3]))
 			_check(bool(on["ok"]), "%s: a WeaponShape is held" % label)
 			_check(bool(on["rig2"]), "%s: the new rig is the one drawn" % label)
 			_check(str(on["pack"]) == str(race[1]), "%s: rig2 pack is %s (got '%s')" % [label, str(race[1]), str(on["pack"])])
@@ -297,8 +318,10 @@ func _ready() -> void:
 			var clip: String = str(on["action"])
 			sum_dr[clip] = float(sum_dr.get(clip, 0.0)) + dr
 			n_dr[clip] = int(n_dr.get(clip, 0)) + 1
+			if _hand == "Off":
+				_check(str(on["action"]) == "thrust_left", "%s: the off-hand thrust plays thrust_left ('%s')" % [label, str(on["action"])])
 			print("ROW  %-11s %-10s %-11s %6.1f | %6.1f %+6.1f %+7.1f %6.1f %6.1f | %6.1f %+6.1f %+7.1f | %5.1f %5.1f | %s" % [
-				str(race[0]), weapon_id, clip if clip != "" else "(none)", reach, r, dr, brg, end, float(on["max_r"]),
+				str(race[0]), weapon_id + ("@l" if _hand == "Off" else ""), clip if clip != "" else "(none)", reach, r, dr, brg, end, float(on["max_r"]),
 				old_tip.length(), old_tip.length() - reach, _bearing_deg(old_tip),
 				float(on["arm"]), float(on["hand_reach"]) * float(on["size_mod"]), verdict])
 	Rig2Bridge.force_enabled = was

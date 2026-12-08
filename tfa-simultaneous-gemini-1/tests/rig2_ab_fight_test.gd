@@ -36,9 +36,11 @@
 #                move_and_slide, back and forth between two points) and swings its
 #                sword in mid-stride every round; its position, facing and weapon tip
 #                are logged EVERY frame
-#   gunner       fighter F fires a pistol at the walking E every round: an attack with
-#                no clip, so the arm is aimed by IK at a moving target; its weapon tip
-#                is logged every frame, and each shot's origin and direction
+#   gunner       fighter F fires a pistol at the walking E every round: with the flag off
+#                the old rig's arm is aimed by IK at the moving target; with it on the
+#                new rig plays shoot (no IK forwarded; the torso takes the bullet's aim
+#                yaw); its weapon tip is logged every frame, and each shot's origin and
+#                direction
 #
 #   PICTURE log (flag on): how far the DRAWN weapon tip is from the gameplay tip,
 #   measured on the weapon's own Sprite2D. Option A: they coincide (asserted <= 2 px;
@@ -423,6 +425,8 @@ func _walk_and_track() -> void:
 	if fb != null and f._rig2_on:
 		if f._rig2_ik and fb.animator().arm_ik_weight("r") > 0.5 and fb.attack_clip(f) == "":
 			_bump("f_new_ik")
+		if fb.animator().action() == "shoot":
+			_bump("f_new_shoot")             # the shot clip plays (no arm IK: f_new_ik stays 0)
 		var fw: WeaponShape = f.current_main_hand_item as WeaponShape
 		if fw != null and fw.sprite != null:
 			var tip: Vector2 = f.get_weapon_tip_world_position()
@@ -1070,7 +1074,8 @@ func _ready() -> void:
 		and int(st_on.get("f_aiming", 0)) == int(st_off.get("f_aiming", 0)), "flag on: the same frames moving, told and aiming as with the flag off")
 	_check(int(st_on.get("e_new_walk", 0)) >= 200, "flag on: the new rig plays the walk under the walker (%d frames at full walk)" % int(st_on.get("e_new_walk", 0)))
 	_check(int(st_on.get("e_new_walk_swing", 0)) >= ROUNDS * 5, "flag on: the new rig swings over the walk (%d frames)" % int(st_on.get("e_new_walk_swing", 0)))
-	_check(int(st_on.get("f_new_ik", 0)) >= ROUNDS * 5, "flag on: the pistol aim is forwarded to the new rig's arm IK, no clip (%d frames)" % int(st_on.get("f_new_ik", 0)))
+	_check(int(st_on.get("f_new_shoot", 0)) >= ROUNDS * 5 and int(st_on.get("f_new_ik", 0)) == 0,
+		"flag on: the gunner plays shoot (%d frames) and the new rig's arm gets no IK (%d frames)" % [int(st_on.get("f_new_shoot", 0)), int(st_on.get("f_new_ik", 0))])
 	_check(float(st_on.get("f_pic_max", 0.0)) <= 2.0, "flag on: the pistol's picture IS the gameplay pistol, every frame (up to %.3f px apart)" % float(st_on.get("f_pic_max", 0.0)))
 	_check(_count(g_off, "EQUIP") == 1 and _count(g_off, "UNEQUIP") == 1 and _count_has(g_off, "EQUIP A %s attacking=true" % NO_PACK) == 1
 		and _count_has(g_off, "UNEQUIP A back attacking=true") == 1,

@@ -128,6 +128,7 @@ func _ready() -> void:
 		float(bones["build"]), float(cpu["build"]), static_ms, float(bones["reorder_us"])])
 	await _second_hand_bench()
 	await _cast_bench()
+	await _gun_bench(attack_ms)
 	var ok: bool = worst[0] == 0.0 and worst[1] <= CHECK_TOL and corpse_updates == 0
 	print("BENCH rig2 check: %s; flat clip samples differ from RigPose.sample by %.12f (must be 0), node transforms flat vs dictionary path differ by at most %.6f px (limit %.3f), %d compared" % [
 		"ok" if ok else "FAIL", worst[0], worst[1], CHECK_TOL, int(worst[2])])
@@ -184,6 +185,21 @@ func _cast_bench() -> void:
 	_clear()
 	print("BENCH rig2 detail casts (INFO): 60 characters all casting (cast / cast_left / cast_self, posed every frame) %.3f ms/frame, mixed (20 idle, 20 walking, 20 casting) %.3f ms/frame" % [
 		all_ms, mixed_ms])
+
+
+## INFO: gun fire's cost (docs/design/rig2_animation.md 6.x). The same 60 dressed characters
+## all shooting on a loop (half "shoot", half "shoot_left"), each with an aim yaw of
+## -15..+15 degrees layered on the torso; compared with "all attacking" (within 5 %).
+func _gun_bench(attack_ms: float) -> void:
+	if not _build("bones", true):
+		return
+	attack_clip = "gun"
+	var gun_ms: float = await _frames("anim", "attack")
+	attack_clip = ""
+	_clear()
+	var pct: float = (gun_ms / attack_ms - 1.0) * 100.0 if attack_ms > 0.0 else 0.0
+	print("BENCH rig2 detail guns (INFO): 60 shooting (shoot / shoot_left, aim yaw) %.3f ms/frame, %+.1f %% of all attacking (%.3f; within 5 %% expected)" % [
+		gun_ms, pct, attack_ms])
 
 
 func _build(mode: String, animated: bool = true) -> bool:
@@ -467,8 +483,13 @@ func _process(_delta: float) -> void:
 						break
 					at -= span
 				var ac: String = attack_clip
-				if ac == "":
+				if ac == "gun":
+					ac = "shoot" if i % 2 == 0 else "shoot_left"
+					an.set_gun_yaw(float(i % 7 - 3) * 5.0)      # -15..+15, rate limited
+				elif ac == "":
 					ac = clip_of[i] if clip_of[i] != "walk" and clip_of[i] != "idle" else "swing_right"
+					if ac == "swing_left" and i % 2 == 0:
+						ac = "thrust_left"      # the off hand thrusts as often as it swings
 				an.set_attack(ac, state, progress)
 			elif mix_now == "flinch" and not an.flinching():
 				an.flinch(Vector2(0.6, -0.8) if i % 2 == 0 else Vector2(-0.8, 0.6), 0.7 + 0.1 * float(i % 7))

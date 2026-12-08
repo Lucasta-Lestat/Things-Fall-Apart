@@ -319,7 +319,7 @@ func test_clips() -> void:
 		check(ok, "clips: %s marks 0 < charge < push < windup_end < hit < strike_end < length %s" % [n, str(order)])
 		check(not RigClips.loops(n) and not RigClips.holds_last(n) and not RigClips.additive(n), "clips: %s is a plain one-shot" % n)
 		check(not RigAnimator.ACTIONS.has(n), "clips: %s is not in ACTIONS" % n)
-	check(RigAnimator.ACTIONS.size() == 6, "clips: ACTIONS unchanged (%d)" % RigAnimator.ACTIONS.size())
+	check(RigAnimator.ACTIONS.size() == 9, "clips: ACTIONS = the six attacks + thrust_left, shoot, shoot_left (%d)" % RigAnimator.ACTIONS.size())
 	var a: PackedFloat64Array = RigClips.sample_flat("cast", 0.5)
 	var b: PackedFloat64Array = RigClips.sample_flat("cast_left", 0.5)
 	check(absf(a[RigPose.F_ROT + 3] + b[RigPose.F_ROT + 0]) < 1e-9 and absf(a[RigPose.F_ROT_TORSO] + b[RigPose.F_ROT_TORSO]) < 1e-9,

@@ -42,7 +42,13 @@ const SHARE_RAMP_PX: float = 2.0   ## the main hand's share ramps in over this m
 const SHARE_ITERS: int = 4         ## at full share: main moves, off re-solved, at most this often
 const TWO_HAND_BEND: Dictionary = {"l": -1.0, "r": 1.0}   ## elbow out, reaching across to a weapon
 const BOW_AIM_YAW_MAX: float = 30.0   ## degrees the bow layer turns the torso toward the aim, at most
-const AUX_CHANNELS: Array[String] = ["reach", "hand", "string", "twang"]
+const AUX_CHANNELS: Array[String] = ["reach", "hand", "string", "twang", "aim"]
+## The one-handed firearm shots (RigAnimator.GUN_CLIPS): the torso takes the bullet's aim yaw
+## (gun_aim_target) by the clip's aux "aim".
+const GUN_CLIPS: Array[String] = ["shoot", "shoot_left"]
+## rad: ProceduralCharacter._fire_ranged_async aims the bullet at the target only inside this
+## angle off the facing (else along the facing). The same number as there.
+const GUN_AIM_MAX: float = 0.35
 
 ## AttackAnimator.AttackState (Weapons/attack_animator.gd); phase_time takes these.
 const PHASE_IDLE: int = 0
@@ -591,6 +597,23 @@ static func aux_value(cp: ClipPlan, channel: String, t: float, fallback: float =
 	if cp.length > 0.0:
 		tt = t - floorf(t / cp.length) * cp.length if cp.loop else clampf(t, 0.0, cp.length)
 	return key_scalar(keys, tt)
+
+
+## Degrees the bullet leaves off the facing, the game's rule (ProceduralCharacter.
+## _fire_ranged_async): the angle of aim - tip minus `facing_deg`, wrapped to [-180, 180), when
+## `aim` is a Vector2 more than 1 px from `tip` and that angle is under GUN_AIM_MAX rad; 0
+## (along the facing) otherwise. World space. Twin of pose.gun_aim_target.
+static func gun_aim_target(facing_deg: float, tip: Vector2, aim: Variant) -> float:
+	if not (aim is Vector2):
+		return 0.0
+	var p: Vector2 = aim
+	var d: Vector2 = p - tip
+	if d.length() <= 1.0:
+		return 0.0
+	var a: float = wrapf(rad_to_deg(d.angle()) - facing_deg, -180.0, 180.0)
+	if absf(deg_to_rad(a)) >= GUN_AIM_MAX:
+		return 0.0
+	return a
 
 
 # ------------------------------------------------------------------------------- fk

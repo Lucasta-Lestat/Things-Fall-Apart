@@ -1,0 +1,24 @@
+{
+  "name": "shoot",
+  "length": 0.46,
+  "loop": false,
+  "hold_last": false,
+  "rot": {
+    "upperarm_r": [[0, 0], [0.07, 58, "smooth"], [0.15, 74, "smooth"], [0.2, 74], [0.23, 60], [0.26, 66], [0.3, 72, "smooth"], [0.46, 0, "smooth"]],
+    "forearm_r": [[0, 0], [0.07, 18, "smooth"], [0.15, 2, "smooth"], [0.2, 2], [0.23, 20], [0.26, 12], [0.3, 4, "smooth"], [0.46, 0, "smooth"]],
+    "hand_r": [[0, 0], [0.07, -18, "smooth"], [0.15, 4, "smooth"], [0.2, 4], [0.23, -6], [0.26, -2], [0.3, 2, "smooth"], [0.46, 0, "smooth"]],
+    "torso": [[0, 0], [0.07, 10, "smooth"], [0.15, 20, "smooth"], [0.2, 20], [0.23, 10], [0.26, 15], [0.3, 18, "smooth"], [0.46, 0, "smooth"]],
+    "head": [[0, 0], [0.15, -13, "smooth"], [0.2, -13], [0.23, -8], [0.26, -11], [0.46, 0, "smooth"]]
+  },
+  "elev": {
+    "upperarm_r": [[0, 78], [0.07, 40, "smooth"], [0.15, 0, "smooth"], [0.2, 0], [0.23, 32], [0.26, 16], [0.3, 3, "smooth"], [0.46, 78, "smooth"]],
+    "forearm_r": [[0, 70], [0.07, 35, "smooth"], [0.15, 0, "smooth"], [0.2, 0], [0.23, 60], [0.26, 28], [0.3, 6, "smooth"], [0.46, 70, "smooth"]]
+  },
+  "pos": {},
+  "scale": {},
+  "aux": {
+    "aim": [[0, 0], [0.15, 1, "smooth"], [0.26, 1], [0.46, 0, "smooth"]]
+  },
+  "marks": {"windup_end": 0.2, "hit": 0.23, "strike_end": 0.26},
+  "notes": "A one-handed firearm shot, phase-locked to ranged_bullet (WINDUP 0.20 s = raise and aim, STRIKE 0.06 s = the shot and its kick, RECOVERY 0.20 s = settle and lower): the marks split the clip in the same proportions. The projectile leaves at the WINDUP -> STRIKE transition, so windup_end is the shot; every channel holds still from 0.15 (75 % of the windup) to 0.20, so the muzzle is on the facing whatever the node order. The kick (hit, 0.23) is foreshortening seen from above: the hand comes back and the forearm lifts (elevation), the torso rocks, the muzzle turns 10-20 degrees outward, then settles at strike_end and lowers. The muzzle heading is torso + upperarm_r + forearm_r + hand_r + the pistol's hold.angle (-10) = 90 (the facing) on the plateau. aux aim (0..1) is how much of the bullet's aim yaw (RigAnimator.set_gun_yaw) the torso takes. No feet, no root: the walk keeps them. No reload: the game has no reload phase."
+}

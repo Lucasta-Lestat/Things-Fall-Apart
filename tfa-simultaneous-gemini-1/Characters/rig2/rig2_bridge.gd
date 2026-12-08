@@ -224,6 +224,19 @@ var _anchors_live: bool = false      # somebody was handed an anchor node (grip_
 var _att_dv: Variant = null
 var _att_hv: Variant = null
 var _att_action: String = ""
+# a shot (shoot / shoot_left): the bullet's aim yaw (RigAnimator.set_gun_yaw) from the host's tip
+# and aim point; the aim point is held once the host lets go of it, so the yaw goes out with the
+# clip's aux aim and the limiter, not with a snap
+var _gun_on: bool = false            # a gun yaw was set (0 is sent once the shot is over)
+var _gun_new: bool = false           # an attack began this frame: aim afresh, snap the yaw
+var _gun_aim: Vector2 = Vector2.ZERO
+var _gun_aim_ok: bool = false
+# the shot's yaw target in stages, each from a reference that does not move with the drawn arm
+# (_sync_gun_aim): GUN_RAISE (the learned plateau tip), GUN_PLATEAU (held), GUN_SHOT (latched)
+var _gun_stage: int = 0
+var _gun_hold: float = 0.0             # the target held in GUN_PLATEAU / GUN_SHOT
+var _gun_t_prev: float = -1.0          # the clip time of the pose the drawn tip shows now
+var _gun_tip_local: Dictionary = {}    # clip -> the de-yawed plateau tip, host-local (unrotated) px
 # what the host object has, read once per host (sync / poll run on these, not on `in`)
 var _h_id: int = 0                   # the instance these were read from; 0 = none or a Dictionary
 var _h_alive: bool = false           # has is_alive()
@@ -1172,14 +1185,65 @@ func _poll(host: Variant) -> bool:
 
 
 ## The clip the new rig plays for the attack the host is making now, "" when it is
-## not attacking or the attack has no clip (ranged, spells): only then should an arm
-## be aimed with set_arm_ik.
+## not attacking or the attack has no clip (spells, a two-handed gun): only then should
+## an arm be aimed with set_arm_ik.
 func attack_clip(host: Variant) -> String:
 	var aa: Variant = _rd(host, "attack_animator")
 	if aa == null or not bool(_rd(aa, "is_attacking", false)) or bool(_rd(aa, "is_casting", false)):
 		return ""      # (a cast sets is_attacking too: it is no attack)
-	var hand: String = str(_rd(aa, "current_hand", _rd(host, "current_hand", "Main")))
-	return RigAnimator.action_for(str(_rd(aa, "current_damage_type", "slashing")), hand, _anim.hold() != null)
+	return attack_pick(host)
+
+
+## The clip for the host's attack (attack_clip without the is-it-attacking test; the IK gate
+## and the picture both go through here, so they cannot disagree): RigAnimator.action_for of
+## the animator's damage type and the host's current_hand, with one exception for a gun
+## (ranged_bullet): when the current_hand item is no gun and the other hand's is, the gun
+## hand shoots (the AI and the context menu attack "Main" while current_hand can be "Off").
+func attack_pick(host: Variant) -> String:
+	var aa: Variant = _rd(host, "attack_animator")
+	var dt: String = str(_rd(aa, "current_damage_type", "slashing")) if aa != null else "slashing"
+	var hand: String = str(_rd(aa, "current_hand", _rd(host, "current_hand", "Main"))) if aa != null \
+		else str(_rd(host, "current_hand", "Main"))
+	return shot_action(host, dt, hand, _anim.hold() != null)
+
+
+## RigAnimator.action_for of `damage_type` and gun_hand(host, ...), except that a gun with no
+## Rigs/items pack (chrome_smoker) plays no clip: its held orientation is not the clip's, so
+## its arm keeps the IK aim (attack_clip "" opens ProceduralCharacter's IK gate).
+static func shot_action(host: Variant, damage_type: String, hand: String, two_handed: bool) -> String:
+	var h: String = gun_hand(host, damage_type, hand)
+	var clip: String = RigAnimator.action_for(damage_type, h, two_handed)
+	if RigAnimator.GUN_CLIPS.has(clip):
+		var item: Variant = _held_node(host, "Off" if h == "Off" or h == "l" else "Main")
+		if _held_gun(item) and rig_item_id(_held_game_id(item)) == "":
+			return ""
+	return clip
+
+
+## `hand` ("Main" / "Off"), except for a gun shot (`damage_type` ranged_bullet) whose `hand`
+## holds no gun while the other hand does: then the other hand.
+static func gun_hand(host: Variant, damage_type: String, hand: String) -> String:
+	if damage_type != "ranged_bullet":
+		return hand
+	var h: String = "Off" if hand == "Off" or hand == "l" else "Main"
+	var other: String = "Main" if h == "Off" else "Off"
+	if not _held_gun(_held_node(host, h)) and _held_gun(_held_node(host, other)):
+		return other
+	return hand
+
+
+## A held item that shoots bullets: its primary_damage_type (an object's property, a
+## Dictionary's key) is ranged_bullet.
+static func _held_gun(item: Variant) -> bool:
+	if item == null:
+		return false
+	if item is Object:
+		var o: Object = item
+		return is_instance_valid(o) and str(o.get(&"primary_damage_type")) == "ranged_bullet"
+	if item is Dictionary:
+		var d: Dictionary = item
+		return str(d.get("primary_damage_type", "")) == "ranged_bullet"
+	return false
 
 
 # ---------------------------------------------------------- the weapon's picture
@@ -1719,6 +1783,11 @@ func sync(host: Variant, delta: float = -1.0) -> bool:
 			_sync_attack_obj(o, ao, state)
 	else:
 		_sync_attack(host)
+	# a shot turns the torso onto the bullet's line (the game's own aim rule)
+	if _gun_on or _gun_new:
+		_sync_gun_aim(host, o, in_tree)
+	elif RigAnimator.GUN_CLIPS.has(_anim.action()):
+		_sync_gun_aim(host, o, in_tree)
 	# a bow being drawn or a spell cast turns toward its aim: the host's aim point into pack space
 	if _anim.bow() != null or _casting or _anim.casting():
 		_sync_aim(host, o, in_tree)
@@ -1818,6 +1887,150 @@ func _sync_aim(host: Variant, o: Object, in_tree: bool) -> void:
 	_anim.set_aim(_rig.get_global_transform().affine_inverse() * world + _rig.origin())
 
 
+## A shot's aim yaw (RigAnimator.set_gun_yaw), the bullet's own rule (RigPose.gun_aim_target
+## of the host's facing, its weapon tip and its aim point: get_weapon_tip_world_position /
+## get_attack_aim_point; a Dictionary host: "tip_point" / "aim_point" / "position"), but never
+## fed back from a tip that moves with the drawn arm (the raise swings it out, the kick pulls
+## it back, the torso yaw itself turns it: near the 0.35 rad cone edge that flipped the
+## target from frame to frame). In stages, one target each, so the torso turns at most twice:
+##   GUN_RAISE    (the arm not yet level, aux aim < 1): gun_settle of the tip this clip had
+##                on its last plateau (de-yawed, host-local), or of the host's centre on the
+##                first shot;
+##   GUN_PLATEAU  (the drawn tip shows a plateau pose): the live tip de-yawed (turned back
+##                by the yaw the last pose applied), solved for the yaw it settles at
+##                (gun_settle); computed on the first such frame, then held;
+##   GUN_SHOT     (the clip passed windup_end, the bullet is out): the bullet's own angle,
+##                the rule on the live tip of the pose it left from; latched to the clip's end.
+## The aim point is held once the host lets go of it. Pure reads. No shot playing: 0 (the
+## limiter eases it out). A new attack snaps the yaw to its first target.
+const GUN_RAISE: int = 0
+const GUN_PLATEAU: int = 1
+const GUN_SHOT: int = 2
+
+
+func _sync_gun_aim(host: Variant, o: Object, in_tree: bool) -> void:
+	var snap: bool = _gun_new
+	_gun_new = false
+	if snap:
+		_gun_aim_ok = false
+		_gun_stage = GUN_RAISE
+		_gun_t_prev = -1.0
+	var clip: String = _anim.action()
+	if not RigAnimator.GUN_CLIPS.has(clip):
+		_anim.set_gun_yaw(0.0)
+		_gun_on = false
+		_gun_aim_ok = false
+		_gun_t_prev = -1.0
+		return
+	_gun_on = true
+	var t: float = _anim.action_time()
+	var t_shown: float = _gun_t_prev           # the pose the drawn tip carries (last frame's)
+	_gun_t_prev = t
+	if t_shown >= 0.0 and t < t_shown - 1e-6:
+		_gun_stage = GUN_RAISE                 # the clip began again: a new shot
+		t_shown = -1.0
+	if not in_tree and o != null:
+		_anim.set_gun_yaw(0.0)
+		return
+	var tip: Variant = null
+	var p: Variant = null
+	var rot: float = 0.0
+	var centre: Vector2 = Vector2.ZERO
+	if o != null:
+		if o.has_method(&"get_weapon_tip_world_position"):
+			tip = o.call(&"get_weapon_tip_world_position")
+		if o.has_method(&"get_attack_aim_point"):
+			p = o.call(&"get_attack_aim_point")
+		var n2: Node2D = o as Node2D
+		if n2 != null:
+			rot = n2.global_rotation
+			centre = n2.global_position
+	else:
+		tip = _rd(host, "tip_point")
+		p = _rd(host, "aim_point")
+		rot = float(_rd(host, "rotation", 0.0))
+		var hp: Variant = _rd(host, "position", Vector2.ZERO)
+		if hp is Vector2:
+			centre = hp
+	if p is Vector2:
+		_gun_aim = p
+		_gun_aim_ok = true
+	elif _gun_aim_ok:
+		p = _gun_aim            # the host let go of its aim: held to the clip's end
+	var facing: float = rad_to_deg(Vector2.UP.rotated(rot).angle())
+	var w: float = float(RigClips.marks(clip).get("windup_end", 0.0))
+	var live: bool = tip is Vector2
+	if _gun_stage != GUN_SHOT and t > w and live and t_shown >= 0.0 and t_shown <= w:
+		# the shot left from the pose shown now: its own angle, latched
+		_gun_hold = RigPose.gun_aim_target(facing, tip, p)
+		_gun_stage = GUN_SHOT
+	elif _gun_stage == GUN_RAISE and t <= w and live and t_shown >= 0.0 \
+			and _anim.action_aux("aim", t_shown) >= 1.0:
+		# the drawn tip is on the plateau: the yaw turned back out of it, then settled
+		var tip0: Vector2 = centre + ((tip as Vector2) - centre).rotated(-deg_to_rad(_anim.gun_applied()))
+		_gun_tip_local[clip] = (tip0 - centre).rotated(-rot)
+		_gun_hold = gun_settle(facing, tip0, centre, p)
+		_gun_stage = GUN_PLATEAU
+	var deg: float = _gun_hold
+	if _gun_stage == GUN_RAISE:
+		var est: Vector2 = centre
+		if _gun_tip_local.has(clip):
+			est = centre + (_gun_tip_local[clip] as Vector2).rotated(rot)
+		deg = gun_settle(facing, est, centre, p)
+	_anim.set_gun_yaw(deg, snap)
+
+
+## The yaw a shot settles at for a de-yawed tip `tip0` turning with the torso about `pivot`:
+## the yaw y whose turned tip the bullet's rule sends along y itself (f(y) = y, f = RigPose.
+## gun_aim_target from pivot + (tip0 - pivot) turned by y), so the muzzle drawn and the bullet
+## agree. Close in, f falls steeply with y (the muzzle swings past the aim as the torso turns),
+## so iterating f overshoots from side to side; the root is bracketed on GUN_SETTLE_STEPS
+## samples over the cone and bisected instead, the one nearest 0 taken. f(0) = 0 (the aim
+## outside the cone): 0. No root inside the cone: 0 (the shot latch turns it afterwards).
+const GUN_SETTLE_STEPS: int = 32
+
+
+static func gun_settle(facing_deg: float, tip0: Vector2, pivot: Vector2, aim: Variant) -> float:
+	var f0: float = RigPose.gun_aim_target(facing_deg, tip0, aim)
+	if f0 == 0.0:
+		return 0.0
+	var lim: float = rad_to_deg(RigPose.GUN_AIM_MAX) * 0.999
+	var best: float = INF
+	var y_prev: float = -lim
+	var g_prev: float = _gun_g(facing_deg, tip0, pivot, aim, y_prev)
+	for i: int in range(1, GUN_SETTLE_STEPS + 1):
+		var y: float = -lim + 2.0 * lim * float(i) / float(GUN_SETTLE_STEPS)
+		var g: float = _gun_g(facing_deg, tip0, pivot, aim, y)
+		if g != INF and g_prev != INF and (g == 0.0 or signf(g) != signf(g_prev)):
+			var lo: float = y_prev
+			var hi: float = y
+			var g_lo: float = g_prev
+			for k: int in 20:
+				var mid: float = 0.5 * (lo + hi)
+				var gm: float = _gun_g(facing_deg, tip0, pivot, aim, mid)
+				if gm == INF:
+					break
+				if signf(gm) == signf(g_lo):
+					lo = mid
+					g_lo = gm
+				else:
+					hi = mid
+			var r: float = 0.5 * (lo + hi)
+			if absf(r) < absf(best):
+				best = r
+		y_prev = y
+		g_prev = g
+	return 0.0 if best == INF else best
+
+
+## f(y) - y for gun_settle; INF where the turned tip's rule leaves the cone (f = 0, y != 0).
+static func _gun_g(facing_deg: float, tip0: Vector2, pivot: Vector2, aim: Variant, y: float) -> float:
+	var f: float = RigPose.gun_aim_target(facing_deg, pivot + (tip0 - pivot).rotated(deg_to_rad(y)), aim)
+	if f == 0.0:
+		return INF
+	return f - y
+
+
 ## The world rectangle a viewport shows this frame, grown by VIEW_MARGIN, and whether
 ## its camera is zoomed out past FAR_ZOOM. Read once a frame, for every bridge.
 static func _read_view(frame: int, vp: Viewport) -> void:
@@ -1894,8 +2107,9 @@ func _sync_attack(host: Variant) -> void:
 	else:
 		_flick_on = false
 		if state >= RigPose.PHASE_WINDUP and state <= RigPose.PHASE_RECOVERY:
-			var hand: String = str(_rd(aa, "current_hand", _rd(host, "current_hand", "Main")))
-			action = RigAnimator.action_for(str(_rd(aa, "current_damage_type", "slashing")), hand, _anim.hold() != null)
+			action = attack_pick(host)
+	if not _attacking:
+		_gun_new = true
 	var t: float = _anim.set_attack(action, state, progress)
 	var now: bool = t != RigPose.NO_PHASE
 	if _attacking and not now:
@@ -1920,11 +2134,13 @@ func _sync_attack_obj(o: Object, ao: Object, state: int) -> void:
 		hv = o.get(&"current_hand")
 	var dv: Variant = ao.get(&"current_damage_type")
 	# the clip is chosen when an attack begins and again if its type or hand changes
+	if not _attacking:
+		_gun_new = true
 	if not _attacking or typeof(dv) != typeof(_att_dv) or typeof(hv) != typeof(_att_hv) or dv != _att_dv or hv != _att_hv:
 		_att_dv = dv
 		_att_hv = hv
-		_att_action = RigAnimator.action_for(str(dv) if dv != null else "slashing", str(hv) if hv != null else "Main",
-			_anim.hold() != null)
+		var dts: String = str(dv) if dv != null else "slashing"
+		_att_action = shot_action(o, dts, str(hv) if hv != null else "Main", _anim.hold() != null)
 	var t: float = _anim.set_attack(_att_action, state, clampf(progress, 0.0, 1.0))
 	var now: bool = t != RigPose.NO_PHASE
 	if _attacking and not now:

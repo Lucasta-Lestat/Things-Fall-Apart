@@ -29,7 +29,10 @@ extends RefCounted
 ##      same clip gone back in time: a new cast during the last one's release) does not
 ##      snap: the whole frame blends from the one on screen over CAST_RESTART.
 ##   2b. AIM  during bow_draw (set_bow + set_aim) or a cast (set_aim) the torso turns toward
-##      the aim, at most RigPose.BOW_AIM_YAW_MAX degrees, by the action weight.
+##      the aim, at most RigPose.BOW_AIM_YAW_MAX degrees, by the action weight. During a shot
+##      (shoot / shoot_left) the torso turns by set_gun_yaw's angle (the bullet's own rule,
+##      RigPose.gun_aim_target), eased at GUN_AIM_TURN deg/s, x the clip's aux "aim" x the
+##      action weight.
 ##   3. ARM IK  per arm, a pack-space target with an IK_RAMP ramp in and out
 ##      (RigPose.ik_arm); for attacks and casts that have no clip.
 ##   4. SECOND HAND  the off arm solved onto a point the MAIN hand carries
@@ -69,7 +72,12 @@ extends RefCounted
 
 const IDLE: String = "idle"
 const WALK: String = "walk"
-const ACTIONS: Array[String] = ["swing_right", "swing_left", "thrust", "swing_2h", "thrust_2h", "bow_draw"]
+const ACTIONS: Array[String] = ["swing_right", "swing_left", "thrust", "swing_2h", "thrust_2h", "bow_draw",
+	"thrust_left", "shoot", "shoot_left"]
+## The one-handed firearm shots (ranged_bullet): their torso takes set_gun_yaw's angle.
+const GUN_CLIPS: Array[String] = ["shoot", "shoot_left"]
+## deg/s the gun's aim yaw may turn (set_gun_yaw): no snap when the target moves or the shot ends.
+const GUN_AIM_TURN: float = 360.0
 ## The spell casts (set_cast). Not in ACTIONS: those are the attack clips the old rig's
 ## interface lists (Rig2Bridge.actions), and a cast is no attack.
 const CASTS: Array[String] = ["cast", "cast_left", "cast_self"]
@@ -156,6 +164,9 @@ var _bow: RigPose.HoldSpec = null            # the bow's string hand (set_bow), 
 var _aim_on: bool = false
 var _aim: Vector2 = Vector2.ZERO             # pack px (set_aim)
 var _string_on: bool = false                 # the rig shows the drawn string
+var _gun_yaw: float = 0.0                    # degrees the torso turns for a shot's aim (shown, rate-limited)
+var _gun_yaw_target: float = 0.0             # ... and where set_gun_yaw asks it to go
+var _gun_applied: float = 0.0                # degrees the last pose added to the torso for it
 # the hit flinch (flinch()): on, clip time, amplitude, push direction (pack, unit; the
 # direction shown and the one it turns toward)
 var _fl_on: bool = false
@@ -232,6 +243,9 @@ func reset() -> void:
 	_stance_w = 1.0 if _hold != null else 0.0
 	_seen_gen = 0
 	_aim_on = false
+	_gun_yaw = 0.0
+	_gun_yaw_target = 0.0
+	_gun_applied = 0.0
 	_hide_string()
 	_fl_on = false
 	_death_on = false
@@ -276,18 +290,24 @@ func walk_time() -> float:
 
 ## The clip for a gameplay attack: damage type as AttackAnimator.current_damage_type,
 ## hand "Main" / "Off" (also "r" / "l"); `two_handed` = the character holds a
-## two-handed item with both hands (set_hold). ranged_arrow plays bow_draw (main hand).
-## "" when the type has no clip (ranged_bullet, spells: aim the arm with set_arm_ik
-## instead) or clips.json lacks it.
+## two-handed item with both hands (set_hold). ranged_arrow plays bow_draw (main hand);
+## an off-hand thrust plays thrust_left (swing_left where clips.json lacks it); a
+## one-handed firearm (ranged_bullet) shoot / shoot_left. "" when the type has no clip
+## (spells; a two-handed gun: aim the arm with set_arm_ik instead) or clips.json lacks it.
 static func action_for(damage_type: String, hand: String = "Main", two_handed: bool = false) -> String:
 	var left: bool = hand == "Off" or hand == "l"
 	var clip: String = ""
 	if damage_type == "slashing" or damage_type == "bludgeoning":
 		clip = "swing_left" if left else ("swing_2h" if two_handed else "swing_right")
 	elif damage_type == "piercing":
-		clip = "swing_left" if left else ("thrust_2h" if two_handed else "thrust")   # thrust is a right-arm clip
+		if left:
+			clip = "thrust_left" if RigClips.has("thrust_left") else "swing_left"
+		else:
+			clip = "thrust_2h" if two_handed else "thrust"
 	elif damage_type == "ranged_arrow":
 		clip = "" if left else BOW_DRAW
+	elif damage_type == "ranged_bullet":
+		clip = "" if two_handed else ("shoot_left" if left else "shoot")   # no long-gun clip yet
 	if clip != "" and not RigClips.has(clip):
 		return ""
 	return clip
@@ -310,6 +330,7 @@ func set_attack(action_name: String, state: int, progress: float) -> float:
 		return t
 	if not _action_on:
 		_settle()
+		_gun_yaw = _gun_yaw_target      # a new shot starts already aimed (its aux aim is 0 at t = 0)
 	_action = action_name
 	_action_t = t
 	_action_on = true
@@ -493,6 +514,35 @@ func set_aim(target: Variant) -> void:
 	var p: Vector2 = target
 	_aim = p
 	_aim_on = true
+
+
+## The bullet's aim yaw for a shot (shoot / shoot_left), degrees off the facing (positive
+## toward +angle in pack and world alike: RigPose.gun_aim_target). The torso turns toward it at
+## GUN_AIM_TURN deg/s (set at once when an attack starts), by the clip's aux "aim" x the
+## action weight. Set 0 when no shot plays: it eases out. `snap`: shown at once (a new shot).
+func set_gun_yaw(deg: float, snap: bool = false) -> void:
+	_gun_yaw_target = deg
+	if snap:
+		_gun_yaw = deg
+
+
+## The gun's aim yaw shown now (degrees, before aux aim and the weight).
+func gun_yaw() -> float:
+	return _gun_yaw
+
+
+## Degrees the last pose turned the torso for the gun's aim (gun_yaw x aux aim x the action
+## weight, as layered); 0 when it turned none. What the drawn tip carries until the next pose.
+func gun_applied() -> float:
+	return _gun_applied
+
+
+## The action clip's aux track `channel` at clip time `t` (the action's own time when t < 0);
+## 0 with no action or no such track.
+func action_aux(channel: String, t: float = -1.0) -> float:
+	if _action == "" or not RigClips.has(_action):
+		return 0.0
+	return RigPose.aux_value(RigClips.plan(_action), channel, _action_t if t < 0.0 else t)
 
 
 ## True while the rig shows the drawn string (RigCharacter.set_bow_string): the bow is
@@ -855,6 +905,8 @@ func _advance(dt: float) -> void:
 		_walk_t = fposmod(_walk_t + _speed * dt / stride_world * _walk_len, _walk_len)
 	if _action_on or _action_w > 0.0:
 		_action_w = _ramp(_action_w, _action_on, dt, ACTION_IN, ACTION_OUT)
+	if _gun_yaw != _gun_yaw_target:
+		_gun_yaw = move_toward(_gun_yaw, _gun_yaw_target, GUN_AIM_TURN * dt)
 	if (_hold != null and _stance_w < 1.0) or (_hold == null and _stance_w > 0.0):
 		_stance_w = _ramp(_stance_w, _hold != null, dt, STANCE_BLEND, STANCE_BLEND)
 		if _stance_w <= 0.0 or _stance_w >= 1.0:
@@ -974,6 +1026,10 @@ func _layered() -> PackedFloat64Array:
 		var a: float = rad_to_deg((_aim - jt).angle())
 		var yaw: float = clampf(wrapf(a - 90.0, -180.0, 180.0), -RigPose.BOW_AIM_YAW_MAX, RigPose.BOW_AIM_YAW_MAX)
 		s[RigPose.F_ROT_TORSO] += yaw * aw
+	_gun_applied = 0.0
+	if aw > 0.0 and _gun_yaw != 0.0 and GUN_CLIPS.has(_action):
+		_gun_applied = _gun_yaw * RigPose.aux_value(_act_plan, "aim", _action_t) * aw
+		s[RigPose.F_ROT_TORSO] += _gun_applied
 	if _fl_on and _fl_plan != null:
 		var guard: float = aw
 		for i: int in 2:

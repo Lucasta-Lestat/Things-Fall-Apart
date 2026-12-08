@@ -736,7 +736,7 @@ func test_bridge() -> void:
 	check(bridge.animator().bow() != null and bridge.animator().hold() == null, "bridge: a bow gives a string hand, no grip")
 	# the clip table through the bridge
 	aa.is_attacking = true
-	for row: Array in [["ranged_arrow", "Main", "bow_draw"], ["ranged_arrow", "Off", ""], ["ranged_bullet", "Main", ""]]:
+	for row: Array in [["ranged_arrow", "Main", "bow_draw"], ["ranged_arrow", "Off", ""], ["ranged_bullet", "Main", "shoot"]]:
 		aa.current_damage_type = str(row[0])
 		aa.current_hand = str(row[1])
 		check(bridge.attack_clip(host) == str(row[2]), "bridge: %s/%s plays '%s'" % [row[0], row[1], row[2]])

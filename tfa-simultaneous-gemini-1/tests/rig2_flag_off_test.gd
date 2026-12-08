@@ -11,7 +11,7 @@
 # the place ProceduralCharacter._rig2_enabled reads it.
 #
 #  1. FLAG OFF  a real ProceduralCharacter is built by the character database, given a
-#               sword, idles, swings, casts a timed spell (oil_well; the cast's rig2
+#               sword, idles, swings, thrusts with an off-hand dagger, fires a pistol, casts a timed spell (oil_well; the cast's rig2
 #               ownership flag _rig2_cast_owned stays false), has its visuals rebuilt,
 #               puts a backpack on and dies. After every step: ResourceLoader.has_cached() is false for all
 #               rig2 scripts (every .gd file found in Characters/rig2, at least 8),
@@ -121,6 +121,33 @@ func _ready() -> void:
 		guard += 1
 	_check(guard > 3 and guard < 400, "flag off: the swing ran and ended (%d frames)" % guard)
 	_none_loaded("after a swing")
+	# an off-hand dagger thrust (thrust_left with the flag on) and a pistol shot (shoot)
+	c.inventory.equip_weapon_from_data(ItemDatabase.get_item_data("dagger").duplicate(true), "Off")
+	await _wait(5)
+	c.current_hand = "Off"
+	c.attack("Off", c.global_position + Vector2(0, -200), null)
+	_check(c.attack_animator.is_attacking and c.attack_animator.current_damage_type == "piercing", "flag off: the off-hand dagger thrust started")
+	guard = 0
+	while c.attack_animator.is_attacking and guard < 400:
+		await get_tree().process_frame
+		guard += 1
+	_check(guard > 3 and guard < 400, "flag off: the off-hand thrust ran and ended (%d frames)" % guard)
+	_none_loaded("after an off-hand thrust")
+	var gun: WeaponShape = c.inventory.equip_weapon_from_data(ItemDatabase.get_item_data("pistol").duplicate(true), "Main")
+	if gun != null and gun.ammo_type != "":
+		c.inventory.add_item(ItemDatabase.get_item_data(gun.ammo_type).duplicate(true))
+	await _wait(5)
+	c.current_hand = "Main"
+	c.attack("Main", c.global_position + Vector2(10, -200), null)
+	_check(c.attack_animator.is_attacking and c.attack_animator.current_damage_type == "ranged_bullet", "flag off: the pistol shot started")
+	guard = 0
+	while c.attack_animator.is_attacking and guard < 400:
+		await get_tree().process_frame
+		guard += 1
+	_check(guard > 3 and guard < 400, "flag off: the shot ran and ended (%d frames)" % guard)
+	_none_loaded("after a pistol shot")
+	c.inventory.equip_weapon_from_data(ItemDatabase.get_item_data("longsword").duplicate(true), "Main")
+	await _wait(5)
 	c.npc_unlimited_resources = true
 	var spell: Ability = Ability.from_dict(AbilityDatabase.get_ability_data("oil_well"))
 	c.use_ability(spell, {"position": c.global_position + Vector2(60, -60)})

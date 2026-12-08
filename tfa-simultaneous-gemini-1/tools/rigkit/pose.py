@@ -518,8 +518,28 @@ def second_hand(frames, s, spec):
 
 # ------------------------------------------------------------- aux tracks, the layers
 
-AUX_CHANNELS = ("reach", "hand", "string", "twang")
+AUX_CHANNELS = ("reach", "hand", "string", "twang", "aim")
 BOW_AIM_YAW_MAX = 30.0   # degrees the bow layer turns the torso toward the aim, at most
+# the one-handed firearm shots (RigAnimator.GUN_CLIPS): their torso takes the bullet's aim yaw
+# (gun_aim_target) by the clip's aux "aim"
+GUN_CLIPS = ("shoot", "shoot_left")
+GUN_AIM_MAX = 0.35       # rad: ProceduralCharacter._fire_ranged_async aims at the target only inside this
+
+
+def gun_aim_target(facing_deg, tip, aim):
+    """Degrees the bullet leaves off the facing (RigPose.gun_aim_target, the game's rule in
+    ProceduralCharacter._fire_ranged_async): the angle of aim - tip minus the facing, wrapped
+    to [-180, 180), when there is an aim point more than 1 px from the tip and that angle is
+    under GUN_AIM_MAX rad; 0 (along the facing) otherwise. World space, degrees."""
+    if aim is None:
+        return 0.0
+    dx, dy = float(aim[0]) - float(tip[0]), float(aim[1]) - float(tip[1])
+    if math.hypot(dx, dy) <= 1.0:
+        return 0.0
+    a = wrap180(math.degrees(math.atan2(dy, dx)) - float(facing_deg))
+    if abs(math.radians(a)) >= GUN_AIM_MAX:
+        return 0.0
+    return a
 
 
 def aux_value(clips, name, channel, t, fallback=0.0):
@@ -698,7 +718,8 @@ def add_flinch(s, clips, t, push, k, guard, name=HIT_REACT):
 
 
 def layered(frames, clips, base, base_t, action=None, act_t=0.0, act_w=1.0, hold=None,
-            stance_w=1.0, bow=None, aim=None, ik_off_w=0.0, flinch=None, death=None, cast_keep=None):
+            stance_w=1.0, bow=None, aim=None, ik_off_w=0.0, flinch=None, death=None, cast_keep=None,
+            gun_yaw=None):
     """The animator's layered frame (rig_animator.gd _layered) without the arm IK layer:
     base loop clip, stance (guard_2h, when `hold`), action, bow aim yaw (`aim` = a pack
     point, bow_draw and the casts), the hit flinch (`flinch` = (t, push, k): add_flinch, guarded by
@@ -711,7 +732,9 @@ def layered(frames, clips, base, base_t, action=None, act_t=0.0, act_w=1.0, hold
     blended by smooth(w) (w >= 1: the clip alone) over `from_sample`, the frame SHOWN at
     the kill and frozen there (RigAnimator._death_from), or, without one, over the
     layered frame the other arguments describe (pass the kill moment's state, so it IS
-    that frozen frame), RigAnimator._update_death."""
+    that frozen frame), RigAnimator._update_death. `gun_yaw` (degrees, gun_aim_target): during a
+    shot (`action` in GUN_CLIPS) the torso turns by it x the clip's aux "aim" x the action weight
+    (RigAnimator.set_gun_yaw, after its rate limit)."""
     s = sample(clips, base, base_t)
     sw = smooth(stance_w) if hold is not None else 0.0
     if sw > 0.0:
@@ -725,6 +748,8 @@ def layered(frames, clips, base, base_t, action=None, act_t=0.0, act_w=1.0, hold
         jt = frames["torso"]["o"]
         a = math.degrees(math.atan2(aim[1] - float(jt[1]), aim[0] - float(jt[0])))
         s["rot"]["torso"] += min(max(wrap180(a - 90.0), -BOW_AIM_YAW_MAX), BOW_AIM_YAW_MAX) * aw
+    if gun_yaw and action in GUN_CLIPS and aw > 0.0:
+        s["rot"]["torso"] += float(gun_yaw) * aux_value(clips, action, "aim", act_t) * aw
     if flinch is not None:
         ft, fpush, fk = flinch
         s = add_flinch(s, clips, ft, fpush, fk, max(aw, smooth(ik_off_w)))
@@ -890,7 +915,7 @@ FIXTURE_TIMES = 9
 PHASE_DURATIONS = ((0.18, 0.10, 0.22), (0.22, 0.06, 0.25), (0.28, 0.08, 0.30),
                    (0.35, 0.05, 0.25), (0.20, 0.06, 0.20))
 ATTACK_CLIPS = ("swing_right", "swing_left", "thrust", "swing_2h", "thrust_2h", "bow_draw",
-                "cast", "cast_left", "cast_self")
+                "cast", "cast_left", "cast_self", "thrust_left", "shoot", "shoot_left")
 FIXTURE_CAST_WINDUPS = (0.3, 1.0, 2.0)
 # (race, held item or None, clip, keep): a free main hand, the off hand next to a glaive (the
 # grip let go), the string hand of a bow, a self cast with one hand busy
@@ -903,6 +928,8 @@ FIXTURE_2H_ITEMS = ("greatsword", "glaive", "maul")
 FIXTURE_2H_RACES = ("human", "orc", "dwarf_male", "high_elf_female")
 FIXTURE_BOW_RACES = ("human", "orc", "dwarf_male", "naga_male")  # naga_male: the anchor clamp bites
 FIXTURE_BOW_TIMES = (0.12, 0.30, 0.35, 0.3625, 0.375)
+FIXTURE_GUN_TIMES = (0.15, 0.20, 0.23, 0.26)
+FIXTURE_GUN_YAWS = (0.0, 15.0, -15.0)
 
 
 def _spec_out(spec):
@@ -979,7 +1006,7 @@ def build_fixture():
     fx = {"version": 1, "races": list(FIXTURE_RACES), "clips": names,
           "sample": [], "fk": [], "pose": [], "blend": [], "ik": [], "phase": [], "resolve": [],
           "ik_fs": [], "two_hand": [], "bow": [], "aux": [], "flinch": [], "cast_time": [], "cast_phase": [],
-          "cast_layer": []}
+          "cast_layer": [], "gun_layer": [], "gun_aim": []}
 
     # sample(): every clip at 9 even times, plus wraps and clamps outside [0, length]
     for name in names:
@@ -1235,6 +1262,33 @@ def build_fixture():
                                                  "spec": _spec_out(hold) if hold else None,
                                                  "sample": _sample_out(s)})
 
+    # the gun layer (RigAnimator._layered with set_gun_yaw): idle at 0 (and walk), shoot /
+    # shoot_left at the plateau, the shot, the kick and strike_end, at half and full weight,
+    # with the torso's aim yaw 0 / +-15 degrees x aux aim
+    for name in GUN_CLIPS:
+        if name not in clips["clips"]:
+            continue
+        for race_id in ("human", "orc"):      # (the layer is race-free: two races, two animators)
+            for base, base_t in (("idle", 0.0), ("walk", 0.25)):
+                for t in FIXTURE_GUN_TIMES:
+                    for act_w in (0.5, 1.0):
+                        for yaw in FIXTURE_GUN_YAWS:
+                            if base == "walk" and (act_w != 1.0 or name != "shoot"):
+                                continue
+                            s = layered(None, clips, base, base_t, action=name, act_t=t, act_w=act_w, gun_yaw=yaw)
+                            fx["gun_layer"].append({"race": race_id, "clip": name, "base": base, "base_t": base_t,
+                                                    "t": t, "w": act_w, "yaw": yaw, "sample": _sample_out(s)})
+    # gun_aim_target(): the bullet's rule around its 0.35 rad edge, both sides, near the tip, no aim
+    for facing in (0.0, 90.0, -135.0, 179.0):
+        for off in (0.0, 5.0, -12.0, 19.9, -19.9, 20.1, 30.0, -60.0, 180.0):
+            for dist in (0.5, 300.0):
+                a = math.radians(facing + off)
+                tip = [10.0, -4.0]
+                aim = [round((tip[0] + math.cos(a) * dist) * 8.0) / 8.0, round((tip[1] + math.sin(a) * dist) * 8.0) / 8.0]
+                fx["gun_aim"].append({"facing": facing, "tip": tip, "aim": aim,
+                                      "deg": _r(gun_aim_target(facing, tip, aim), 6)})
+        fx["gun_aim"].append({"facing": facing, "tip": [0.0, 0.0], "aim": None, "deg": 0.0})
+
     # resolve_frame(): every skeleton frame and bone name, the aliases, and unknowns
     seen = []
     for n in list(skel["frames"]) + list(skel["bones"]) + list(POSED) + ["back", "head_full", "tail", ""]:
@@ -1265,7 +1319,8 @@ def export_fixture():
     print("wrote %s: %s" % (os.path.relpath(FIXTURE, core.ROOT).replace("\\", "/"),
                             ", ".join("%s=%d" % (k, len(fx[k])) for k in ("sample", "fk", "pose", "blend", "ik", "phase", "resolve",
                                                           "ik_fs", "two_hand", "bow", "aux", "flinch",
-                                                          "cast_time", "cast_phase", "cast_pick", "cast_layer"))))
+                                                          "cast_time", "cast_phase", "cast_pick", "cast_layer",
+                                                          "gun_layer", "gun_aim"))))
     return 0
 
 
