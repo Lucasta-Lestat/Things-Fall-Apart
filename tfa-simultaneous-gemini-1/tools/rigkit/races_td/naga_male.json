@@ -1129,6 +1129,7 @@
   ]
  },
  "install": {
-  "painting": "p5c_3.png"
+  "painting": "p5c_3.png",
+  "world_scale": 0.1401
  }
 }

@@ -121,19 +121,19 @@ Authoring rules, the rest policy and what each clip looks like: `Rigs/clips/READ
 ```json
 {
   "version": 1,
-  "rest": {"rot": {"upperarm_r": 78, "upperarm_l": -78}, "elev": {"upperarm_r": 78, "upperarm_l": 78}},
+  "rest": {"rot": {"upperarm_r": 74, "upperarm_l": -74}, "elev": {"upperarm_r": 60, "upperarm_l": 60}},
   "clips": {
     "thrust": {
       "length": 0.6, "loop": false, "hold_last": false,
       "marks": {"windup_end": 0.16, "hit": 0.3, "strike_end": 0.44},
-      "rot": {"upperarm_r": [[0, 78], [0.16, -60]]},
+      "rot": {"upperarm_r": [[0, 74], [0.16, -60]]},
       "elev": {}, "pos": {}, "scale": {}
     }
   }
 }
 ```
 
-(Abridged.) A key is `[t, value]` or `[t, value, "smooth"]`; position and scale keys are `[t, x, y]`. A channel missing from a clip takes the `rest` value (arms) or zero. `marks` are clip seconds, required on every attack clip, `0 <= windup_end <= hit <= strike_end <= length`. Rest pose today: rot 78 / 12 / -32, elev 78 / 70 (upper arm / forearm / hand).
+(Abridged.) A key is `[t, value]` or `[t, value, "smooth"]`; position and scale keys are `[t, x, y]`. A channel missing from a clip takes the `rest` value (arms) or zero. `marks` are clip seconds, required on every attack clip, `0 <= windup_end <= hit <= strike_end <= length`. Rest pose today ("relaxed hang", 2026-12-08): rot 74 / 10 / -26, elev 60 / 50 (upper arm / forearm / hand); it was 78 / 12 / -32, elev 78 / 70. In the SOURCE clips an arm key may name the rest pose instead of a number (`"rest"`, `"rest+N"`, `"rest-N"`); `build` resolves it, so `clips.json` holds numbers only and `_rig.json` is the one place the rest pose is written.
 
 ### 4.3 Clip set
 

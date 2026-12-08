@@ -4,19 +4,19 @@
   "loop": true,
   "hold_last": false,
   "rot": {
-    "upperarm_l": [[0, -78], [1.4, -76, "smooth"], [2.8, -78, "smooth"]],
-    "forearm_l": [[0, -12], [2.8, -12]],
-    "hand_l": [[0, 32], [2.8, 32]],
-    "upperarm_r": [[0, 78], [1.4, 76, "smooth"], [2.8, 78, "smooth"]],
-    "forearm_r": [[0, 12], [2.8, 12]],
-    "hand_r": [[0, -32], [2.8, -32]],
+    "upperarm_l": [[0, "rest"], [1.4, "rest+2", "smooth"], [2.8, "rest", "smooth"]],
+    "forearm_l": [[0, "rest"], [2.8, "rest"]],
+    "hand_l": [[0, "rest"], [2.8, "rest"]],
+    "upperarm_r": [[0, "rest"], [1.4, "rest-2", "smooth"], [2.8, "rest", "smooth"]],
+    "forearm_r": [[0, "rest"], [2.8, "rest"]],
+    "hand_r": [[0, "rest"], [2.8, "rest"]],
     "head": [[0, 0], [0.7, 2, "smooth"], [2.1, -2, "smooth"], [2.8, 0, "smooth"]]
   },
   "elev": {
-    "upperarm_l": [[0, 78], [1.4, 80, "smooth"], [2.8, 78, "smooth"]],
-    "forearm_l": [[0, 70], [1.4, 73, "smooth"], [2.8, 70, "smooth"]],
-    "upperarm_r": [[0, 78], [1.4, 80, "smooth"], [2.8, 78, "smooth"]],
-    "forearm_r": [[0, 70], [1.4, 73, "smooth"], [2.8, 70, "smooth"]]
+    "upperarm_l": [[0, "rest"], [1.4, "rest+2", "smooth"], [2.8, "rest", "smooth"]],
+    "forearm_l": [[0, "rest"], [1.4, "rest+3", "smooth"], [2.8, "rest", "smooth"]],
+    "upperarm_r": [[0, "rest"], [1.4, "rest+2", "smooth"], [2.8, "rest", "smooth"]],
+    "forearm_r": [[0, "rest"], [1.4, "rest+3", "smooth"], [2.8, "rest", "smooth"]]
   },
   "pos": {
     "root": [[0, 0, 0], [0.7, 0.0214, -0.0128], [1.4, 0, -0.03], [2.1, -0.0214, -0.0128], [2.8, 0, 0]],

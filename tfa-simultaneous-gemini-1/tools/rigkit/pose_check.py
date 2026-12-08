@@ -68,7 +68,7 @@ Everything else is reported. The two wind-up poses fold the arm hardest (elbow p
 degrees); their see-through is a warning, not a failure.
 
 flipped_tris is NOT a failure: linear blend skinning folds the front of the shoulder band over
-itself whenever the upper arm hangs (rest: a 78 degree turn across the band), on every race.
+itself whenever the upper arm hangs (rest: a 74 degree turn across the band), on every race.
 It reads as the arm lying over the chest; the count is kept so a change in band widths can be
 compared. A row is a warning when the body's count is over FLIP_WARN.
 """

@@ -796,7 +796,9 @@ def spec_install(race):
                     "hair": "guide" | "paint",      "paint" re-cuts the hair label on the painted hair
                     "contour": "paint" | "darken",  "darken" inks a grey contour charcoal (darken_contour)
                     "keep_shoulder_cut": false, "keep_legs": false, "snap_symmetric": false,
-                    "match_by": "span"}"""
+                    "match_by": "span",
+                    "world_scale": 0.1401}           a fixed size instead of matching <race>/legacy
+                                                     (naga_male: its legacy art was never calibrated)"""
     from . import gen_plan
     try:
         return dict(gen_plan.RACES[race].get("install") or {})
@@ -943,6 +945,10 @@ def install(painting, race, variant, guide=None, match=None, match_by="span", wo
             "size": [w, h], "world_scale": round(float(world_scale), 5), "facing": "south"}
     if match:
         data.update({k_: ref[k_] for k_ in ("race", "gender") if k_ in ref})
+    else:
+        # a fixed world_scale (no pack matched): the race and gender stay as they were, or
+        # core.held_scale / RigFit would look body_size_mod up by the pack id
+        data.update({k_: old[k_] for k_ in ("race", "gender") if k_ in old})
     data["source"] = "gen_plan paint-over: %s (guide %s, tilt %s deg)" % (
         os.path.basename(painting), os.path.basename(guide), stats.get("tilt_deg", "?"))
     data["install"] = {"match": match, "match_by": match_by, "guide_iou": round(iou, 4),

@@ -480,8 +480,56 @@ def _check_aux(name, c, errs, built):
 # build
 # --------------------------------------------------------------------------
 
+REST_REF = "rest"
+
+
+def _rest_value(rig, group, ch):
+    """The rest pose's value of an arm channel: rotations signed per side, elevations not."""
+    b, side = ch.rsplit("_", 1)
+    v = float(rig["rest"][group][b])
+    return -v if group == "rot" and side == "l" else v
+
+
+def resolve_rest_refs(rig, name, c):
+    """Source keys may name the rest pose instead of repeating its numbers: a value
+    "rest", "rest+N" or "rest-N" on an arm rot / elev channel is the channel's rest value
+    (rotations already signed for the side: "rest" on upperarm_l is -rot.upperarm) plus N.
+    The rest pose then lives in _rig.json alone; build resolves the references, so the
+    built clips.json holds numbers only. Edits `c` in place."""
+    for group, chans in (("rot", ARM_CH), ("elev", ELEV_CH)):
+        tracks = c.get(group)
+        if not isinstance(tracks, dict):
+            continue
+        for ch, keys in tracks.items():
+            if not isinstance(keys, list):
+                continue
+            for k in keys:
+                if not (isinstance(k, list) and len(k) >= 2 and isinstance(k[1], str)):
+                    continue
+                ref = k[1].replace(" ", "")
+                where = "%s.%s.%s" % (name, group, ch)
+                if ch not in chans or not ref.startswith(REST_REF):
+                    raise ClipError("%s: bad value %r in key %r (a number, or \"rest\", \"rest+N\","
+                                    " \"rest-N\" on an arm channel)" % (where, k[1], k))
+                off = ref[len(REST_REF):]
+                try:
+                    d = float(off) if off else 0.0
+                except ValueError:
+                    raise ClipError("%s: bad rest reference %r in key %r" % (where, k[1], k))
+                if off and off[0] not in "+-":
+                    raise ClipError("%s: bad rest reference %r in key %r" % (where, k[1], k))
+                try:
+                    rv = _rest_value(rig, group, ch)
+                except (KeyError, TypeError, ValueError):
+                    raise ClipError("%s: rest reference %r, but _rig.json rest.%s has no usable %s"
+                                    % (where, k[1], group, ch.rsplit("_", 1)[0]))
+                k[1] = _num(rv + d)
+    return c
+
+
 def load_src():
-    """(rig, {name: src clip}) from Rigs/clips/src, files in name order."""
+    """(rig, {name: src clip}) from Rigs/clips/src, files in name order. Rest references
+    ("rest", "rest+N") in the sources are resolved here (resolve_rest_refs)."""
     if not os.path.isfile(RIG_PATH):
         raise ClipError("missing %s (run `python -m tools.rigkit.clips import` once)"
                         % RIG_PATH)
@@ -495,7 +543,7 @@ def load_src():
         if c.get("name", name) != name:
             raise ClipError("%s: name %r does not match the file name"
                             % (fn, c.get("name")))
-        clips[name] = c
+        clips[name] = resolve_rest_refs(rig, name, c) if isinstance(rig.get("rest"), dict) else c
     return rig, clips
 
 
@@ -696,7 +744,9 @@ def key_times(clip):
 BLADE_HOLD_DEG = 60.0     # Rigs/skeleton.json hands.hold.angles sword: blade vs hand axis
 HIT_BLADE_TOL = {"swing_right": 30.0, "swing_left": 30.0, "thrust": 12.0, "thrust_left": 12.0,
                  "swing_2h": 30.0, "thrust_2h": 12.0}
-REST_HAND_MAX = 1.25      # torso.lx: the rest hand stays this close ahead of the shoulder
+REST_HAND_MAX = 1.30      # torso.lx: the rest hand stays this close ahead of the shoulder (the
+                          # "relaxed hang" rest of 2026-12-08 measures 1.29: the arms angle slightly
+                          # forward so they show their length; was 1.25 for the 78/12/-32 rest)
 
 
 def hand_heading(s, side):

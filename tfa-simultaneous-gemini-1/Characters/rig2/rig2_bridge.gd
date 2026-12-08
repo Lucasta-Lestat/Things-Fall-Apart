@@ -186,6 +186,7 @@ var _sig: int = -1                   # equipment signature at the last refresh
 var _size_mod: float = -1.0
 var _last_pos: Vector2 = Vector2.ZERO
 var _has_last_pos: bool = false
+var _pos_dt: float = 0.0             # seconds since _last_pos was read, before this sync (frames skipped out of view)
 var _dead: bool = false
 var _attacking: bool = false
 var _ik_world: Dictionary = {}       # side -> Vector2 world target
@@ -1114,6 +1115,29 @@ func poll(host: Variant) -> bool:
 	return _poll(host)
 
 
+## Out of view, every frame: the host's ground speed into the animator, as sync()
+## measures it, so the walk's clock and weight move on as they would on screen
+## (RigAnimator.set_speed runs the time deferred so far at the old speed). Camera
+## independence: an attack that starts out of view is layered over the same walk as in
+## a game that never culls.
+func _unseen_speed(host: Variant, dt: float) -> void:
+	var hn: Node2D = host as Node2D if typeof(host) == TYPE_OBJECT else null
+	if hn == null:
+		_pos_dt += dt
+		return
+	if _h_speed:
+		_anim.set_speed(float(hn.get(&"speed")))
+		return
+	var pos: Vector2 = hn.global_position
+	var span: float = dt + _pos_dt
+	_pos_dt = 0.0
+	if _has_last_pos and span > 0.0:
+		var moving: bool = bool(hn.get(&"is_moving")) if _h_moving else true
+		_anim.set_speed((pos - _last_pos).length() / span if moving else 0.0)
+	_last_pos = pos
+	_has_last_pos = true
+
+
 func _host_alive(host: Variant) -> bool:
 	if typeof(host) == TYPE_OBJECT:
 		var o: Object = host
@@ -1646,7 +1670,9 @@ func _process(delta: float) -> void:
 		# looks every frame and clears _unseen before this runs); the clocks keep time.
 		# Death is not left waiting: asked here unless poll() already asked this frame.
 		if _alive_frame == frame or _host_alive(host):
-			_anim.defer(0.0 if _tree.paused else delta)
+			var d: float = 0.0 if _tree.paused else delta
+			_unseen_speed(host, d)
+			_anim.defer(d)
 			return
 	sync(host, delta)
 
@@ -1679,8 +1705,11 @@ func sync(host: Variant, delta: float = -1.0) -> bool:
 	if _flick_on:
 		_flick_t += dt       # (before any return below: the flick keeps game time out of view too)
 	if _unseen and _out_of_view(host, frame) and not (drives_holders and _busy(host)):
-		# out of view a moment ago and still: nothing else is read, but its death
+		# out of view a moment ago and still: nothing else is read, but its death and
+		# its ground speed (the walk keeps its clock and weight, so an attack started out
+		# of view is laid over the same walk as with the camera on it)
 		if _alive_frame == frame or _host_alive(host):
+			_unseen_speed(host, dt)
 			_anim.defer(dt)
 			return _ok()
 	# death and equipment (already read this frame when the owner called poll)
@@ -1743,13 +1772,15 @@ func sync(host: Variant, delta: float = -1.0) -> bool:
 	if (_h_speed if o != null else _hk(host, "speed")):
 		_anim.set_speed(float(_rd(host, "speed", 0.0)))
 	elif has_pos:
-		if _has_last_pos and dt > 0.0:
+		var span: float = dt + _pos_dt      # (frames skipped out of view included)
+		_pos_dt = 0.0
+		if _has_last_pos and span > 0.0:
 			var moving: bool = true
 			if o == null:
 				moving = bool(_rd(host, "is_moving", true))
 			elif _h_moving:
 				moving = bool(o.get(&"is_moving"))
-			_anim.set_speed((pos - _last_pos).length() / dt if moving else 0.0)
+			_anim.set_speed((pos - _last_pos).length() / span if moving else 0.0)
 		_last_pos = pos
 		_has_last_pos = true
 	# attack or cast
@@ -1804,7 +1835,6 @@ func sync(host: Variant, delta: float = -1.0) -> bool:
 			# nobody can see it: the clocks keep time, nothing is posed
 			_anim.defer(dt)
 			_unseen = true
-			_has_last_pos = false     # the speed is measured afresh when it is seen again
 			return _ok()
 		if _unseen:
 			_unseen = false

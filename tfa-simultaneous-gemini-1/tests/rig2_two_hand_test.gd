@@ -20,8 +20,11 @@ extends Node2D
 #  F. ANCHOR  every race pack with a bow: at windup_end, 0.3625 (the twang) and the hit
 #             neither string half is longer than hold.string.max_draw_ratio + 0.05 times
 #             half the nock spacing, and the drawing fist never goes back past the posed
-#             head joint along the draw line (RigPose.bow_draw_point's clamp); naga_male
-#             is clamped (it anchors at the head, short of draw_px).
+#             head joint along the draw line (RigPose.bow_draw_point's clamp); goluna_male
+#             is clamped (it anchors at the head, short of draw_px: its pack is still at the
+#             legacy rig's uncalibrated size). naga_male was the clamped case until its pack
+#             was rescaled to the cast's size (2026-12-08, world_scale 0.05916 -> 0.1401) and
+#             now draws in full; if goluna_male is rescaled too, the clamp needs another case.
 #  G. FEET    human, dwarf_male, orc in boots / sabatons: through bow_draw (shortbow),
 #             swing_right, swing_left and thrust (longsword), swing_2h and thrust_2h
 #             (greatsword) no visible node that moves with an arm (a skinned polygon with
@@ -678,8 +681,9 @@ func test_anchor() -> void:
 	info("anchor: %d bow races, worst string half %.3f x straight, clamped (full draw under 0.9): %s"
 		% [rows, worst_ratio, ", ".join(clamped)])
 	check(rows >= 40, "anchor: the bow runs on most race packs (%d)" % rows)
-	check(clamped.has("naga_male"), "anchor: naga_male anchors at the head (clamped)")
-	check(not clamped.has("human") and not clamped.has("orc"), "anchor: human and orc draw in full")
+	check(clamped.has("goluna_male"), "anchor: goluna_male anchors at the head (clamped)")
+	check(not clamped.has("human") and not clamped.has("orc") and not clamped.has("naga_male"),
+		"anchor: human, orc and naga_male draw in full")
 
 
 # -------------------------------------------------------------------- E bridge

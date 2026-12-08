@@ -7,13 +7,13 @@
   1024,
   561
  ],
- "world_scale": 0.05916,
+ "world_scale": 0.1401,
  "facing": "south",
  "race": "naga",
  "gender": "male",
  "source": "gen_plan paint-over: p5c_3.png (guide p5c.guide, tilt 15.0 deg)",
  "install": {
-  "match": "naga_male/default",
+  "match": null,
   "match_by": "span",
   "guide_iou": 0.9799,
   "px_per_source_px": 0.77341,
@@ -97,8 +97,8 @@
     -0.99994,
     0.01122
    ],
-   "lx": 16.903,
-   "ly": 16.903
+   "lx": 7.138,
+   "ly": 7.138
   },
   "palm_l": {
    "o": [
@@ -169,8 +169,8 @@
     0.99998,
     0.00706
    ],
-   "lx": 16.903,
-   "ly": 16.903
+   "lx": 7.138,
+   "ly": 7.138
   },
   "palm_r": {
    "o": [

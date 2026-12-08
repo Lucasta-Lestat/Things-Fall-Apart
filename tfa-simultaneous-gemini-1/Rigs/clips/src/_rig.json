@@ -3,8 +3,8 @@
   "pos_unit": "torso.lx",
   "import_span_px": 233.5,
   "rest": {
-    "rot": {"upperarm": 78, "forearm": 12, "hand": -32},
-    "elev": {"upperarm": 78, "forearm": 70, "hand": 0}
+    "rot": {"upperarm": 74, "forearm": 10, "hand": -26},
+    "elev": {"upperarm": 60, "forearm": 50, "hand": 0}
   },
   "policy": {
     "swing_right": "ends",

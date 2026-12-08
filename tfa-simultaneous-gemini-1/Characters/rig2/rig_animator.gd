@@ -258,9 +258,17 @@ func reset() -> void:
 
 # ------------------------------------------------------------------ locomotion
 
-## Ground speed in world px/s. 0 = standing.
+## Ground speed in world px/s. 0 = standing. A new speed first runs the time a skipped
+## pose (LOD) or defer() kept through the clocks at the old one, so the walk clock and
+## weight do not depend on how often the character was posed (on screen, zoomed out,
+## out of view): each frame's time goes at that frame's speed.
 func set_speed(px_per_s: float) -> void:
-	_speed = maxf(px_per_s, 0.0)
+	var v: float = maxf(px_per_s, 0.0)
+	if v != _speed and _lod_dt > 0.0:
+		var dt: float = _lod_dt
+		_lod_dt = 0.0
+		_advance(dt)
+	_speed = v
 
 
 func speed() -> float:

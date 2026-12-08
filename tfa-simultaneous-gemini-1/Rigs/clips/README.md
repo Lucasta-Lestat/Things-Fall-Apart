@@ -79,7 +79,7 @@ mark, so a change to an attack clip moves its numbers.
   "name": "thrust", "length": 0.6, "loop": false, "hold_last": false,
   "rot":  {"upperarm_r": [[0, 0], [0.16, 22], [0.23, 15], [0.3, 84], [0.44, 80], [0.6, 0]],
            "hand_r":     [[0, 0], [0.16, -71], [0.23, -60], [0.3, -56], [0.44, -55], [0.6, 0]]},
-  "elev": {"upperarm_r": [[0, 78], [0.16, 74], [0.23, 68], [0.3, 0], [0.44, 30], [0.6, 78]]},
+  "elev": {"upperarm_r": [[0, "rest"], [0.16, 74], [0.23, 68], [0.3, 0], [0.44, 30], [0.6, "rest"]]},
   "pos":  {"root": [[0, 0, 0], [0.16, 0, -0.06], [0.3, 0, 0.13], [0.44, 0, 0.08], [0.6, 0, 0]]},
   "scale": {},
   "marks": {"windup_end": 0.16, "hit": 0.3, "strike_end": 0.44}
@@ -96,6 +96,12 @@ mark, so a change to an attack clip moves its numbers.
   negative value for the same picture. `_r` is the main hand.
 - **`elev`** (degrees, 0 to 90): `upperarm_s`, `forearm_s`. 0 is full length in
   the plane; larger is shorter. Hands have no elevation.
+- **Rest references.** An arm `rot` or `elev` key may say `"rest"`, `"rest+N"`
+  or `"rest-N"` instead of a number: the channel's rest value from `_rig.json`
+  (rotations already signed for the side, so `"rest"` on `upperarm_l` is minus
+  the right arm's) plus N. `build` resolves them; `clips.json` holds numbers
+  only. Use them wherever a key means "the rest pose", so a new rest is one
+  edit to `_rig.json`.
 - **`pos`**: `root`, `head`, `foot_l`, `foot_r`, in units of the race's
   `torso.lx` (half the shoulder span). +Y is the facing. Feet follow the root.
 - **`scale`**: `torso` only (the breath).
@@ -298,26 +304,29 @@ An `elev` track written in the clip always wins over the policy's. An arm
 channel a clip does not mention stays at rest when the clip plays.
 
 `rest` is given for the right arm; the left arm negates the rotations. Changing
-the rest numbers is an edit to `_rig.json` and a rebuild. Note that idle and
-walk are `absolute`, so their arm keys must be edited to match.
+the rest numbers is an edit to `_rig.json` and a rebuild: idle and walk
+(`absolute`) are written as rest references (`"rest+2"`), and so are the rest
+keys of every authored `elev` track that an `ends` / `start` policy does not
+fill (the attack, shot and cast clips) and death's first key. Check the
+death clip's next keys and the attack wind-ups by eye after a change.
 
 ## What the sources look like and why
 
 `src/` is authored by hand, by looking at `tools/rigkit/anim_sheet.py` renders
 (`python -m tools.rigkit.anim_sheet --race human --clip thrust --gif`).
 
-- **Rest** (`_rig.json`): rot 78 / 12 / -32, elev 78 / 70. The upper arm is a
-  short stub at the shoulder (cos 78 = 0.21), the forearm points along the
-  facing (78 + 12 = 90) at a third of its length, and the wrist sits about half
-  a `torso.lx` ahead of the shoulder: beside the flank, behind the foot line.
-  The hand heading (58) is a compromise: an open hand would like 90 (fingers
-  along the facing), a held sword would like about 30 (blade along the facing).
-  At 58 the open hand splays 32 degrees outward and a sword points forward and
-  28 degrees inward. `check`: the rest hand is 0 to 1.25 `torso.lx` ahead of
-  the shoulder line.
+- **Rest** (`_rig.json`), "relaxed hang" (the user's pick, 2026-12-08): rot
+  74 / 10 / -26, elev 60 / 50 (it was 78 / 12 / -32, elev 78 / 70). The arms
+  hang angled slightly forward so they show their length: the upper arm at
+  half its length (cos 60 = 0.5), the forearm close to the facing (74 + 10 =
+  84) at 0.64 of its length. The hand heading (58) is unchanged and a
+  compromise: an open hand would like 90 (fingers along the facing), a held
+  sword would like about 30 (blade along the facing). At 58 the open hand
+  splays 32 degrees outward and a sword points forward and 28 degrees inward.
+  `check`: the rest hand is 0 to 1.30 `torso.lx` ahead of the shoulder line
+  (this rest: 1.29).
 - **idle**: the rest pose with a small breath (2 degrees of upper-arm rotation,
-  2 to 3 of elevation), written on the rest numbers, so it must be re-typed if
-  rest changes.
+  2 to 3 of elevation), written as rest references, so it follows the rest.
 - **walk**: the arms swing by ELEVATION (a forward arm gets longer, a back arm
   shorter) plus 5 degrees of upper-arm rotation; the hand rotation cancels the
   torso yaw and that swing exactly (`hand = rest - 3 s - 5 s`), so a held blade
@@ -341,7 +350,7 @@ walk are `absolute`, so their arm keys must be edited to match.
   left stays planted.
 - `check` invariants: at `hit` the blade is within 12 degrees (thrust) or
   30 degrees (swing) of the facing; no sample of the wind-up puts the hand
-  forward of rest; `strike_end` is not the end pose; the rest hand is 0 to 1.25
+  forward of rest; `strike_end` is not the end pose; the rest hand is 0 to 1.30
   `torso.lx` ahead of the shoulder line; `swing_left`, `thrust_left` and
   `shoot_left` are the exact mirrors of `swing_right`, `thrust` and `shoot`.
 - **Tuned on the human.** The attack clips extend the arm at `hit`. On a race
