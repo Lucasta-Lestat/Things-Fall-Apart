@@ -1,0 +1,18 @@
+{
+  "name": "guard_2h",
+  "length": 0.1,
+  "loop": false,
+  "hold_last": true,
+  "rot": {
+    "upperarm_r": [[0, 153]],
+    "forearm_r": [[0, -57.4]],
+    "hand_r": [[0, -56.6]]
+  },
+  "elev": {
+    "upperarm_r": [[0, 49.6]],
+    "forearm_r": [[0, 49.6]]
+  },
+  "pos": {},
+  "scale": {},
+  "notes": "The two-handed guard: the stance layer lays it over idle and walk for a character holding an item with hold.grip2 (RigAnimator.set_hold). Main arm only: the off arm is solved onto grip2 every frame (second-hand layer). Both 2H attack clips start and end on these numbers."
+}

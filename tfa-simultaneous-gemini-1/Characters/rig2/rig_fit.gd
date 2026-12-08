@@ -895,3 +895,73 @@ static func held_pose(item: Dictionary) -> String:
 static func held_two_handed(item: Dictionary) -> bool:
 	var hold: Dictionary = item.get("hold", {})
 	return int(hold.get("hands", 1)) == 2
+
+
+## Where the second hand closes on a two-handed item held in `side`'s hand: race pack
+## px in bind (hold.grip2's origin, or a legacy frames.grip2, through fit_points).
+## Vector2.INF when the item has no grip2 or the race lacks that side's grip frame.
+## Twin of core.grip2_point.
+static func grip2_point(item: Dictionary, skel: Dictionary, race: Dictionary, side: String) -> Vector2:
+	var hold: Dictionary = item.get("hold", {})
+	var iframes: Dictionary = item.get("frames", {})
+	var g2: Variant = hold.get("grip2", iframes.get("grip2"))
+	var rframes: Dictionary = race.get("frames", {})
+	if not (g2 is Dictionary) or not rframes.has("grip_" + side):
+		return Vector2.INF
+	var g2d: Dictionary = g2
+	var fitted: PackedVector2Array = fit_points(item, skel, race, PackedVector2Array([_v(g2d["o"])]), side)
+	return fitted[0]
+
+
+## The bind constants of a second hand on an item held in `main` (race pack px, unit
+## directions): g2 (grip2_point, Vector2.INF without one), main_centre (the main fist's
+## hold centre, the item's guard rule), main_dir (hold_frame ax), off_centre (the off
+## fist's hold centre, no guard: the deeper shaft hold), off_dir (the off side's
+## hold_frame ax at the item's hold angle). Needs hand_rig_ok on both sides. Twin of
+## core.two_hand_frames; RigPose.second_hand_flat uses them.
+static func two_hand_frames(item: Dictionary, skel: Dictionary, race: Dictionary, main: String = "r") -> Dictionary:
+	var off: String = "l" if main == "r" else "r"
+	var hold: Dictionary = item.get("hold", {})
+	var guard: bool = bool(hold.get("guard", true))
+	var mf: Dictionary = hold_frame(item, skel, race, main)
+	var of: Dictionary = hold_frame(item, skel, race, off)
+	return {"g2": grip2_point(item, skel, race, main),
+		"main_centre": hold_centre(skel, race, main, guard), "main_dir": _v(mf["ax"]),
+		"off_centre": hold_centre(skel, race, off, false), "off_dir": _v(of["ax"])}
+
+
+## A bow's string in race pack px, bind, held in `side` (item.json hold.string): nocks
+## (PackedVector2Array, hold.string.nocks through fit_points), mid (their midpoint), n
+## (unit normal of the nock line toward the hold point: a draw pulls the middle along
+## -n), draw_px (hold.string.draw world px x the hold frame's pack px per world px,
+## capped by hold.string.max_draw_ratio k > 1: draw_px <= half the nock spacing x
+## sqrt(k^2 - 1), so no string half outgrows k x its straight length), edge_px / core_px (line widths: item px x pack px per item px). {} without a
+## hold.string. Twin of core.string_frame.
+static func string_frame(item: Dictionary, skel: Dictionary, race: Dictionary, side: String = "r") -> Dictionary:
+	var hold: Dictionary = item.get("hold", {})
+	var st_v: Variant = hold.get("string")
+	if not (st_v is Dictionary):
+		return {}
+	var st: Dictionary = st_v
+	var raw: Array = st["nocks"]
+	var pts: PackedVector2Array = PackedVector2Array([_v(raw[0]), _v(raw[1])])
+	var xy: PackedVector2Array = fit_points(item, skel, race, pts, side)
+	var n0: Vector2 = xy[0]
+	var n1: Vector2 = xy[1]
+	var mid: Vector2 = (n0 + n1) * 0.5
+	var d: Vector2 = n1 - n0
+	var nv: Vector2 = Vector2(-d.y, d.x) / maxf(d.length(), 1e-9)
+	var hf: Dictionary = hold_frame(item, skel, race, side)
+	if nv.dot(_v(hf["o"]) - mid) < 0.0:
+		nv = -nv
+	var iframes: Dictionary = item["frames"]
+	var ig: Dictionary = iframes["grip"]
+	var per_item: float = float(hf["lx"]) / float(ig["lx"])
+	var w: float = float(st.get("width", 0.0)) * per_item
+	var draw_px: float = float(st.get("draw", 0.0)) * float(hf["lx"])
+	var k: float = float(st.get("max_draw_ratio", 0.0))
+	if k > 1.0:
+		draw_px = minf(draw_px, d.length() * 0.5 * sqrt(k * k - 1.0))
+	return {"nocks": PackedVector2Array([n0, n1]), "mid": mid, "n": nv,
+		"draw_px": draw_px,
+		"edge_px": w, "core_px": w * float(st.get("core", 0.4))}

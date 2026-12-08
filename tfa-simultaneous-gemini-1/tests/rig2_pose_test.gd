@@ -20,13 +20,24 @@ extends Node2D
 #              durations; STRIKE progress 0.5 is exactly marks.hit.
 #  8. RESOLVE  RigPose.resolve_frame against pose.py, and always lands on a posed frame.
 #  9. CLIPS    the RigClips API (has, names, length, marks, sample, rest).
+# 10. IK_FS    RigPose.ik_arm_fs (the foreshortened arm solve) against pose.py.
+# 11. 2HAND    RigPose.second_hand against pose.py: 3 two-handed packs x 4 races at the
+#              guard and through swing_2h / thrust_2h (sample, off fist, grip2 point).
+# 12. BOW      the bow's string hand through bow_draw (bow_draw_point: the aux draw
+#              depth with the anchor clamp, naga_male among the races; second_hand at it
+#              and the aux reach) and the string's three points, against pose.py.
+# 13. AUX      RigPose.aux_value (clips.json "aux") against pose.aux_value.
 # Run:  godot --headless --audio-driver Dummy --path . res://tests/rig2_pose_test.tscn
 # Prints `PASS rig2_pose_test checks=<n>` or `FAIL ...`; exit code 1 on failure.
 const FIXTURE: String = "res://tests/fixtures/rig2_pose_fixture.json"
 const TOL_PX: float = 0.01
 const TOL_UNIT: float = 1e-4
 const TOL_CLOSE_DEG: float = 2e-3
-const MIN_CHECKS: int = 13000
+const MIN_CHECKS: int = 14000
+## second_hand's angles: the reach share chains several 32-bit Transform2D (the main
+## hand, then the off arm, up to SHARE_ITERS times), so angles are held to 0.01 degree
+## (under 0.005 px on these arms); the points themselves are still held to TOL_PX.
+const TOL_SECOND_DEG: float = 1e-2
 const PROBES: Array[Vector2] = [Vector2(0.0, 0.0), Vector2(1000.0, 600.0)]
 
 var fails: int = 0
@@ -60,6 +71,10 @@ func _ready() -> void:
 	_phase(fx)
 	_resolve(fx)
 	_clips_api(fx)
+	_ik_fs(fx)
+	_two_hand(fx)
+	_bow(fx)
+	_aux(fx)
 	# a GDScript runtime error aborts only the function it happens in, so a crashed
 	# section would otherwise pass silently: assert the check count
 	_check("check count", checks >= MIN_CHECKS, "only %d checks ran, need %d" % [checks, MIN_CHECKS])
@@ -490,3 +505,107 @@ func _clips_api(fx: Dictionary) -> void:
 	var e0_rot: Dictionary = e0["rot"]
 	var e1_rot: Dictionary = e1["rot"]
 	_check("thrust clamps", is_equal_approx(float(e0_rot["upperarm_r"]), float(e1_rot["upperarm_r"])), "")
+
+
+# ------------------------------------------------------------- the second hand
+
+static func _v(a: Variant) -> Vector2:
+	var arr: Array = a
+	return Vector2(float(arr[0]), float(arr[1]))
+
+
+func _ik_fs(fx: Dictionary) -> void:
+	var clips: Dictionary = RigClips.data()
+	var cases: Array = fx.get("ik_fs", [])
+	_check("ik_fs cases", cases.size() >= 48, "%d" % cases.size())
+	for c: Dictionary in cases:
+		var race_id: String = str(c["race"])
+		var side: String = str(c["side"])
+		var target: Vector2 = _v(c["target"])
+		var tag: String = "ik_fs %s %s (%.1f, %.1f)" % [race_id, side, target.x, target.y]
+		var frames: Dictionary = _frames(race_id)
+		var base: Dictionary = RigPose.sample(clips, "idle", 0.7)
+		var solved: Dictionary = RigPose.ik_arm_fs(frames, base, side, target, RigPose.K_GOAL, float(c["bend"]))
+		_same_sample(tag + " sample", solved, c["sample"], 1e-3)
+		var aff: Dictionary = RigPose.fk(frames, solved)
+		var m_h: Transform2D = aff["hand_" + side]
+		var fh: Dictionary = frames["hand_" + side]
+		var hand: Vector2 = m_h * RigPose.frame_origin(fh)
+		_check(tag + " hand as pose.py", hand.distance_to(_v(c["hand"])) <= TOL_PX, "%.4f px" % hand.distance_to(_v(c["hand"])))
+		_check(tag + " hand unsheared", _rigid_error(m_h) <= TOL_UNIT, "")
+		_attached(tag, frames, aff)
+
+
+func _two_hand(fx: Dictionary) -> void:
+	var cases: Array = fx.get("two_hand", [])
+	_check("two_hand cases", cases.size() >= 60, "%d" % cases.size())
+	for c: Dictionary in cases:
+		var tag: String = "two_hand %s %s %s@%.3f" % [str(c["item"]), str(c["race"]), str(c["action"]), float(c["t"])]
+		var frames: Dictionary = _frames(str(c["race"]))
+		var spec: Dictionary = c["spec"]
+		var got: Dictionary = RigPose.second_hand(frames, _sample_of(c["in"]), spec)
+		var solved: Dictionary = got["sample"]
+		_same_sample(tag + " sample", solved, c["sample"], TOL_SECOND_DEG)
+		var reached: Vector2 = got["reached"]
+		_check(tag + " off fist as pose.py", reached.distance_to(_v(c["off_fist"])) <= TOL_PX,
+			"%.4f px" % reached.distance_to(_v(c["off_fist"])))
+		var aff: Dictionary = RigPose.fk(frames, solved)
+		var m_r: Transform2D = aff["hand_r"]
+		var g2: Vector2 = m_r * _v(spec["point"])
+		_check(tag + " grip2 as pose.py", g2.distance_to(_v(c["g2"])) <= TOL_PX, "%.4f px" % g2.distance_to(_v(c["g2"])))
+		_attached(tag, frames, aff)
+
+
+func _bow(fx: Dictionary) -> void:
+	var cases: Array = fx.get("bow", [])
+	_check("bow cases", cases.size() >= 15, "%d" % cases.size())
+	var cp: RigPose.ClipPlan = RigClips.plan("bow_draw")
+	for c: Dictionary in cases:
+		var t: float = float(c["t"])
+		var tag: String = "bow %s @%.4f" % [str(c["race"]), t]
+		var frames: Dictionary = _frames(str(c["race"]))
+		var spec: Dictionary = c["spec"]
+		var w: float = RigPose.aux_value(cp, "reach", t)
+		_check(tag + " reach weight", absf(w - float(c["w"])) <= 1e-6, "%f vs %f" % [w, float(c["w"])])
+		var s_in: Dictionary = _sample_of(c["in"])
+		# the string point with the anchor clamp (pose.bow_draw_point)
+		var bp: Vector2 = RigPose.bow_draw_point(RigPose.fk_plan(frames), RigPose.flat_of(s_in), RigPose.hold_spec_of(spec),
+			float(c["depth"]))
+		_check(tag + " bow_draw_point as pose.py", bp.distance_to(_v(spec["point"])) <= TOL_PX,
+			"%s vs %s" % [str(bp), str(spec["point"])])
+		var solved: Dictionary = s_in
+		if w > 0.0:
+			var got: Dictionary = RigPose.second_hand(frames, s_in, spec)
+			var sh: Dictionary = got["sample"]
+			solved = sh if w >= 1.0 else RigPose.blend(s_in, sh, w)
+		_same_sample(tag + " sample", solved, c["sample"], TOL_SECOND_DEG)
+		# the string as the animator draws it (pack space)
+		var aff: Dictionary = RigPose.fk(frames, solved)
+		var xm: Transform2D = aff["hand_r"]
+		var xo: Transform2D = aff["hand_l"]
+		var nocks: Array = spec["nocks"]
+		var pts: PackedVector2Array = PackedVector2Array()
+		if RigPose.aux_value(cp, "string", t) >= 0.5 and w > 0.5:
+			pts = PackedVector2Array([xm * _v(nocks[0]), xo * _v(spec["off_centre"]), xm * _v(nocks[1])])
+		else:
+			var tw: float = RigPose.aux_value(cp, "twang", t)
+			if tw != 0.0:
+				var mid: Vector2 = xm * _v(spec["mid"]) - xm.basis_xform(_v(spec["n"]) * (float(spec["draw_px"]) * tw))
+				pts = PackedVector2Array([xm * _v(nocks[0]), mid, xm * _v(nocks[1])])
+		var want: Array = c["string"]
+		var ok: bool = pts.size() == want.size()
+		var off: float = 0.0
+		if ok:
+			for i: int in pts.size():
+				off = maxf(off, pts[i].distance_to(_v(want[i])))
+		_check(tag + " string as pose.py", ok and off <= TOL_PX, "%d points, %d wanted, off %.4f px" % [pts.size(), want.size(), off])
+
+
+func _aux(fx: Dictionary) -> void:
+	var cases: Array = fx.get("aux", [])
+	_check("aux cases", cases.size() >= 100, "%d" % cases.size())
+	for c: Dictionary in cases:
+		var cp: RigPose.ClipPlan = RigClips.plan(str(c["clip"]))
+		var v: float = RigPose.aux_value(cp, str(c["channel"]), float(c["t"]), float(c.get("fallback", 0.0)))
+		_check("aux %s %s @%.4f" % [str(c["clip"]), str(c["channel"]), float(c["t"])], absf(v - float(c["v"])) <= 1e-6,
+			"%f vs %f" % [v, float(c["v"])])

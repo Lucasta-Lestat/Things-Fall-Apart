@@ -47,6 +47,15 @@ extends Node2D
 ##     release_weapons() puts every sprite back exactly as its WeaponShape set it. A held
 ##     item with no `sprite` is left alone.
 ##
+##   bows (docs/design/rig2_animation.md 8): Items/shortbow.png is drawn sideways, the
+##     pack upright, so while the new rig holds a bow pack with hold.string the main
+##     weapon sprite's TEXTURE (only: never its transform, z, holder or hit area) is
+##     swapped for hold.string.game_strung, and for game_unstrung while the animator
+##     shows the drawn string (RigCharacter.set_bow_string). release_weapons() and every
+##     path that lets the weapon go put the game's own texture back.
+##   two hands: a held pack with hold.grip2 and nothing in the off hand gives the
+##     animator a hold (RigCharacter.two_hand_spec); attacks then choose the 2H clips.
+##
 ## The old rig's duck-typed calls exist too (set_moving, actions, play_action,
 ## set_arm_ik, clear_arm_ik, garments, set_garment, equipment, set_equipment), so a
 ## bridge stored in ProceduralCharacter.character_rig needs no guard at its call
@@ -190,6 +199,12 @@ var _h_items: Array[StringName] = []       # per side (l, r): its held-item fiel
 # the held item of each side (l, r) whose `sprite` field was last read, and that sprite
 var _v_item: PackedInt64Array = PackedInt64Array([0, 0])
 var _v_spr: Array[Sprite2D] = [null, null]
+# the bow texture swap: the paths of the held bow pack (hold.string), the sprite whose
+# texture was swapped and the texture it had
+var _bow_paths: Array[String] = []       # [game_sprite, game_strung, game_unstrung], [] = no bow
+var _bow_spr: Sprite2D = null
+var _bow_orig: Texture2D = null
+static var _bow_tex: Dictionary = {}     # path -> Texture2D
 
 static var _view_frame: int = -1     # the frame and viewport _view_rect / _view_far were read for
 static var _view_vp: int = 0
@@ -469,7 +484,9 @@ static func _held_two_handed(item: Variant) -> bool:
 ##    "wear": {slot: rig item id}             worn items that have a pack
 ##    "missing": PackedStringArray             game ids worn with NO pack
 ##    "held": {"r"/"l": rig item id or ""}     a held weapon's pack (hold pose only)
-##    "grip": {"r"/"l": bool}}                 that hand holds something (closed fist)
+##    "grip": {"r"/"l": bool}                  that hand holds something (closed fist)
+##    "two_hand": bool                         the main pack has hold.grip2, the off hand is empty
+##    "bow": bool}                             the main pack has hold.string
 ## A Dictionary character uses: race_id, gender, [rig_pack], [rig_variant],
 ## [rig_scene_path], [body_size_mod], equipment {head|torso|back|legs|feet: game id or
 ## item_data}, held {"Main"|"Off": game id or {"id", "two_handed"}}.
@@ -502,8 +519,18 @@ static func describe(character_data: Variant) -> Dictionary:
 	var raw: Variant = _rd(character_data, "body_size_mod")
 	if raw != null:
 		size_mod = float(raw)
+	# the main hand's pack worked by both hands: a two-handed grip (hold.grip2, the off
+	# hand empty) or a bow's string (hold.string)
+	var two_hand: bool = false
+	var bow: bool = false
+	var main_id: String = str(held["r"])
+	if main_id != "":
+		var mhold: Dictionary = RigLibrary.item(main_id).get("hold", {})
+		bow = mhold.get("string") is Dictionary
+		two_hand = not bow and mhold.get("grip2") is Dictionary and _held_node(character_data, "Off") == null
 	return {"pack": pack_id(character_data), "variant": str(_rd(character_data, "rig_variant", "default")),
-		"body_size_mod": size_mod, "wear": wear, "missing": missing, "held": held, "grip": grip}
+		"body_size_mod": size_mod, "wear": wear, "missing": missing, "held": held, "grip": grip,
+		"two_hand": two_hand, "bow": bow}
 
 
 # ------------------------------------------------------------------------ build
@@ -638,6 +665,9 @@ func _learn(host: Variant) -> void:
 
 func _drop_rig() -> void:
 	release_weapons()
+	_bow_paths = []
+	_anim.set_hold(null)
+	_anim.set_bow(null)
 	if _rig != null and is_instance_valid(_rig):
 		remove_child(_rig)
 		_rig.queue_free()
@@ -810,7 +840,7 @@ func attack_clip(host: Variant) -> String:
 	if aa == null or not bool(_rd(aa, "is_attacking", false)):
 		return ""
 	var hand: String = str(_rd(aa, "current_hand", _rd(host, "current_hand", "Main")))
-	return RigAnimator.action_for(str(_rd(aa, "current_damage_type", "slashing")), hand)
+	return RigAnimator.action_for(str(_rd(aa, "current_damage_type", "slashing")), hand, _anim.hold() != null)
 
 
 # ---------------------------------------------------------- the weapon's picture
@@ -829,8 +859,11 @@ func attack_clip(host: Variant) -> String:
 func draw_weapons(host: Variant) -> void:
 	if drives_holders or _rig == null or not _active or _dead or host == null:
 		# drives_holders: the holder itself is on the new hand (place_holders), so the
-		# sprite stays as its WeaponShape lays it
-		release_weapons()
+		# sprite stays as its WeaponShape lays it (its texture is place_holders' business)
+		if _w_id[0] != 0 or _w_id[1] != 0:
+			release_weapons()
+		elif not drives_holders and _bow_spr != null:
+			_restore_bow()
 		return
 	if _unseen:
 		return      # out of view (auto_lod): the sprites keep what they have
@@ -901,6 +934,8 @@ func draw_weapons(host: Variant) -> void:
 		var z: int = _w_z[si] + HOLDER_Z - holder.z_index
 		if spr.z_index != z:
 			spr.z_index = z
+		if si == 1 and not _bow_paths.is_empty():
+			_swap_bow(spr)
 
 
 ## drives_holders: put the host's weapon HOLDERS on this rig's hands (see WEAPONS), at
@@ -939,7 +974,64 @@ func place_holders(host: Variant) -> int:
 		if holder.z_index != HOLDER_Z:
 			holder.z_index = HOLDER_Z
 		placed |= 1 << si
+		if si == 1 and not _bow_paths.is_empty():
+			if _dead:
+				_restore_bow()
+			else:
+				_swap_bow(_main_sprite(o))
 	return placed
+
+
+## The main hand's held weapon Sprite2D (`sprite` of the item in the host's holder), or null.
+func _main_sprite(o: Object) -> Sprite2D:
+	if _h_items[1] == &"" or _h_holders[1] == &"":
+		return null
+	var held: Variant = o.get(_h_items[1])
+	if not is_instance_valid(held):
+		return null
+	var item: Object = held
+	if item.get_instance_id() == _v_item[1] and is_instance_valid(_v_spr[1]):
+		return _v_spr[1]
+	var sv: Variant = _rd(item, "sprite")
+	var spr: Sprite2D = null
+	if typeof(sv) == TYPE_OBJECT and is_instance_valid(sv):
+		spr = sv as Sprite2D
+	_v_item[1] = item.get_instance_id() if spr != null else 0
+	_v_spr[1] = spr
+	return spr
+
+
+static func _bow_texture(path: String) -> Texture2D:
+	if not _bow_tex.has(path):
+		_bow_tex[path] = load(path) if ResourceLoader.exists(path) else null
+	var t: Texture2D = _bow_tex[path]
+	return t
+
+
+## The bow's game sprite drawn like the pack: game_strung, or game_unstrung while the
+## animator shows the drawn string. Only a sprite showing the game's own bow texture
+## (hold.string.game_sprite) is taken; only its texture is written.
+func _swap_bow(spr: Sprite2D) -> void:
+	if spr != _bow_spr:
+		_restore_bow()
+		if spr == null or spr.texture == null or spr.texture.resource_path != _bow_paths[0]:
+			return
+		_bow_spr = spr
+		_bow_orig = spr.texture
+	if _bow_spr == null or not is_instance_valid(_bow_spr):
+		_bow_spr = null
+		return
+	var want: Texture2D = _bow_texture(_bow_paths[2] if _anim.string_shown() else _bow_paths[1])
+	if want != null and _bow_spr.texture != want:
+		_bow_spr.texture = want
+
+
+## The swapped bow sprite gets the game's texture back.
+func _restore_bow() -> void:
+	if _bow_spr != null and is_instance_valid(_bow_spr) and _bow_orig != null:
+		_bow_spr.texture = _bow_orig
+	_bow_spr = null
+	_bow_orig = null
 
 
 ## Both hands have a hold, so place_holders places both holders and nothing needs the
@@ -990,10 +1082,14 @@ func release_weapons() -> void:
 		_release_side(0)
 	if _w_id[1] != 0:
 		_release_side(1)
+	if _bow_spr != null:
+		_restore_bow()
 
 
 func _release_side(si: int) -> void:
 	var spr: Sprite2D = _w_spr[si]
+	if si == 1 and _bow_spr != null:
+		_restore_bow()
 	_w_id[si] = 0
 	_w_spr[si] = null
 	if is_instance_valid(spr):
@@ -1112,6 +1208,19 @@ func _apply_equipment(_data: Variant, info: Dictionary) -> void:
 			var hp_dir: Vector2 = hp["direction"]
 			_hold_point[si] = hp_p + hp_dir * float(hp["hold_offset_px"])
 			_hold_dir[si] = hp_dir
+	# the main hand's pack worked by both hands (describe: two_hand / bow)
+	var main_id: String = str(held["r"])
+	_anim.set_hold(_rig.two_hand_spec(main_id, "r") if bool(info.get("two_hand", false)) else null)
+	var bow_spec: RigPose.HoldSpec = _rig.bow_spec(main_id, "r") if bool(info.get("bow", false)) else null
+	_anim.set_bow(bow_spec)
+	var paths: Array[String] = []
+	if bow_spec != null:
+		var st: Dictionary = RigLibrary.item(main_id).get("hold", {}).get("string", {})
+		if st.has("game_sprite") and st.has("game_strung") and st.has("game_unstrung"):
+			paths = [str(st["game_sprite"]), str(st["game_strung"]), str(st["game_unstrung"])]
+	if paths != _bow_paths:
+		_restore_bow()
+		_bow_paths = paths
 	RigLibrary.keep_textures(_rig)      # (equipment changed, or a new build)
 	_rest_skip = false                  # the next sync() runs in full
 
@@ -1242,6 +1351,9 @@ func sync(host: Variant, delta: float = -1.0) -> bool:
 		_sync_attack_obj(o, ao, state)
 	else:
 		_sync_attack(host)
+	# a bow being drawn turns toward its aim: the host's aim point into pack space
+	if _anim.bow() != null:
+		_sync_aim(host, o, in_tree)
 	# arm IK targets are world points: into pack space each frame
 	if not _ik_world.is_empty() and in_tree:
 		var inv: Transform2D = _rig.get_global_transform().affine_inverse()
@@ -1287,6 +1399,26 @@ func sync(host: Variant, delta: float = -1.0) -> bool:
 	if _anim.update(dt, force):
 		_place_anchors()
 	return _ok()
+
+
+## bow_draw's aim (RigAnimator.set_aim): the host's get_attack_aim_point() (a
+## Dictionary host: "aim_point"), a world point, into pack space as the arm IK targets
+## are; null (along the facing) otherwise.
+func _sync_aim(host: Variant, o: Object, in_tree: bool) -> void:
+	if _anim.action() != RigAnimator.BOW_DRAW or not in_tree:
+		_anim.set_aim(null)
+		return
+	var p: Variant = null
+	if o != null:
+		if o.has_method(&"get_attack_aim_point"):
+			p = o.call(&"get_attack_aim_point")
+	else:
+		p = _rd(host, "aim_point")
+	if not (p is Vector2):
+		_anim.set_aim(null)
+		return
+	var world: Vector2 = p
+	_anim.set_aim(_rig.get_global_transform().affine_inverse() * world + _rig.origin())
 
 
 ## The world rectangle a viewport shows this frame, grown by VIEW_MARGIN, and whether
@@ -1340,7 +1472,7 @@ func _sync_attack(host: Variant) -> void:
 		progress = float(phase[1])
 		if state >= RigPose.PHASE_WINDUP and state <= RigPose.PHASE_RECOVERY:
 			var hand: String = str(_rd(aa, "current_hand", _rd(host, "current_hand", "Main")))
-			action = RigAnimator.action_for(str(_rd(aa, "current_damage_type", "slashing")), hand)
+			action = RigAnimator.action_for(str(_rd(aa, "current_damage_type", "slashing")), hand, _anim.hold() != null)
 	var t: float = _anim.set_attack(action, state, progress)
 	var now: bool = t != RigPose.NO_PHASE
 	if _attacking and not now:
@@ -1368,7 +1500,8 @@ func _sync_attack_obj(o: Object, ao: Object, state: int) -> void:
 	if not _attacking or typeof(dv) != typeof(_att_dv) or typeof(hv) != typeof(_att_hv) or dv != _att_dv or hv != _att_hv:
 		_att_dv = dv
 		_att_hv = hv
-		_att_action = RigAnimator.action_for(str(dv) if dv != null else "slashing", str(hv) if hv != null else "Main")
+		_att_action = RigAnimator.action_for(str(dv) if dv != null else "slashing", str(hv) if hv != null else "Main",
+			_anim.hold() != null)
 	var t: float = _anim.set_attack(_att_action, state, clampf(progress, 0.0, 1.0))
 	var now: bool = t != RigPose.NO_PHASE
 	if _attacking and not now:

@@ -39,7 +39,7 @@ const DURATIONS: Dictionary = {
 const METHODS: Array[String] = ["set_moving", "actions", "play_action", "set_arm_ik", "clear_arm_ik", "garments",
 	"set_garment", "equipment", "set_equipment", "grip_anchor", "holder_z", "rig", "animator", "sync", "build",
 	"set_lod", "unsupported"]
-const MIN_CHECKS: int = 660
+const MIN_CHECKS: int = 830
 const EPS: float = 1e-9
 
 var fails: int = 0
@@ -379,12 +379,76 @@ func test_attack() -> void:
 	check(an.action() == "", "set_attack: unknown clip releases")
 	check(an.set_attack("swing_right", 5, 0.5) == RigPose.NO_PHASE, "set_attack: a non-melee state is a no-op")
 	check(RigAnimator.action_for("acid", "Main") == "" and RigAnimator.action_for("", "Main") == "", "action_for: clipless types")
+	# the clip table, two-handed included
+	var table: Array = [
+		["slashing", "Main", false, "swing_right"], ["slashing", "Off", false, "swing_left"],
+		["bludgeoning", "Main", false, "swing_right"], ["piercing", "Main", false, "thrust"],
+		["piercing", "Off", false, "swing_left"], ["ranged_arrow", "Main", false, "bow_draw"],
+		["ranged_arrow", "Off", false, ""], ["ranged_bullet", "Main", false, ""],
+		["slashing", "Main", true, "swing_2h"], ["bludgeoning", "Main", true, "swing_2h"],
+		["piercing", "Main", true, "thrust_2h"], ["slashing", "Off", true, "swing_left"],
+		["piercing", "Off", true, "swing_left"], ["ranged_arrow", "Main", true, "bow_draw"],
+		["ranged_bullet", "Main", true, ""], ["acid", "Main", true, ""]]
+	for row: Array in table:
+		var got: String = RigAnimator.action_for(str(row[0]), str(row[1]), bool(row[2]))
+		check(got == str(row[3]), "action_for(%s, %s, two_handed %s) = %s (got %s)" % [row[0], row[1], row[2], row[3], got])
 	host.queue_free()
+	test_stance()
+
+
+## The two-handed stance: snapped before the first pose, ramped after; resting() is
+## false only while it ramps; the plain frames move to the hold's cache row.
+func test_stance() -> void:
+	var rig: RigCharacter = new_rig("human")
+	rig.wear("greatsword")
+	var an: RigAnimator = RigAnimator.new(rig)
+	var spec: RigPose.HoldSpec = rig.two_hand_spec("greatsword")
+	check(spec != null, "stance: human greatsword has a two-hand spec")
+	if spec == null:
+		rig.free()
+		return
+	an.set_hold(spec)
+	check(an.stance_weight() == 1.0, "stance: set before the first update snaps")
+	an.update(0.016)
+	check(an.resting(), "stance: a two-handed fighter at full stance rests")
+	var guard: Dictionary = RigClips.sample("guard_2h", 0.0)
+	var g_rot: Dictionary = guard["rot"]
+	var xs: Array[Transform2D] = rig.posed_xforms()
+	var want: PackedFloat64Array = RigPose.second_hand_flat(rig.pack_fk_plan(), rig.pack_ik_plan(),
+		_with_guard(RigClips.sample_flat("idle", float(RigAnimator.loop_index("idle", an.idle_time())) / RigAnimator.CACHE_HZ)),
+		spec, spec.point)
+	var wx: Array[Transform2D] = rig.fk_flat(want)
+	var hi: int = RigPose.X_SIDE + RigPose.X_PER_SIDE * 1 + 2
+	check(xs[hi].is_equal_approx(wx[hi]) and xs[hi - RigPose.X_PER_SIDE].is_equal_approx(wx[hi - RigPose.X_PER_SIDE]),
+		"stance: the plain frame is the guard + second hand (cache row filled with the solve)")
+	check(not g_rot.is_empty(), "stance: guard_2h exists")
+	an.set_hold(null)
+	an.update(0.05)
+	check(an.stance_weight() > 0.0 and an.stance_weight() < 1.0, "stance: ramps out after a release")
+	check(not an.resting(), "stance: not resting while it ramps")
+	an.update(0.2)
+	check(an.stance_weight() == 0.0 and an.resting(), "stance: out within STANCE_BLEND, resting again")
+	an.set_hold(spec)
+	an.update(0.05)
+	check(an.stance_weight() > 0.0 and an.stance_weight() < 1.0, "stance: ramps in")
+	an.update(0.2)
+	check(an.stance_weight() == 1.0, "stance: in within STANCE_BLEND")
+	an.reset()
+	check(an.stance_weight() == 1.0, "stance: reset keeps the equipment's stance")
+	rig.free()
+
+
+static func _with_guard(f: PackedFloat64Array) -> PackedFloat64Array:
+	var s: PackedFloat64Array = f.duplicate()
+	var over: PackedFloat64Array = RigClips.sample_flat("guard_2h", 0.0)
+	for k: int in RigAnimator.mask_slots("guard_2h"):
+		s[k] = over[k]
+	return s
 
 
 func attack_case(host: FakeHost, aa: FakeAA, bridge: Rig2Bridge, an: RigAnimator, dmg: String, hand: String, tag: String) -> void:
 	var clip: String = RigAnimator.action_for(dmg, hand)
-	if dmg.begins_with("ranged"):
+	if dmg == "ranged_bullet" or (dmg == "ranged_arrow" and hand == "Off"):
 		check(clip == "", "attack %s: no clip (arm IK instead)" % tag)
 		aa.current_state = RigPose.PHASE_STRIKE
 		aa.attack_timer = aa.strike_duration * 0.5
@@ -394,7 +458,9 @@ func attack_case(host: FakeHost, aa: FakeAA, bridge: Rig2Bridge, an: RigAnimator
 		bridge.sync(host, 0.5)
 		return
 	var want_clip: String = "swing_right"
-	if hand == "Off":
+	if dmg == "ranged_arrow":
+		want_clip = "bow_draw"     # (Main; the archer holds no bow pack here: the clip's own fallback pose)
+	elif hand == "Off":
 		want_clip = "swing_left"
 	elif dmg == "piercing":
 		want_clip = "thrust"
@@ -543,7 +609,8 @@ func test_bridge() -> void:
 	check(near(bridge.rotation, PI), "bridge: constant facing offset")
 	check(near(wrapf(bridge.global_rotation - (0.7 + PI), -PI, PI), 0.0, 1e-5), "bridge: the host's rotation is the facing")
 	check(bridge.holder_z() == 18, "bridge: holder z 18 (weapon at 15, under the fist at 16)")
-	check(bridge.actions() == PackedStringArray(["swing_right", "swing_left", "thrust"]), "bridge: actions()")
+	check(bridge.actions() == PackedStringArray(["swing_right", "swing_left", "thrust", "swing_2h", "thrust_2h", "bow_draw"]),
+		"bridge: actions()")
 	check(rig.hand_pose("r") == "open" and rig.hand_pose("l") == "open", "bridge: empty hands are open")
 	check(bridge.sync(host, 0.016), "bridge: sync ok")
 	# equipment change: swap the torso, drop the helm, draw a sword

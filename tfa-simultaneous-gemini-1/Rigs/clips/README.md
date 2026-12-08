@@ -2,8 +2,9 @@
 
 How the engine uses them: `docs/design/rig2_animation.md` sections 4 and 5.
 
-Built today (`clips.json`): `idle`, `walk`, `swing_right`, `swing_left`, `thrust`.
-Not built: `bow_draw`, `death`, `hit_react`, `shield_guard`, `drink`, `cheer`, `laugh`
+Built today (`clips.json`): `idle`, `walk`, `swing_right`, `swing_left`, `thrust`,
+`bow_draw`, `guard_2h`, `swing_2h`, `thrust_2h`.
+Not built: `death`, `hit_react`, `shield_guard`, `drink`, `cheer`, `laugh`
 (drafts in `src/`); `cast` and `thrust_left` do not exist.
 
 | File | What | Edit by hand? |
@@ -48,9 +49,20 @@ mark, so a change to an attack clip moves its numbers.
   middle of STRIKE, so the pose at `hit` is what is on screen when damage is
   dealt, whatever the weapon's speed. A clip's own `length` only sets the
   proportions.
-- **Which clip**: slashing and bludgeoning play `swing_right` (main hand) or
-  `swing_left` (off hand); piercing plays `thrust` (main hand) or `swing_left`
-  (off hand). Ranged attacks and spells have no clip: the arm is aimed by IK.
+- **Which clip** (`RigAnimator.action_for(damage_type, hand, two_handed)`):
+
+  | damage type | main hand | main hand, two-handed item held in both hands | off hand |
+  |---|---|---|---|
+  | slashing, bludgeoning | `swing_right` | `swing_2h` | `swing_left` |
+  | piercing | `thrust` | `thrust_2h` | `swing_left` |
+  | ranged_arrow | `bow_draw` | `bow_draw` | none |
+  | ranged_bullet, spells | none: the arm is aimed by IK | | |
+
+- **The two-handed stance.** A character holding a two-handed item (item.json
+  `hold.grip2`) with the off hand free stands and walks with `guard_2h` laid
+  over its main arm, and the off hand is solved onto grip2 every frame
+  (docs/design/rig2_animation.md 5). The 2H clips only move the MAIN arm; the
+  off arm follows the weapon.
 - An attack clip overrides only the channels it lists; the other arm, and the
   feet if the clip leaves them out, keep idling or walking.
 
@@ -90,9 +102,63 @@ mark, so a change to an attack clip moves its numbers.
 - **`{"mirror_of": "swing_right"}`** is a whole clip: `_l`/`_r` swapped, every
   rotation negated, position x negated. It uses the source clip's policy unless
   `_rig.json` names its own.
-- **`"draft": true`** keeps a clip out of `clips.json`. The M2 clips (bow_draw,
-  death, hit_react and the others) are raw imports parked this way; `check`
-  lists them.
+- **`"draft": true`** keeps a clip out of `clips.json`. The M2 clips (death,
+  hit_react and the others) are raw imports parked this way; `check` lists them.
+- **`"aux"`**: named scalar tracks with no pose channel, keyed like the others:
+  `reach`, `hand`, `string`, `twang` (only these names; times sorted inside
+  `[0, length]`; `build` adds the end holds; `mirror_of` copies them; `clips
+  dump NAME` shows them). `bow_draw` uses them for the string hand:
+  `reach` = weight of the string hand's IK, `hand` = draw depth (0 = the string
+  at rest, 1 = full draw, `hold.string.draw` world px, capped by the pack's
+  `max_draw_ratio` and by the anchor clamp below), `string` = 1 while the
+  string runs through the fingers, `twang` = the released string's middle as a
+  share of the draw depth.
+
+## Two-handed clips (`guard_2h`, `swing_2h`, `thrust_2h`)
+
+- Right arm only (plus torso, root and, for the swing, the feet of
+  `swing_right`); policy `absolute`, so the keys are the values shown.
+- `guard_2h` has ONE key time (it is a pose, `hold_last`). `swing_2h` and
+  `thrust_2h` must START and END on `guard_2h`'s arm values, so the stance and
+  the attack meet without a jump.
+- Write angle unwraps explicitly (-182.4, not 177.6): keys are interpolated as
+  written.
+- The blade heading rule applies with the two-handed hold angle (60 degrees);
+  `check` measures the 2H pre-jab against the guard pose and holds `swing_2h`'s
+  hit to 30 degrees of the facing, `thrust_2h`'s to 12.
+
+## The bow (`bow_draw`)
+
+- Marks 0.35 / 0.375 / 0.40: WINDUP (ranged_arrow 0.35 s) is the draw, STRIKE
+  (0.05 s) the release, RECOVERY (0.25 s) the return, so gameplay's durations
+  map one to one.
+- **Stave rule**: the bow is held at 120 degrees (`hold.angle` of the shortbow);
+  `torso + upperarm_r + forearm_r + hand_r + 120` must be 180 +/- 10 at
+  `windup_end` and `hit`, so the stave lies across the aim line with the string
+  toward the archer.
+- `check` also wants: aux `string` 1 and `hand` 1 at `windup_end`, `hand` never
+  going back over [0.12, windup_end], `string` 0 after `windup_end`, and the
+  human's bow hold point at least 0.75 of the arm chain ahead of the shoulder
+  line at `windup_end`.
+- The `_l` keys are a fallback pose (the hand at the chin) for an archer whose
+  off hand cannot work the string; with a string hand the IK replaces them by
+  the `reach` weight.
+- **Anchor clamp** (engine and `pose.py`, not clip data): the drawing fist never
+  goes back past the head joint along the draw line, whatever `hand` says
+  (`RigPose.bow_draw_point` / `pose.bow_draw_point`). naga_male and goluna_male,
+  whose arms are short against the bow, anchor at the head; every other race
+  draws the full depth. A clip edit cannot pull a hand behind the head.
+
+Policies in use: `swing_right`, `thrust`, `bow_draw` "ends"; `idle`, `walk`,
+`guard_2h`, `swing_2h`, `thrust_2h` "absolute".
+
+**Renders** (offline, no Godot): `python -m tools.rigkit.anim_sheet --race human
+--clip swing_2h --outfit leather_boot,greatsword --gif`, `--clip thrust_2h
+--outfit leather_boot,glaive`, `--clip idle --outfit leather_boot,glaive` (the
+stance), `--clip bow_draw --outfit leather_boot,shortbow --frames 10 --gif` (the
+string drawn as the engine draws it); `--overview bow_draw 0.35 --outfit
+leather_boot,shortbow` (every race at full draw, with the second hand and the
+string).
 
 ## Rest policy (`_rig.json` `policy`)
 

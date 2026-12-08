@@ -20,15 +20,45 @@
   "tail": "under",
   "layer": "through",
   "pose": "grip",
-  "hands": 1,
+  "hands": 2,
   "grip_length": 6.0,
   "style": "bow",
-  "angle": 120.0
+  "angle": 120.0,
+  "string": {
+   "nocks": [
+    [
+     362.0,
+     91.0
+    ],
+    [
+     362.0,
+     969.0
+    ]
+   ],
+   "draw": 20.0,
+   "max_draw_ratio": 1.9,
+   "width": 40.0,
+   "core": 0.45,
+   "edge": [
+    24,
+    24,
+    25
+   ],
+   "colour": [
+    216,
+    217,
+    219
+   ],
+   "game_sprite": "res://Items/shortbow.png",
+   "game_strung": "res://Rigs/items/shortbow/game_strung.png",
+   "game_unstrung": "res://Rigs/items/shortbow/game_unstrung.png"
+  }
  },
  "item_ids": [
   "shortbow"
  ],
  "source": "res://Items/shortbow.png rotated 90 deg upright (stave along the axis, string on the +x side, toward the archer at hold angle 120) and upscaled x8; grip frame pinned to the stave middle at the game's grip_position and the game's scale (128 src px = total_length); the string between the nocks is split into under.png (item.json `under`), drawn under the arms (core.under_z) so the bow arm passes over it",
+ "notes": "Hand-made pack (not in tools/rigkit/ingest.py ENTRIES). hold.hands 2: the off fist closes, as the game does (WeaponShape.is_two_handed); no grip2: the off hand works the string (RigAnimator bow layer). hold.string: nocks = where the string's centre line meets the stave tips in art.png (item px), draw = full draw depth in world px, max_draw_ratio = the most either drawn string half may stretch against its straight length (caps draw_px; 1.9 leaves the 20 px draw whole, 1.85 at full draw), width = the painted string with its outline (item px), core = the light core's share of it, edge / colour sampled from under.png; game_* = the game sprite and the two textures tools/rigkit/unstring.py lays out like this pack (Rig2Bridge swaps them in, docs/design/rig2_animation.md 8).",
  "pinned": [
   "grip"
  ],

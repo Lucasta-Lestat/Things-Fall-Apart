@@ -25,6 +25,10 @@ extends Node2D
 #             parent's frames, a new build with its own labels never does (no
 #             leaked leg frames), and every pack resolves to the frame names
 #             core.py resolves it to.
+#  8. SECOND  the second hand's bind constants (docs/design/rig2_animation.md 5):
+#             RigFit.two_hand_frames and string_frame against core.py for every pack
+#             with the hand rig x the two-handed packs and the shortbow; grip_target
+#             is grip2_point in node space.
 # Run:  godot --headless --path . res://tests/rig2_parity_test.tscn
 const FIXTURE := "res://tests/fixtures/rig2_parity.json"
 const TOLERANCE := 0.05
@@ -51,6 +55,7 @@ func _ready() -> void:
 	_body_rules()
 	_variants()
 	_scale()
+	_second()
 	# a GDScript runtime error aborts only the function it happens in, so a
 	# crashed section would otherwise pass silently: assert the check count
 	_check("check count", checks >= MIN_CHECKS, "only %d checks ran" % checks)
@@ -576,3 +581,68 @@ func _extent(nodes: Array) -> float:
 			else:
 				r = r.expand(v)
 	return maxf(r.size.x, r.size.y)
+
+
+static func _v2(a: Variant) -> Vector2:
+	var arr: Array = a
+	return Vector2(float(arr[0]), float(arr[1]))
+
+
+func _second() -> void:
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(FIXTURE))
+	var root: Dictionary = parsed
+	var rows: Array = root.get("second", [])
+	_check("second fixture", rows.size() >= 300, "%d rows" % rows.size())
+	var skel: Dictionary = RigLibrary.skeleton()
+	var worst: float = 0.0
+	var strings: int = 0
+	for r: Dictionary in rows:
+		var tag: String = "%s/%s %s" % [r["race"], r["variant"], r["item"]]
+		var race: Dictionary = RigLibrary.race(str(r["race"]), str(r["variant"]))
+		var item: Dictionary = RigLibrary.item(str(r["item"]))
+		var tf: Dictionary = RigFit.two_hand_frames(item, skel, race, "r")
+		var err: float = 0.0
+		var g2: Vector2 = tf["g2"]
+		if r["g2"] == null:
+			_check("no grip2 " + tag, g2 == Vector2.INF)
+		else:
+			err = maxf(err, g2.distance_to(_v2(r["g2"])))
+		for k: String in ["main_centre", "off_centre"]:
+			var p: Vector2 = tf[k]
+			err = maxf(err, p.distance_to(_v2(r[k])))
+		for k: String in ["main_dir", "off_dir"]:
+			var d: Vector2 = tf[k]
+			err = maxf(err, d.distance_to(_v2(r[k])) * 100.0)    # unit vectors: 1e-4 counts as 0.01 px
+		var sf: Dictionary = RigFit.string_frame(item, skel, race, "r")
+		if r.has("string"):
+			strings += 1
+			var st: Dictionary = r["string"]
+			if sf.is_empty():
+				_check("string frame " + tag, false, "RigFit has none")
+			else:
+				var nocks: PackedVector2Array = sf["nocks"]
+				var wn: Array = st["nocks"]
+				err = maxf(err, maxf(nocks[0].distance_to(_v2(wn[0])), nocks[1].distance_to(_v2(wn[1]))))
+				var mid: Vector2 = sf["mid"]
+				var nv: Vector2 = sf["n"]
+				err = maxf(err, mid.distance_to(_v2(st["mid"])))
+				err = maxf(err, nv.distance_to(_v2(st["n"])) * 100.0)
+				for k: String in ["draw_px", "edge_px", "core_px"]:
+					err = maxf(err, absf(float(sf[k]) - float(st[k])))
+		else:
+			_check("no string frame " + tag, sf.is_empty())
+		worst = maxf(worst, err)
+		_check("second " + tag, err <= TOLERANCE, "off by %.4f" % err)
+	_check("second: the shortbow rows ran", strings >= 50, "%d" % strings)
+	print("second: %d rows, worst error %.4f" % [rows.size(), worst])
+	# grip_target is grip2_point in node space
+	var rc: RigCharacter = RigCharacter.new()
+	add_child(rc)
+	if rc.setup("human"):
+		var item: Dictionary = RigLibrary.item("greatsword")
+		var g2: Vector2 = RigFit.grip2_point(item, skel, RigLibrary.race("human"), "r")
+		var gt: Dictionary = rc.grip_target("greatsword", "r")
+		var at: Vector2 = gt.get("position", Vector2.INF)
+		_check("grip_target = grip2_point - origin", at.distance_to(g2 - rc.origin()) < 1e-4, "%s vs %s" % [at, g2 - rc.origin()])
+		_check("grip_target of a one-handed item is empty", rc.grip_target("longsword", "r").is_empty())
+	rc.queue_free()

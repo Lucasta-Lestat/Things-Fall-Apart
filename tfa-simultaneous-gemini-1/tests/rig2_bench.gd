@@ -61,6 +61,7 @@ var mode_now: String = ""      # what _process does: "" nothing, "flat", "dict",
 var mix_now: String = "mixed"
 var clock: float = 0.0
 var frame_us: int = 0
+var attack_clip: String = ""   # "anim" mode: every attacker plays this clip ("" = its own)
 
 
 func _ready() -> void:
@@ -107,12 +108,47 @@ func _ready() -> void:
 	_clear()
 	print("BENCH rig2 detail build: %.2f ms per dressed character animated (bones), %.2f cpu, %.2f static mode (once, at setup + wear); a draw-order change %.1f us" % [
 		float(bones["build"]), float(cpu["build"]), static_ms, float(bones["reorder_us"])])
+	await _second_hand_bench()
 	var ok: bool = worst[0] == 0.0 and worst[1] <= CHECK_TOL
 	print("BENCH rig2 check: %s; flat clip samples differ from RigPose.sample by %.12f (must be 0), node transforms flat vs dictionary path differ by at most %.6f px (limit %.3f), %d compared" % [
 		"ok" if ok else "FAIL", worst[0], worst[1], CHECK_TOL, int(worst[2])])
 	if not user_args.has("--no-game"):
 		ok = await _game() and ok
 	get_tree().quit(0 if ok else 1)
+
+
+## INFO: the second hand's cost (docs/design/rig2_animation.md 5). The same 60 characters
+## with their weapon swapped for a greatsword held in both hands (standing and walking
+## come from the shared hold row; swing_2h solves every frame) and for a shortbow
+## (bow_draw, the string hand solved and the string drawn every frame).
+func _second_hand_bench() -> void:
+	if not _build("bones", true):
+		return
+	for i: int in rigs.size():
+		var rc: RigCharacter = rigs[i]
+		for item_id: String in ["longsword", "dagger", "spear"]:
+			if rc.worn().has(item_id):
+				rc.remove(item_id)
+		rc.wear("greatsword")
+		anims[i].set_hold(rc.two_hand_spec("greatsword"))
+	attack_clip = "swing_2h"
+	var idle_2h: float = await _frames("anim", "idle")
+	var walk_2h: float = await _frames("anim", "walk")
+	var attack_2h: float = await _frames("anim", "attack")
+	var mixed_2h: float = await _frames("anim", "mixed")
+	for i: int in rigs.size():
+		var rc: RigCharacter = rigs[i]
+		rc.remove("greatsword")
+		rc.wear("shortbow")
+		anims[i].set_hold(null)
+		anims[i].reset()
+		anims[i].set_bow(rc.bow_spec("shortbow"))
+	attack_clip = "bow_draw"
+	var draw_ms: float = await _frames("anim", "attack")
+	attack_clip = ""
+	_clear()
+	print("BENCH rig2 detail second hand (INFO): greatsword in both hands all idle %.3f, all walking %.3f, all swing_2h %.3f, mixed %.3f; archers all drawing (bow_draw, string) %.3f ms/frame" % [
+		idle_2h, walk_2h, attack_2h, mixed_2h, draw_ms])
 
 
 func _build(mode: String, animated: bool = true) -> bool:
@@ -368,7 +404,10 @@ func _process(_delta: float) -> void:
 						progress = at / span
 						break
 					at -= span
-				an.set_attack(clip_of[i] if clip_of[i] != "walk" and clip_of[i] != "idle" else "swing_right", state, progress)
+				var ac: String = attack_clip
+				if ac == "":
+					ac = clip_of[i] if clip_of[i] != "walk" and clip_of[i] != "idle" else "swing_right"
+				an.set_attack(ac, state, progress)
 			an.update(1.0 / 60.0)
 	frame_us += Time.get_ticks_usec() - t0
 

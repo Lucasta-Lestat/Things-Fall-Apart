@@ -16,8 +16,20 @@ extends RefCounted
 ##      frame) is the clip's "hit" mark exactly. Only the blend WEIGHT (ACTION_IN /
 ##      ACTION_OUT) runs on delta. A state outside WINDUP/STRIKE/RECOVERY releases the
 ##      action: it blends out holding its last clip time.
+##   1b. STANCE  with a two-handed item (set_hold) the guard_2h pose is laid over the
+##      main arm, ramped over STANCE_BLEND (snapped before the first update).
+##   2b. BOW AIM  during bow_draw (set_bow + set_aim) the torso turns toward the aim, at
+##      most RigPose.BOW_AIM_YAW_MAX degrees, by the action weight.
 ##   3. ARM IK  per arm, a pack-space target with an IK_RAMP ramp in and out
 ##      (RigPose.ik_arm); for attacks and casts that have no clip.
+##   4. SECOND HAND  the off arm solved onto a point the MAIN hand carries
+##      (RigPose.second_hand_flat, foreshortened IK, the main hand helping when the off
+##      arm is short): grip2 of a two-handed item (set_hold; weight = stance), or the
+##      bow's string at the clip's draw depth (set_bow; weight = the clip's aux "reach"
+##      x action). An off arm aimed by set_arm_ik lets go (x 1 - its IK weight). With a
+##      bow the string is drawn too (RigCharacter.set_bow_string, aux "string"/"twang").
+##   Specs are PACK space (RigCharacter.two_hand_spec / bow_spec); the string is handed
+##   to the rig in node space (posed transforms minus origin()).
 ## Facing is the owner's business (the node's rotation). No node, no autoload, no timer.
 ##
 ## COST. Everything per frame runs on RigPose's FLAT samples (one PackedFloat64Array,
@@ -28,11 +40,17 @@ extends RefCounted
 ## not even that while its grid step has not moved on (a paused game, a frame rate over
 ## CACHE_HZ). Blends, actions and IK sample and solve afresh (the action clip always at
 ## its exact phase time, never on the grid) and go through RigCharacter.pose_flat.
-## set_lod(n) updates every n-th call with the summed delta.
+## set_lod(n) updates every n-th call with the summed delta. A two-handed fighter at
+## full stance is a plain frame too: its cache row is the pack's plus "|" + the hold
+## key (item|held_scale), filled with the stance and the second hand already solved, so
+## standing or walking with a greatsword costs the same array look-up.
 
 const IDLE: String = "idle"
 const WALK: String = "walk"
-const ACTIONS: Array[String] = ["swing_right", "swing_left", "thrust"]
+const ACTIONS: Array[String] = ["swing_right", "swing_left", "thrust", "swing_2h", "thrust_2h", "bow_draw"]
+const GUARD_2H: String = "guard_2h"
+const BOW_DRAW: String = "bow_draw"
+const STANCE_BLEND: float = 0.15  ## s, the two-handed guard in and out
 const BASE_BLEND: float = 0.12   ## s, idle <-> walk
 const ACTION_IN: float = 0.08    ## s, action weight 0 -> 1
 const ACTION_OUT: float = 0.12   ## s, action weight 1 -> 0
@@ -91,6 +109,12 @@ var _act_plan: RigPose.ClipPlan = null
 var _act_slots: PackedInt32Array = PackedInt32Array()
 var _last_step: int = -1                     # the loop grid step last applied (walk: + 65536), -1 = something else
 var _last_serial: int = -1                   # the rig's pose_serial after that
+var _hold: RigPose.HoldSpec = null           # two-handed grip (set_hold), PACK space
+var _stance_w: float = 0.0                   # weight of the guard_2h stance and the grip
+var _bow: RigPose.HoldSpec = null            # the bow's string hand (set_bow), PACK space
+var _aim_on: bool = false
+var _aim: Vector2 = Vector2.ZERO             # pack px (set_aim)
+var _string_on: bool = false                 # the rig shows the drawn string
 
 
 func _init(p_rig: RigCharacter = null) -> void:
@@ -135,6 +159,10 @@ func reset() -> void:
 	_lod_i = 0
 	_lod_dt = 0.0
 	_last_step = -1
+	_stance_w = 1.0 if _hold != null else 0.0
+	_seen_gen = 0
+	_aim_on = false
+	_hide_string()
 
 
 # ------------------------------------------------------------------ locomotion
@@ -170,15 +198,19 @@ func walk_time() -> float:
 # ---------------------------------------------------------------------- action
 
 ## The clip for a gameplay attack: damage type as AttackAnimator.current_damage_type,
-## hand "Main" / "Off" (also "r" / "l"). "" when the type has no clip (ranged, spells:
-## aim the arm with set_arm_ik instead) or clips.json lacks it.
-static func action_for(damage_type: String, hand: String = "Main") -> String:
+## hand "Main" / "Off" (also "r" / "l"); `two_handed` = the character holds a
+## two-handed item with both hands (set_hold). ranged_arrow plays bow_draw (main hand).
+## "" when the type has no clip (ranged_bullet, spells: aim the arm with set_arm_ik
+## instead) or clips.json lacks it.
+static func action_for(damage_type: String, hand: String = "Main", two_handed: bool = false) -> String:
 	var left: bool = hand == "Off" or hand == "l"
 	var clip: String = ""
 	if damage_type == "slashing" or damage_type == "bludgeoning":
-		clip = "swing_left" if left else "swing_right"
+		clip = "swing_left" if left else ("swing_2h" if two_handed else "swing_right")
 	elif damage_type == "piercing":
-		clip = "swing_left" if left else "thrust"   # thrust is a right-arm clip
+		clip = "swing_left" if left else ("thrust_2h" if two_handed else "thrust")   # thrust is a right-arm clip
+	elif damage_type == "ranged_arrow":
+		clip = "" if left else BOW_DRAW
 	if clip != "" and not RigClips.has(clip):
 		return ""
 	return clip
@@ -280,6 +312,68 @@ func arm_ik_weight(side: String) -> float:
 	return _ik_w[i] if i >= 0 else 0.0
 
 
+# ------------------------------------------------------------------ second hand
+
+## The two-handed grip (RigCharacter.two_hand_spec, PACK space), or null to let go. The
+## guard stance and the grip ramp over STANCE_BLEND (set before the first update: at
+## once). A new key (item|held_scale) moves the plain frames to another cache row.
+func set_hold(spec: RigPose.HoldSpec) -> void:
+	var old_key: String = _hold.key if _hold != null else ""
+	var new_key: String = spec.key if spec != null else ""
+	_hold = spec
+	if new_key != old_key:
+		_seen_gen = 0
+		_last_step = -1
+		if updates == 0:
+			_stance_w = 1.0 if spec != null else 0.0
+		elif spec != null and old_key != "":
+			_stance_w = 1.0           # one grip for another: no new ramp
+
+
+func hold() -> RigPose.HoldSpec:
+	return _hold
+
+
+func stance_weight() -> float:
+	return _stance_w
+
+
+## The bow's string hand (RigCharacter.bow_spec, PACK space), or null. Used while
+## bow_draw plays.
+func set_bow(spec: RigPose.HoldSpec) -> void:
+	if spec == null:
+		_hide_string()
+	_bow = spec
+
+
+func bow() -> RigPose.HoldSpec:
+	return _bow
+
+
+## Where a bow_draw aims, PACK space (node space + RigCharacter.origin()), or null:
+## along the facing.
+func set_aim(target: Variant) -> void:
+	if target == null:
+		_aim_on = false
+		return
+	var p: Vector2 = target
+	_aim = p
+	_aim_on = true
+
+
+## True while the rig shows the drawn string (RigCharacter.set_bow_string): the bow is
+## nocked or the string still springing back.
+func string_shown() -> bool:
+	return _string_on
+
+
+func _hide_string() -> void:
+	if _string_on:
+		_string_on = false
+		if _rig != null and is_instance_valid(_rig):
+			_rig.set_bow_string(PackedVector2Array())
+
+
 # ------------------------------------------------------------------------- lod
 
 ## Pose every n-th update() only (n >= 1); the skipped deltas are summed, so clocks
@@ -310,7 +404,8 @@ func defer(delta: float) -> void:
 ## no action driven or blending out, no arm aimed, no idle <-> walk blend under way.
 ## The owner may pose such a character less often (set_lod).
 func resting() -> bool:
-	return _walk_w <= 0.0 and _speed <= walk_speed_min and not _action_on and _action_w <= 0.0 and not _ik_any
+	return _walk_w <= 0.0 and _speed <= walk_speed_min and not _action_on and _action_w <= 0.0 and not _ik_any \
+		and (_stance_w <= 0.0 or _stance_w >= 1.0)
 
 
 # ---------------------------------------------------------------------- update
@@ -333,15 +428,20 @@ func update(delta: float, force: bool = false) -> bool:
 		return false
 	_sample_ok = false
 	updates += 1
-	if (_action_w > 0.0 and _action != "") or _ik_any or (_walk_w > 0.0 and _walk_w < 1.0):
+	if (_action_w > 0.0 and _action != "") or _ik_any or (_walk_w > 0.0 and _walk_w < 1.0) \
+			or (_hold != null and _stance_w < 1.0) or (_hold == null and _stance_w > 0.0):
 		_flat = _layered()
 		_last_step = -1
 		rig.pose_flat(_flat)
 		_last_serial = rig.pose_serial
+		if _bow != null:
+			_update_string()
 		return true
+	if _string_on:
+		_hide_string()
 	# a plain idle or walk frame: the pack's shared pose at this grid step
 	# (the pack can only have changed if something else touched the rig's pose)
-	if _seen_gen != _gen or (rig.pose_serial != _last_serial and _seen_pack != rig.race_id + "/" + rig.variant):
+	if _seen_gen != _gen or (rig.pose_serial != _last_serial and _seen_pack != _pack_key()):
 		_fetch_poses()
 	var walking: bool = _walk_w >= 1.0
 	var step: int = posmod(int(_walk_t * CACHE_HZ), _walk_n) if walking else posmod(int(_idle_t * CACHE_HZ), _idle_n)
@@ -350,7 +450,8 @@ func update(delta: float, force: bool = false) -> bool:
 		return true      # the rig still shows exactly this pose
 	var slots: Array = _walk_poses if walking else _idle_poses
 	if slots[step] == null:
-		slots[step] = rig.fk_flat(_flat_slot(WALK if walking else IDLE, step))
+		var plain: PackedFloat64Array = _flat_slot(WALK if walking else IDLE, step)
+		slots[step] = rig.fk_flat(_two_hand_frame(plain) if _hold != null else plain)
 	var xs: Array[Transform2D] = slots[step]
 	rig.pose_xforms(xs)
 	_last_step = key
@@ -405,6 +506,10 @@ func _advance(dt: float) -> void:
 		_walk_t = fposmod(_walk_t + _speed * dt / stride_world * _walk_len, _walk_len)
 	if _action_on or _action_w > 0.0:
 		_action_w = _ramp(_action_w, _action_on, dt, ACTION_IN, ACTION_OUT)
+	if (_hold != null and _stance_w < 1.0) or (_hold == null and _stance_w > 0.0):
+		_stance_w = _ramp(_stance_w, _hold != null, dt, STANCE_BLEND, STANCE_BLEND)
+		if _stance_w <= 0.0 or _stance_w >= 1.0:
+			_seen_gen = 0          # the plain frames' cache row changes with the stance
 	if _ik_any:
 		for i: int in 2:
 			_ik_w[i] = _ramp(_ik_w[i], _ik_on[i] == 1, dt, IK_RAMP, IK_RAMP)
@@ -451,12 +556,21 @@ static func loop_sample(clip_name: String, t: float) -> Dictionary:
 	return s
 
 
+## The shared pose cache's row name: "race/variant", plus "|" + the hold key while a
+## two-handed grip is at full stance.
+func _pack_key() -> String:
+	var k: String = _rig.race_id + "/" + _rig.variant
+	if _hold != null and _stance_w >= 1.0:
+		k += "|" + _hold.key
+	return k
+
+
 ## This pack's two rows of the shared pose cache.
 func _fetch_poses() -> void:
 	if _clips_gen != _gen:
 		_read_clips()
 	_seen_gen = _gen
-	_seen_pack = _rig.race_id + "/" + _rig.variant
+	_seen_pack = _pack_key()
 	_last_step = -1
 	if not _loop_poses.has(_seen_pack):
 		_loop_poses[_seen_pack] = {}
@@ -476,14 +590,23 @@ func _layered() -> PackedFloat64Array:
 		s = _flat_slot(WALK, posmod(int(_walk_t * CACHE_HZ), _walk_n)).duplicate()
 	else:
 		s = _flat_slot(IDLE, posmod(int(_idle_t * CACHE_HZ), _idle_n)).duplicate()
+	if _stance_w > 0.0:
+		_overlay_stance(s, _smooth(_stance_w))
+	var aw: float = 0.0
 	if _action_w > 0.0 and _action != "":
 		if _action != _act_name or _act_gen != _gen:
 			_load_action(_action)
 		var over: PackedFloat64Array = RigPose.sample_flat(_act_plan, _action_t)
-		var w: float = _smooth(_action_w)
+		aw = _smooth(_action_w)
 		for k: int in _act_slots:
 			var vb: float = s[k]
-			s[k] = vb + (over[k] - vb) * w
+			s[k] = vb + (over[k] - vb) * aw
+	var bow_on: bool = _bow != null and aw > 0.0 and _action == BOW_DRAW
+	if bow_on and _aim_on:
+		var jt: Vector2 = _rig.pack_fk_plan().jt
+		var a: float = rad_to_deg((_aim - jt).angle())
+		var yaw: float = clampf(wrapf(a - 90.0, -180.0, 180.0), -RigPose.BOW_AIM_YAW_MAX, RigPose.BOW_AIM_YAW_MAX)
+		s[RigPose.F_ROT_TORSO] += yaw * aw
 	if _ik_any:
 		for i: int in 2:
 			var wi: float = _ik_w[i]
@@ -492,7 +615,66 @@ func _layered() -> PackedFloat64Array:
 			var aimed: PackedFloat64Array = RigPose.flat_of(
 				RigPose.ik_arm(_rig.race_frames(), RigPose.sample_of(s), RigPose.SIDES[i], _ik_target[i]))
 			s = aimed if wi >= 1.0 else RigPose.blend_flat(s, aimed, _smooth(wi))
+	if _hold != null:
+		var wh: float = _smooth(_stance_w) * (1.0 - _smooth(_ik_w[_hold.off]))
+		if wh > 0.0:
+			var held: PackedFloat64Array = RigPose.second_hand_flat(_rig.pack_fk_plan(), _rig.pack_ik_plan(), s, _hold,
+				_hold.point)
+			s = held if wh >= 1.0 else RigPose.blend_flat(s, held, wh)
+	elif bow_on:
+		var wb: float = RigPose.aux_value(_act_plan, "reach", _action_t) * aw * (1.0 - _smooth(_ik_w[_bow.off]))
+		if wb > 0.0:
+			var depth: float = RigPose.aux_value(_act_plan, "hand", _action_t)
+			var fp: RigPose.FkPlan = _rig.pack_fk_plan()
+			var drawn: PackedFloat64Array = RigPose.second_hand_flat(fp, _rig.pack_ik_plan(), s, _bow,
+				RigPose.bow_draw_point(fp, s, _bow, depth))
+			s = drawn if wb >= 1.0 else RigPose.blend_flat(s, drawn, wb)
 	return s
+
+
+## guard_2h laid over `s` (in place) on the channels it drives, by weight w.
+static func _overlay_stance(s: PackedFloat64Array, w: float) -> void:
+	if not RigClips.has(GUARD_2H):
+		return
+	var over: PackedFloat64Array = RigClips.sample_flat(GUARD_2H, 0.0)
+	for k: int in mask_slots(GUARD_2H):
+		var vb: float = s[k]
+		s[k] = vb + (over[k] - vb) * w
+
+
+## A plain loop frame of a two-handed fighter at full stance (the cache row's filler):
+## the guard over it, the off hand on grip2.
+func _two_hand_frame(plain: PackedFloat64Array) -> PackedFloat64Array:
+	var s: PackedFloat64Array = plain.duplicate()
+	_overlay_stance(s, 1.0)
+	return RigPose.second_hand_flat(_rig.pack_fk_plan(), _rig.pack_ik_plan(), s, _hold, _hold.point)
+
+
+## The drawn string after a bow frame was posed: nock -> the off fist -> nock while
+## nocked (aux string >= 0.5 and the hand's weight over 0.5), the twang's bent line
+## just after release, else hidden. Node space, from the rig's posed transforms.
+func _update_string() -> void:
+	var pts: PackedVector2Array = PackedVector2Array()
+	if _action == BOW_DRAW and _action_w > 0.0:
+		if _action != _act_name or _act_gen != _gen:
+			_load_action(_action)
+		var aw: float = _smooth(_action_w)
+		var reach: float = RigPose.aux_value(_act_plan, "reach", _action_t) * aw * (1.0 - _smooth(_ik_w[_bow.off]))
+		var org: Vector2 = _rig.origin()
+		var xm: Transform2D = _rig.posed_at(RigPose.X_SIDE + RigPose.X_PER_SIDE * _bow.main + 2)
+		if RigPose.aux_value(_act_plan, "string", _action_t) >= 0.5 and reach > 0.5:
+			var xo: Transform2D = _rig.posed_at(RigPose.X_SIDE + RigPose.X_PER_SIDE * _bow.off + 2)
+			pts = PackedVector2Array([xm * (_bow.nocks[0] - org), xo * (_bow.off_centre - org), xm * (_bow.nocks[1] - org)])
+		else:
+			var tw: float = RigPose.aux_value(_act_plan, "twang", _action_t) * aw
+			if tw != 0.0:
+				var mid: Vector2 = xm * (_bow.mid - org) - xm.basis_xform(_bow.n * (_bow.draw_px * tw))
+				pts = PackedVector2Array([xm * (_bow.nocks[0] - org), mid, xm * (_bow.nocks[1] - org)])
+	if pts.is_empty():
+		_hide_string()
+		return
+	_string_on = true
+	_rig.set_bow_string(pts, _bow)
 
 
 ## The channels a clip drives, per sample group: {"rot": [...], "elev": [...], "pos":

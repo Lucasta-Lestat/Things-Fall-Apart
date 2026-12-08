@@ -35,6 +35,14 @@ const K_FLOOR: float = 0.15  ## an arm seen end-on never thins below this share 
 const IK_REACH_K: float = 0.82  ## an IK'd arm is drawn at this uniform scale, not foreshortened
 const IK_BEND: Dictionary = {"l": 1.0, "r": -1.0}  ## elbow bend sign per side
 const IK_MARGIN: float = 0.01  ## px the target is kept inside the reachable ring
+## The second hand (ik_arm_fs, hand_onto_flat, second_hand_flat; pose.py has the same).
+const K_GOAL: float = 0.9          ## a solved arm reaches its target at this share of its foreshortened length
+const SHARE_MIN_PX: float = 0.5    ## pack px the off fist may miss by before the main hand helps
+const SHARE_RAMP_PX: float = 2.0   ## the main hand's share ramps in over this much more miss
+const SHARE_ITERS: int = 4         ## at full share: main moves, off re-solved, at most this often
+const TWO_HAND_BEND: Dictionary = {"l": -1.0, "r": 1.0}   ## elbow out, reaching across to a weapon
+const BOW_AIM_YAW_MAX: float = 30.0   ## degrees the bow layer turns the torso toward the aim, at most
+const AUX_CHANNELS: Array[String] = ["reach", "hand", "string", "twang"]
 
 ## AttackAnimator.AttackState (Weapons/attack_animator.gd); phase_time takes these.
 const PHASE_IDLE: int = 0
@@ -403,6 +411,7 @@ class ClipPlan:
 	var slots: Array[PackedInt32Array] = []               # per group: the flat slots it writes
 	var values: Array[PackedFloat64Array] = []            # per group: keys x slots, a row per key
 	var step_inv: PackedFloat64Array = PackedFloat64Array()   # per group: keys per second, for the first guess
+	var aux_keys: Dictionary = {}                         # aux channel -> its keys (clips.json "aux"; no flat slot)
 
 
 ## clips.json's clip `clip_name` as a ClipPlan (an unknown clip: the rest sample, forever).
@@ -416,6 +425,10 @@ static func compile_clip(clips: Dictionary, clip_name: String) -> ClipPlan:
 	cp.known = true
 	cp.length = float(clip["length"])
 	cp.loop = bool(clip.get("loop", false))
+	var aux: Dictionary = clip.get("aux", {})
+	for ch: String in aux:
+		var ak: Array = aux[ch]
+		cp.aux_keys[ch] = ak
 	var index: Dictionary = {}   # "times|smooth" -> group
 	for g: String in ["rot", "elev", "pos", "scale"]:
 		var n: int = 1 if g == "rot" or g == "elev" else 2
@@ -508,6 +521,19 @@ static func sample_flat(cp: ClipPlan, t: float) -> PackedFloat64Array:
 			var v0: float = vals[a + j]
 			out[slots[j]] = v0 + (vals[b + j] - v0) * u
 	return out
+
+
+## A compiled clip's aux track (clips.json "aux", e.g. bow_draw's reach / hand / string /
+## twang) at clip time t (wrapped or clamped like sample_flat); `fallback` when the clip
+## has no such track. Twin of pose.aux_value.
+static func aux_value(cp: ClipPlan, channel: String, t: float, fallback: float = 0.0) -> float:
+	if not cp.aux_keys.has(channel):
+		return fallback
+	var keys: Array = cp.aux_keys[channel]
+	var tt: float = 0.0
+	if cp.length > 0.0:
+		tt = t - floorf(t / cp.length) * cp.length if cp.loop else clampf(t, 0.0, cp.length)
+	return key_scalar(keys, tt)
 
 
 # ------------------------------------------------------------------------------- fk
@@ -844,6 +870,382 @@ static func ik_arm(frames: Dictionary, s: Dictionary, side: String, target: Vect
 	scales[side] = reach_k
 	out["arm_scale"] = scales
 	return out
+
+
+# ------------------------------------------------- foreshortened IK and the second hand
+#
+# A two-handed weapon (item.json hold.grip2) and a bow's string are worked by the OTHER
+# hand after the main arm is posed (docs/design/rig2_animation.md 5, layer 6): the main
+# hand's transform (arm_hand_xform) -> the second point in pack space -> IK of the off arm
+# onto it (hand_onto_flat). ik_arm_fs shortens the arm to reach a near point by ELEVATION
+# (as the clips draw arms), not by ik_arm's uniform reach_k scale, so a solved arm meets a
+# clip-posed one without a jump. All in PACK space (RigLibrary.fk_plan, ik_plan), 64-bit
+# scalars in the solve; the main hand's transform is fk_into's own arithmetic. Twins of
+# pose.py ik_arm_fs / hand_onto / second_hand; tests/rig2_pose_test holds them to the
+# fixture, tests/rig2_two_hand_test the flat path to the dictionary path.
+
+## What the foreshortened arm solve needs of a pack, read once (64-bit): joints, bind bone
+## vectors, the bones' axis directions, the chain length. ik_plan() builds it.
+class IkPlan:
+	var ok: PackedByteArray = PackedByteArray([0, 0])          # per side: the pack has that arm
+	var jtx: float = 0.0                                        # torso origin
+	var jty: float = 0.0
+	var lx: float = 1.0
+	var ux: PackedFloat64Array = PackedFloat64Array([0.0, 0.0])   # shoulder joint, per side
+	var uy: PackedFloat64Array = PackedFloat64Array([0.0, 0.0])
+	var hx: PackedFloat64Array = PackedFloat64Array([0.0, 0.0])   # wrist joint
+	var hy: PackedFloat64Array = PackedFloat64Array([0.0, 0.0])
+	var bux: PackedFloat64Array = PackedFloat64Array([0.0, 0.0])  # bind upper arm vector
+	var buy: PackedFloat64Array = PackedFloat64Array([0.0, 0.0])
+	var bfx: PackedFloat64Array = PackedFloat64Array([0.0, 0.0])  # bind forearm vector
+	var bfy: PackedFloat64Array = PackedFloat64Array([0.0, 0.0])
+	var uc: PackedFloat64Array = PackedFloat64Array([1.0, 1.0])   # cos / sin of the upper arm's axis
+	var us: PackedFloat64Array = PackedFloat64Array([0.0, 0.0])
+	var fc: PackedFloat64Array = PackedFloat64Array([1.0, 1.0])   # the same for the forearm
+	var fs: PackedFloat64Array = PackedFloat64Array([0.0, 0.0])
+	var full: PackedFloat64Array = PackedFloat64Array([0.0, 0.0]) # bind chain length
+
+
+static func ik_plan(frames: Dictionary) -> IkPlan:
+	var ip: IkPlan = IkPlan.new()
+	var tor: Dictionary = frames["torso"]
+	var ot: Array = tor["o"]
+	ip.jtx = float(ot[0])
+	ip.jty = float(ot[1])
+	ip.lx = float(tor["lx"])
+	for i: int in 2:
+		var side: String = SIDES[i]
+		if not has_arm(frames, side):
+			continue
+		var fu: Dictionary = frames[_N_UPPER[i]]
+		var ff: Dictionary = frames[_N_FORE[i]]
+		var fh: Dictionary = frames[_N_HAND[i]]
+		var ou: Array = fu["o"]
+		var of: Array = ff["o"]
+		var oh: Array = fh["o"]
+		ip.ok[i] = 1
+		ip.ux[i] = float(ou[0])
+		ip.uy[i] = float(ou[1])
+		ip.hx[i] = float(oh[0])
+		ip.hy[i] = float(oh[1])
+		ip.bux[i] = float(of[0]) - float(ou[0])
+		ip.buy[i] = float(of[1]) - float(ou[1])
+		ip.bfx[i] = float(oh[0]) - float(of[0])
+		ip.bfy[i] = float(oh[1]) - float(of[1])
+		var au: float = deg_to_rad(axis_angle(fu))
+		var af: float = deg_to_rad(axis_angle(ff))
+		ip.uc[i] = cos(au)
+		ip.us[i] = sin(au)
+		ip.fc[i] = cos(af)
+		ip.fs[i] = sin(af)
+		ip.full[i] = sqrt(ip.bux[i] * ip.bux[i] + ip.buy[i] * ip.buy[i]) + sqrt(ip.bfx[i] * ip.bfx[i] + ip.bfy[i] * ip.bfy[i])
+	return ip
+
+
+## One second hand, in PACK space, bind (RigCharacter.two_hand_spec / bow_spec build it
+## from RigFit.two_hand_frames / string_frame; the animator holds it):
+##   point / heading      the second point and a direction both carried by the MAIN hand
+##   off_centre / off_dir the off fist's centre, and the bind direction it lines up with
+##                        the posed heading (off_dir_deg = its angle)
+##   main_centre / main_dir  the main fist's centre and blade direction (reach share)
+##   share  the main hand may move to help an off fist that cannot reach; bend = off elbow
+##   key    "item|held_scale": the animator's pose cache row
+## A bow also carries its string: nocks, mid, n (unit, toward the stave), draw_px, the
+## line widths and colours and the under layer's z.
+class HoldSpec:
+	var key: String = ""
+	var main: int = 1
+	var off: int = 0
+	var point: Vector2 = Vector2.ZERO
+	var heading: Vector2 = Vector2.RIGHT
+	var off_centre: Vector2 = Vector2.ZERO
+	var off_dir: Vector2 = Vector2.RIGHT
+	var off_dir_deg: float = 0.0
+	var main_centre: Vector2 = Vector2.ZERO
+	var main_dir: Vector2 = Vector2.RIGHT
+	var main_dir_deg: float = 0.0
+	var share: bool = true
+	var bend: float = -1.0
+	var reached: Vector2 = Vector2.ZERO      # second_hand_flat's answer: where the off fist got to
+	var bow: bool = false
+	var nocks: PackedVector2Array = PackedVector2Array()
+	var mid: Vector2 = Vector2.ZERO
+	var n: Vector2 = Vector2.ZERO
+	var draw_px: float = 0.0
+	var edge_px: float = 1.0
+	var core_px: float = 0.5
+	var edge_col: Color = Color(0.1, 0.1, 0.1)
+	var core_col: Color = Color(0.85, 0.85, 0.85)
+	var under_z: int = 9
+
+
+## A HoldSpec from a dictionary of pose.py's spec shape (tests, the fixture): main, off,
+## point, heading, off_centre, off_dir, main_centre, main_dir, share, bend.
+static func hold_spec_of(d: Dictionary) -> HoldSpec:
+	var h: HoldSpec = HoldSpec.new()
+	h.main = SIDES.find(str(d.get("main", "r")))
+	h.off = SIDES.find(str(d.get("off", "l")))
+	h.point = _v2(d["point"])
+	h.heading = _v2(d["heading"])
+	h.off_centre = _v2(d["off_centre"])
+	h.off_dir = _v2(d["off_dir"])
+	h.main_centre = _v2(d["main_centre"])
+	h.main_dir = _v2(d["main_dir"])
+	h.off_dir_deg = rad_to_deg(atan2(float(h.off_dir.y), float(h.off_dir.x)))
+	h.main_dir_deg = rad_to_deg(atan2(float(h.main_dir.y), float(h.main_dir.x)))
+	h.share = bool(d.get("share", true))
+	h.bend = float(d.get("bend", -1.0))
+	if d.has("draw_px"):
+		h.bow = true
+		h.mid = _v2(d["mid"])
+		h.n = _v2(d["n"])
+		h.draw_px = float(d["draw_px"])
+		var raw: Array = d.get("nocks", [])
+		for q: Variant in raw:
+			h.nocks.append(_v2(q))
+	return h
+
+
+static func _v2(v: Variant) -> Vector2:
+	if v is Vector2:
+		var already: Vector2 = v
+		return already
+	var a: Array = v
+	return Vector2(float(a[0]), float(a[1]))
+
+
+## The posed transform of one hand (side index i), pack space if `p` is a pack plan: a
+## COPY of fk_into's steps 1-6 for that side, the same arithmetic (fk_into itself is
+## left alone so a character that uses none of this pays nothing). Identity for a side
+## the pack lacks.
+static func arm_hand_xform(p: FkPlan, s: PackedFloat64Array, i: int) -> Transform2D:
+	if p.arm[i] == 0:
+		return Transform2D.IDENTITY
+	var lx: float = p.lx
+	var rt: float = s[F_ROT_TORSO]
+	var root_px: Vector2 = Vector2(s[F_POS], s[F_POS + 1]) * lx
+	var a: float = deg_to_rad(rt)
+	var c: float = cos(a)
+	var sn: float = sin(a)
+	var jt: Vector2 = p.jt
+	var m_torso: Transform2D = Transform2D(Vector2(c, sn) * s[F_SCALE], Vector2(-sn, c) * s[F_SCALE + 1], Vector2.ZERO)
+	m_torso.origin = jt + root_px - m_torso.basis_xform(jt)
+	var r: int = 3 * i
+	var e: int = F_ELEV + 2 * i
+	var ju: Vector2 = p.ju[i]
+	var jf: Vector2 = p.jf[i]
+	var th_u: float = rt + s[r]
+	var th_f: float = th_u + s[r + 1]
+	var k_arm: float = s[F_ARM + i]
+	var k: float = maxf(cos(deg_to_rad(s[e])), K_FLOOR)
+	var off: float = (k - 1.0) * p.au_cs[i]
+	a = deg_to_rad(th_u)
+	c = cos(a)
+	sn = sin(a)
+	var l: Transform2D = Transform2D(Vector2(c, sn), Vector2(-sn, c), Vector2.ZERO) * Transform2D(
+		Vector2(k * p.au_cc[i] + p.au_ss[i], off) * k_arm, Vector2(off, k * p.au_ss[i] + p.au_cc[i]) * k_arm, Vector2.ZERO)
+	var p_u: Vector2 = m_torso * ju
+	var p_f: Vector2 = p_u + l.basis_xform(jf - ju)
+	k = maxf(cos(deg_to_rad(s[e + 1])), K_FLOOR)
+	off = (k - 1.0) * p.af_cs[i]
+	a = deg_to_rad(th_f)
+	c = cos(a)
+	sn = sin(a)
+	l = Transform2D(Vector2(c, sn), Vector2(-sn, c), Vector2.ZERO) * Transform2D(
+		Vector2(k * p.af_cc[i] + p.af_ss[i], off) * k_arm, Vector2(off, k * p.af_ss[i] + p.af_cc[i]) * k_arm, Vector2.ZERO)
+	var jh: Vector2 = p.jh[i]
+	var p_h: Vector2 = p_f + l.basis_xform(jh - jf)
+	a = deg_to_rad(th_f + s[r + 2])
+	c = cos(a)
+	sn = sin(a)
+	l = Transform2D(Vector2(c, sn), Vector2(-sn, c), Vector2.ZERO)
+	l.origin = p_h - l.basis_xform(jh)
+	return l
+
+
+## ik_arm_fs on a flat sample (side index i, target in pack px, 64-bit): see ik_arm_fs.
+## Solves `s` IN PLACE and returns it; its hand slot holds the solved CUMULATIVE forearm angle th_f
+## (degrees) for hand_onto_flat, which overwrites it (ik_arm_fs_flat sets it to 0).
+static func _ik_fs_flat(ip: IkPlan, s: PackedFloat64Array, i: int, tx: float, ty: float, k_goal: float,
+		bend: float) -> PackedFloat64Array:
+	if ip.ok[i] == 0 or ip.full[i] <= 0.0:
+		s[3 * i + 2] = s[F_ROT_TORSO] + s[3 * i] + s[3 * i + 1]
+		return s
+	var rt: float = s[F_ROT_TORSO]
+	var qx: float = (ip.ux[i] - ip.jtx) * s[F_SCALE]
+	var qy: float = (ip.uy[i] - ip.jty) * s[F_SCALE + 1]
+	var ct: float = cos(deg_to_rad(rt))
+	var st: float = sin(deg_to_rad(rt))
+	var ox: float = ip.jtx + s[F_POS] * ip.lx + ct * qx - st * qy
+	var oy: float = ip.jty + s[F_POS + 1] * ip.lx + st * qx + ct * qy
+	var to_x: float = tx - ox
+	var to_y: float = ty - oy
+	var dist: float = sqrt(to_x * to_x + to_y * to_y)
+	var k: float = clampf(dist / (k_goal * ip.full[i]), K_FLOOR, 1.0)
+	# the bones at that elevation: foreshorten_m(acos k) times the bind vectors
+	var c: float = ip.uc[i]
+	var sn: float = ip.us[i]
+	var m00: float = k * c * c + sn * sn
+	var m01: float = (k - 1.0) * c * sn
+	var m11: float = k * sn * sn + c * c
+	var vux: float = m00 * ip.bux[i] + m01 * ip.buy[i]
+	var vuy: float = m01 * ip.bux[i] + m11 * ip.buy[i]
+	c = ip.fc[i]
+	sn = ip.fs[i]
+	m00 = k * c * c + sn * sn
+	m01 = (k - 1.0) * c * sn
+	m11 = k * sn * sn + c * c
+	var vfx: float = m00 * ip.bfx[i] + m01 * ip.bfy[i]
+	var vfy: float = m01 * ip.bfx[i] + m11 * ip.bfy[i]
+	var l1: float = sqrt(vux * vux + vuy * vuy)
+	var l2: float = sqrt(vfx * vfx + vfy * vfy)
+	var a_up: float = atan2(vuy, vux)
+	var a_fo: float = atan2(vfy, vfx)
+	var d: float = clampf(dist, absf(l1 - l2) + IK_MARGIN, l1 + l2 - IK_MARGIN)
+	var base: float = atan2(to_y, to_x) if dist > 1e-9 else 0.0
+	var goal_x: float = ox + cos(base) * d
+	var goal_y: float = oy + sin(base) * d
+	var cos_sh: float = clampf((l1 * l1 + d * d - l2 * l2) / (2.0 * l1 * d), -1.0, 1.0)
+	var up_axis: float = base - bend * acos(cos_sh)
+	var elbow_x: float = ox + cos(up_axis) * l1
+	var elbow_y: float = oy + sin(up_axis) * l1
+	var fo_axis: float = atan2(goal_y - elbow_y, goal_x - elbow_x)
+	var was_u: float = rt + s[3 * i]
+	var was_f: float = was_u + s[3 * i + 1]
+	var th_u: float = near_angle(rad_to_deg(up_axis - a_up), was_u)
+	var th_f: float = near_angle(rad_to_deg(fo_axis - a_fo), was_f)
+	var el: float = rad_to_deg(acos(k))
+	s[3 * i] = th_u - rt
+	s[3 * i + 1] = th_f - th_u
+	s[3 * i + 2] = th_f
+	s[F_ELEV + 2 * i] = el
+	s[F_ELEV + 2 * i + 1] = el
+	s[F_ARM + i] = 1.0
+	return s
+
+
+## `s` (flat) with arm i solved so the wrist lands on `target` (pack px), the arm
+## FORESHORTENED to reach it: k = clamp(shoulder-to-target / (k_goal x bind chain),
+## K_FLOOR, 1), both elevations acos(k), the in-plane bones those of fk at that elevation,
+## then ik_arm's two-joint solve (clamp, margin, unwrap) with elbow sign `bend`. Hand
+## rotation 0, arm_scale 1. Writes into `s` (pass a copy to keep it). Twin of pose.ik_arm_fs.
+static func ik_arm_fs_flat(ip: IkPlan, s: PackedFloat64Array, i: int, target: Vector2, k_goal: float = K_GOAL,
+		bend: float = 0.0) -> PackedFloat64Array:
+	var b: float = bend if bend != 0.0 else float(IK_BEND[SIDES[i]])
+	var out: PackedFloat64Array = _ik_fs_flat(ip, s, i, float(target.x), float(target.y), k_goal, b)
+	out[3 * i + 2] = 0.0
+	return out
+
+
+## `s` (flat) with arm i solved so the rigid hand puts the bind point `centre` (pack px)
+## on `point`, its bind direction (angle `dir_deg`) turned to `heading_deg`: th_h =
+## heading - dir; wrist = point - R(th_h) (centre - J_hand); ik_arm_fs onto the wrist;
+## hand rot = th_h - th_f next to the incoming hand rotation. Writes into `s`. Twin of
+## pose.hand_onto.
+static func hand_onto_flat(ip: IkPlan, s: PackedFloat64Array, i: int, point: Vector2, heading_deg: float,
+		centre: Vector2, dir_deg: float, bend: float) -> PackedFloat64Array:
+	if ip.ok[i] == 0:
+		return s
+	var was_h: float = s[3 * i + 2]
+	var th_h: float = heading_deg - dir_deg
+	var a: float = deg_to_rad(th_h)
+	var cx: float = float(centre.x) - ip.hx[i]
+	var cy: float = float(centre.y) - ip.hy[i]
+	var wx: float = float(point.x) - (cos(a) * cx - sin(a) * cy)
+	var wy: float = float(point.y) - (sin(a) * cx + cos(a) * cy)
+	var out: PackedFloat64Array = _ik_fs_flat(ip, s, i, wx, wy, K_GOAL, bend)
+	out[3 * i + 2] = near_angle(th_h - out[3 * i + 2], was_h)
+	return out
+
+
+## The second hand on a flat sample (`fp` the PACK FkPlan, `ip` the pack's IkPlan):
+##  1. Xm = the posed main hand; P = Xm * point; H = angle(Xm * spec.heading).
+##  2. hand_onto_flat(off, P, H).
+##  3. spec.share: an off fist that misses P by more than SHARE_MIN_PX has the main hand
+##     move by the miss (same heading, IK_BEND) and is solved again; the move's weight
+##     ramps in over SHARE_RAMP_PX (a sample-space blend: no jump from the clip's arm to
+##     the solved one); at full weight the pair repeats up to SHARE_ITERS times.
+## `point` overrides spec.point (the bow's string point at the draw depth). Returns a
+## solved copy (`s` is left alone); spec.reached = where the off fist centre got to (pack px). Twin of
+## pose.second_hand.
+static func second_hand_flat(fp: FkPlan, ip: IkPlan, s: PackedFloat64Array, spec: HoldSpec,
+		point: Vector2) -> PackedFloat64Array:
+	var m: int = spec.main
+	var o: int = spec.off
+	var xm: Transform2D = arm_hand_xform(fp, s, m)
+	var p: Vector2 = xm * point
+	var hd: float = rad_to_deg(xm.basis_xform(spec.heading).angle())
+	var out: PackedFloat64Array = hand_onto_flat(ip, s.duplicate(), o, p, hd, spec.off_centre, spec.off_dir_deg, spec.bend)
+	var got: Vector2 = arm_hand_xform(fp, out, o) * spec.off_centre
+	var err: float = got.distance_to(p)
+	if spec.share and err > SHARE_MIN_PX:
+		var w: float = minf((err - SHARE_MIN_PX) / SHARE_RAMP_PX, 1.0)
+		var main_bend: float = float(IK_BEND[SIDES[m]])
+		var rounds: int = SHARE_ITERS if w >= 1.0 else 1
+		for _r: int in rounds:
+			var mc: Vector2 = xm * spec.main_centre
+			var mh: float = rad_to_deg(xm.basis_xform(spec.main_dir).angle())
+			var moved: PackedFloat64Array = hand_onto_flat(ip, out.duplicate(), m, mc + (got - p), mh,
+				spec.main_centre, spec.main_dir_deg, main_bend)
+			out = moved if w >= 1.0 else blend_flat(out, moved, w)
+			xm = arm_hand_xform(fp, out, m)
+			p = xm * point
+			hd = rad_to_deg(xm.basis_xform(spec.heading).angle())
+			out = hand_onto_flat(ip, out, o, p, hd, spec.off_centre, spec.off_dir_deg, spec.bend)
+			got = arm_hand_xform(fp, out, o) * spec.off_centre
+			if got.distance_to(p) <= SHARE_MIN_PX:
+				break
+	spec.reached = got
+	return out
+
+
+## The posed head joint (pack px if `p` is a pack plan): M_torso * J_head + pos.head x
+## lx, fk_into step 8's pivot. Vector2.INF for a pack without a head. Twin of
+## pose.head_point.
+static func head_point_flat(p: FkPlan, s: PackedFloat64Array) -> Vector2:
+	if not p.has_head:
+		return Vector2.INF
+	var lx: float = p.lx
+	var a: float = deg_to_rad(s[F_ROT_TORSO])
+	var c: float = cos(a)
+	var sn: float = sin(a)
+	var jt: Vector2 = p.jt
+	var m_torso: Transform2D = Transform2D(Vector2(c, sn) * s[F_SCALE], Vector2(-sn, c) * s[F_SCALE + 1], Vector2.ZERO)
+	m_torso.origin = jt + Vector2(s[F_POS], s[F_POS + 1]) * lx - m_torso.basis_xform(jt)
+	return m_torso * p.jhd + Vector2(s[F_POS + 2], s[F_POS + 3]) * lx
+
+
+## The bow's string point at draw `depth` (bind, pack px, carried by the main hand:
+## second_hand_flat's `point`): mid - n x d with the ANCHOR clamp, d = min(depth x
+## draw_px, room), room = how far the string's rest middle lies in front of the posed
+## head joint along the posed n (never below 0). Short arms against the bow (naga_male,
+## goluna_male) anchor at the head instead of drawing behind it. Twin of
+## pose.bow_draw_point.
+static func bow_draw_point(p: FkPlan, s: PackedFloat64Array, spec: HoldSpec, depth: float) -> Vector2:
+	var d: float = spec.draw_px * depth
+	if d > 0.0 and p.has_head:
+		var xm: Transform2D = arm_hand_xform(p, s, spec.main)
+		var room: float = (xm * spec.mid - head_point_flat(p, s)).dot(xm.basis_xform(spec.n))
+		d = minf(d, maxf(room, 0.0))
+	return spec.mid - spec.n * d
+
+
+## ik_arm_fs on a dictionary sample (tools, the fixture): ik_arm_fs_flat behind the
+## dictionary types. The side's arm_scale entry is dropped (1).
+static func ik_arm_fs(frames: Dictionary, s: Dictionary, side: String, target: Vector2, k_goal: float = K_GOAL,
+		bend: float = 0.0) -> Dictionary:
+	var i: int = SIDES.find(side)
+	if i < 0 or not has_arm(frames, side):
+		return copy_sample(s)
+	return sample_of(ik_arm_fs_flat(ik_plan(frames), flat_of(s), i, target, k_goal, bend))
+
+
+## second_hand on a dictionary sample and a pose.py-shaped spec dictionary: {"sample":
+## the solved sample, "reached": Vector2, the off fist centre}. Twin of pose.second_hand.
+static func second_hand(frames: Dictionary, s: Dictionary, spec_d: Dictionary) -> Dictionary:
+	var spec: HoldSpec = hold_spec_of(spec_d)
+	var f: PackedFloat64Array = second_hand_flat(fk_plan(frames), ik_plan(frames), flat_of(s), spec, spec.point)
+	return {"sample": sample_of(f), "reached": spec.reached}
 
 
 # -------------------------------------------------------------------- frames, phases

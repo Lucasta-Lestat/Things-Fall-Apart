@@ -354,6 +354,324 @@ def ik_arm(frames, s, side, target, reach_k=IK_REACH_K):
     return out
 
 
+# ------------------------------------------------- foreshortened IK and the second hand
+#
+# A two-handed weapon (item.json hold.grip2) and a bow's string are worked by the OTHER
+# hand, after the main arm is posed (docs/design/rig2_animation.md 5, layer 6):
+#   main hand transform  ->  the second point in pack space  ->  IK of the off arm onto it.
+# ik_arm_fs differs from ik_arm in how the arm shortens to reach a near point: not a
+# uniform reach_k scale but ELEVATION (the arm comes out of the picture plane, k = cos),
+# as the clips draw arms, so a solved arm meets a clip-posed one without a jump.
+
+K_GOAL = 0.9            # the solved arm reaches its target at this share of its (foreshortened) length
+SHARE_MIN_PX = 0.5      # pack px the off fist may miss its point by before the main hand helps
+SHARE_RAMP_PX = 2.0     # the main hand's share ramps in over this much more miss (no pop)
+SHARE_ITERS = 4         # at full share: main hand moves, off arm re-solved, at most this often
+TWO_HAND_BEND = {"l": -1.0, "r": 1.0}   # elbow out, away from the body, reaching across to a weapon
+
+
+def _fs_vec(frame, v, k):
+    """foreshorten_m(frame, acos(k), 1) * v, written out (k >= K_FLOOR)."""
+    al = math.radians(axis_angle(frame))
+    c = math.cos(al)
+    sn = math.sin(al)
+    m00 = k * c * c + sn * sn
+    m01 = (k - 1.0) * c * sn
+    m11 = k * sn * sn + c * c
+    return (m00 * v[0] + m01 * v[1], m01 * v[0] + m11 * v[1])
+
+
+def _ik_fs(frames, s, side, target, k_goal, bend):
+    """ik_arm_fs plus the solved cumulative forearm angle (degrees)."""
+    out = copy_sample(s)
+    if not has_arm(frames, side):
+        return out, 0.0
+    nu = "upperarm_" + side
+    nf = "forearm_" + side
+    nh = "hand_" + side
+    ju = (float(frames[nu]["o"][0]), float(frames[nu]["o"][1]))
+    jf = (float(frames[nf]["o"][0]), float(frames[nf]["o"][1]))
+    jh = (float(frames[nh]["o"][0]), float(frames[nh]["o"][1]))
+    bu = (jf[0] - ju[0], jf[1] - ju[1])
+    bf = (jh[0] - jf[0], jh[1] - jf[1])
+    full = math.hypot(bu[0], bu[1]) + math.hypot(bf[0], bf[1])
+    if full <= 0.0:
+        return out, 0.0
+    origin = apply(torso_affine(frames, s), ju)
+    to_t = (target[0] - origin[0], target[1] - origin[1])
+    dist = math.hypot(to_t[0], to_t[1])
+    k = min(max(dist / (k_goal * full), K_FLOOR), 1.0)
+    vu = _fs_vec(frames[nu], bu, k)
+    vf = _fs_vec(frames[nf], bf, k)
+    l1 = math.hypot(vu[0], vu[1])
+    l2 = math.hypot(vf[0], vf[1])
+    a_up = math.atan2(vu[1], vu[0])
+    a_fo = math.atan2(vf[1], vf[0])
+    d = min(max(dist, abs(l1 - l2) + IK_MARGIN), l1 + l2 - IK_MARGIN)
+    base = math.atan2(to_t[1], to_t[0]) if dist > 1e-9 else 0.0
+    goal = (origin[0] + math.cos(base) * d, origin[1] + math.sin(base) * d)
+    cos_sh = min(max((l1 * l1 + d * d - l2 * l2) / (2.0 * l1 * d), -1.0), 1.0)
+    up_axis = base - bend * math.acos(cos_sh)
+    elbow = (origin[0] + math.cos(up_axis) * l1, origin[1] + math.sin(up_axis) * l1)
+    fo_axis = math.atan2(goal[1] - elbow[1], goal[0] - elbow[0])
+    rt = float(s["rot"].get("torso", 0.0))
+    was_u = rt + float(s["rot"].get(nu, 0.0))
+    was_f = was_u + float(s["rot"].get(nf, 0.0))
+    th_u = near_angle(math.degrees(up_axis - a_up), was_u)
+    th_f = near_angle(math.degrees(fo_axis - a_fo), was_f)
+    el = math.degrees(math.acos(k))
+    out["rot"][nu] = th_u - rt
+    out["rot"][nf] = th_f - th_u
+    out["rot"][nh] = 0.0
+    out["elev"][nu] = el
+    out["elev"][nf] = el
+    if side in out.get("arm_scale", {}):
+        del out["arm_scale"][side]
+        if not out["arm_scale"]:
+            del out["arm_scale"]
+    return out, th_f
+
+
+def ik_arm_fs(frames, s, side, target, k_goal=K_GOAL, bend=None):
+    """`s` with one arm solved so the wrist (hand origin) lands on `target` (pack px), the
+    arm FORESHORTENED to reach: d = shoulder-to-target distance, k = clamp(d / (k_goal *
+    bind chain length), K_FLOOR, 1), both elevations acos(k) (so FK draws each bone at
+    k), the in-plane bone vectors those of fk at that elevation, then the analytic
+    two-joint solve of ik_arm (same clamp, unwrap and margin) with elbow sign `bend`
+    (default IK_BEND). Hand rotation 0; arm_scale of that side 1 (removed)."""
+    return _ik_fs(frames, s, side, target, k_goal, IK_BEND[side] if bend is None else bend)[0]
+
+
+def hand_onto(frames, s, side, point, heading_deg, centre_bind, dir_bind, bend):
+    """`s` with the arm of `side` solved so that the rigid hand puts the bind point
+    `centre_bind` (pack px) on `point` with the bind direction `dir_bind` turned to
+    `heading_deg`: th_h = heading - angle(dir_bind); wrist = point - R(th_h) (centre_bind
+    - J_hand); ik_arm_fs onto the wrist; hand rot = th_h - th_f, unwrapped next to the
+    incoming hand rotation. Exact when the wrist is in reach."""
+    nh = "hand_" + side
+    if not has_arm(frames, side):
+        return copy_sample(s)
+    th_h = heading_deg - math.degrees(math.atan2(dir_bind[1], dir_bind[0]))
+    jh = frames[nh]["o"]
+    c = (float(centre_bind[0]) - float(jh[0]), float(centre_bind[1]) - float(jh[1]))
+    rc = apply_m(rot_m(th_h), c)
+    wrist = (point[0] - rc[0], point[1] - rc[1])
+    out, th_f = _ik_fs(frames, s, side, wrist, K_GOAL, bend)
+    out["rot"][nh] = near_angle(th_h - th_f, float(s["rot"].get(nh, 0.0)))
+    return out
+
+
+def _heading(aff, v):
+    w = apply_m(aff, v)
+    return math.degrees(math.atan2(w[1], w[0]))
+
+
+def second_hand(frames, s, spec):
+    """(sample, reached) for a second-hand spec (RigCharacter.two_hand_spec / bow_spec,
+    core.two_hand_frames / string_frame; pack px, bind):
+        {"main", "off": "l"/"r", "point", "heading": the second point and a bind
+         direction carried by the MAIN hand, "off_centre", "off_dir": the off fist's
+         centre and the bind direction it lines up with `heading`, "main_centre",
+         "main_dir", "share": the main hand may move to help, "bend": the off elbow}
+    1. Xm = the posed main hand; P = Xm * point; H = angle(Xm * heading).
+    2. hand_onto(off, P, H).
+    3. With `share`, when the off fist misses P by more than SHARE_MIN_PX, the main hand
+       moves by the miss (hand_onto, same heading, IK_BEND) and the off arm is solved
+       again. The move's weight ramps in over SHARE_RAMP_PX of miss (a sample-space blend,
+       so the main arm does not jump from its clip pose to the solved one); at full
+       weight the pair repeats, up to SHARE_ITERS times, while the miss is over
+       SHARE_MIN_PX.
+    `reached` = where the off fist centre ends up (pack px)."""
+    main = spec["main"]
+    off = spec["off"]
+    xm = fk(frames, s)["hand_" + main]
+    p = apply(xm, spec["point"])
+    hd = _heading(xm, spec["heading"])
+    out = hand_onto(frames, s, off, p, hd, spec["off_centre"], spec["off_dir"], spec["bend"])
+    got = apply(fk(frames, out)["hand_" + off], spec["off_centre"])
+    err = math.hypot(got[0] - p[0], got[1] - p[1])
+    if spec.get("share") and err > SHARE_MIN_PX:
+        w = min((err - SHARE_MIN_PX) / SHARE_RAMP_PX, 1.0)
+        for _i in range(SHARE_ITERS if w >= 1.0 else 1):
+            mc = apply(xm, spec["main_centre"])
+            mh = _heading(xm, spec["main_dir"])
+            moved = hand_onto(frames, out, main, (mc[0] + got[0] - p[0], mc[1] + got[1] - p[1]), mh,
+                              spec["main_centre"], spec["main_dir"], IK_BEND[main])
+            out = moved if w >= 1.0 else blend(out, moved, w)
+            xm = fk(frames, out)["hand_" + main]
+            p = apply(xm, spec["point"])
+            hd = _heading(xm, spec["heading"])
+            out = hand_onto(frames, out, off, p, hd, spec["off_centre"], spec["off_dir"], spec["bend"])
+            got = apply(fk(frames, out)["hand_" + off], spec["off_centre"])
+            if math.hypot(got[0] - p[0], got[1] - p[1]) <= SHARE_MIN_PX:
+                break
+    return out, got
+
+
+# ------------------------------------------------------------- aux tracks, the layers
+
+AUX_CHANNELS = ("reach", "hand", "string", "twang")
+BOW_AIM_YAW_MAX = 30.0   # degrees the bow layer turns the torso toward the aim, at most
+
+
+def aux_value(clips, name, channel, t, fallback=0.0):
+    """A clip's aux track (clips.json "aux": reach / hand / string / twang) at clip time t;
+    `fallback` when the clip or the channel is missing."""
+    clip = clips.get("clips", {}).get(name)
+    if clip is None:
+        return fallback
+    keys = clip.get("aux", {}).get(channel)
+    if not keys:
+        return fallback
+    return key_value(keys, clip_time(clip, t), 1)[0]
+
+
+def smooth(w):
+    return w * w * (3.0 - 2.0 * w)
+
+
+def overlay(s, clips, name, t, w):
+    """`s` with clip `name` at time t laid over the channels it drives, by weight w (the
+    animator's action and stance layers)."""
+    out = copy_sample(s)
+    clip = clips.get("clips", {}).get(name)
+    if clip is None:
+        return out
+    o = sample(clips, name, t)
+    for g in ("rot", "elev"):
+        for ch in clip.get(g, {}):
+            out[g][ch] = out[g][ch] + (o[g][ch] - out[g][ch]) * w
+    for g in ("pos", "scale"):
+        for ch in clip.get(g, {}):
+            a = out[g][ch]
+            b = o[g][ch]
+            out[g][ch] = [a[0] + (b[0] - a[0]) * w, a[1] + (b[1] - a[1]) * w]
+    return out
+
+
+def two_hand_spec(tf, main="r"):
+    """A second_hand spec from core.two_hand_frames."""
+    off = "l" if main == "r" else "r"
+    return {"main": main, "off": off, "point": tf["g2"], "heading": tf["main_dir"],
+            "off_centre": tf["off_centre"], "off_dir": tf["off_dir"],
+            "main_centre": tf["main_centre"], "main_dir": tf["main_dir"],
+            "share": True, "bend": TWO_HAND_BEND[off]}
+
+
+def bow_spec(sf, tf, main="r"):
+    """The bow's base spec from core.string_frame and core.two_hand_frames (the fists);
+    bow_point() gives the point for a draw depth. share is on: on a short-armed race
+    (orc, dwarf_male) the string hand alone cannot reach full draw, and the bow arm
+    comes back toward the body by the miss (up to about 9 world px on dwarf_male)."""
+    off = "l" if main == "r" else "r"
+    n0, n1 = sf["nocks"]
+    return {"main": main, "off": off, "point": sf["mid"], "heading": [n1[0] - n0[0], n1[1] - n0[1]],
+            "off_centre": tf["off_centre"], "off_dir": tf["off_dir"],
+            "main_centre": tf["main_centre"], "main_dir": tf["main_dir"],
+            "share": True, "bend": TWO_HAND_BEND[off],
+            "nocks": [list(n0), list(n1)], "mid": list(sf["mid"]), "n": list(sf["n"]),
+            "draw_px": float(sf["draw_px"])}
+
+
+def bow_point(bow, depth):
+    """The string point the drawing fist holds at `depth` (0 = rest, 1 = full draw): the
+    nocks' midpoint pulled back from the stave by depth x draw_px (bind, pack px)."""
+    m = bow["mid"]
+    n = bow["n"]
+    return [m[0] - n[0] * bow["draw_px"] * depth, m[1] - n[1] * bow["draw_px"] * depth]
+
+
+def head_point(frames, s):
+    """The posed head joint (pack px): M_torso * J_head + pos.head x lx, fk step 8's pivot.
+    None for a pack without a head frame."""
+    fhd = frames.get("head")
+    if fhd is None:
+        return None
+    lx = float(frames["torso"]["lx"])
+    ph = apply(torso_affine(frames, s), (float(fhd["o"][0]), float(fhd["o"][1])))
+    hp = s["pos"].get("head", [0.0, 0.0])
+    return (ph[0] + float(hp[0]) * lx, ph[1] + float(hp[1]) * lx)
+
+
+def bow_draw_point(frames, s, bow, depth):
+    """bow_point() with the ANCHOR clamp (design 8): the string point never goes back past
+    the head joint along the draw line. With the main hand posed as in `s`, room = how far
+    the string's rest middle lies in front of the head joint along the posed n (toward the
+    stave); the draw is min(depth x draw_px, room) px. A race whose arms are short against
+    the bow (naga_male, goluna_male) anchors at the head instead of pulling the hand up
+    behind it; every other race has room to spare and draws the full draw_px. Bind, pack
+    px, carried by the main hand (second_hand's `point`). RigPose.bow_draw_point is the
+    twin."""
+    d = bow["draw_px"] * depth
+    hd = head_point(frames, s) if d > 0.0 else None
+    if hd is not None:
+        xm = fk(frames, s)["hand_" + bow["main"]]
+        mid = apply(xm, bow["mid"])
+        a = apply_m(xm, bow["n"])
+        room = (mid[0] - hd[0]) * a[0] + (mid[1] - hd[1]) * a[1]
+        d = min(d, max(room, 0.0))
+    m = bow["mid"]
+    n = bow["n"]
+    return [m[0] - n[0] * d, m[1] - n[1] * d]
+
+
+def wrap180(deg):
+    return (deg + 180.0) % 360.0 - 180.0
+
+
+def layered(frames, clips, base, base_t, action=None, act_t=0.0, act_w=1.0, hold=None,
+            stance_w=1.0, bow=None, aim=None, ik_off_w=0.0):
+    """The animator's layered frame (rig_animator.gd _layered) without the arm IK layer:
+    base loop clip, stance (guard_2h, when `hold`), action, bow aim yaw (`aim` = a pack
+    point, bow_draw only), then the second hand: the two-handed grip (`hold`, a
+    two_hand_spec) or the bow's string hand (`bow`, a bow_spec, during bow_draw)."""
+    s = sample(clips, base, base_t)
+    sw = smooth(stance_w) if hold is not None else 0.0
+    if sw > 0.0:
+        s = overlay(s, clips, "guard_2h", 0.0, sw)
+    aw = smooth(act_w)
+    if action:
+        s = overlay(s, clips, action, act_t, aw)
+    if bow is not None and action == "bow_draw" and aim is not None:
+        jt = frames["torso"]["o"]
+        a = math.degrees(math.atan2(aim[1] - float(jt[1]), aim[0] - float(jt[0])))
+        s["rot"]["torso"] += min(max(wrap180(a - 90.0), -BOW_AIM_YAW_MAX), BOW_AIM_YAW_MAX) * aw
+    ik_keep = 1.0 - smooth(ik_off_w)
+    if hold is not None:
+        w = sw * ik_keep
+        if w > 0.0:
+            solved, _got = second_hand(frames, s, hold)
+            s = solved if w >= 1.0 else blend(s, solved, w)
+    elif bow is not None and action == "bow_draw":
+        w = aux_value(clips, action, "reach", act_t) * aw * ik_keep
+        if w > 0.0:
+            spec = dict(bow)
+            spec["point"] = bow_draw_point(frames, s, bow, aux_value(clips, action, "hand", act_t))
+            solved, _got = second_hand(frames, s, spec)
+            s = solved if w >= 1.0 else blend(s, solved, w)
+    return s
+
+
+def string_points(frames, clips, s, bow, act_t, act_w=1.0, ik_off_w=0.0):
+    """The string as RigCharacter.set_bow_string draws it, pack px: [nock0, fingers,
+    nock1] while nocked (aux string >= 0.5 and the hand's weight > 0.5); the twang's bent
+    line just after release; [] (the straight painted string) otherwise."""
+    reach = aux_value(clips, "bow_draw", "reach", act_t) * smooth(act_w) * (1.0 - smooth(ik_off_w))
+    aff = fk(frames, s)
+    xm = aff["hand_" + bow["main"]]
+    n0 = apply(xm, bow["nocks"][0])
+    n1 = apply(xm, bow["nocks"][1])
+    if aux_value(clips, "bow_draw", "string", act_t) >= 0.5 and reach > 0.5:
+        f = apply(aff["hand_" + bow["off"]], bow["off_centre"])
+        return [list(n0), list(f), list(n1)]
+    tw = aux_value(clips, "bow_draw", "twang", act_t) * smooth(act_w)
+    if tw != 0.0:
+        mid = apply(xm, bow["mid"])
+        nv = apply_m(xm, bow["n"])
+        return [list(n0), [mid[0] - nv[0] * bow["draw_px"] * tw, mid[1] - nv[1] * bow["draw_px"] * tw], list(n1)]
+    return []
+
+
 # -------------------------------------------------------------------- frames, phases
 
 def resolve_frame(skeleton, name):
@@ -409,7 +727,30 @@ FIXTURE_TIMES = 9
 # AttackAnimator._configure durations (windup, strike, recovery) for its five damage branches
 PHASE_DURATIONS = ((0.18, 0.10, 0.22), (0.22, 0.06, 0.25), (0.28, 0.08, 0.30),
                    (0.35, 0.05, 0.25), (0.20, 0.06, 0.20))
-ATTACK_CLIPS = ("swing_right", "swing_left", "thrust")
+ATTACK_CLIPS = ("swing_right", "swing_left", "thrust", "swing_2h", "thrust_2h", "bow_draw")
+FIXTURE_2H_ITEMS = ("greatsword", "glaive", "maul")
+FIXTURE_2H_RACES = ("human", "orc", "dwarf_male", "high_elf_female")
+FIXTURE_BOW_RACES = ("human", "orc", "dwarf_male", "naga_male")  # naga_male: the anchor clamp bites
+FIXTURE_BOW_TIMES = (0.12, 0.30, 0.35, 0.3625, 0.375)
+
+
+def _spec_out(spec):
+    out = {}
+    for k, v in spec.items():
+        if isinstance(v, (list, tuple)) and v and isinstance(v[0], (list, tuple)):
+            out[k] = [[_r(a, 6), _r(b, 6)] for a, b in v]
+        elif isinstance(v, (list, tuple)):
+            out[k] = [_r(v[0], 6), _r(v[1], 6)]
+        elif isinstance(v, float):
+            out[k] = _r(v, 6)
+        else:
+            out[k] = v
+    return out
+
+
+def _fist(frames, s, side, centre):
+    p = apply(fk(frames, s)["hand_" + side], centre)
+    return [_r(p[0], 5), _r(p[1], 5)]
 
 
 def _r(v, nd=6):
@@ -465,7 +806,8 @@ def build_fixture():
     skel = core.skeleton()
     names = list(clips["clips"])
     fx = {"version": 1, "races": list(FIXTURE_RACES), "clips": names,
-          "sample": [], "fk": [], "pose": [], "blend": [], "ik": [], "phase": [], "resolve": []}
+          "sample": [], "fk": [], "pose": [], "blend": [], "ik": [], "phase": [], "resolve": [],
+          "ik_fs": [], "two_hand": [], "bow": [], "aux": []}
 
     # sample(): every clip at 9 even times, plus wraps and clamps outside [0, length]
     for name in names:
@@ -556,6 +898,81 @@ def build_fixture():
             fx["phase"].append({"clip": name, "state": state, "progress": p,
                                 "t": _r(phase_time(clip["marks"], float(clip["length"]), state, p), 9)})
 
+    # ik_arm_fs(): 6 races x 4 targets per side (near, mid, at the k_goal reach, beyond)
+    for race in FIXTURE_RACES:
+        frames = core.load_race(race)["frames"]
+        base = sample(clips, "idle", 0.7)
+        for side in SIDES:
+            ju = frames["upperarm_" + side]["o"]
+            origin = apply(torso_affine(frames, base), (float(ju[0]), float(ju[1])))
+            full = chain_length(frames, side)
+            for share, ang in ((0.3, 80.0), (0.6, 110.0), (0.9, 60.0), (1.4, 95.0)):
+                tgt = [round((origin[0] + math.cos(math.radians(ang)) * full * share) * 8.0) / 8.0,
+                       round((origin[1] + math.sin(math.radians(ang)) * full * share) * 8.0) / 8.0]
+                bend = TWO_HAND_BEND[side]
+                solved = ik_arm_fs(frames, base, side, tgt, K_GOAL, bend)
+                hand = apply(fk(frames, solved)["hand_" + side], frames["hand_" + side]["o"])
+                fx["ik_fs"].append({"race": race, "side": side, "target": tgt, "bend": bend,
+                                    "sample": _sample_out(solved), "hand": [_r(hand[0], 5), _r(hand[1], 5)]})
+
+    # second_hand(): two-handed packs x races, at the guard and through the 2H clips. "in"
+    # is the frame before the second hand (idle + guard_2h, + the action), "spec" the
+    # core.two_hand_frames constants (RigFit's are held to them by rig2_parity_test)
+    for item_id in FIXTURE_2H_ITEMS:
+        item = core.load_item(item_id)
+        for race_id in FIXTURE_2H_RACES:
+            race = core.load_race(race_id)
+            frames = race["frames"]
+            spec = two_hand_spec(core.two_hand_frames(item, skel, race, "r"))
+            for action, t in ((None, 0.0), ("swing_2h", 0.15), ("swing_2h", 0.32), ("swing_2h", 0.48),
+                              ("thrust_2h", 0.30)):
+                s_in = overlay(sample(clips, "idle", 0.0), clips, "guard_2h", 0.0, 1.0)
+                if action:
+                    s_in = overlay(s_in, clips, action, t, 1.0)
+                solved, got = second_hand(frames, s_in, spec)
+                main_p = apply(fk(frames, solved)["hand_r"], spec["point"])
+                fx["two_hand"].append({"item": item_id, "race": race_id, "action": action or "guard", "t": t,
+                                       "spec": _spec_out(spec), "in": _sample_out(s_in),
+                                       "sample": _sample_out(solved),
+                                       "off_fist": [_r(got[0], 5), _r(got[1], 5)],
+                                       "g2": [_r(main_p[0], 5), _r(main_p[1], 5)]})
+
+    # the bow: shortbow x races through bow_draw; the point is bow_draw_point(aux hand), the
+    # weight the aux reach; the string points as RigCharacter.set_bow_string gets them
+    bow_item = core.load_item("shortbow")
+    for race_id in FIXTURE_BOW_RACES:
+        race = core.load_race(race_id)
+        frames = race["frames"]
+        bow = bow_spec(core.string_frame(bow_item, skel, race, "r"), core.two_hand_frames(bow_item, skel, race, "r"))
+        for t in FIXTURE_BOW_TIMES:
+            s_in = overlay(sample(clips, "idle", 0.0), clips, "bow_draw", t, 1.0)
+            spec = dict(bow)
+            spec["point"] = bow_draw_point(frames, s_in, bow, aux_value(clips, "bow_draw", "hand", t))
+            w = aux_value(clips, "bow_draw", "reach", t)
+            solved = s_in
+            if w > 0.0:
+                sh, _got = second_hand(frames, s_in, spec)
+                solved = sh if w >= 1.0 else blend(s_in, sh, w)
+            pts = string_points(frames, clips, solved, bow, t)
+            fx["bow"].append({"race": race_id, "t": t, "w": _r(w, 9), "spec": _spec_out(spec),
+                              "depth": _r(aux_value(clips, "bow_draw", "hand", t), 9),
+                              "in": _sample_out(s_in), "sample": _sample_out(solved),
+                              "string": [[_r(p[0], 5), _r(p[1], 5)] for p in pts]})
+
+    # aux tracks: every aux clip and channel over its length, plus outside it
+    for name in names:
+        clip = clips["clips"][name]
+        length = float(clip["length"])
+        for ch in AUX_CHANNELS:
+            if ch not in clip.get("aux", {}):
+                continue
+            for i in range(27):
+                t = _r(-0.05 + (length + 0.1) * i / 26.0, 9)
+                fx["aux"].append({"clip": name, "channel": ch, "t": t,
+                                  "v": _r(aux_value(clips, name, ch, t), 9)})
+    fx["aux"].append({"clip": "idle", "channel": "reach", "t": 0.2, "v": _r(aux_value(clips, "idle", "reach", 0.2, 0.75), 9),
+                      "fallback": 0.75})
+
     # resolve_frame(): every skeleton frame and bone name, the aliases, and unknowns
     seen = []
     for n in list(skel["frames"]) + list(skel["bones"]) + list(POSED) + ["back", "head_full", "tail", ""]:
@@ -584,7 +1001,8 @@ def export_fixture():
                 f.write(' "%s": %s%s\n' % (k, json.dumps(v), tail))
         f.write("}\n")
     print("wrote %s: %s" % (os.path.relpath(FIXTURE, core.ROOT).replace("\\", "/"),
-                            ", ".join("%s=%d" % (k, len(fx[k])) for k in ("sample", "fk", "pose", "blend", "ik", "phase", "resolve"))))
+                            ", ".join("%s=%d" % (k, len(fx[k])) for k in ("sample", "fk", "pose", "blend", "ik", "phase", "resolve",
+                                                          "ik_fs", "two_hand", "bow", "aux"))))
     return 0
 
 

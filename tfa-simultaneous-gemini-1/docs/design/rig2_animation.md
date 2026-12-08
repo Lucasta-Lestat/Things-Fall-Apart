@@ -144,8 +144,21 @@ Authoring rules, the rest policy and what each clip looks like: `Rigs/clips/READ
 | `swing_right` | 0.65 s, marks 0.15 / 0.32 / 0.48 | built |
 | `swing_left` | mirror of `swing_right` | built |
 | `thrust` | 0.6 s, marks 0.16 / 0.3 / 0.44 | built (right arm; an off-hand piercing attack plays `swing_left`) |
-| `bow_draw`, `death`, `hit_react`, `shield_guard`, `drink`, `cheer`, `laugh` | | raw imports parked in `src/` with `"draft": true`; not in `clips.json` |
+| `guard_2h` | 0.1 s, one key, `hold_last` | built: the main arm's two-handed guard (the stance layer, section 5); right arm only, so walk keeps its own torso and feet |
+| `swing_2h` | 0.65 s, marks 0.15 / 0.32 / 0.48 | built: a two-handed swing, right arm + torso + root, feet as `swing_right`; starts and ends on `guard_2h` |
+| `thrust_2h` | 0.6 s, marks 0.16 / 0.30 / 0.44 | built: a two-handed thrust; starts and ends on `guard_2h` |
+| `bow_draw` | 0.65 s, marks 0.35 / 0.375 / 0.40 | built ("ends" policy): WINDUP = the draw (0 to 0.35), STRIKE = the release (0.35 to 0.40), RECOVERY = back to rest. Right (bow) arm out with the stave across the aim line (stave rule: torso + upperarm_r + forearm_r + hand_r + 120 = 180 +/- 10 at windup_end and hit), torso 45 and head -30 at full draw; `_l` keys give a fallback pose (hand at the chin) for an archer with no string hand. Four **aux** tracks (below) |
+| `death`, `hit_react`, `shield_guard`, `drink`, `cheer`, `laugh` | | raw imports parked in `src/` with `"draft": true`; not in `clips.json` |
 | `cast`, `thrust_left` | | do not exist |
+
+**Aux tracks** (`"aux"` in a clip, `bow_draw` only so far): named scalar channels with no flat slot, keyed like any track (`[t, v]` / `[t, v, "smooth"]`), read with `RigPose.aux_value(plan, channel, t, fallback)` / `pose.aux_value`. `clips.py` validates the names and times, carries them through mirror and policy and adds the end holds.
+
+| Channel | Meaning | bow_draw keys |
+|---|---|---|
+| `reach` | weight of the string hand's IK (0 = the clip's own `_l` pose) | 0 at 0, 1 at 0.12 (smooth), 1 to 0.40, 0 at 0.55 |
+| `hand` | draw depth: the fingers sit at `mid - n * min(draw_px * hand, room)` (`room`: the anchor clamp, section 5) | 0 to 0.12, 1 at 0.32 (smooth) to 0.35, 1.12 at 0.40 (follow-through), 1.0 at 0.55 |
+| `string` | 1 = the string runs through the fingers | 1 from 0.12 to 0.35, 0 from 0.3501 (the release) |
+| `twang` | the released string's middle as a share of `draw_px` (negative = past straight) | 0 to 0.35, -0.06 at 0.3625, 0.03 at 0.375, 0 at 0.40 |
 
 ## 5. Animator
 
@@ -156,6 +169,8 @@ Authoring rules, the rest policy and what each clip looks like: `Rigs/clips/READ
 | ground speed, world px/s | `set_speed(v)`; walk above `walk_speed_min` (6) |
 | attack | `set_attack(clip, state, progress)` every frame while it lasts; `clear_action()` |
 | arm aim | `set_arm_ik(side, target_pack_or_null)`, `clear_arm_ik()` |
+| two-handed grip | `set_hold(RigCharacter.two_hand_spec(item) or null)`; `stance_weight()` |
+| bow | `set_bow(RigCharacter.bow_spec(item) or null)`; `set_aim(pack_point_or_null)` during `bow_draw`; `string_shown()` |
 | level of detail | `set_lod(n, phase)`: pose every n-th update, deltas summed; `due()` says whether the next update poses; `defer(delta)` lets time pass with no pose and no step counted (a character nobody can see); `resting()` is true while nothing but the idle clip shows (no walk, no idle <-> walk blend, no action driven or blending out, no arm aimed) |
 | new rig | `setup(rig)`: forgets the last rig's grid step, pose serial and pack |
 
@@ -167,14 +182,27 @@ Layers, in order:
    - `STRIKE` p in `[0, 0.5]` maps to `[windup_end, hit]`, p in `[0.5, 1]` to `[hit, strike_end]`. The melee hit frame is the strike midpoint, so the contact pose lands on it.
    - `RECOVERY` p maps to `[strike_end, length]`.
    - Any other state releases the action: it blends out (0.12 s) holding its last clip time. Only the blend weight (0.08 s in) runs on delta.
-3. **Arm IK.** Per arm, a pack-space target with a 0.12 s ramp in and out (`RigPose.ik_arm`).
+3. **Stance.** With a two-handed hold `guard_2h` is laid over its channels (the main arm) at `smooth(stance_weight)`. The weight ramps over `STANCE_BLEND` (0.15 s) in and out; a hold set before the first update, or one grip swapped for another, snaps.
+4. **Bow aim.** During `bow_draw` with `set_aim`: `rot.torso += clamp(wrap(angle(aim - J_torso) - 90), +/-BOW_AIM_YAW_MAX) * smooth(action weight)`, `BOW_AIM_YAW_MAX` 30 degrees (the pack faces +y). The clip draws along the facing; this turns the archer toward a target the body is not facing yet.
+5. **Arm IK.** Per arm, a pack-space target with a 0.12 s ramp in and out (`RigPose.ik_arm`). Unchanged; the archer no longer uses it (below).
+6. **Second hand.** The off arm is solved onto a point carried by the MAIN hand, after everything above (`RigPose.second_hand_flat`, pack space):
+   - `Xm` = the posed main hand (`arm_hand_xform`, a copy of `fk_into`'s steps for one arm); `P = Xm * point`; heading `H = angle(Xm * heading)`.
+   - `hand_onto_flat(off, P, H)`: the rigid hand turned so its bind direction `off_dir` lies along `H`; wrist = `P - R(th_h) (off_centre - J_hand)`; the arm is solved onto the wrist by **`ik_arm_fs`**: the arm shortens by ELEVATION, as the clips draw arms, not by `ik_arm`'s uniform `reach_k`: `k = clamp(shoulder-to-wrist / (K_GOAL * bind chain), K_FLOOR, 1)`, `K_GOAL` 0.9, both elevations `acos(k)`, the bones those of `fk` at that elevation, then the two-joint solve with elbow sign `TWO_HAND_BEND` (`l` -1, `r` +1: elbow out). So the solved arm meets a clip-posed one without a jump.
+   - **Reach share.** When the off fist still misses `P` by more than `SHARE_MIN_PX` (0.5 pack px) the main hand moves by the miss (same heading, `IK_BEND`) and the off arm is solved again; the move's weight ramps in over `SHARE_RAMP_PX` (2 px) as a sample-space blend; at full weight the pair repeats up to `SHARE_ITERS` (4) times. A short-armed race brings the weapon in toward the body instead of letting go.
+   - **Two-handed** (`set_hold`): `point = grip2`, `heading = main_dir`; weight `smooth(stance) * (1 - smooth(off arm IK weight))`.
+   - **Bow** (`set_bow`, during `bow_draw`): `point = RigPose.bow_draw_point(...) = mid - n * d` (the string pulled back from the stave), `heading = nock1 - nock0`; weight `aux reach * smooth(action weight) * (1 - smooth(off arm IK weight))`. The draw `d = min(draw_px * aux hand, room)`: the **anchor clamp**. `room` = how far the string's rest middle `Xm * mid` lies in front of the posed head joint (`RigPose.head_point_flat`, fk step 8's pivot) along the posed `n`, never below 0, with the main hand as the layers above left it. So the drawing fist never goes back past the head. Only races whose arms are short against the bow are clamped: naga_male (arm chain about 14 world px against a 20 px draw) and goluna_male anchor at the head; every other race has room to spare and draws the full `draw_px` (the `anchor` section of `rig2_two_hand_test` lists the clamped races). Twin: `pose.bow_draw_point`.
+   - An off arm aimed with `set_arm_ik` (a cast) lets go of the weapon.
+   - After the pose the string is handed to the rig (`RigCharacter.set_bow_string`, node space): `[Xm*nock0, posed off fist, Xm*nock1]` while aux `string` >= 0.5 and the reach weight > 0.5; just after the release the twang's bent line (`mid` moved by `n * draw_px * twang`); else hidden (the painted string).
 
-`RigAnimator.action_for(damage_type, hand)` picks the clip: slashing and bludgeoning swing, piercing thrusts; `""` when there is no clip (ranged, spells).
+`RigAnimator.action_for(damage_type, hand, two_handed = false)` picks the clip: slashing and bludgeoning swing (`swing_2h` when `two_handed` and the main hand), piercing thrusts (`thrust_2h` when two-handed), `ranged_arrow` plays `bow_draw` from the main hand (`""` from the off hand); `""` when there is no clip (`ranged_bullet`, spells: arm IK). `Rig2Bridge` passes `two_handed` = the animator has a hold. `ProceduralCharacter` forwards `set_arm_ik` only while the attack has no clip, so an archer's arm IK stops by itself once `bow_draw` plays; the pistol keeps its IK.
+
+**Specs.** `RigCharacter.two_hand_spec(item)` (null unless the item has `hold.grip2`, both arms, the hand rig on both sides, a fist to close and both grip frames) and `bow_spec(item)` (null without `hold.string`) return a `RigPose.HoldSpec` in **pack space**, built from `RigFit.two_hand_frames` / `string_frame` (twins of `core.py`, parity-tested) and cached in `RigLibrary` per pack, item and held scale. Whether the off hand is free is the bridge's call (`describe()`: `two_hand`, `bow`). `spec.key` = `"item|held_scale"`.
 
 **Cost model.**
 
 - The two loop clips are sampled on a 60 Hz grid (`CACHE_HZ`). Those flat samples are cached and shared by every character.
 - The pose of a plain idle or walk frame is cached per race pack too, already in node space (`_loop_poses`, filled through `RigCharacter.fk_flat`). A character that only stands or walks does no sampling and no FK: one array look-up and `pose_xforms`.
+- A two-handed fighter at full stance is a plain frame too: its cache row is `race/variant|item|held_scale`, each slot filled once with the guard and the second hand already solved. Standing or walking with a greatsword costs the same look-up (bench: 60 characters all idle 0.65 ms, all walking 0.50 ms, against 0.53 / 0.48 one-handed). A swing_2h solves the second hand every frame (60 characters all swinging 2.9 ms against 1.4 one-handed; archers all drawing 3.2 ms). Characters without a hold or a bow run exactly the code they ran before.
 - If the grid step has not moved on and the rig's `pose_serial` is unchanged (a paused game, a frame rate above 60), nothing is written at all.
 - Blends, actions and IK sample and solve afresh (the action always at its exact phase time, never on the grid) and go through `pose_flat`.
 - `RigAnimator.clear_cache()` drops everything cached from `clips.json` and the packs.
@@ -248,6 +276,7 @@ The rig's z values are relative to the host and stay inside the old range (-4 to
 | 4 | feet items |
 | 5 | `TrunkOverFeet` |
 | 6-9 | torso garments by layer (a soft garment's trunk tier) |
+| 9 | a held item's `under` piece (the bow's painted string) and, while drawn, `BowString` (two `Line2D`s, `Edge` and `Core`, from `RigCharacter.set_bow_string`; the `under` piece is hidden meanwhile): under the forearm, the fist (16) over it |
 | 10 | `OverGarment`, then the arm group in tree order (`rig2_skinning.md` section 7), then the open hands |
 | 11-12 | cape mantle, pack straps |
 | 15 | the game's weapon picture (holder z 18, weapon at -3 inside it) |
@@ -269,6 +298,14 @@ The grip anchor: `position = X_hand * (hold_point + blade_dir * hold_offset)`, `
 
 The drawn weapon and the hit area therefore disagree (14.6 px mean, 22.7 px max at hit frames in the test fight). This is the interim answer to the block "FLAGGED FOR PHASE 3" in `docs/rigging_rewrite.md` 3.6; the user's decision there is still open.
 
+(Since then Option A was done: with `drives_holders` the game's holders themselves ride the rig2 hands, `Rig2Bridge.place_holders`; see the bridge's header and `docs/rigging_rewrite.md` 3.6. The two items below assume it.)
+
+**Two hands.** A two-handed item moves the MAIN hand: the guard stance and the reach share (section 5) put the main fist, and so the holder, its hit area and its tip, somewhere else than a one-handed hold would. Gameplay timing and hit sets are not touched (the A/B fight's character channel is identical on and off), but the WEAPON channel of a two-handed fighter differs from the old rig's.
+
+**Bows.** `Items/shortbow.png` is drawn sideways (stave across the weapon axis, the picture centred on the holder) while the pack stands the stave along the axis with the grip on it, so on the new rig the two pictures are 90 degrees apart. `python -m tools.rigkit.unstring shortbow` writes two textures laid out like the pack in the sprite's own space (`Rigs/items/shortbow/game_strung.png`: art + painted string; `game_unstrung.png`: the stave alone), named in `item.json` `hold.string` (`game_sprite`, `game_strung`, `game_unstrung`). While the new rig holds the bow, `Rig2Bridge` swaps ONLY the main weapon sprite's texture: `game_strung` at rest, `game_unstrung` while `RigAnimator.string_shown()` (the rig draws the string itself). Never the sprite's transform or z, the holder or the hit area. `release_weapons()`, `set_active(false)`, death, a change of weapon, `_drop_rig` and `_exit_tree` put the game's texture back. The nocks (`hold.string.nocks`, item px, measured on `art.png`), the draw depth (`draw`, 20 world px), the string's stretch cap (`max_draw_ratio`, 1.9: `string_frame` caps `draw_px` at half the nock spacing x `sqrt(k^2 - 1)`, so no drawn string half is longer than k x its straight length; at 1.9 the shortbow's 20 px draw stays whole, both halves 1.85 x straight at full draw), the line widths (`width`, `core`) and colours (`edge`, `colour`) are pack data (`RigFit.string_frame` / `core.string_frame`).
+
+**The arrow's origin** is `ProceduralCharacter.get_weapon_tip_world_position()`: the WeaponShape tip, `total_length * grip_position` = 15 world px (times the holder's `body_size_mod`) along the weapon's -Y from the holder. With Option A the holder is placed after the frame's pose, so the arrow leaves from the tip as posed on the frame the shot fires (the end of WINDUP: full draw). The pack's weapon axis runs along the stave, and at full draw the stave lies across the aim line, so that point is the end of the bow's upper limb, about 15 x body_size_mod world px to the rig's `l` side of the bow grip; the grip itself is about 48 world px ahead of the torso origin on the human (orc 67, dwarf_male 40, elf 32). The projectile code is unchanged and so is its timing; only the weapon channel's SHOT positions move. Moving the origin to the nocking point (the grip) would need a game-side change and is left to the user.
+
 ## 9. Tests (all headless)
 
 Run with `Godot_v4.6-stable_win64_console.exe --headless --audio-driver Dummy --path . res://tests/<name>.tscn`. Every test prints `PASS <name> checks=<n>` or `FAIL ...` and exits non-zero on failure. Results of the 2026-12-07 run are in `docs/rig2_in_game_testing.md` section 0.4.
@@ -278,8 +315,9 @@ Run with `Godot_v4.6-stable_win64_console.exe --headless --audio-driver Dummy --
 | `python -m tools.rigkit.clips check` | schema, marks, policy and loop invariants; `clips.json` matches `src/` |
 | `python -m tools.rigkit.pose_check` | the posed gate over 52 races (`rig2_skinning.md` section 10) |
 | `tests/rig2_parity_test` | static mode: `RigFit` against `core.py`, every pack builds |
-| `tests/rig2_pose_test` | `RigPose` against the Python fixture (`python -m tools.rigkit.pose export-fixture`); bind is identity; IK |
+| `tests/rig2_pose_test` | `RigPose` against the Python fixture (`python -m tools.rigkit.pose export-fixture`); bind is identity; IK; `ik_arm_fs`, `second_hand` (two-handed and bow), `bow_draw_point` (the anchor clamp; naga_male is a fixture race), the string points and the aux tracks |
 | `tests/rig2_skin_test` | `RigSkin` against the Python fixture |
+| `tests/rig2_two_hand_test` | the second hand on built characters: the off fist within 1 world px of grip2 for 10 races x 5 two-handed packs through idle, walk, `swing_2h`, `thrust_2h` (`KNOWN_GAPS`), the reach share under 20 world px, INFO rows for every pack; flat = dictionary path; the shared hold cache row; the bow's phase lock, string (on the fingers and nocks, z 9, painted string hidden), draw depth and aim yaw; on every race pack with a bow at windup_end, the twang and the hit: each string half at most `max_draw_ratio` + 0.05 x straight, the drawing fist never behind the head joint, naga_male clamped, human and orc not; the bridge's clip table and bow texture swap |
 | `tests/rig2_posed_test` | animated mode: node set, bindings, z and tree order, bones, skinned arrays against the fixture, `cpu` mode vertices, wear and remove mid-pose |
 | `tests/rig2_animator_test` | the animator's layers and phase lock; the flat sample and pose paths against the dictionary path; `setup()` forgetting the last rig; the bridge on a fake host (weapon picture, stand-by, corpse, `attack_clip`, holder z 18 against the fist's z); the game's mode (6.3): death and equipment out of view, a hidden character shown, the pose rates standing / turning / walking / blending / attacking / zoomed out, a weapon swapped in while standing |
 | `tests/rig2_ab_fight_test` | one scripted fight (six fighters: three in melee among 566 pegs, an archer, one who walks the whole fight and swings in mid-stride, one who fires a pistol at the walker with the arm aimed by IK) run flag off, on, off, twice over: with the global RNG re-seeded every frame, and with it seeded once per fight and every frame paced by a 17 ms sleep. The gameplay log must be identical in each trio. Then the wiring on one character |
@@ -314,7 +352,7 @@ So the all-attacking case goes over 2 ms under CPU load. Renderer cost is not in
 **Offline, no windows.** `python -m tools.rigkit.anim_sheet` uses `pose.py` and `skin.py`, the same arithmetic as the engine, and writes to `tools/rigkit/out/anim/`:
 
 - `--race orc --clip walk [--outfit a,b] [--frames N] [--gif]`: a strip with the contact frame outlined, and a GIF at game scale times 3.
-- `--overview CLIP T`: all races at one pose.
+- `--overview CLIP T [--outfit a,b]`: all races at one pose. Each race poses through the same `frame_sample` / `frame_string` as the strips, so a two-handed item or a bow gets its second hand and the drawn string.
 - `--skin-look [RACE ..]`, `--skin-joints [RACE ..]`, `--skin-gifs [RACE ..]`: dressed review sheets, joint close-ups, dressed GIFs.
 - `--selftest`: the all-zero sample equals `render.compose`.
 
@@ -326,10 +364,18 @@ So the all-attacking case goes over 2 ms under CPU load. Renderer cost is not in
 
 ## 11. What is not done
 
-- **Bows have no clip.** An archer on the new rig stands in idle while shooting. The arrow leaves from the hidden old rig's bow tip.
-- **Two-handed weapons** are held in one hand. The second hand is not brought to `grip2`.
+- **The off arm of dwarf_male and halfling** sits behind the shoulder line in the two-handed guard on some poses (`arm_under`), so the fists are partly under the head and beard; only human and orc are asserted in front.
+- **The dwarf_male glaive** follow-through (swing_2h, end of STRIKE) misses grip2 by 0.9 world px, half_elf_female's by 1.4 (a `KNOWN_GAPS` row).
+- **Shortened reach**: 38 of 260 race/pack rows still miss grip2 by more than 1 world px at the guard or the hit, all on long-hafted packs and long-bodied, short-armed races (aedelf_*, cerebrals_female, grimalkin_*, high_elf_female, human_female, human_undead_male, naga_male, goluna_male; `rig2_two_hand_test` prints them as `GAP`). The reach share moves the main hand up to about 21 world px (grimalkin_female) and stops there.
+- **No left-handed bow and no mirrored two-handed clips**: a bow or a two-handed item in the off hand is held one-handed.
+- **Two-handed holders move**, so a two-handed fighter's weapon channel (hit area, tip) differs from the old rig's (section 8); the gameplay channel does not.
+- **The arrow leaves from the bow's limb tip**, not the nocking point (section 8): about 15 world px from the grip. Not seen in the sheets; worth a decision if arrows are seen leaving the tip.
+- **The bow limbs never flex**: the nocks stay put and the string stretches (1.85 x straight per half at full draw, capped by `max_draw_ratio`). Invisible at game size on normal races. Later: move the nocks in a little while drawn.
+- **Short-armed archers anchor short**: naga_male and goluna_male stop at the head (anchor clamp), short of the 20 px draw.
+- **The two-handed guard is cramped**: `guard_2h` holds the hilt just under the chin; at game size on dwarf_male and half_elf_female the blade seems to grow out of the beard or chin. Pushing the hilt 4 to 6 world px forward and down (a `guard_2h` edit plus the first and last keys of `swing_2h` / `thrust_2h`) was left for a later pass.
+- **Polearms are held at the butt**: both fists sit at the end of the haft (the `grip2` data and the guard pose), with no shaft behind the hands. A mid-haft lead hand would read more like a polearm.
 - **Only 21 item packs exist**, so many characters fall back to the old rig (`strict_items`).
-- **M2 clips**: `bow_draw`, `cast`, `hit` flinch, `death`, `thrust_left`. Drafts of some are parked in `Rigs/clips/src/`.
+- **M2 clips**: `cast`, `hit` flinch, `death`, `thrust_left`. Drafts of some are parked in `Rigs/clips/src/`.
 - **`legacy` packs are untuned**: no helm, eye-line or shoulder tuning by eye, and `pose_check` runs on `default` packs only.
 - **The drawn weapon is not where the hit area is** (section 8). Needs the user's phase 3 decision.
 - **The orc's drawn weapon reaches 16 to 29 px past its melee reach** (`rig2_in_game_testing.md` section 0.6). A known gap; five options wait for the user.
@@ -345,3 +391,4 @@ So the all-attacking case goes over 2 ms under CPU load. Renderer cost is not in
 1. **Weapon hit area** (phase 3): Option A or B in `docs/rigging_rewrite.md` 3.6, and what to do with the outward push. Needed before the old rig can be deleted.
 2. **Orc overshoot**: one of the five options in `rig2_in_game_testing.md` 0.6.
 3. **Death clip** (M2): delaying the death marker by the clip's length needs one more host edit.
+4. **Two hands and the bow** (round 1 of the 2026-12-07 plan): the new `guard_2h` / `swing_2h` / `thrust_2h` clips (without them the off hand cannot reach grip2 on today's clips); the bow sprite's texture swap; the draw depth of 20 world px; the aim yaw clamp of 30 degrees; what to do about the dwarf and halfling off arm behind the shoulder line; whether the arrow should leave from the grip rather than the limb tip.

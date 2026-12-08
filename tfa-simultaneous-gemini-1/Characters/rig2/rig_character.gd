@@ -101,6 +101,8 @@ var _skinned: Dictionary = {}                              # Polygon2D -> RigSki
 var _under: Dictionary = {"l": false, "r": false}          # side -> its arm is behind the shoulder line (RigSkin.arms_behind)
 var _seq: int = 0                                          # build order of arm-group nodes
 var _fk_plan: RigPose.FkPlan = null                        # RigPose.fk's constants for this pack
+var _bow_string: Node2D = null                             # "BowString": the drawn string (set_bow_string), made on first use
+var _bow_pts: PackedVector2Array = PackedVector2Array()    # the points it shows (node space), empty = hidden
 # apply_pose's flat copies of _bound and _bones (rebuilt when a node is bound or unbound)
 var _b_dirty: bool = true
 var _b_nodes: Array[Node2D] = []
@@ -563,6 +565,8 @@ func clear() -> void:
 	_under = {"l": false, "r": false}
 	_seq = 0
 	_fk_plan = null
+	_bow_string = null
+	_bow_pts = PackedVector2Array()
 	_node_plan = null
 	pose_serial += 1
 	_posed_stale = false
@@ -1529,16 +1533,193 @@ func held_frame(item_id: String, side: String) -> Dictionary:
 ## Where the SECOND hand closes on a two-handed item held in `side`'s hand, in this
 ## node's space ({} when the item has no grip2). The point lives in hold.grip2 (ingest
 ## writes it there; a grip2 FRAME would ask every race for a grip2 frame); a legacy
-## frames.grip2 is still read. Phase 2's arm IK reaches the other hand's grip frame
-## to it; nothing moves in bind pose.
+## frames.grip2 is still read (RigFit.grip2_point). two_hand_spec carries it to the
+## animator, whose second-hand layer closes the off fist on it.
 func grip_target(item_id: String, side: String) -> Dictionary:
 	var item: Dictionary = RigLibrary.item(item_id)
-	var hold: Dictionary = item.get("hold", {})
-	var iframes: Dictionary = item.get("frames", {})
-	var g2: Variant = hold.get("grip2", iframes.get("grip2"))
-	if not (g2 is Dictionary) or not _race.get("frames", {}).has("grip_" + side):
+	if item.is_empty():
 		return {}
-	var g2d: Dictionary = g2
-	var pts: PackedVector2Array = PackedVector2Array([RigFit._v(g2d["o"])])
-	var fitted: PackedVector2Array = RigFit.fit_points(item, RigLibrary.skeleton(), _race, pts, side)
-	return {"position": fitted[0] - _origin}
+	var g2: Vector2 = RigFit.grip2_point(item, RigLibrary.skeleton(), _race, side)
+	if g2 == Vector2.INF:
+		return {}
+	return {"position": g2 - _origin}
+
+
+# ------------------------------------------------------------------ second hand
+
+## RigPose.fk_plan of this pack, PACK space (RigLibrary's cache): what
+## RigPose.second_hand_flat and arm_hand_xform take.
+func pack_fk_plan() -> RigPose.FkPlan:
+	if _fk_plan == null:
+		_fk_plan = RigLibrary.fk_plan(_race)
+	return _fk_plan
+
+
+## RigPose.ik_plan of this pack, PACK space (RigLibrary's cache).
+func pack_ik_plan() -> RigPose.IkPlan:
+	return RigLibrary.ik_plan(_race)
+
+
+## Can the off hand of `main` work a second point at all: both arms in the pack, the
+## hand rig on both sides, a fist to close (cannot_grip) and the grip frames.
+func _second_hand_ok(main: String) -> bool:
+	if _race.is_empty():
+		return false
+	var off: String = "l" if main == "r" else "r"
+	var frames: Dictionary = _race.get("frames", {})
+	return RigPose.has_arm(frames, "l") and RigPose.has_arm(frames, "r") and RigFit.hand_rig_ok(_race, off) \
+		and RigFit.hand_rig_ok(_race, main) and cannot_grip(off) == "" and frames.has("grip_" + main) \
+		and frames.has("grip_" + off)
+
+
+func _spec_key(kind: String, item_id: String, main: String) -> String:
+	var dirs: Array = _race.get("_dirs", [])
+	var pack: String = str(dirs[0]) if not dirs.is_empty() else race_id + "/" + variant
+	return "%s|%s|%s|%s|%.4f" % [pack, kind, main, item_id, held_scale()]
+
+
+## The second hand of a TWO-HANDED item (hold.grip2) held in `main`, for
+## RigAnimator.set_hold: a RigPose.HoldSpec in PACK space (RigFit.two_hand_frames; the
+## off fist closes on grip2 with its handle along the main hand's blade). null when the
+## item has no grip2 or this pack cannot (_second_hand_ok). Whether the off hand is FREE
+## is the caller's business (Rig2Bridge.describe). key = "item|held_scale": the
+## animator's pose-cache row. Built once per pack, item and held scale (RigLibrary).
+func two_hand_spec(item_id: String, main: String = "r") -> RigPose.HoldSpec:
+	if not _second_hand_ok(main):
+		return null
+	var ck: String = _spec_key("2h", item_id, main)
+	if RigLibrary.has_hold_spec(ck):
+		return RigLibrary.hold_spec(ck)
+	var spec: RigPose.HoldSpec = null
+	var item: Dictionary = RigLibrary.item(item_id)
+	if not item.is_empty():
+		var tf: Dictionary = RigFit.two_hand_frames(item, RigLibrary.skeleton(), _race, main)
+		var g2: Vector2 = tf["g2"]
+		if g2 != Vector2.INF:
+			spec = _spec_from(tf, main, item_id)
+			spec.point = g2
+			spec.heading = spec.main_dir
+	RigLibrary.store_hold_spec(ck, spec)
+	return spec
+
+
+## The string hand of a BOW (hold.string) held in `main`, for RigAnimator.set_bow: a
+## RigPose.HoldSpec in PACK space with the string (RigFit.string_frame): nocks, mid,
+## n, draw_px, the line widths and colours, the under layer's z. The off fist holds
+## the string point mid - n x draw_px x depth with its handle along the nock line.
+## null without a hold.string or when this pack cannot (_second_hand_ok).
+func bow_spec(item_id: String, main: String = "r") -> RigPose.HoldSpec:
+	if not _second_hand_ok(main):
+		return null
+	var ck: String = _spec_key("bow", item_id, main)
+	if RigLibrary.has_hold_spec(ck):
+		return RigLibrary.hold_spec(ck)
+	var spec: RigPose.HoldSpec = null
+	var item: Dictionary = RigLibrary.item(item_id)
+	if not item.is_empty():
+		var skel: Dictionary = RigLibrary.skeleton()
+		var sf: Dictionary = RigFit.string_frame(item, skel, _race, main)
+		if not sf.is_empty():
+			var tf: Dictionary = RigFit.two_hand_frames(item, skel, _race, main)
+			spec = _spec_from(tf, main, item_id)
+			var nocks: PackedVector2Array = sf["nocks"]
+			spec.bow = true
+			spec.nocks = nocks
+			spec.mid = sf["mid"]
+			spec.n = sf["n"]
+			spec.draw_px = float(sf["draw_px"])
+			spec.edge_px = float(sf["edge_px"])
+			spec.core_px = float(sf["core_px"])
+			spec.point = spec.mid
+			spec.heading = nocks[1] - nocks[0]
+			var hold: Dictionary = item.get("hold", {})
+			var st: Dictionary = hold.get("string", {})
+			spec.edge_col = _rgb(st.get("edge", [24, 24, 25]))
+			spec.core_col = _rgb(st.get("colour", [216, 217, 219]))
+			spec.under_z = RigFit.under_z(item, skel)
+	RigLibrary.store_hold_spec(ck, spec)
+	return spec
+
+
+func _spec_from(tf: Dictionary, main: String, item_id: String) -> RigPose.HoldSpec:
+	var spec: RigPose.HoldSpec = RigPose.HoldSpec.new()
+	var off: String = "l" if main == "r" else "r"
+	spec.key = "%s|%.4f" % [item_id, held_scale()]
+	spec.main = RigPose.SIDES.find(main)
+	spec.off = RigPose.SIDES.find(off)
+	spec.main_centre = tf["main_centre"]
+	spec.main_dir = tf["main_dir"]
+	spec.off_centre = tf["off_centre"]
+	spec.off_dir = tf["off_dir"]
+	spec.main_dir_deg = rad_to_deg(spec.main_dir.angle())
+	spec.off_dir_deg = rad_to_deg(spec.off_dir.angle())
+	spec.share = true
+	spec.bend = float(RigPose.TWO_HAND_BEND[off])
+	return spec
+
+
+static func _rgb(v: Variant) -> Color:
+	var a: Array = v
+	return Color8(int(a[0]), int(a[1]), int(a[2]))
+
+
+## Show the bow's string as two straight runs nock -> drawing fingers -> nock (`pts`,
+## THIS NODE's space, 3 points), or hide it (empty `pts`). While it shows, the item's
+## painted straight string (its "under" piece, meta part "under") is hidden; hiding the
+## string shows it again. Lines: `spec`'s edge and core widths and colours, at its
+## under_z (under the arms, the fist over it). Points are only written when they change.
+func set_bow_string(pts: PackedVector2Array, spec: RigPose.HoldSpec = null) -> void:
+	if pts.is_empty():
+		if _bow_pts.is_empty():
+			return
+		_bow_pts = PackedVector2Array()
+		if _bow_string != null:
+			_bow_string.visible = false
+		_show_under(true)
+		return
+	if _bow_string == null:
+		if spec == null:
+			return
+		_bow_string = Node2D.new()
+		_bow_string.name = "BowString"
+		_bow_string.z_index = spec.under_z
+		_bow_string.z_as_relative = true
+		for part: String in ["Edge", "Core"]:
+			var ln: Line2D = Line2D.new()
+			ln.name = part
+			ln.antialiased = false
+			ln.begin_cap_mode = Line2D.LINE_CAP_NONE
+			ln.end_cap_mode = Line2D.LINE_CAP_NONE
+			ln.joint_mode = Line2D.LINE_JOINT_ROUND
+			ln.width = maxf(spec.edge_px if part == "Edge" else spec.core_px, 0.5)
+			ln.default_color = spec.edge_col if part == "Edge" else spec.core_col
+			_bow_string.add_child(ln)
+		add_child(_bow_string)
+	var was_hidden: bool = _bow_pts.is_empty()
+	if pts != _bow_pts:
+		_bow_pts = pts
+		for child: Node in _bow_string.get_children():
+			var line: Line2D = child
+			line.points = pts
+	if was_hidden:
+		_bow_string.visible = true
+		_show_under(false)
+
+
+## The points the string shows (node space; empty while hidden).
+func bow_string_points() -> PackedVector2Array:
+	return _bow_pts
+
+
+func bow_string_node() -> Node2D:
+	return _bow_string
+
+
+func _show_under(on: bool) -> void:
+	for item_id: String in _worn.keys():
+		var nodes: Array = _worn[item_id]
+		for n: Variant in nodes:
+			if is_instance_valid(n) and n is CanvasItem:
+				var ci: CanvasItem = n
+				if ci.has_meta("part") and str(ci.get_meta("part")) == "under":
+					ci.visible = on

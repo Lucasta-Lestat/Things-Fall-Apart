@@ -10,13 +10,16 @@
     "swing_right": "ends",
     "swing_left": "ends",
     "thrust": "ends",
-    "bow_draw": "start",
+    "bow_draw": "ends",
     "idle": "absolute",
     "walk": "absolute",
     "drink": "ends",
     "shield_guard": "start",
     "laugh": "relative",
     "cheer": "relative",
-    "hit_react": "relative"
+    "hit_react": "relative",
+    "guard_2h": "absolute",
+    "swing_2h": "absolute",
+    "thrust_2h": "absolute"
   }
 }

@@ -3,6 +3,7 @@
     python -m tools.rigkit.clips import [--gen PATH] [--force]
     python -m tools.rigkit.clips build
     python -m tools.rigkit.clips check
+    python -m tools.rigkit.clips dump NAME
 
 Contract: docs/design/rig2_animation.md section 4.
 
@@ -48,11 +49,29 @@ ROT_CH = ARM_CH + ("head", "torso")
 POS_CH = ("root", "head", "foot_l", "foot_r")
 SCALE_CH = ("torso",)
 TRACK_KEYS = ("rot", "elev", "pos", "scale")
+# per-clip scalar tracks the animator reads by name (RigPose.aux_value): no flat-sample
+# slot, never laid over a pose. bow_draw: reach (how much the off hand works the
+# string), hand (draw depth 0..1), string (>= 0.5: the string is drawn to the fingers),
+# twang (the released string's overshoot, in draw depths).
+AUX_CHANNELS = ("reach", "hand", "string", "twang")
 POLICIES = ("ends", "start", "relative", "absolute", "none")
 MARKS = ("windup_end", "hit", "strike_end")
 # clips the game plays as attacks: each one that is built must carry marks.
 ATTACK_CLIPS = ("swing_right", "swing_left", "thrust", "thrust_left",
-                "bow_draw", "cast")
+                "bow_draw", "cast", "swing_2h", "thrust_2h")
+# the arm an attack clip attacks with, where the largest upper-arm sweep would not say
+# it (bow_draw also keys the off arm, as a fallback for an archer with no string hand)
+ATTACK_SIDE = {"bow_draw": "r"}
+# two-handed attacks start and end on this clip's pose (the stance layer's guard)
+GUARD_2H = "guard_2h"
+CLIPS_2H = ("swing_2h", "thrust_2h")
+# bow_draw's stave rule: Rigs/items/shortbow/item.json hold.angle (the stave lies along
+# the item axis, the string on its +x side); at windup_end and hit the stave lies across
+# the aim line, string toward the archer: torso + upperarm_r + forearm_r + hand_r +
+# BOW_HOLD_DEG = 180 within BOW_STAVE_TOL
+BOW_HOLD_DEG = 120.0
+BOW_STAVE_TOL = 10.0
+BOW_REACH_MIN = 0.75      # share of the nominal arm chain the bow hand is ahead of the shoulders at full draw
 # clips M1 must ship.
 REQUIRED_CLIPS = ("idle", "walk", "swing_right", "swing_left", "thrust")
 ND = 4                    # decimals kept in every written number
@@ -99,7 +118,7 @@ def _dump_tracks(d, pad):
 def _dump_clip(c, pad):
     rows = []
     for k, v in c.items():
-        body = _dump_tracks(v, pad + "  ") if k in TRACK_KEYS else _dump_inline(v)
+        body = _dump_tracks(v, pad + "  ") if k in TRACK_KEYS or k == "aux" else _dump_inline(v)
         rows.append(pad + "  " + json.dumps(k) + ": " + body)
     return "{\n" + ",\n".join(rows) + "\n" + pad + "}"
 
@@ -211,6 +230,8 @@ def mirror_clip(c):
                   for ch, ks in c.get("pos", {}).items()}
     out["scale"] = {ch: [list(k) for k in ks]
                     for ch, ks in c.get("scale", {}).items()}
+    if "aux" in c:
+        out["aux"] = {ch: [list(k) for k in ks] for ch, ks in c["aux"].items()}
     return out
 
 
@@ -253,6 +274,8 @@ def apply_policy(c, mode, rig):
     out["rot"], out["elev"] = rot, elev
     out["pos"] = {ch: [list(k) for k in ks] for ch, ks in c.get("pos", {}).items()}
     out["scale"] = {ch: [list(k) for k in ks] for ch, ks in c.get("scale", {}).items()}
+    if "aux" in c:
+        out["aux"] = {ch: [list(k) for k in ks] for ch, ks in c["aux"].items()}
     return out
 
 
@@ -322,7 +345,7 @@ def validate_clip(name, c, errs, built=False):
         if extra:
             errs.append("%s: a mirror_of clip may not also carry %s" % (name, extra))
         return
-    allowed = {"length", "loop", "hold_last", "marks"} | set(TRACK_KEYS)
+    allowed = {"length", "loop", "hold_last", "marks", "aux"} | set(TRACK_KEYS)
     if not built:
         allowed |= {"name", "draft", "notes"}
     for k in c:
@@ -349,6 +372,34 @@ def validate_clip(name, c, errs, built=False):
                 errs.append("%s: marks out of order: need 0 <= windup_end <= hit"
                             " <= strike_end <= length" % name)
     _check_tracks(name, c, errs, built)
+    _check_aux(name, c, errs, built)
+
+
+def _check_aux(name, c, errs, built):
+    aux = c.get("aux", {})
+    if not isinstance(aux, dict):
+        errs.append("%s: aux is not an object" % name)
+        return
+    length = c.get("length")
+    for ch, keys in aux.items():
+        where = "%s.aux.%s" % (name, ch)
+        if ch not in AUX_CHANNELS:
+            errs.append("%s: unknown aux channel (want one of %s)" % (where, list(AUX_CHANNELS)))
+            continue
+        if not isinstance(keys, list) or not keys:
+            errs.append("%s: empty key list" % where)
+            continue
+        try:
+            ts = [_split(k, 1)[0] for k in keys]
+        except ClipError as e:
+            errs.append("%s: %s" % (where, e))
+            continue
+        if any(b <= a for a, b in zip(ts, ts[1:])):
+            errs.append("%s: key times not strictly increasing" % where)
+        if ts[0] < -EPS or ts[-1] > length + EPS:
+            errs.append("%s: key time outside [0, %s]" % (where, length))
+        if built and (abs(ts[0]) > EPS or abs(ts[-1] - length) > EPS):
+            errs.append("%s: built keys must run from 0 to length" % where)
 
 
 # --------------------------------------------------------------------------
@@ -423,6 +474,19 @@ def build_data(rig, src):
                     ks.append(_key(length, ks[-1][1:n + 1]))
                 tracks[ch] = ks
             clip[group] = tracks
+        if res.get("aux"):
+            aux = {}
+            for ch in AUX_CHANNELS:
+                keys = res["aux"].get(ch)
+                if not keys:
+                    continue
+                ks = [_key(k[0], k[1:2], *k[2:]) for k in keys]
+                if ks[0][0] > EPS:
+                    ks.insert(0, _key(0.0, ks[0][1:2]))
+                if ks[-1][0] < length - EPS:
+                    ks.append(_key(length, ks[-1][1:2]))
+                aux[ch] = ks
+            clip["aux"] = aux
         out[name] = clip
     order = ([n for n in REQUIRED_CLIPS if n in out]
              + [n for n in out if n not in REQUIRED_CLIPS])
@@ -521,8 +585,11 @@ def hand_forward(s, side):
     return y
 
 
-def attack_side(clip):
-    """The arm an attack clip drives hardest (largest upper-arm sweep)."""
+def attack_side(clip, name=None):
+    """The arm an attack clip attacks with: ATTACK_SIDE[name], else the arm it drives
+    hardest (largest upper-arm sweep)."""
+    if name in ATTACK_SIDE:
+        return ATTACK_SIDE[name]
     best, side = -1.0, "r"
     for s in SIDES:
         keys = clip["rot"].get("upperarm_" + s)
@@ -548,7 +615,8 @@ def key_times(clip):
 # on the way to the wind-up, the blade already past the target at the hit mark,
 # a recovery that held still), so the pin is replaced by what the eye asked for.
 BLADE_HOLD_DEG = 60.0     # Rigs/skeleton.json hands.hold.angles sword: blade vs hand axis
-HIT_BLADE_TOL = {"swing_right": 30.0, "swing_left": 30.0, "thrust": 12.0, "thrust_left": 12.0}
+HIT_BLADE_TOL = {"swing_right": 30.0, "swing_left": 30.0, "thrust": 12.0, "thrust_left": 12.0,
+                 "swing_2h": 30.0, "thrust_2h": 12.0}
 REST_HAND_MAX = 1.25      # torso.lx: the rest hand stays this close ahead of the shoulder
 
 
@@ -610,7 +678,7 @@ def check_data(rig, src, built, errs):
                                 % (name, t, bad))
         # hit = the key where the attacking hand is furthest forward
         if c["marks"]:
-            side = attack_side(c)
+            side = attack_side(c, name)
             ts = key_times(c)
             hit = c["marks"]["hit"]
             for m in MARKS:
@@ -630,10 +698,11 @@ def check_data(rig, src, built, errs):
         if not 0.0 <= f <= REST_HAND_MAX:
             errs.append("rest: hand_%s is %.2f torso.lx ahead of the shoulder line,"
                         " want 0..%s (a standing figure's arms hang)" % (side, f, REST_HAND_MAX))
+    guard = clips.get(GUARD_2H)
     for name, c in clips.items():
         if not c["marks"] or name not in HIT_BLADE_TOL:
             continue
-        side = attack_side(c)
+        side = attack_side(c, name)
         m = c["marks"]
         at = lambda t: sample(built, name, t)
         # at the hit mark a held blade points along the facing (thrust) or is
@@ -644,7 +713,8 @@ def check_data(rig, src, built, errs):
                         " (limit %.0f)" % (name, off, HIT_BLADE_TOL[name]))
         # the wind-up draws the hand back, never forward of the rest pose,
         # and no sample on the way there jabs forward
-        rest_f = hand_forward(rest, side)
+        # a two-handed attack winds up from the guard, not from the hanging rest pose
+        rest_f = hand_forward(sample(built, GUARD_2H, 0.0) if name in CLIPS_2H and guard else rest, side)
         n = 12
         for i in range(1, n + 1):
             t = m["windup_end"] * i / n
@@ -656,6 +726,8 @@ def check_data(rig, src, built, errs):
         # the recovery moves: strike_end is not already the rest pose
         if not _diff(at(m["strike_end"]), at(c["length"]), 1.0):
             errs.append("%s: the recovery holds still (strike_end equals the end pose)" % name)
+    _check_2h(src, built, errs)
+    _check_bow(built, errs)
     # swing_left is the exact mirror (channel order is not compared)
     sr = clips.get("swing_right")
     sl = clips.get("swing_left")
@@ -671,8 +743,109 @@ def check_data(rig, src, built, errs):
     for name, c in src.items():
         base = c.get("mirror_of")
         if base and name in clips and base in clips and clips[name]["marks"]:
-            if attack_side(clips[name]) == attack_side(clips[base]):
+            if attack_side(clips[name], name) == attack_side(clips[base], base):
                 errs.append("%s: mirror drives the same hand as %s" % (name, base))
+
+
+def _check_2h(src, built, errs):
+    """guard_2h is one pose (a single key time in src); every two-handed attack starts and
+    ends on it, so the stance layer hands over to the attack and back with no jump."""
+    clips = built["clips"]
+    guard = clips.get(GUARD_2H)
+    present = [n for n in CLIPS_2H if n in clips]
+    if not present:
+        return
+    if guard is None:
+        errs.append("%s needs %s (they start and end on it)" % (", ".join(present), GUARD_2H))
+        return
+    g_src = src.get(GUARD_2H, {})
+    times = set()
+    for g in TRACK_KEYS:
+        for keys in g_src.get(g, {}).values():
+            times.update(float(k[0]) for k in keys)
+    if len(times) != 1:
+        errs.append("%s: must be one pose (one key time in src), got %s" % (GUARD_2H, sorted(times)))
+    if guard["marks"]:
+        errs.append("%s: a stance carries no marks" % GUARD_2H)
+    gs = sample(built, GUARD_2H, 0.0)
+    for name in present:
+        c = clips[name]
+        for g in ("rot", "elev"):
+            for ch in guard[g]:
+                keys = c[g].get(ch)
+                if not keys:
+                    errs.append("%s: does not drive %s.%s (the guard does)" % (name, g, ch))
+                    continue
+                for k in (keys[0], keys[-1]):
+                    if abs(float(k[1]) - gs[g][ch]) > 1e-6:
+                        errs.append("%s: %s.%s key at t=%s is %s, the guard's is %s (start and end on %s)"
+                                    % (name, g, ch, k[0], k[1], gs[g][ch], GUARD_2H))
+
+
+def _check_bow(built, errs):
+    """bow_draw: the stave across the aim line at full draw and release, the string
+    drawn through the wind-up and let go after it, a draw that only deepens, and the bow
+    arm out toward the target."""
+    c = built["clips"].get("bow_draw")
+    if c is None:
+        return
+    m = c["marks"]
+    aux = c.get("aux", {})
+    for ch in ("reach", "hand", "string"):
+        if ch not in aux:
+            errs.append("bow_draw: aux.%s is missing" % ch)
+    if errs:
+        return
+    av = lambda ch, t: sample_keys(aux[ch], t, 1)[0] if ch in aux else 0.0
+    for mk in ("windup_end", "hit"):
+        s = sample(built, "bow_draw", m[mk])
+        off = abs((hand_heading(s, "r") + BOW_HOLD_DEG - 180.0 + 180.0) % 360.0 - 180.0)
+        if off > BOW_STAVE_TOL:
+            errs.append("bow_draw: at %s the stave is %.1f degrees off across the aim line (limit %.0f)"
+                        % (mk, off, BOW_STAVE_TOL))
+    w = m["windup_end"]
+    if av("string", w) < 0.5 or abs(av("hand", w) - 1.0) > 1e-6 or av("reach", w) < 1.0 - 1e-6:
+        errs.append("bow_draw: at windup_end the string must be drawn (string >= 0.5), at full depth"
+                    " (hand 1) and held (reach 1): got %.2f / %.2f / %.2f"
+                    % (av("string", w), av("hand", w), av("reach", w)))
+    t0 = None
+    for k in aux["string"]:
+        if k[1] >= 0.5:
+            t0 = k[0]
+            break
+    if t0 is not None:
+        prev = -1.0
+        for i in range(25):
+            t = t0 + (w - t0) * i / 24.0
+            h = av("hand", t)
+            if h < prev - 1e-9:
+                errs.append("bow_draw: the draw slackens at t=%.3f (hand %.3f after %.3f)" % (t, h, prev))
+                break
+            prev = h
+    for i in range(1, 25):
+        t = w + 0.001 + (c["length"] - w - 0.001) * i / 24.0
+        if av("string", t) >= 0.5:
+            errs.append("bow_draw: the string is still drawn at t=%.3f, after windup_end (the release)" % t)
+            break
+    s = sample(built, "bow_draw", w)
+    sx = s["scale"]["torso"][0]
+    shoulder = s["pos"]["root"][1] + NOM_SHOULDER * sx * math.sin(math.radians(s["rot"]["torso"]))
+    ahead = hand_forward(s, "r") - shoulder
+    if ahead < BOW_REACH_MIN * (NOM_UPPER + NOM_FORE):
+        errs.append("bow_draw: at full draw the bow hand is %.2f torso.lx ahead of its shoulder, want >= %.2f"
+                    % (ahead, BOW_REACH_MIN * (NOM_UPPER + NOM_FORE)))
+
+
+def cmd_dump(args):
+    """Print one built clip as build writes it (fresh from src/, not from clips.json)."""
+    rig, src = load_src()
+    built, _drafts = build_data(rig, src)
+    c = built["clips"].get(args.name)
+    if c is None:
+        print("no built clip %r (built: %s)" % (args.name, ", ".join(built["clips"])))
+        return 1
+    print(json.dumps(args.name) + ": " + _dump_clip(c, ""))
+    return 0
 
 
 def cmd_check(_args):
@@ -885,9 +1058,11 @@ def main(argv=None):
     pi.add_argument("--force", action="store_true", help="overwrite hand-edited src files")
     sub.add_parser("build", help="src/ -> clips.json")
     sub.add_parser("check", help="validate src/ and clips.json")
+    pd = sub.add_parser("dump", help="print one clip as build resolves it")
+    pd.add_argument("name")
     args = ap.parse_args(argv)
     try:
-        return {"import": cmd_import, "build": cmd_build, "check": cmd_check}[args.cmd](args)
+        return {"import": cmd_import, "build": cmd_build, "check": cmd_check, "dump": cmd_dump}[args.cmd](args)
     except ClipError as e:
         print("FAIL clips %s\n%s" % (args.cmd, e))
         return 1

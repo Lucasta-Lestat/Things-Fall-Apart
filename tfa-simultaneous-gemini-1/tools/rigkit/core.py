@@ -716,6 +716,74 @@ def hold_centre(skel, race, side, guard=True):
     return np.asarray(g["o"], float) - back * float(palm["ly"]) * np.asarray(palm["ax"], float)
 
 
+def grip2_point(item, skel, race, side):
+    """Where the second hand closes on a two-handed item held in `side`'s hand, race pack
+    px in bind (hold.grip2's origin, or a legacy frames.grip2, through fit_points). None
+    when the item has no grip2. RigFit.grip2_point is the twin."""
+    g2 = item.get("hold", {}).get("grip2", item.get("frames", {}).get("grip2"))
+    if not isinstance(g2, dict):
+        return None
+    xy, _n, _w = fit_points(item, skel, race, np.asarray([g2["o"]], float), side)
+    return [float(xy[0][0]), float(xy[0][1])]
+
+
+def two_hand_frames(item, skel, race, main="r"):
+    """The bind constants of a second hand on an item held in `main` (pack px, unit dirs):
+        g2           grip2_point (None without a grip2)
+        main_centre  the main fist's hold centre (the item's guard rule)
+        main_dir     the item's direction in the main fist (hold_frame ax)
+        off_centre   the off fist's centre (hold_centre, no guard: the deeper shaft hold)
+        off_dir      the direction the off fist holds a handle at the item's hold angle
+    The off fist closes round the second point with off_dir along the posed main_dir
+    (pose.second_hand). Hand rig on both sides needed (hand_rig_ok)."""
+    off = "l" if main == "r" else "r"
+    guard = bool(item.get("hold", {}).get("guard", True))
+    mc = hold_centre(skel, race, main, guard)
+    oc = hold_centre(skel, race, off, False)
+    return {"g2": grip2_point(item, skel, race, main),
+            "main_centre": [float(mc[0]), float(mc[1])],
+            "main_dir": [float(v) for v in hold_frame(item, skel, race, main)["ax"]],
+            "off_centre": [float(oc[0]), float(oc[1])],
+            "off_dir": [float(v) for v in hold_frame(item, skel, race, off)["ax"]]}
+
+
+def string_frame(item, skel, race, side="r"):
+    """A bow's string in race pack px, bind, held in `side` (item.json hold.string):
+        nocks    the two nock points (hold.string.nocks through fit_points)
+        mid      their midpoint, where the straight string's middle is
+        n        unit normal of the nock line, toward the grip (the stave): a draw pulls
+                 the string's middle along -n
+        draw_px  full draw depth: hold.string.draw (world px) x the hold frame's pack px
+                 per world px (held_scale in it), capped by hold.string.max_draw_ratio
+                 (k > 1, optional): at full draw neither string half may be longer than
+                 k x half the nock spacing, so draw_px <= half x sqrt(k^2 - 1)
+        edge_px, core_px  the drawn string's full and core widths (item px x pack px per
+                 item px)
+    None when the item has no hold.string. RigFit.string_frame is the twin."""
+    st = item.get("hold", {}).get("string")
+    if not isinstance(st, dict):
+        return None
+    xy, _n, _w = fit_points(item, skel, race, np.asarray(st["nocks"], float), side)
+    n0 = xy[0]
+    n1 = xy[1]
+    mid = (n0 + n1) * 0.5
+    d = n1 - n0
+    nv = np.array([-d[1], d[0]]) / max(float(np.hypot(d[0], d[1])), 1e-9)
+    hf = hold_frame(item, skel, race, side)
+    if float(np.dot(nv, np.asarray(hf["o"], float) - mid)) < 0.0:
+        nv = -nv
+    per_item = float(hf["lx"]) / float(item["frames"]["grip"]["lx"])
+    w = float(st.get("width", 0.0)) * per_item
+    draw_px = float(st.get("draw", 0.0)) * float(hf["lx"])
+    k = float(st.get("max_draw_ratio", 0.0))
+    if k > 1.0:
+        draw_px = min(draw_px, float(np.hypot(d[0], d[1])) * 0.5 * math.sqrt(k * k - 1.0))
+    return {"nocks": [[float(n0[0]), float(n0[1])], [float(n1[0]), float(n1[1])]],
+            "mid": [float(mid[0]), float(mid[1])], "n": [float(nv[0]), float(nv[1])],
+            "draw_px": draw_px,
+            "edge_px": w, "core_px": w * float(st.get("core", 0.4))}
+
+
 def held_tail(item, mesh):
     """Per mesh cell: True when the cell lies well behind the item's hold point (its
     `grip` frame origin: the back of the guard, or the middle of a shaft), i.e. on the

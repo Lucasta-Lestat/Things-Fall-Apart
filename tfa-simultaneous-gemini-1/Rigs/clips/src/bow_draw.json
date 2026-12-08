@@ -1,18 +1,32 @@
 {
   "name": "bow_draw",
-  "length": 1,
+  "length": 0.65,
   "loop": false,
-  "hold_last": true,
+  "hold_last": false,
   "rot": {
-    "upperarm_l": [[0.5, -72.12], [0.75, -72.12]],
-    "forearm_l": [[0.5, -18.13], [0.75, -18.13]],
-    "hand_l": [[0.5, 11.81], [0.75, 11.81]],
-    "upperarm_r": [[0.5, 77.16], [0.75, 73.25]],
-    "forearm_r": [[0.5, 43.27], [0.75, 69.34]],
-    "hand_r": [[0.5, 29.05], [0.75, 29.05]]
+    "upperarm_r": [[0, 0], [0.12, 105.8, "smooth"], [0.3, 79, "smooth"], [0.35, 79], [0.375, 80], [0.4, 80], [0.65, 0, "smooth"]],
+    "forearm_r": [[0, 0], [0.12, -57.4, "smooth"], [0.3, -24.5, "smooth"], [0.35, -24.5], [0.375, -24.5], [0.4, -24.5], [0.65, 0, "smooth"]],
+    "hand_r": [[0, 0], [0.12, -19.4, "smooth"], [0.3, -40.6, "smooth"], [0.35, -40.6], [0.375, -38.6], [0.4, -38.6], [0.65, 0, "smooth"]],
+    "upperarm_l": [[0, 0], [0.12, -120, "smooth"], [0.35, -120], [0.4, -120], [0.65, 0, "smooth"]],
+    "forearm_l": [[0, 0], [0.12, -110, "smooth"], [0.35, -110], [0.4, -110], [0.65, 0, "smooth"]],
+    "hand_l": [[0, 0], [0.12, 20, "smooth"], [0.35, 20], [0.4, 20], [0.65, 0, "smooth"]],
+    "head": [[0, 0], [0.12, -20, "smooth"], [0.3, -30, "smooth"], [0.35, -30], [0.4, -30], [0.65, 0, "smooth"]],
+    "torso": [[0, 0], [0.12, 30, "smooth"], [0.3, 45, "smooth"], [0.35, 45], [0.375, 46], [0.4, 46], [0.65, 0, "smooth"]]
   },
-  "elev": {},
+  "elev": {
+    "upperarm_r": [[0, 78], [0.12, 54.5, "smooth"], [0.3, 29.1, "smooth"], [0.35, 29.1], [0.375, 29.1], [0.4, 29.1], [0.65, 78, "smooth"]],
+    "forearm_r": [[0, 70], [0.12, 54.5, "smooth"], [0.3, 29.1, "smooth"], [0.35, 29.1], [0.375, 29.1], [0.4, 29.1], [0.65, 70, "smooth"]],
+    "upperarm_l": [[0, 78], [0.12, 60, "smooth"], [0.35, 60], [0.4, 60], [0.65, 78, "smooth"]],
+    "forearm_l": [[0, 70], [0.12, 40, "smooth"], [0.35, 40], [0.4, 40], [0.65, 70, "smooth"]]
+  },
   "pos": {},
   "scale": {},
-  "draft": true
+  "aux": {
+    "reach": [[0, 0], [0.12, 1, "smooth"], [0.4, 1], [0.55, 0, "smooth"]],
+    "hand": [[0, 0], [0.12, 0], [0.32, 1, "smooth"], [0.35, 1], [0.4, 1.12], [0.55, 1.0]],
+    "string": [[0, 0], [0.1199, 0], [0.12, 1], [0.35, 1], [0.3501, 0]],
+    "twang": [[0, 0], [0.35, 0], [0.3625, -0.06], [0.375, 0.03], [0.4, 0]]
+  },
+  "marks": {"windup_end": 0.35, "hit": 0.375, "strike_end": 0.4},
+  "notes": "Phase-locked to ranged_arrow (WINDUP 0.35 s = the draw, STRIKE 0.05 s = the release, RECOVERY 0.25 s = the return): its marks split the clip in the same proportions. The bow (main) arm comes up and out toward the target with the torso turned 45 degrees side-on; at full draw the stave lies across the aim line (stave rule: torso + upperarm_r + forearm_r + hand_r + hold angle 120 = 180). The off hand is NOT animated here: the bow layer solves it onto the string (aux reach = how much it holds the string, hand = draw depth 0..1, string = the string is drawn to the fingers, twang = the string's overshoot after release, in draw depths). The _l keys are only the fallback for an archer whose off hand cannot work the string."
 }

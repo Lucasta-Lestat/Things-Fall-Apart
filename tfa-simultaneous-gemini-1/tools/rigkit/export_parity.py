@@ -14,6 +14,10 @@ has a trunk-over-feet overlay, and which item packs enclose the head or the feet
 The "scale" block covers race-scaled held items (docs 3.6, "Weapon scale"): every
 pack's held scale read from data/races.json body_size_mod, and held items fitted at
 that scale and at runtime overrides.
+The "second" block covers the second hand (docs/design/rig2_animation.md 5): for every
+race pack x the two-handed packs and the shortbow, core.two_hand_frames (grip2, both
+fists' centres and directions) and, for a bow, core.string_frame (nocks, mid, normal,
+draw depth, line widths).
 """
 import os
 import sys
@@ -173,6 +177,37 @@ def scale(skel):
     return {"packs": packs, "fits": fits}
 
 
+SECOND_ITEMS = ["glaive", "great_axe", "great_club", "greatsword", "maul", "shortbow"]
+
+
+def _pt(v):
+    return None if v is None else [round(float(v[0]), 4), round(float(v[1]), 4)]
+
+
+def second(skel):
+    """The second hand's bind constants (core.two_hand_frames / string_frame) for every race
+    pack that has the hand rig on both sides and both grip frames."""
+    rows = []
+    for r, v in core.list_races():
+        race = core.load_race(r, v)
+        fr = race["frames"]
+        if not all(core.hand_rig_ok(race, s) for s in "lr") or "grip_l" not in fr or "grip_r" not in fr:
+            continue
+        for item_id in SECOND_ITEMS:
+            item = core.load_item(item_id)
+            tf = core.two_hand_frames(item, skel, race, "r")
+            row = {"race": r, "variant": v, "item": item_id, "g2": _pt(tf["g2"]),
+                   "main_centre": _pt(tf["main_centre"]), "main_dir": _pt(tf["main_dir"]),
+                   "off_centre": _pt(tf["off_centre"]), "off_dir": _pt(tf["off_dir"])}
+            sf = core.string_frame(item, skel, race, "r")
+            if sf is not None:
+                row["string"] = {"nocks": [_pt(sf["nocks"][0]), _pt(sf["nocks"][1])], "mid": _pt(sf["mid"]),
+                                 "n": _pt(sf["n"]), "draw_px": round(sf["draw_px"], 4),
+                                 "edge_px": round(sf["edge_px"], 4), "core_px": round(sf["core_px"], 4)}
+            rows.append(row)
+    return rows
+
+
 def main():
     skel = core.skeleton()
     cases = []
@@ -191,7 +226,8 @@ def main():
                               "sample_step": step,
                               "sample": [[round(float(x), 3), round(float(y), 3)] for x, y in pts[::step]]})
     h = hands(skel)
-    core.save_json(OUT, {"cases": cases, "hands": h, "body": body(skel), "variants": variants(), "scale": scale(skel)})
+    core.save_json(OUT, {"cases": cases, "hands": h, "body": body(skel), "variants": variants(), "scale": scale(skel),
+                         "second": second(skel)})
     print("wrote %s (%d cases, %d hand races, %d held items)" % (os.path.relpath(OUT, core.ROOT), len(cases),
                                                                 len(h["races"]), len(h["held"])))
     return 0

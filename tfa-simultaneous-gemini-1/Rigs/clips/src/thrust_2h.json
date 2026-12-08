@@ -1,0 +1,22 @@
+{
+  "name": "thrust_2h",
+  "length": 0.6,
+  "loop": false,
+  "hold_last": false,
+  "rot": {
+    "upperarm_r": [[0, 153], [0.16, 165.3], [0.3, 147.4], [0.44, 147.4], [0.6, 153]],
+    "forearm_r": [[0, -57.4], [0.16, -57.4], [0.3, -57.4], [0.44, -57.4], [0.6, -57.4]],
+    "hand_r": [[0, -56.6], [0.16, -73.9], [0.3, -61.1], [0.44, -61.1], [0.6, -56.6]],
+    "torso": [[0, 0], [0.16, -12], [0.3, 6], [0.44, 6], [0.6, 0]]
+  },
+  "elev": {
+    "upperarm_r": [[0, 49.6], [0.16, 63.3], [0.3, 25.3], [0.44, 30], [0.6, 49.6]],
+    "forearm_r": [[0, 49.6], [0.16, 63.3], [0.3, 25.3], [0.44, 30], [0.6, 49.6]]
+  },
+  "pos": {
+    "root": [[0, 0, 0], [0.16, 0, -0.05], [0.3, 0, 0.12], [0.44, 0, 0.08], [0.6, 0, 0]]
+  },
+  "scale": {},
+  "marks": {"windup_end": 0.16, "hit": 0.3, "strike_end": 0.44},
+  "notes": "Two-handed thrust (piercing with a hold.grip2 item). Starts and ends on guard_2h: drawn back with the trunk turned away, then driven straight along the facing from the hips, both fists on the haft."
+}

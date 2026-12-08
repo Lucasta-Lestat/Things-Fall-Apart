@@ -14,6 +14,8 @@ static var _body_size: Dictionary = {}
 static var _body_skins: Dictionary = {}
 static var _garment_skins: Dictionary = {}
 static var _fk_plans: Dictionary = {}
+static var _ik_plans: Dictionary = {}       # pack folder -> RigPose.IkPlan
+static var _hold_specs: Dictionary = {}     # pack folder|kind|item|held_scale -> RigPose.HoldSpec (or null)
 static var _tex_keep: Dictionary = {}       # texture path -> Texture2D, oldest use first
 
 ## How many rig textures keep_textures holds on to at most.
@@ -182,6 +184,8 @@ static func clear_cache() -> void:
 	_body_skins = {}
 	_garment_skins = {}
 	_fk_plans = {}
+	_ik_plans = {}
+	_hold_specs = {}
 	_tex_keep = {}
 
 
@@ -266,6 +270,35 @@ static func fk_plan_node(race_data: Dictionary) -> RigPose.FkPlan:
 		_fk_plans[key] = RigPose.fk_plan_shifted(fk_plan(race_data), origin)
 	var cached: RigPose.FkPlan = _fk_plans[key]
 	return cached
+
+
+## RigPose.ik_plan of a race pack (PACK space): the foreshortened arm solve's constants
+## for the second hand (RigPose.second_hand_flat). Read once per pack folder.
+static func ik_plan(race_data: Dictionary) -> RigPose.IkPlan:
+	var frames: Dictionary = race_data["frames"]
+	var dirs: Array = race_data.get("_dirs", [])
+	if dirs.is_empty():
+		return RigPose.ik_plan(frames)
+	var key: String = str(dirs[0])
+	if not _ik_plans.has(key):
+		_ik_plans[key] = RigPose.ik_plan(frames)
+	var cached: RigPose.IkPlan = _ik_plans[key]
+	return cached
+
+
+## The cache behind RigCharacter.two_hand_spec / bow_spec: `key` is the pack folder,
+## the kind, the item and the held scale. has_hold_spec first (a cached null is "none").
+static func has_hold_spec(key: String) -> bool:
+	return _hold_specs.has(key)
+
+
+static func hold_spec(key: String) -> RigPose.HoldSpec:
+	var h: RigPose.HoldSpec = _hold_specs.get(key)
+	return h
+
+
+static func store_hold_spec(key: String, spec: RigPose.HoldSpec) -> void:
+	_hold_specs[key] = spec
 
 
 ## A hand set (Rigs/hands/<name>/hand.json): the shared fist every race closes its

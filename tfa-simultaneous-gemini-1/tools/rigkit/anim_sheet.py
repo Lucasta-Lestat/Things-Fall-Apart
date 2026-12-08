@@ -312,6 +312,24 @@ class PosedRig:
         self._build_body(patch_source)
         self._build_items()
         self.pieces.sort(key=lambda p: (p.z, p.order))
+        # the second hand (docs/design/rig2_animation.md 5): a two-handed item (hold.grip2)
+        # or a bow (hold.string) in the main hand with the off hand free, both hands rigged
+        self.hold_spec = None
+        self.bow = None
+        self.bow_look = None
+        held = {self.skel["slots"][it["slot"]]["side"]: it for it in items if it["slot"] in core.HELD_SLOTS}
+        if ("r" in held and "l" not in held and all(core.hand_rig_ok(c.data, sd) and pose.has_arm(self.frames, sd)
+                                                     for sd in SIDES)):
+            it = held["r"]
+            tf = core.two_hand_frames(it, self.skel, c.data, "r")
+            if tf["g2"] is not None:
+                self.hold_spec = pose.two_hand_spec(tf)
+            sf = core.string_frame(it, self.skel, c.data, "r")
+            if sf is not None:
+                self.bow = pose.bow_spec(sf, tf)
+                st = it["hold"]["string"]
+                self.bow_look = (sf["edge_px"], sf["core_px"], tuple(st.get("edge", (20, 20, 20))),
+                                 tuple(st.get("colour", (220, 220, 220))), core.under_z(it, self.skel))
 
     # ------------------------------------------------------------------ pieces
 
@@ -511,7 +529,8 @@ class PosedRig:
                 else:
                     frame = pose.resolve_frame(skel, core.root_frame_name(item, skel))
                 tag = "held" if slot in core.HELD_SLOTS else ("headgear" if slot == "head" else "item")
-                self._add(z, 0, frame, "%s@%s" % (item["id"], frame), tag, lay)
+                under = slot in core.HELD_SLOTS and item.get("under") and z == core.under_z(item, skel)
+                self._add(z, 0, frame, "%s@%s%s" % (item["id"], frame, "#under" if under else ""), tag, lay)
 
     # ------------------------------------------------------------------ drawing
 
@@ -540,17 +559,66 @@ class PosedRig:
                                borderMode=cv2.BORDER_CONSTANT, borderValue=0)
         return patch, x0, y0
 
-    def render(self, sample, want_tags=False, only=None, top=None):
+    def frame_sample(self, clips, clip_name, t):
+        """The sample the game's animator shows for clip `clip_name` at clip time t on this
+        outfit: the clip itself, or with a two-handed item / a bow the layered frame
+        (pose.layered: loops under the guard_2h stance, attacks laid over idle at t=0, the
+        second hand solved)."""
+        clip = clips["clips"][clip_name]
+        if self.hold_spec is None and self.bow is None:
+            return pose.sample(clips, clip_name, t)
+        if clip.get("loop"):
+            return pose.layered(self.frames, clips, clip_name, t, hold=self.hold_spec)
+        if clip.get("marks"):
+            return pose.layered(self.frames, clips, "idle", 0.0, action=clip_name, act_t=t,
+                                hold=self.hold_spec, bow=self.bow)
+        return pose.sample(clips, clip_name, t)
+
+    def frame_string(self, clips, clip_name, t, sample):
+        """The drawn bow string at that frame (pose.string_points, pack px), or None for the
+        straight painted one."""
+        if self.bow is None or clip_name != "bow_draw":
+            return None
+        return pose.string_points(self.frames, clips, sample, self.bow, t) or None
+
+    def _draw_string(self, out, pts):
+        """The string polyline (RigCharacter.set_bow_string's two Line2Ds: edge, then core)
+        composited into the premultiplied canvas."""
+        edge_px, core_px, edge, colour, _z = self.bow_look
+        H, W = out.shape[:2]
+        sh = 4
+        poly = np.array([[int(round((x + self.pad) * (1 << sh))), int(round((y + self.pad) * (1 << sh)))]
+                         for x, y in pts], np.int32).reshape(-1, 1, 2)
+        for width, col in ((edge_px, edge), (core_px, colour)):
+            m = np.zeros((H, W), np.uint8)
+            cv2.polylines(m, [poly], False, 255, max(int(round(width)), 1), cv2.LINE_AA, sh)
+            a = m.astype(np.float32)[:, :, None] / 255.0
+            lay = np.concatenate([np.array(col, np.float32)[None, None, :3] * a, a * 255.0], axis=2)
+            out *= 1.0 - a
+            out += lay
+
+    def render(self, sample, want_tags=False, only=None, top=None, string=None):
         """RGBA uint8 on the padded canvas. `want_tags` also returns {tag: uint8 alpha} (what
         each group of pieces drew, before anything covered it). `only` = tags to draw. `top` =
         an int map (canvas size) that receives, per pixel, the index in self.pieces of the last
-        piece that drew it opaque."""
+        piece that drew it opaque. `string` = drawn bow string points (frame_string): the
+        under piece is left out and the polyline drawn at its z instead."""
         aff = pose.fk(self.frames, sample)
         H, W = self.canvas.size
         out = np.zeros((H, W, 4), np.float32)
         tags = {}
+        pending = string is not None and self.bow_look is not None
+        behind = self.arms_behind(aff) if (pending and self.mode == "skin") else {}
         for pi in self.draw_order(aff):
             p = self.pieces[pi]
+            if pending:
+                if p.name.endswith("#under"):
+                    continue
+                side = getattr(p, "arm_side", None)
+                z = self.skel["body_layers"]["body"] if (side and behind.get(side)) else p.z
+                if z > self.bow_look[4]:
+                    self._draw_string(out, string)
+                    pending = False
             if only is not None and p.tag not in only:
                 continue
             if isinstance(p, MeshPiece):
@@ -571,6 +639,8 @@ class PosedRig:
                 t = tags.setdefault(p.tag, np.zeros((H, W), np.uint8))
                 tr = t[y0:y0 + h, x0:x0 + w]
                 np.maximum(tr, np.clip(patch[:, :, 3], 0, 255).astype(np.uint8), out=tr)
+        if pending:
+            self._draw_string(out, string)
         a = np.maximum(out[:, :, 3:4], 1e-3)
         rgb = np.clip(out[:, :, :3] * 255.0 / a, 0, 255)
         img = np.dstack([rgb, np.clip(out[:, :, 3], 0, 255)]).astype(np.uint8)
@@ -680,7 +750,10 @@ def write_strip(rig, clips, clip_name, n, path, scale=None):
     """An n-frame strip of one clip. Returns the path."""
     clip = clips["clips"][clip_name]
     ts, hit = frame_times(clip, n)
-    frames = [rig.render(pose.sample(clips, clip_name, t)) for t in ts]
+    frames = []
+    for t in ts:
+        smp = rig.frame_sample(clips, clip_name, t)
+        frames.append(rig.render(smp, string=rig.frame_string(clips, clip_name, t, smp)))
     box = alpha_bbox(frames)
     k = scale if scale is not None else rig.world_scale * GIF_SCALE
     tiles = [scaled(flatten(f[box[1]:box[3], box[0]:box[2]]), k) for f in frames]
@@ -712,7 +785,10 @@ def write_gif(rig, clips, clip_name, path, fps=None, scale=None, hold=0.45):
         fps = 12.5 if length > 1.5 else 20.0
     n = max(2, int(round(length * fps)))
     ts = [length * i / n for i in range(n)] if loop else [length * i / (n - 1) for i in range(n)]
-    frames = [rig.render(pose.sample(clips, clip_name, t)) for t in ts]
+    frames = []
+    for t in ts:
+        smp = rig.frame_sample(clips, clip_name, t)
+        frames.append(rig.render(smp, string=rig.frame_string(clips, clip_name, t, smp)))
     box = alpha_bbox(frames)
     k = scale if scale is not None else rig.world_scale * GIF_SCALE
     ims = [Image.fromarray(scaled(flatten(f[box[1]:box[3], box[0]:box[2]]), k)) for f in frames]
@@ -730,10 +806,12 @@ def write_gif(rig, clips, clip_name, path, fps=None, scale=None, hold=0.45):
 # ---------------------------------------------------------------------- overview
 
 def write_overview(clips, clip_name, t, path, races=None, tile=(250, 190), cols=8, item_ids=()):
-    """Every race (default variant) at one pose, each fitted into a tile."""
+    """Every race (default variant) at one pose, each fitted into a tile. Each rig poses
+    through frame_sample / frame_string like the strips, so a two-handed item or a bow gets
+    its second hand (and the drawn string) here too."""
     races = races or [r for r, v in core.list_races() if v == "default"]
     skel = core.skeleton()
-    s = pose.sample(clips, clip_name, t) if clip_name in clips["clips"] else pose.rest_sample(clips)
+    known = clip_name in clips["clips"]
     rows = -(-len(races) // cols)
     head = 20
     sheet = Image.new("RGB", (tile[0] * cols, head + tile[1] * rows), (30, 32, 30))
@@ -750,7 +828,11 @@ def write_overview(clips, clip_name, t, path, races=None, tile=(250, 190), cols=
             problems.append("%s: %s" % (race, e))
             dr.text((x + 4, y + 4), race + ": " + str(e)[:30], fill=(255, 120, 120), font=f)
             continue
-        im = rig.render(s)
+        if known:
+            s = rig.frame_sample(clips, clip_name, t)
+            im = rig.render(s, string=rig.frame_string(clips, clip_name, t, s))
+        else:
+            im = rig.render(pose.rest_sample(clips))
         box = alpha_bbox([im], 4)
         crop = flatten(im[box[1]:box[3], box[0]:box[2]])
         k = min((tile[0] - 4) / crop.shape[1], (tile[1] - 18) / crop.shape[0])
