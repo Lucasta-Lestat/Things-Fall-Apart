@@ -27,6 +27,10 @@ extends Node2D
 #              depth with the anchor clamp, naga_male among the races; second_hand at it
 #              and the aux reach) and the string's three points, against pose.py.
 # 13. AUX      RigPose.aux_value (clips.json "aux") against pose.aux_value.
+# 14. FLINCH   RigPose.add_flinch_flat against pose.add_flinch: hit_react over idle and
+#              over a base with out-of-range elevations, four pushes, two amplitudes,
+#              three guards; a fully guarded swing_right hit frame leaves every slot but
+#              the head's bit-identical.
 # Run:  godot --headless --audio-driver Dummy --path . res://tests/rig2_pose_test.tscn
 # Prints `PASS rig2_pose_test checks=<n>` or `FAIL ...`; exit code 1 on failure.
 const FIXTURE: String = "res://tests/fixtures/rig2_pose_fixture.json"
@@ -75,6 +79,7 @@ func _ready() -> void:
 	_two_hand(fx)
 	_bow(fx)
 	_aux(fx)
+	_flinch(fx)
 	# a GDScript runtime error aborts only the function it happens in, so a crashed
 	# section would otherwise pass silently: assert the check count
 	_check("check count", checks >= MIN_CHECKS, "only %d checks ran, need %d" % [checks, MIN_CHECKS])
@@ -599,6 +604,28 @@ func _bow(fx: Dictionary) -> void:
 			for i: int in pts.size():
 				off = maxf(off, pts[i].distance_to(_v(want[i])))
 		_check(tag + " string as pose.py", ok and off <= TOL_PX, "%d points, %d wanted, off %.4f px" % [pts.size(), want.size(), off])
+
+
+func _flinch(fx: Dictionary) -> void:
+	var cases: Array = fx.get("flinch", [])
+	_check("flinch cases", cases.size() >= 90, "%d" % cases.size())
+	var slots: PackedInt32Array = RigAnimator.mask_slots(RigAnimator.HIT_REACT)
+	_check("hit_react is additive", RigClips.additive(RigAnimator.HIT_REACT), "")
+	for c: Dictionary in cases:
+		var tag: String = "flinch %s t%.2f push %s k%.1f g%.1f" % [str(c["base"]), float(c["t"]), str(c["push"]), float(c["k"]), float(c["guard"])]
+		var s: PackedFloat64Array = RigPose.flat_of(_sample_of(c["in"]))
+		var before: PackedFloat64Array = s.duplicate()
+		RigPose.add_flinch_flat(s, RigClips.sample_flat(RigAnimator.HIT_REACT, float(c["t"])), slots, _v(c["push"]),
+			float(c["k"]), float(c["guard"]))
+		_same_sample(tag, RigPose.sample_of(s), c["sample"])
+		if float(c["guard"]) >= 1.0:
+			var moved: String = ""
+			for i: int in RigPose.F_SIZE:
+				if i == RigPose.F_ROT_HEAD or i == RigPose.F_POS + 2 or i == RigPose.F_POS + 3:
+					continue
+				if s[i] != before[i]:
+					moved += " %d" % i
+			_check(tag + " guard 1: only the head moves (bit-identical)", moved == "", moved)
 
 
 func _aux(fx: Dictionary) -> void:

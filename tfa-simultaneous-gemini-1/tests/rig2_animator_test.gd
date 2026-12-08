@@ -700,7 +700,9 @@ func test_bridge() -> void:
 	bridge.sync(host, 0.1)
 	check(an.updates == n, "hidden: no pose applied")
 	host.visible = true
-	# death and revival
+	# death and revival (corpse_body off: the old semantics; tests/rig2_hit_death_test
+	# covers the body that stays)
+	Rig2Bridge.corpse_body = false
 	host.hp = 0
 	bridge.sync(host, 0.016)
 	check(not bridge.visible, "death: the bridge hides")
@@ -710,6 +712,7 @@ func test_bridge() -> void:
 	host.hp = 5
 	bridge.sync(host, 0.016)
 	check(bridge.visible, "death: revival shows it again")
+	Rig2Bridge.corpse_body = true
 	# auto sync: the bridge drives itself from _process
 	bridge.auto_sync = true
 	bridge._synced_frame = -1      # the manual syncs above already claimed this frame
@@ -1066,6 +1069,7 @@ func test_weapon_picture() -> void:
 	bridge.draw_weapons(host)
 	check(bridge.animator().updates > posed and not xf_near(spr.transform, rest2, 1e-6), "active again: posed and drawn")
 	# death: one poll releases the sprite and stops the bridge; a corpse is not posed
+	Rig2Bridge.corpse_body = false
 	host.hp = 0
 	bridge.poll(host)
 	check(not bridge.visible and not bridge.is_processing(), "corpse: hidden, no _process")
@@ -1077,6 +1081,7 @@ func test_weapon_picture() -> void:
 	host.hp = 10
 	bridge.poll(host)
 	check(bridge.visible and bridge.is_processing(), "revived: shown and processing again")
+	Rig2Bridge.corpse_body = true
 	# the attack clip the host is in (what decides whether an arm aim is forwarded)
 	var aa: FakeAA = FakeAA.new()
 	host.attack_animator = aa
@@ -1125,6 +1130,7 @@ func test_standby_before_tree() -> void:
 	host.remove_child(standby)
 	standby.free()
 	# a character already dead when its bridge is polled, before the bridge is added
+	Rig2Bridge.corpse_body = false
 	host.hp = 0
 	var corpse: Rig2Bridge = Rig2Bridge.create(host)
 	check(corpse != null, "before tree: a bridge for a dead character is built")
@@ -1135,6 +1141,7 @@ func test_standby_before_tree() -> void:
 	host.hp = 10
 	corpse.poll(host)
 	check(corpse.visible and corpse.is_processing(), "before tree: revived, it is shown and processes")
+	Rig2Bridge.corpse_body = true
 	host.free()
 
 
@@ -1284,7 +1291,9 @@ func test_view_death_equipment() -> void:
 	bridge.draw_weapons(host)
 	check(an.updates > posed, "view: and it is posed in that same frame (%d poses)" % (an.updates - posed))
 	check(pose_is_current(bridge) and picture_ok(g), "view: with the weapon on the posed hand")
-	# death out of view: the owner's poll sees it at once
+	# death out of view: the owner's poll sees it at once (corpse_body off: the old
+	# semantics; tests/rig2_hit_death_test covers a body dying out of view)
+	Rig2Bridge.corpse_body = false
 	host.position = FAR
 	check(await until_view(host, bridge, false) >= 0, "view: away again")
 	check(bridge.is_processing() and bridge.visible, "view: out of view the bridge still processes (it must look again)")
@@ -1305,6 +1314,7 @@ func test_view_death_equipment() -> void:
 	host.hp = 0
 	await get_tree().process_frame
 	check(not bridge.visible and not bridge.is_processing(), "view: death out of view is noticed by a self-driving bridge within the frame")
+	Rig2Bridge.corpse_body = true
 	host.free()
 	Rig2Bridge.view_cull = was_cull
 

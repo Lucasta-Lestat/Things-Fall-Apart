@@ -50,7 +50,11 @@
 # PICTURE STATE (flag on, every frame, every character). The test works out for itself
 # whether a character is in the camera rectangle and where the weapon's sprite must be
 # (the new rig's posed hand x the pack's hold pose), and asserts
-#   dead                 the bridge is hidden, does not process, poses nothing, and the
+#   dead                 (Rig2Bridge.corpse_body, the default since 2026-12-07) the
+#                        bridge draws the corpse and the tombstone is hidden; it
+#                        processes and poses only while the death clip plays, then
+#                        rests (resting(), no pose); (corpse_body false) the bridge is
+#                        hidden, does not process, poses nothing; either way the
 #                        weapon sprite is as its WeaponShape lays it
 #   in view and visible  the bridge says in view; the hand shows a fist exactly when
 #                        it holds something; the weapon sprite is on the rig2 hand
@@ -163,6 +167,7 @@ var _step: Dictionary = {}           # name -> how far it moved in the last fram
 var _orphans: Array[Node] = []       # weapons taken out of a hand
 # picture bookkeeping (flag on)
 var _p_updates: Dictionary = {}      # name -> animator.updates at the last frame end
+var _p_dying: Dictionary = {}        # name -> animator.dying() at the last frame end
 var _p_in: Dictionary = {}           # name -> in view at the last frame end
 var _p_vis: Dictionary = {}
 var _p_rot: Dictionary = {}
@@ -570,11 +575,26 @@ func _picture(c: ProceduralCharacter, n: String, in_view: bool) -> void:
 		_bump("dead_frames")
 		if in_view:
 			_bump("dead_in_view_frames")
-		_frame_check(not bridge.visible, "dead: %s's bridge is hidden" % n)
-		# (the blow lands after the character's own poll of that frame: the bridge is
-		# hidden at once by _hide_living_visuals and stops with the next poll)
-		_frame_check(not bridge.is_processing() or bool(_p_alive(n)), "dead: %s's bridge does not process" % n)
-		_frame_check(posed == 0 or bool(_p_alive(n)), "dead: %s's bridge poses nothing" % n, "%d poses" % posed)
+		var was_dying: bool = bool(_p_dying.get(n, true))
+		_p_dying[n] = anim.dying()
+		if Rig2Bridge.corpse_body and c._rig2_on:
+			# the corpse is the new rig's body (docs/design/rig2_animation.md 6.4): drawn,
+			# the death clip plays (out of view: the time is kept and the last pose lands
+			# once), then it rests: no processing and no pose once the last pose is on
+			_frame_check(bridge.visible and anim.dead(), "dead: %s's bridge draws the corpse" % n)
+			_frame_check(c._death_marker == null or not c._death_marker.visible, "dead: %s's tombstone is hidden under the rig2 corpse" % n)
+			_frame_check(not bridge.is_processing() or anim.dying() or bool(_p_alive(n)), "dead: %s's bridge processes only while dying" % n)
+			_frame_check(posed == 0 or was_dying or bool(_p_alive(n)), "dead: %s's finished corpse poses nothing" % n, "%d poses" % posed)
+			if anim.corpse_done():
+				_bump("corpse_rest_frames")
+				_frame_check(posed == 0 or was_dying, "dead: %s's corpse at rest is not posed again" % n, "%d poses" % posed)
+				_frame_check(anim.resting(), "dead: %s's animator rests" % n)
+		else:
+			_frame_check(not bridge.visible, "dead: %s's bridge is hidden" % n)
+			# (the blow lands after the character's own poll of that frame: the bridge is
+			# hidden at once by _hide_living_visuals and stops with the next poll)
+			_frame_check(not bridge.is_processing() or bool(_p_alive(n)), "dead: %s's bridge does not process" % n)
+			_frame_check(posed == 0 or bool(_p_alive(n)), "dead: %s's bridge poses nothing" % n, "%d poses" % posed)
 		_frame_check(_sprite_at_rest(w), "dead: %s's weapon sprite is as its WeaponShape lays it" % n)
 		_st["alive_" + n] = false
 		return
@@ -724,6 +744,7 @@ func _run(rig2: bool, paced: bool, cull: bool) -> Array:
 	_prev_pos.clear()
 	_step.clear()
 	_p_updates.clear()
+	_p_dying.clear()
 	_p_in.clear()
 	_p_vis.clear()
 	_p_rot.clear()
@@ -1110,6 +1131,8 @@ func _picture_checks(st: Dictionary, culled: bool, tag: String) -> void:
 	_check(int(st.get("hidden_frames", 0)) >= 20, "%s: a character spends frames hidden (%d)" % [tag, int(st.get("hidden_frames", 0))])
 	_check(int(st.get("dead_frames", 0)) >= 100 and int(st.get("dead_in_view_frames", 0)) >= 10,
 		"%s: a corpse is checked out of view and in view (%d frames, %d in view)" % [tag, int(st.get("dead_frames", 0)), int(st.get("dead_in_view_frames", 0))])
+	if Rig2Bridge.corpse_body:
+		_check(int(st.get("corpse_rest_frames", 0)) >= 100, "%s: the corpse finishes its death clip and rests (%d frames at rest)" % [tag, int(st.get("corpse_rest_frames", 0))])
 	_check(int(st.get("turn_frames", 0)) >= 20, "%s: turning on the spot is checked (%d frames)" % [tag, int(st.get("turn_frames", 0))])
 	if culled:
 		_check(int(st.get("turn_unposed_frames", 0)) >= 10, "%s: most frames of the turn pose nothing, the weapon still follows (%d of %d)" % [

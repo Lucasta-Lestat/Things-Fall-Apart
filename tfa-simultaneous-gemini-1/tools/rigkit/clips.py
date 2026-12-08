@@ -54,7 +54,10 @@ TRACK_KEYS = ("rot", "elev", "pos", "scale")
 # string), hand (draw depth 0..1), string (>= 0.5: the string is drawn to the fingers),
 # twang (the released string's overshoot, in draw depths).
 AUX_CHANNELS = ("reach", "hand", "string", "twang")
-POLICIES = ("ends", "start", "relative", "absolute", "none")
+# "additive": the clip is a set of OFFSETS laid over whatever plays (hit_react, through
+# RigPose.add_flinch_flat): rot / elev / pos kept exactly as written, no rest merge, no
+# elevation fill; build marks the built clip "additive": true.
+POLICIES = ("ends", "start", "relative", "absolute", "none", "additive")
 MARKS = ("windup_end", "hit", "strike_end")
 # clips the game plays as attacks: each one that is built must carry marks.
 ATTACK_CLIPS = ("swing_right", "swing_left", "thrust", "thrust_left",
@@ -74,6 +77,32 @@ BOW_STAVE_TOL = 10.0
 BOW_REACH_MIN = 0.75      # share of the nominal arm chain the bow hand is ahead of the shoulders at full draw
 # clips M1 must ship.
 REQUIRED_CLIPS = ("idle", "walk", "swing_right", "swing_left", "thrust")
+# the hit flinch (additive) and the death clips (absolute, hold_last); the engine reads
+# them by these names (RigAnimator.HIT_REACT / DEATH / DEATH_MIRROR)
+HIT_CLIP = "hit_react"
+DEATH_CLIPS = ("death", "death_mirror")
+# additive clip limits (docs/design/rig2_animation.md 4.3)
+ADD_LEN = (0.3, 0.5)
+ADD_ROT_MAX = 15.0
+ADD_ELEV_MAX = 20.0
+ADD_POS_MAX = 0.25
+# death clip limits and the "lying" final pose, seen from directly above
+DEATH_LEN = (0.8, 1.4)
+LIE_ELEV_MAX = 10.0           # every arm elevation at the end, but
+LIE_FOREARM_MAX = 25.0        # one forearm may stay this raised
+LIE_ROOT_Y_MAX = -0.3         # the trunk has dropped back
+LIE_SCALE_Y_END = (1.15, 1.3)     # the chest seen from above: longer along the fall
+LIE_SCALE_Y_ALL = (0.9, 1.3)
+LIE_HEAD_Y_MAX = -0.9         # head.y + root.y: the head lies past the shoulder line
+LIE_FOOT_Y = (-0.1, 0.3)      # root.y + foot.y at every key: the feet stay put
+LIE_ROOT_X_MAX = 0.1
+# arm draw-tier rule: the elbow-behind-the-shoulder-line test (anim_sheet.ARM_BEHIND =
+# RigSkin.ARM_BEHIND) on human/default at TIER_HZ; each arm may change tier at most once,
+# and never inside TIER_QUIET (s): a pop of the arm under / over the garments mid-fall
+ARM_BEHIND = -0.03
+TIER_HZ = 30.0
+TIER_RACE = "human"
+TIER_QUIET = (0.15, 0.6)
 ND = 4                    # decimals kept in every written number
 EPS = 1e-6
 
@@ -243,6 +272,14 @@ def apply_policy(c, mode, rig):
     rot = {ch: [list(k) for k in ks] for ch, ks in c.get("rot", {}).items()}
     elev = {ch: [list(k) for k in ks] for ch, ks in c.get("elev", {}).items()}
     length = c["length"]
+    if mode == "additive":
+        # offsets: every track exactly as written, no rest merge, no elevation fill
+        out = {k: v for k, v in c.items() if k not in TRACK_KEYS}
+        for g in TRACK_KEYS:
+            out[g] = {ch: [list(k) for k in ks] for ch, ks in c.get(g, {}).items()}
+        if "aux" in c:
+            out["aux"] = {ch: [list(k) for k in ks] for ch, ks in c["aux"].items()}
+        return out
     for side, sgn in (("l", -1.0), ("r", 1.0)):
         for b in BONES:
             ch = b + "_" + side
@@ -283,7 +320,7 @@ def apply_policy(c, mode, rig):
 # validation
 # --------------------------------------------------------------------------
 
-def _check_tracks(name, c, errs, built):
+def _check_tracks(name, c, errs, built, additive=False):
     length = c.get("length")
     spec = (("rot", ROT_CH, 1), ("elev", ELEV_CH, 1), ("pos", POS_CH, 2),
             ("scale", SCALE_CH, 2))
@@ -312,7 +349,8 @@ def _check_tracks(name, c, errs, built):
             if built and (abs(ts[0]) > EPS or abs(ts[-1] - length) > EPS):
                 # a built channel spans the clip, so no sampler has to guess
                 errs.append("%s: built keys must run from 0 to length" % where)
-            if group == "elev":
+            if group == "elev" and not additive:
+                # (an additive clip's elevations are offsets: signed)
                 for k in keys:
                     if not 0.0 <= k[1] <= 90.0:
                         errs.append("%s: elevation %s outside 0..90" % (where, k[1]))
@@ -338,8 +376,9 @@ def validate_rig(rig, errs):
                         % (n, mode, list(POLICIES)))
 
 
-def validate_clip(name, c, errs, built=False):
-    """Schema of one clip (src or built)."""
+def validate_clip(name, c, errs, built=False, additive=False):
+    """Schema of one clip (src or built). `additive`: the clip's policy is "additive" (a
+    built clip says so itself, "additive": true)."""
     if not built and "mirror_of" in c:
         extra = sorted(set(c) - {"mirror_of", "draft", "marks", "notes"})
         if extra:
@@ -348,6 +387,11 @@ def validate_clip(name, c, errs, built=False):
     allowed = {"length", "loop", "hold_last", "marks", "aux"} | set(TRACK_KEYS)
     if not built:
         allowed |= {"name", "draft", "notes"}
+    else:
+        allowed.add("additive")
+        if "additive" in c and c["additive"] is not True:
+            errs.append("%s: additive must be true when present" % name)
+        additive = additive or c.get("additive") is True
     for k in c:
         if k not in allowed:
             errs.append("%s: unknown key %r" % (name, k))
@@ -371,7 +415,7 @@ def validate_clip(name, c, errs, built=False):
             if not 0 <= w <= h <= s <= length:
                 errs.append("%s: marks out of order: need 0 <= windup_end <= hit"
                             " <= strike_end <= length" % name)
-    _check_tracks(name, c, errs, built)
+    _check_tracks(name, c, errs, built, additive)
     _check_aux(name, c, errs, built)
 
 
@@ -430,7 +474,10 @@ def build_data(rig, src):
     errs = []
     validate_rig(rig, errs)
     for name, c in src.items():
-        validate_clip(name, c, errs)
+        policy = rig.get("policy", {}).get(name)
+        if policy is None and isinstance(c.get("mirror_of"), str):
+            policy = rig.get("policy", {}).get(c["mirror_of"])
+        validate_clip(name, c, errs, additive=policy == "additive")
     if errs:
         raise ClipError("\n".join(errs))
     out, drafts = {}, []
@@ -459,6 +506,8 @@ def build_data(rig, src):
                 "hold_last": bool(res.get("hold_last", False)),
                 "marks": ({m: _num(res["marks"][m]) for m in MARKS}
                           if res.get("marks") else {})}
+        if mode == "additive":
+            clip["additive"] = True
         for group, order, n in (("rot", ROT_CH, 1), ("elev", ELEV_CH, 1),
                                 ("pos", POS_CH, 2), ("scale", SCALE_CH, 2)):
             tracks = {}
@@ -728,6 +777,12 @@ def check_data(rig, src, built, errs):
             errs.append("%s: the recovery holds still (strike_end equals the end pose)" % name)
     _check_2h(src, built, errs)
     _check_bow(built, errs)
+    for name, c in clips.items():
+        if c.get("additive"):
+            _check_additive(name, c, errs)
+        elif name == HIT_CLIP:
+            errs.append("%s: must be built additive (policy \"additive\" in _rig.json)" % name)
+    _check_death(built, errs)
     # swing_left is the exact mirror (channel order is not compared)
     sr = clips.get("swing_right")
     sl = clips.get("swing_left")
@@ -780,6 +835,158 @@ def _check_2h(src, built, errs):
                     if abs(float(k[1]) - gs[g][ch]) > 1e-6:
                         errs.append("%s: %s.%s key at t=%s is %s, the guard's is %s (start and end on %s)"
                                     % (name, g, ch, k[0], k[1], gs[g][ch], GUARD_2H))
+
+
+def _peak(keys, n):
+    """(time, |value|) of the key with the largest magnitude (n values per key)."""
+    best_t, best_v = 0.0, -1.0
+    for k in keys:
+        v = math.sqrt(sum(float(x) ** 2 for x in k[1:n + 1]))
+        if v > best_v + EPS:
+            best_t, best_v = float(k[0]), v
+    return best_t, best_v
+
+
+def additive_peak(c):
+    """The shared peak key time of an additive clip (every track's largest |value| sits
+    there: _check_additive), the time RigAnimator reads as the flinch's peak."""
+    for g, n in (("pos", 2), ("rot", 1), ("elev", 1)):
+        for keys in c.get(g, {}).values():
+            return _peak(keys, n)[0]
+    return 0.0
+
+
+def _check_additive(name, c, errs):
+    """An additive clip (hit_react): a short one-shot of offsets that start and end at
+    zero and all peak together, small enough to lay over any pose."""
+    length = float(c["length"])
+    if c["loop"] or c["hold_last"]:
+        errs.append("%s: an additive clip neither loops nor holds its last key" % name)
+    if c["marks"]:
+        errs.append("%s: an additive clip carries no marks" % name)
+    if c.get("aux"):
+        errs.append("%s: an additive clip carries no aux tracks" % name)
+    if c.get("scale"):
+        errs.append("%s: an additive clip drives no scale" % name)
+    if any(ch.startswith("hand_") for ch in c.get("rot", {})):
+        errs.append("%s: an additive clip drives no hand_* channel (the fists hold weapons)" % name)
+    if not ADD_LEN[0] - EPS <= length <= ADD_LEN[1] + EPS:
+        errs.append("%s: length %s outside %s..%s s" % (name, length, ADD_LEN[0], ADD_LEN[1]))
+    peaks = set()
+    for g, n, lim in (("rot", 1, ADD_ROT_MAX), ("elev", 1, ADD_ELEV_MAX), ("pos", 2, ADD_POS_MAX)):
+        for ch, keys in c.get(g, {}).items():
+            where = "%s.%s.%s" % (name, g, ch)
+            for t in (0.0, length):
+                if any(abs(v) > EPS for v in sample_keys(keys, t, n)):
+                    errs.append("%s: not 0 at t=%s (an offset starts and ends at nothing)" % (where, t))
+            pt, pv = _peak(keys, n)
+            peaks.add(round(pt, 6))
+            if pv > lim + EPS:
+                errs.append("%s: |value| %.3f over the limit %s" % (where, pv, lim))
+    if len(peaks) > 1:
+        errs.append("%s: the tracks peak at different key times %s (want one shared peak)" % (name, sorted(peaks)))
+
+
+def _check_death(built, errs):
+    """death / death_mirror: hold_last one-shots from the rest pose to a body LYING on its
+    back, read from directly above; the mirror exact; no arm tier pop mid-fall."""
+    clips = built["clips"]
+    rest = rest_sample(built)
+    for name in DEATH_CLIPS:
+        c = clips.get(name)
+        if c is None:
+            continue
+        length = float(c["length"])
+        if not c["hold_last"] or c["loop"]:
+            errs.append("%s: a death clip holds its last key (hold_last) and does not loop" % name)
+        if c["marks"] or name in ATTACK_CLIPS:
+            errs.append("%s: a death clip is no attack (no marks)" % name)
+        if not DEATH_LEN[0] - EPS <= length <= DEATH_LEN[1] + EPS:
+            errs.append("%s: length %s outside %s..%s s" % (name, length, DEATH_LEN[0], DEATH_LEN[1]))
+        need = ([("rot", ch) for ch in ARM_CH] + [("elev", ch) for ch in ELEV_CH]
+                + [("pos", ch) for ch in POS_CH] + [("scale", "torso")])
+        miss = ["%s.%s" % gc for gc in need if gc[1] not in c[gc[0]]]
+        if miss:
+            errs.append("%s: does not drive %s" % (name, ", ".join(miss)))
+            continue
+        s0 = sample(built, name, 0.0)
+        for g, chans in (("rot", ARM_CH), ("elev", ELEV_CH)):
+            for ch in chans:
+                if abs(s0[g][ch] - rest[g][ch]) > EPS:
+                    errs.append("%s: %s.%s starts at %s, the rest pose's is %s" % (name, g, ch, s0[g][ch], rest[g][ch]))
+        e = sample(built, name, length)
+        high = [ch for ch in ELEV_CH if e["elev"][ch] > LIE_ELEV_MAX + EPS]
+        if len(high) > 1 or (high and (not high[0].startswith("forearm") or e["elev"][high[0]] > LIE_FOREARM_MAX + EPS)):
+            errs.append("%s: lying, every arm elevation <= %s except one forearm <= %s; got %s"
+                        % (name, LIE_ELEV_MAX, LIE_FOREARM_MAX, {ch: e["elev"][ch] for ch in ELEV_CH}))
+        ry = e["pos"]["root"][1]
+        if ry > LIE_ROOT_Y_MAX + EPS:
+            errs.append("%s: lying, root.y %.3f > %s (the trunk has not dropped back)" % (name, ry, LIE_ROOT_Y_MAX))
+        if abs(e["pos"]["root"][0]) > LIE_ROOT_X_MAX + EPS:
+            errs.append("%s: lying, |root.x| %.3f > %s" % (name, abs(e["pos"]["root"][0]), LIE_ROOT_X_MAX))
+        sy = e["scale"]["torso"][1]
+        if not LIE_SCALE_Y_END[0] - EPS <= sy <= LIE_SCALE_Y_END[1] + EPS:
+            errs.append("%s: lying, scale.torso.y %.3f outside %s" % (name, sy, LIE_SCALE_Y_END))
+        if e["pos"]["head"][1] + ry > LIE_HEAD_Y_MAX + EPS:
+            errs.append("%s: lying, head.y + root.y %.3f > %s (the head is not past the shoulder line)"
+                        % (name, e["pos"]["head"][1] + ry, LIE_HEAD_Y_MAX))
+        for t in key_times(c):
+            s = sample(built, name, t)
+            if not LIE_SCALE_Y_ALL[0] - EPS <= s["scale"]["torso"][1] <= LIE_SCALE_Y_ALL[1] + EPS:
+                errs.append("%s: scale.torso.y %.3f at t=%s outside %s" % (name, s["scale"]["torso"][1], t, LIE_SCALE_Y_ALL))
+            for foot in ("foot_l", "foot_r"):
+                fy = s["pos"]["root"][1] + s["pos"][foot][1]
+                if not LIE_FOOT_Y[0] - EPS <= fy <= LIE_FOOT_Y[1] + EPS:
+                    errs.append("%s: root.y + %s.y = %.3f at t=%s outside %s (the feet stay put)"
+                                % (name, foot, fy, t, LIE_FOOT_Y))
+        _check_arm_tiers(built, name, errs)
+    d, m = clips.get("death"), clips.get("death_mirror")
+    if d and m:
+        want = mirror_clip(d)
+        for g in TRACK_KEYS:
+            if want[g] != m[g]:
+                errs.append("death_mirror: %s is not the exact mirror of death" % g)
+        for k in ("length", "loop", "hold_last", "marks"):
+            if want[k] != m[k]:
+                errs.append("death_mirror: %s differs from death" % k)
+
+
+def arm_tiers(built, name, race=TIER_RACE):
+    """[(t, {side: behind})] at TIER_HZ through a clip, on a race's frames (pose.fk and
+    anim_sheet.PosedRig.arms_behind's test). Reads Rigs/races (the only check that does)."""
+    from . import core, pose
+    frames = core.load_race(race)["frames"]
+    tor = frames["torso"]
+    fx, fy = -float(tor["ax"][1]), float(tor["ax"][0])
+    length = float(built["clips"][name]["length"])
+    n = int(math.ceil(length * TIER_HZ - EPS))
+    out = []
+    for i in range(n + 1):
+        t = min(i / TIER_HZ, length)
+        aff = pose.fk(frames, pose.sample(built, name, t))
+        a = aff["torso"]
+        front = (a[0] * fx + a[2] * fy, a[1] * fx + a[3] * fy)
+        row = {}
+        for sn in SIDES:
+            fu, ff = frames["upperarm_" + sn], frames["forearm_" + sn]
+            pu = pose.apply(aff["upperarm_" + sn], fu["o"])
+            pf = pose.apply(aff["forearm_" + sn], ff["o"])
+            row[sn] = ((pf[0] - pu[0]) * front[0] + (pf[1] - pu[1]) * front[1]) / float(fu["lx"]) < ARM_BEHIND
+        out.append((t, row))
+    return out
+
+
+def _check_arm_tiers(built, name, errs):
+    rows = arm_tiers(built, name)
+    for sn in SIDES:
+        flips = [t for (t0, r0), (t, r1) in zip(rows, rows[1:]) if r0[sn] != r1[sn]]
+        if len(flips) > 1:
+            errs.append("%s: arm %s changes draw tier %d times (at %s), at most once"
+                        % (name, sn, len(flips), ", ".join("%.3f" % t for t in flips)))
+        for t in flips:
+            if TIER_QUIET[0] < t < TIER_QUIET[1]:
+                errs.append("%s: arm %s changes draw tier at %.3f s, inside %s s (a pop mid-fall)"
+                            % (name, sn, t, TIER_QUIET))
 
 
 def _check_bow(built, errs):
@@ -878,6 +1085,10 @@ def cmd_check(_args):
         src_c = src.get(name, {})
         kind = (("mirror_of " + src_c["mirror_of"]) if "mirror_of" in src_c
                 else rig["policy"].get(name, "none"))
+        if c.get("hold_last"):
+            tail += "  hold_last"
+        if c.get("additive"):
+            tail += "  peak %s" % additive_peak(c)
         print("  %-12s %5.2fs %-5s %-22s%s"
               % (name, c.get("length", 0), "loop" if c.get("loop") else "once",
                  kind, tail))

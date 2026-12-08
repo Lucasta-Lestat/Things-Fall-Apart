@@ -398,6 +398,54 @@ static func blend_flat(a: PackedFloat64Array, b: PackedFloat64Array, w: float) -
 	return out
 
 
+## The hit flinch laid over the flat sample `s`, IN PLACE (twin of pose.add_flinch).
+## `over` = the additive clip (hit_react, authored for a push toward pack -Y) sampled
+## flat, `slots` = the flat slots it drives (RigAnimator.mask_slots), `push` = a pack
+## direction (ZERO: straight back, (0, -1), no twist). Position offsets are turned onto
+## the push, the twist (rot.torso, rot.head) scaled by the push's x share, all by k.
+## `guard` 0..1 holds back the hand chain (torso, arms, root, feet: x (1 - guard)); at
+## guard 1 those slots are not written at all, so they stay bit-identical (an attack's
+## hit frame: the hand, the weapon on it and its hit area do not move). The head is
+## never guarded. An arm elevation stays inside [min(base, 0), max(base, 90)].
+static func add_flinch_flat(s: PackedFloat64Array, over: PackedFloat64Array, slots: PackedInt32Array, push: Vector2,
+		k: float, guard: float) -> void:
+	var g: float = 1.0 - guard
+	var px: float = push.x
+	var py: float = push.y
+	var n: float = sqrt(px * px + py * py)
+	var ux: float = 0.0
+	var uy: float = -1.0
+	var side: float = 0.0
+	if n > 0.0:
+		ux = px / n
+		uy = py / n
+		side = ux
+	var th: float = atan2(uy, ux) + PI / 2.0
+	var c: float = cos(th)
+	var sn: float = sin(th)
+	for slot: int in slots:
+		if slot == F_ROT_HEAD:
+			s[slot] += over[slot] * k * side
+		elif slot < F_ELEV:
+			if g > 0.0:
+				s[slot] += over[slot] * k * side * g if slot == F_ROT_TORSO else over[slot] * k * g
+		elif slot < F_POS:
+			if g > 0.0:
+				var b: float = s[slot]
+				s[slot] = clampf(b + over[slot] * k * g, minf(b, 0.0), maxf(b, 90.0))
+		elif slot < F_SCALE:
+			var rel: int = slot - F_POS
+			if rel % 2 == 1:
+				continue          # the y slot: written with its x
+			var gg: float = 1.0 if rel == 2 else g   # pos.head: never guarded
+			if gg <= 0.0:
+				continue
+			var ox: float = over[slot]
+			var oy: float = over[slot + 1]
+			s[slot] += (c * ox - sn * oy) * k * gg
+			s[slot + 1] += (sn * ox + c * oy) * k * gg
+
+
 ## One clip of clips.json made ready for sample_flat (compile_clip). Tracks that share
 ## their key times are one GROUP: the key search and the interpolation factor are done
 ## once for all of them. A track that never changes is folded into `base`.

@@ -1,22 +1,32 @@
 {
   "name": "death",
-  "length": 1.8,
+  "length": 1.0,
   "loop": false,
   "hold_last": true,
   "rot": {
-    "upperarm_l": [[0, 0], [0.5, 18], [1.2, 30], [1.8, 34]],
-    "forearm_l": [[0, 0], [0.6, 16], [1.8, 24]],
-    "hand_l": [[0, 0], [1.8, 10]],
-    "upperarm_r": [[0, 0], [0.5, -18], [1.2, -30], [1.8, -34]],
-    "forearm_r": [[0, 0], [0.6, -16], [1.8, -24]],
-    "hand_r": [[0, 0], [1.8, -10]],
-    "head": [[0, 0], [0.4, -5], [0.9, 9], [1.8, 12]]
+    "upperarm_l": [[0, -78], [0.1, -60, "smooth"], [0.25, -40, "smooth"], [0.45, -28, "smooth"], [0.55, -30, "smooth"], [0.7, -28, "smooth"], [1.0, -28, "smooth"]],
+    "forearm_l": [[0, -12], [0.1, -10, "smooth"], [0.25, -20, "smooth"], [0.45, -20, "smooth"], [0.55, -16, "smooth"], [0.7, -18, "smooth"], [1.0, -18, "smooth"]],
+    "hand_l": [[0, 32], [0.1, 20, "smooth"], [0.25, 5, "smooth"], [0.45, -10, "smooth"], [0.55, -14, "smooth"], [0.7, -15, "smooth"], [1.0, -15, "smooth"]],
+    "upperarm_r": [[0, 78], [0.1, 60, "smooth"], [0.25, 40, "smooth"], [0.45, 20, "smooth"], [0.55, 14, "smooth"], [0.7, 12, "smooth"], [1.0, 12, "smooth"]],
+    "forearm_r": [[0, 12], [0.1, 10, "smooth"], [0.25, 20, "smooth"], [0.45, 20, "smooth"], [0.55, 16, "smooth"], [0.7, 18, "smooth"], [1.0, 18, "smooth"]],
+    "hand_r": [[0, -32], [0.1, -20, "smooth"], [0.25, -5, "smooth"], [0.45, 10, "smooth"], [0.55, 14, "smooth"], [0.7, 15, "smooth"], [1.0, 15, "smooth"]],
+    "head": [[0, 0], [0.1, -8, "smooth"], [0.25, 6, "smooth"], [0.45, 14, "smooth"], [0.55, 20, "smooth"], [0.7, 18, "smooth"], [1.0, 22, "smooth"]],
+    "torso": [[0, 0], [0.1, 5, "smooth"], [0.25, 6, "smooth"], [0.45, 8, "smooth"], [0.55, 9, "smooth"], [0.7, 8, "smooth"], [1.0, 8, "smooth"]]
   },
-  "elev": {},
+  "elev": {
+    "upperarm_l": [[0, 78], [0.1, 60, "smooth"], [0.25, 40, "smooth"], [0.45, 15, "smooth"], [0.55, 0, "smooth"], [0.7, 0, "smooth"], [1.0, 0, "smooth"]],
+    "forearm_l": [[0, 70], [0.1, 55, "smooth"], [0.25, 40, "smooth"], [0.45, 25, "smooth"], [0.55, 18, "smooth"], [0.7, 20, "smooth"], [1.0, 20, "smooth"]],
+    "upperarm_r": [[0, 78], [0.1, 55, "smooth"], [0.25, 35, "smooth"], [0.45, 12, "smooth"], [0.55, 0, "smooth"], [0.7, 0, "smooth"], [1.0, 0, "smooth"]],
+    "forearm_r": [[0, 70], [0.1, 50, "smooth"], [0.25, 30, "smooth"], [0.45, 10, "smooth"], [0.55, 0, "smooth"], [0.7, 4, "smooth"], [1.0, 0, "smooth"]]
+  },
   "pos": {
-    "root": [[0, 0, 0], [0.5, 0, 0.0428], [1.1, 0, 0.0857], [1.8, 0, 0.1113]],
-    "head": [[0, 0, 0], [0.4, 0, 0.0171], [0.9, 0, 0.0514], [1.8, 0, 0.0771]]
+    "root": [[0, 0, 0], [0.1, 0, -0.12, "smooth"], [0.25, 0.01, -0.18, "smooth"], [0.45, 0.03, -0.4, "smooth"], [0.55, 0.04, -0.5, "smooth"], [0.7, 0.04, -0.46, "smooth"], [1.0, 0.04, -0.47, "smooth"]],
+    "head": [[0, 0, 0], [0.1, 0, -0.1, "smooth"], [0.25, 0, -0.16, "smooth"], [0.45, -0.02, -0.42, "smooth"], [0.55, -0.03, -0.66, "smooth"], [0.7, -0.03, -0.72, "smooth"], [1.0, -0.04, -0.74, "smooth"]],
+    "foot_l": [[0, 0, 0], [0.1, -0.02, 0.14, "smooth"], [0.25, -0.04, 0.24, "smooth"], [0.45, -0.08, 0.54, "smooth"], [0.55, -0.12, 0.66, "smooth"], [0.7, -0.12, 0.62, "smooth"], [1.0, -0.12, 0.64, "smooth"]],
+    "foot_r": [[0, 0, 0], [0.1, 0.02, 0.1, "smooth"], [0.25, 0.05, 0.2, "smooth"], [0.45, 0.1, 0.5, "smooth"], [0.55, 0.14, 0.62, "smooth"], [0.7, 0.14, 0.58, "smooth"], [1.0, 0.15, 0.6, "smooth"]]
   },
-  "scale": {},
-  "draft": true
+  "scale": {
+    "torso": [[0, 1, 1], [0.1, 1, 0.97, "smooth"], [0.25, 0.97, 0.94, "smooth"], [0.45, 1.02, 1.16, "smooth"], [0.55, 1.05, 1.28, "smooth"], [0.7, 1.04, 1.24, "smooth"], [1.0, 1.04, 1.25, "smooth"]]
+  },
+  "notes": "ABSOLUTE, hold_last. Falls on its back toward pack -Y (away from the facing): knees buckle (root drops back, feet stay put), the trunk lands and lies (scale.torso.y > 1: the chest seen from above), arms fall out to the sides in the plane, head rolls. death_mirror is its exact mirror (mirror_of); Rig2Bridge picks it for a push from +X and turns the node by the rest of the push angle."
 }

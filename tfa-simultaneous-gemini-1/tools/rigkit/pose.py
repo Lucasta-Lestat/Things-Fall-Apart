@@ -619,23 +619,85 @@ def wrap180(deg):
     return (deg + 180.0) % 360.0 - 180.0
 
 
+HIT_REACT = "hit_react"
+
+
+def additive(clips, name):
+    """True for a clip built with policy "additive" (RigClips.additive)."""
+    return bool(clips.get("clips", {}).get(name, {}).get("additive", False))
+
+
+def add_flinch(s, clips, t, push, k, guard, name=HIT_REACT):
+    """The hit flinch laid over `s` (a copy is returned): clip `name` (additive, authored for
+    a push toward pack -Y) at clip time t, its position offsets turned onto `push` (a pack
+    direction; zero = straight back, (0, -1)), its twist (rot.torso, rot.head) scaled by
+    the push's x share, everything by k. `guard` 0..1 (the animator: max of the action
+    weight and the arm IK weights) holds back every channel on the hand chain: torso, arms,
+    root and feet get (1 - guard) of their offset, and with guard 1 they are not touched at
+    all (bit-identical). The head is never guarded. An arm elevation stays inside
+    [min(base, 0), max(base, 90)]. RigPose.add_flinch_flat is the twin."""
+    out = copy_sample(s)
+    clip = clips.get("clips", {}).get(name)
+    if clip is None:
+        return out
+    o = sample(clips, name, t)
+    g = 1.0 - guard
+    px, py = float(push[0]), float(push[1])
+    n = math.sqrt(px * px + py * py)
+    if n > 0.0:
+        ux, uy = px / n, py / n
+        side = ux
+    else:
+        ux, uy, side = 0.0, -1.0, 0.0
+    th = math.atan2(uy, ux) + math.pi / 2.0
+    c, sn = math.cos(th), math.sin(th)
+    for ch in clip.get("rot", {}):
+        v = float(o["rot"][ch])
+        if ch == "head":
+            out["rot"][ch] += v * k * side
+        elif g > 0.0:
+            out["rot"][ch] += v * k * side * g if ch == "torso" else v * k * g
+    if g > 0.0:
+        for ch in clip.get("elev", {}):
+            b = float(out["elev"][ch])
+            v = b + float(o["elev"][ch]) * k * g
+            out["elev"][ch] = min(max(v, min(b, 0.0)), max(b, 90.0))
+    for ch in clip.get("pos", {}):
+        gg = 1.0 if ch == "head" else g
+        if gg <= 0.0:
+            continue
+        ox, oy = float(o["pos"][ch][0]), float(o["pos"][ch][1])
+        b = out["pos"][ch]
+        out["pos"][ch] = [b[0] + (c * ox - sn * oy) * k * gg, b[1] + (sn * ox + c * oy) * k * gg]
+    return out
+
+
 def layered(frames, clips, base, base_t, action=None, act_t=0.0, act_w=1.0, hold=None,
-            stance_w=1.0, bow=None, aim=None, ik_off_w=0.0):
+            stance_w=1.0, bow=None, aim=None, ik_off_w=0.0, flinch=None, death=None):
     """The animator's layered frame (rig_animator.gd _layered) without the arm IK layer:
     base loop clip, stance (guard_2h, when `hold`), action, bow aim yaw (`aim` = a pack
-    point, bow_draw only), then the second hand: the two-handed grip (`hold`, a
-    two_hand_spec) or the bow's string hand (`bow`, a bow_spec, during bow_draw)."""
+    point, bow_draw only), the hit flinch (`flinch` = (t, push, k): add_flinch, guarded by
+    the action weight and the off arm's IK weight), then the second hand: the two-handed
+    grip (`hold`, a two_hand_spec) or the bow's string hand (`bow`, a bow_spec, during
+    bow_draw). `death` = (clip, t, w) or (clip, t, w, from_sample): the death clip at t
+    blended by smooth(w) (w >= 1: the clip alone) over `from_sample`, the frame SHOWN at
+    the kill and frozen there (RigAnimator._death_from), or, without one, over the
+    layered frame the other arguments describe (pass the kill moment's state, so it IS
+    that frozen frame), RigAnimator._update_death."""
     s = sample(clips, base, base_t)
     sw = smooth(stance_w) if hold is not None else 0.0
     if sw > 0.0:
         s = overlay(s, clips, "guard_2h", 0.0, sw)
-    aw = smooth(act_w)
+    aw = smooth(act_w) if action else 0.0
     if action:
         s = overlay(s, clips, action, act_t, aw)
     if bow is not None and action == "bow_draw" and aim is not None:
         jt = frames["torso"]["o"]
         a = math.degrees(math.atan2(aim[1] - float(jt[1]), aim[0] - float(jt[0])))
         s["rot"]["torso"] += min(max(wrap180(a - 90.0), -BOW_AIM_YAW_MAX), BOW_AIM_YAW_MAX) * aw
+    if flinch is not None:
+        ft, fpush, fk = flinch
+        s = add_flinch(s, clips, ft, fpush, fk, max(aw, smooth(ik_off_w)))
     ik_keep = 1.0 - smooth(ik_off_w)
     if hold is not None:
         w = sw * ik_keep
@@ -649,6 +711,12 @@ def layered(frames, clips, base, base_t, action=None, act_t=0.0, act_w=1.0, hold
             spec["point"] = bow_draw_point(frames, s, bow, aux_value(clips, action, "hand", act_t))
             solved, _got = second_hand(frames, s, spec)
             s = solved if w >= 1.0 else blend(s, solved, w)
+    if death is not None:
+        dclip, dt, dw = death[0], death[1], death[2]
+        if len(death) > 3 and death[3] is not None:
+            s = death[3]
+        d = sample(clips, dclip, dt)
+        s = d if dw >= 1.0 else blend(s, d, smooth(dw))
     return s
 
 
@@ -807,7 +875,7 @@ def build_fixture():
     names = list(clips["clips"])
     fx = {"version": 1, "races": list(FIXTURE_RACES), "clips": names,
           "sample": [], "fk": [], "pose": [], "blend": [], "ik": [], "phase": [], "resolve": [],
-          "ik_fs": [], "two_hand": [], "bow": [], "aux": []}
+          "ik_fs": [], "two_hand": [], "bow": [], "aux": [], "flinch": []}
 
     # sample(): every clip at 9 even times, plus wraps and clamps outside [0, length]
     for name in names:
@@ -973,6 +1041,31 @@ def build_fixture():
     fx["aux"].append({"clip": "idle", "channel": "reach", "t": 0.2, "v": _r(aux_value(clips, "idle", "reach", 0.2, 0.75), 9),
                       "fallback": 0.75})
 
+    # add_flinch(): hit_react over idle at its peak and on its way out, four pushes (ZERO =
+    # straight back), two amplitudes, three guards; a base whose elevations are out of
+    # [0, 90] (the clamp must not move them); swing_right's hit frame fully guarded
+    if HIT_REACT in clips["clips"]:
+        bases = [("idle", sample(clips, "idle", 0.0))]
+        odd = sample(clips, "idle", 0.0)
+        odd["elev"]["upperarm_r"] = 95.0
+        odd["elev"]["upperarm_l"] = -4.0
+        odd["elev"]["forearm_r"] = 3.0
+        bases.append(("odd_elev", odd))
+        for bname, base in bases:
+            for ft in (0.06, 0.2):
+                for push in ([0.0, -1.0], [1.0, 0.0], [-0.6, 0.8], [0.0, 0.0]):
+                    for k in (1.0, 0.7):
+                        for guard in (0.0, 0.5, 1.0):
+                            fx["flinch"].append({"base": bname, "t": ft, "push": push, "k": k, "guard": guard,
+                                                 "in": _sample_out(base),
+                                                 "sample": _sample_out(add_flinch(base, clips, ft, push, k, guard))})
+        hit = float(clips["clips"]["swing_right"]["marks"]["hit"])
+        base = overlay(sample(clips, "idle", 0.0), clips, "swing_right", hit, 1.0)
+        for push in ([1.0, 0.0], [-0.6, 0.8]):
+            fx["flinch"].append({"base": "swing_right_hit", "t": 0.06, "push": push, "k": 1.3, "guard": 1.0,
+                                 "in": _sample_out(base),
+                                 "sample": _sample_out(add_flinch(base, clips, 0.06, push, 1.3, 1.0))})
+
     # resolve_frame(): every skeleton frame and bone name, the aliases, and unknowns
     seen = []
     for n in list(skel["frames"]) + list(skel["bones"]) + list(POSED) + ["back", "head_full", "tail", ""]:
@@ -1002,7 +1095,7 @@ def export_fixture():
         f.write("}\n")
     print("wrote %s: %s" % (os.path.relpath(FIXTURE, core.ROOT).replace("\\", "/"),
                             ", ".join("%s=%d" % (k, len(fx[k])) for k in ("sample", "fk", "pose", "blend", "ik", "phase", "resolve",
-                                                          "ik_fs", "two_hand", "bow", "aux"))))
+                                                          "ik_fs", "two_hand", "bow", "aux", "flinch"))))
     return 0
 
 

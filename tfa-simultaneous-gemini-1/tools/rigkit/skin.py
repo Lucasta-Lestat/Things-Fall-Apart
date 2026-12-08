@@ -909,7 +909,18 @@ def fixture_poses(clips):
             ("swing_windup", pose.sample(clips, "swing_right", float(sw["windup_end"]))),
             ("swing_hit", pose.sample(clips, "swing_right", float(sw["hit"]))),
             ("thrust_windup", pose.sample(clips, "thrust", float(th["windup_end"]))),
-            ("thrust_hit", pose.sample(clips, "thrust", float(th["hit"])))]
+            ("thrust_hit", pose.sample(clips, "thrust", float(th["hit"])))] + _hit_death_poses(clips)
+
+
+def _hit_death_poses(clips):
+    """The flinch at its peak over idle (pushed from the side) and the death clip's last
+    pose, when those clips are built."""
+    out = []
+    if pose.HIT_REACT in clips["clips"]:
+        out.append(("flinch_peak", pose.add_flinch(pose.sample(clips, "idle", 0.0), clips, 0.06, [0.6, -0.8], 1.0, 0.0)))
+    if "death" in clips["clips"]:
+        out.append(("death_end", pose.sample(clips, "death", float(clips["clips"]["death"]["length"]))))
+    return out
 
 
 def build_fixture():

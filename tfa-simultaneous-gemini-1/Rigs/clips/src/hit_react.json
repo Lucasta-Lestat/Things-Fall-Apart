@@ -1,20 +1,26 @@
 {
   "name": "hit_react",
-  "length": 0.6,
+  "length": 0.4,
   "loop": false,
   "hold_last": false,
   "rot": {
-    "upperarm_l": [[0, 0], [0.1, -34], [0.3, -16], [0.6, 0]],
-    "forearm_l": [[0, 0], [0.1, -30], [0.3, -12], [0.6, 0]],
-    "upperarm_r": [[0, 0], [0.1, 14], [0.3, 6], [0.6, 0]],
-    "forearm_r": [[0, 0], [0.1, 10], [0.6, 0]],
-    "head": [[0, 0], [0.1, -10], [0.3, -4], [0.6, 0]]
+    "upperarm_l": [[0, 0], [0.06, 14, "smooth"], [0.16, -3, "smooth"], [0.4, 0, "smooth"]],
+    "forearm_l": [[0, 0], [0.06, 12, "smooth"], [0.16, -2, "smooth"], [0.4, 0, "smooth"]],
+    "upperarm_r": [[0, 0], [0.06, -14, "smooth"], [0.16, 3, "smooth"], [0.4, 0, "smooth"]],
+    "forearm_r": [[0, 0], [0.06, -12, "smooth"], [0.16, 2, "smooth"], [0.4, 0, "smooth"]],
+    "head": [[0, 0], [0.06, 10, "smooth"], [0.16, -2, "smooth"], [0.4, 0, "smooth"]],
+    "torso": [[0, 0], [0.06, 8, "smooth"], [0.16, -1.5, "smooth"], [0.4, 0, "smooth"]]
   },
-  "elev": {},
+  "elev": {
+    "upperarm_l": [[0, 0], [0.06, -18, "smooth"], [0.16, 4, "smooth"], [0.4, 0, "smooth"]],
+    "upperarm_r": [[0, 0], [0.06, -18, "smooth"], [0.16, 4, "smooth"], [0.4, 0, "smooth"]]
+  },
   "pos": {
-    "root": [[0, 0, 0], [0.1, 0, -0.06], [0.3, 0, -0.0214], [0.6, 0, 0]],
-    "head": [[0, 0, 0], [0.1, 0, -0.03], [0.3, 0, -0.0086], [0.6, 0, 0]]
+    "root": [[0, 0, 0], [0.06, 0, -0.16, "smooth"], [0.16, 0, 0.03, "smooth"], [0.4, 0, 0, "smooth"]],
+    "head": [[0, 0, 0], [0.06, 0, -0.12, "smooth"], [0.16, 0, 0.02, "smooth"], [0.4, 0, 0, "smooth"]],
+    "foot_l": [[0, 0, 0], [0.06, 0, 0.11, "smooth"], [0.16, 0, -0.02, "smooth"], [0.4, 0, 0, "smooth"]],
+    "foot_r": [[0, 0, 0], [0.06, 0, 0.11, "smooth"], [0.16, 0, -0.02, "smooth"], [0.4, 0, 0, "smooth"]]
   },
   "scale": {},
-  "draft": true
+  "notes": "ADDITIVE (policy additive): offsets laid over whatever plays. Authored for a push toward pack -Y (a hit from in front); RigPose.add_flinch_flat turns the pos tracks onto the push direction. rot.torso / rot.head are the twist, authored for a push toward +X and scaled by the push's x. Feet planted: foot = -(root) + a little."
 }

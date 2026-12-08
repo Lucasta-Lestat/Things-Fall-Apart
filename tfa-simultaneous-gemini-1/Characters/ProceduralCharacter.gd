@@ -4516,6 +4516,19 @@ func _rig2_attach() -> void:
 	_rig2.set("drives_holders", true)  # the weapon holders ride the new rig's hands (Option A)
 	move_child(_rig2, character_rig.get_index() + 1)
 	_rig2_tick()
+	if not is_alive():
+		_rig2_corpse()   # a rebuilt corpse keeps its body, at the death clip's last pose
+
+## rig2, VISUAL ONLY (flag on; docs/design/rig2_animation.md 6.4): the new rig draws the
+## corpse instead of the tombstone. Called from _enter_corpse_state after the marker was
+## created and shown, so the marker still exists and nothing about the death is delayed
+## or skipped; the bridge only plays its death clip (or, for a corpse restored without
+## character_died, snaps to the last pose) and the marker is hidden while it does.
+func _rig2_corpse() -> void:
+	if not _rig2_on or not is_instance_valid(_rig2):
+		return
+	if bool(_rig2.call("take_corpse", self)) and _death_marker != null and is_instance_valid(_death_marker):
+		_death_marker.visible = false
 
 func _rig2_tick() -> void:
 	# poll: death and equipment only (cheap; a corpse costs one is_alive call).
@@ -8809,6 +8822,8 @@ func _enter_corpse_state() -> void:
 	## _on_character_died and restore_dead_state.
 	_hide_living_visuals()
 	_show_death_marker()
+	if _rig2 != null:
+		_rig2_corpse()
 	set_process(false)
 	# A corpse keeps its conditions (only worn and drawn-weapon ones are
 	# stripped below) and takes no tick damage, so a killing fire blow's

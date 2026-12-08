@@ -56,6 +56,23 @@ extends Node2D
 ##   two hands: a held pack with hold.grip2 and nothing in the off hand gives the
 ##     animator a hold (RigCharacter.two_hand_spec); attacks then choose the 2H clips.
 ##
+## HITS AND DEATH (docs/design/rig2_animation.md 6.4), visual only, nothing written to the
+## host, no RNG:
+##   flinch  the host's `damaged_by(attacker, world_hit, amount)` (connected in _adopt)
+##     plays hit_react pushed away from the attacker (or the hit point), amplitude by the
+##     damage's share of max_health; not for 0 damage, a DoT tick
+##     (_condition_tick_damage), the death blow (is_alive() already false), a hidden,
+##     out-of-view or stand-by character. hit() does the same for a host with no signal.
+##   death   with corpse_body (default) the body stays: the host's `character_died` marks
+##     the death as a real one, then take_corpse() (ProceduralCharacter._rig2_corpse, from
+##     _enter_corpse_state; the host hides its tombstone when it returns true) plays the
+##     death clip (death_mirror for a push from +X), the node turned by the rest of the
+##     push angle (at most 45 degrees, eased in over the fall); a corpse restored or
+##     rebuilt (no character_died) is snapped to the last pose. Weapons are let go
+##     (fists open, no hold, no bow). A dying bridge processes until the last pose is
+##     applied, then stops: a finished corpse costs nothing. Out of view (auto_lod) the
+##     time is kept and the last pose lands once. corpse_body false: hidden at death.
+##
 ## The old rig's duck-typed calls exist too (set_moving, actions, play_action,
 ## set_arm_ik, clear_arm_ik, garments, set_garment, equipment, set_equipment), so a
 ## bridge stored in ProceduralCharacter.character_rig needs no guard at its call
@@ -99,6 +116,14 @@ static var force_enabled: bool = false:
 ## return null and sync() return false, so the old rig stays. false: such an item is
 ## simply not drawn (equipped, stats intact, invisible).
 static var strict_items: bool = true
+## true: a dead character keeps its new-rig body (the death clip, then its last pose; the
+## host hides its tombstone, see take_corpse). false: hidden at death, as before.
+static var corpse_body: bool = true
+## Flinches and deaths started since the run began (tests, INFO lines).
+static var flinch_count: int = 0
+static var death_count: int = 0
+## The twist a death turns the node by, at most (degrees).
+const DEATH_TWIST_MAX: float = 45.0
 
 ## auto_lod bridges do not pose a character that is outside its viewport (grown by
 ## VIEW_MARGIN world px). The test is made against the viewport the character lives in:
@@ -205,6 +230,13 @@ var _bow_paths: Array[String] = []       # [game_sprite, game_strung, game_unstr
 var _bow_spr: Sprite2D = null
 var _bow_orig: Texture2D = null
 static var _bow_tex: Dictionary = {}     # path -> Texture2D
+# hits and death
+var _alive_seen: bool = false        # poll() has seen this host alive
+var _died_pending: bool = false      # the host emitted character_died: take_corpse plays the clip
+var _last_push: Vector2 = Vector2.ZERO   # pack space, the last hit's push (unit or ZERO)
+var _last_push_frame: int = -1
+var _conn_host: WeakRef = null       # the host whose signals are connected
+var _twist: float = 0.0              # degrees the dead rig node turns by (eased in)
 
 static var _view_frame: int = -1     # the frame and viewport _view_rect / _view_far were read for
 static var _view_vp: int = 0
@@ -258,7 +290,7 @@ func _notification(what: int) -> void:
 		# sent whenever this node's visibility IN THE TREE changes (its own flag or an
 		# ancestor's), so _vis is is_visible_in_tree() without the walk up the tree
 		_vis = _in_tree and is_visible_in_tree()
-		if _hid and _vis and _active and not _dead and _rig != null:
+		if _hid and _vis and _active and (not _dead or _anim.dying()) and _rig != null:
 			_shown()
 
 
@@ -589,6 +621,15 @@ func build(character_data: Variant) -> RigCharacter:
 func _adopt(character_data: Variant, info: Dictionary) -> void:
 	_host = weakref(character_data) if character_data is Object else null
 	_learn(character_data)
+	_connect_host(character_data)
+	_alive_seen = false
+	_died_pending = false
+	_last_push_frame = -1
+	_twist = 0.0
+	if _rig != null:
+		_rig.rotation = 0.0
+	if _anim.dead():
+		_anim.set_dead(false)
 	_sig = -1
 	_dead = false
 	_attacking = false
@@ -663,7 +704,150 @@ func _learn(host: Variant) -> void:
 			_h_items[si] = StringName(str(row[2]))
 
 
+## damaged_by / character_died of the host, if it has them (the previous host's let go).
+func _connect_host(host: Variant) -> void:
+	_disconnect_host()
+	if typeof(host) != TYPE_OBJECT or not is_instance_valid(host):
+		return
+	var o: Object = host
+	var any: bool = false
+	if o.has_signal(&"damaged_by") and not o.is_connected(&"damaged_by", _on_host_damaged):
+		o.connect(&"damaged_by", _on_host_damaged)
+		any = true
+	if o.has_signal(&"character_died") and not o.is_connected(&"character_died", _on_host_died):
+		o.connect(&"character_died", _on_host_died)
+		any = true
+	if any:
+		_conn_host = weakref(o)
+
+
+func _disconnect_host() -> void:
+	if _conn_host == null:
+		return
+	var o: Object = _conn_host.get_ref()
+	_conn_host = null
+	if o == null or not is_instance_valid(o):
+		return
+	if o.has_signal(&"damaged_by") and o.is_connected(&"damaged_by", _on_host_damaged):
+		o.disconnect(&"damaged_by", _on_host_damaged)
+	if o.has_signal(&"character_died") and o.is_connected(&"character_died", _on_host_died):
+		o.disconnect(&"character_died", _on_host_died)
+
+
+func _host_has_died_signal() -> bool:
+	if _conn_host == null:
+		return false
+	var o: Object = _conn_host.get_ref()
+	return o != null and is_instance_valid(o) and o.is_connected(&"character_died", _on_host_died)
+
+
+## The host's damaged_by(attacker, location (world), total_damage): see HITS AND DEATH.
+func _on_host_damaged(attacker: Variant, world_hit: Vector2, amount: float) -> void:
+	var host: Variant = _host.get_ref() if _host != null else null
+	if host != null:
+		_damaged(host, attacker, world_hit, amount)
+
+
+## A hit for a host with no damaged_by signal (a Dictionary, a fake): the same as the
+## signal, from a world point (the attacker or where it struck).
+func hit(source_world: Vector2, amount: float) -> void:
+	var host: Variant = _host.get_ref() if _host != null else null
+	_damaged(host, null, source_world, amount)
+
+
+func _damaged(host: Variant, attacker: Variant, world_hit: Vector2, amount: float) -> void:
+	if _rig == null:
+		return
+	# the push: away from the attacker (or the hit point), in pack space. Worked out for
+	# every hit, so a death blow's direction is there for take_corpse
+	var src: Vector2 = world_hit
+	if typeof(attacker) == TYPE_OBJECT and is_instance_valid(attacker) and attacker is Node2D and attacker != host:
+		var an: Node2D = attacker
+		src = an.global_position
+	var at: Vector2 = global_position
+	if typeof(host) == TYPE_OBJECT and is_instance_valid(host) and host is Node2D:
+		var hn: Node2D = host
+		at = hn.global_position
+	var d: Vector2 = at - src
+	_last_push = Vector2.ZERO
+	if d.length() >= 1.0:
+		_last_push = _rig.get_global_transform().affine_inverse().basis_xform(d).normalized()
+	_last_push_frame = Engine.get_process_frames()
+	if not _active or _dead or amount <= 0.0 or _unseen:
+		return
+	if host != null and not _host_alive(host):
+		return      # the death blow: death takes over
+	if bool(_rd(host, "_condition_tick_damage", false)):
+		return      # a damage-over-time tick
+	if _in_tree and not _vis:
+		return
+	var mh: float = maxf(float(_rd(host, "max_health", 1.0)), 1.0)
+	var k: float = clampf(0.7 + 2.0 * amount / mh, 0.7, 1.3)
+	_anim.flinch(_last_push, k)
+	flinch_count += 1
+	_rest_skip = false
+
+
+## The body stays at death: corpse_body, a rig, active, and the death clip is built.
+func _corpse_ok() -> bool:
+	return corpse_body and _rig != null and _active and RigClips.has(RigAnimator.DEATH)
+
+
+## The host's character_died: the death is a real one (take_corpse plays the clip).
+func _on_host_died() -> void:
+	_died_pending = true
+
+
+## Called by the host as it enters its corpse state (ProceduralCharacter._rig2_corpse):
+## true = this bridge draws the corpse (the host hides its tombstone). A death the host
+## announced (character_died) plays the death clip; a corpse restored or rebuilt (no
+## signal) is snapped to the last pose. False (nothing changed): corpse_body is off, no
+## rig, on stand-by or unable to draw what the character wears.
+func take_corpse(_corpse_host: Variant = null) -> bool:
+	if not _corpse_ok() or not _ok():
+		return false
+	if not _anim.dead():
+		_die(not _died_pending)
+	_died_pending = false
+	visible = true
+	return true
+
+
+## Die: drop the action, the aims, the weapons (fists open, no hold, no bow), choose the
+## clip and the twist, start the death layer. `snap`: at the last pose at once.
+func _die(snap: bool) -> void:
+	_dead = true
+	_unseen = false
+	_force = true
+	_has_last_pos = false
+	_sig = -1
+	_anim.clear_action()
+	_anim.clear_arm_ik()
+	_ik_world.clear()
+	release_weapons()
+	_anim.set_bow(null)
+	_anim.set_hold(null)
+	for side: String in RigPose.SIDES:
+		_gripping[side] = false
+		_rig.set_hand_pose(side, "open")      # forced open: the rig's own rule would close a hand on its item
+	var p: Vector2 = _last_push if _last_push_frame == Engine.get_process_frames() else Vector2.ZERO
+	var mirror: bool = p.x > 0.3
+	if p != Vector2.ZERO:
+		_twist = clampf(rad_to_deg(Vector2(0.0, -1.0).angle_to(p)), -DEATH_TWIST_MAX, DEATH_TWIST_MAX)
+	else:
+		_twist = float((get_instance_id() % 7) - 3) * 6.0     # deterministic, no RNG
+	_anim.set_dead(true, snap, mirror)
+	death_count += 1
+	if snap:
+		_rig.rotation = deg_to_rad(_twist)
+		_anim.update(0.0, true)
+	else:
+		_rig.rotation = 0.0
+	_refresh_process()
+
+
 func _drop_rig() -> void:
+	_disconnect_host()
 	release_weapons()
 	_bow_paths = []
 	_anim.set_hold(null)
@@ -732,7 +916,7 @@ func is_active() -> bool:
 
 
 func _refresh_process() -> void:
-	set_process(_active and not _dead)
+	set_process(_active and (not _dead or _anim.dying()))
 
 
 ## The cheap part of sync(), for an owner that calls it every frame whether or not
@@ -810,20 +994,34 @@ func _poll(host: Variant) -> bool:
 	else:
 		alive = bool(_rd(host, "alive", true))
 	if alive == _dead:
-		_dead = not alive
-		_unseen = false
-		_force = alive
-		visible = alive and _active
-		if _dead:
-			_anim.clear_action()
-			_anim.clear_arm_ik()
-			_ik_world.clear()
-			release_weapons()
-		_has_last_pos = false
-		_sig = -1
-		_refresh_process()
+		if not alive and _corpse_ok():
+			# the body stays (visibility is the owner's): a death the host announced, or
+			# one first seen alive by a host without the signal, plays the clip
+			_die(not _died_pending if _host_has_died_signal() else not _alive_seen)
+			_died_pending = false
+		else:
+			_dead = not alive
+			_unseen = false
+			_force = alive
+			visible = alive and _active
+			if _dead:
+				_anim.clear_action()
+				_anim.clear_arm_ik()
+				_ik_world.clear()
+				release_weapons()
+			elif _anim.dead():
+				_anim.set_dead(false)
+				_rig.rotation = 0.0
+				_twist = 0.0
+				_died_pending = false
+				for side: String in RigPose.SIDES:
+					_rig.set_hand_pose(side, "")    # the hands back to the rule; _sig = -1 re-grips below
+			_has_last_pos = false
+			_sig = -1
+			_refresh_process()
 	if _dead:
 		return _ok()
+	_alive_seen = true
 	var sig: int = _signature_obj(o) if o != null else _signature(host)
 	if sig != _sig:
 		_sig = sig
@@ -953,6 +1151,8 @@ func place_holders(host: Variant) -> int:
 		return 0
 	if o.get_instance_id() != _h_id:
 		_learn(host)
+	if _dead:
+		return 0
 	var placed: int = 0
 	for si: int in 2:
 		if _hold_on[si] == 0 or _h_holders[si] == &"":
@@ -1279,7 +1479,9 @@ func sync(host: Variant, delta: float = -1.0) -> bool:
 	# death and equipment (already read this frame when the owner called poll)
 	if _polled_frame != frame or not in_tree:
 		_poll(host)
-	if _dead or not _active:
+	if _dead:
+		return _sync_dying(host, dt, in_tree, frame) if _active and _anim.dying() else _ok()
+	if not _active:
 		return _ok()
 	var o: Object = null
 	if typeof(host) == TYPE_OBJECT:
@@ -1398,6 +1600,25 @@ func sync(host: Variant, delta: float = -1.0) -> bool:
 		return _ok()
 	if _anim.update(dt, force):
 		_place_anchors()
+	return _ok()
+
+
+## A dead character's death clip: posed every frame while seen; out of view or hidden
+## the time is kept and the last pose is applied once, when it is due. The bridge stops
+## processing once the last pose is on.
+func _sync_dying(host: Variant, dt: float, in_tree: bool, frame: int) -> bool:
+	var seen: bool = not _out_of_view(host, frame) and (not in_tree or _vis)
+	if seen:
+		_anim.set_lod(1)
+		_anim.update(dt, true)
+		_rig.rotation = deg_to_rad(_twist) * smoothstep(0.10, 0.55, _anim.death_time())
+	else:
+		_anim.defer(dt)
+		if _anim.death_remaining() <= 0.0:
+			_anim.update(0.0, true)
+			_rig.rotation = deg_to_rad(_twist)
+	if _anim.corpse_done():
+		_refresh_process()
 	return _ok()
 
 

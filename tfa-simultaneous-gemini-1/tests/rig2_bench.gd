@@ -32,7 +32,7 @@ extends Node2D
 #   godot --headless --audio-driver Dummy --fixed-fps 60 --path . res://tests/rig2_bench.tscn
 #   ... -- --no-game     part 1 only (about 40 s)
 #   ... -- --game-only   part 2 only;  -- --game-only --n=12  a quick look with 12
-# Exit code 1 if a scene could not be built, the flat path disagrees with the
+# Exit code 1 if a scene could not be built, a finished corpse is posed again, the flat path disagrees with the
 # dictionary path, or the flag did not put every bench character on the new rig; the
 # time targets are reported, not enforced (a busy machine must not fail a build).
 const COUNT: int = 60
@@ -58,6 +58,8 @@ var anims: Array[RigAnimator] = []
 var clip_of: PackedStringArray = PackedStringArray()
 var phase_of: PackedFloat64Array = PackedFloat64Array()
 var mode_now: String = ""      # what _process does: "" nothing, "flat", "dict", "anim"
+var _flinches: int = 0
+var _corpse_snaps: int = 0
 var mix_now: String = "mixed"
 var clock: float = 0.0
 var frame_us: int = 0
@@ -87,6 +89,11 @@ func _ready() -> void:
 	var idle_ms: float = await _frames("anim", "idle")
 	var attack_ms: float = await _frames("anim", "attack")
 	var lod_ms: float = await _frames("anim", "mixed", 3)
+	var flinch_ms: float = await _frames("anim", "flinch")
+	var flinch_n: int = _flinches
+	var u0: int = _updates_sum()
+	var corpse_ms: float = await _frames("anim", "corpse")
+	var corpse_updates: int = _updates_sum() - u0 - _corpse_snaps
 	_clear()
 	print("BENCH rig2 60 chars: %.3f ms/frame" % total)
 	print("BENCH rig2 60 chars via RigAnimator.update: %.3f ms/frame" % anim_ms)
@@ -100,6 +107,10 @@ func _ready() -> void:
 		float(bones["d_sample"]) + float(bones["d_fk"]) + float(bones["d_apply"])])
 	print("BENCH rig2 detail animator: mixed %.3f (20 idle, 20 walking, 20 attacking), all idle %.3f, all walking %.3f, all attacking %.3f, mixed at LOD 3 %.3f ms/frame" % [
 		anim_ms, idle_ms, walk_ms, attack_ms, lod_ms])
+	print("BENCH rig2 detail hits and death (INFO): 60 standing and flinching (a new hit as each flinch ends, %d hits) %.3f ms/frame; 60 finished corpses %.3f ms/frame, %d updates posed over %d frames (must be 0)" % [
+		flinch_n, flinch_ms, corpse_ms, corpse_updates, FRAMES + WARMUP])
+	if corpse_updates != 0:
+		print("BENCH rig2 FAIL: a finished corpse was posed again")
 	print("BENCH rig2 detail cpu skin mode, back to back: clip sample %.3f + pose_flat %.3f = %.3f ms/frame (rewrites %d vertices in GDScript)" % [
 		float(cpu["sample"]), float(cpu["pose"]), float(cpu["sample"]) + float(cpu["pose"]), int(cpu["verts"])])
 	var t0: int = Time.get_ticks_usec()
@@ -109,7 +120,7 @@ func _ready() -> void:
 	print("BENCH rig2 detail build: %.2f ms per dressed character animated (bones), %.2f cpu, %.2f static mode (once, at setup + wear); a draw-order change %.1f us" % [
 		float(bones["build"]), float(cpu["build"]), static_ms, float(bones["reorder_us"])])
 	await _second_hand_bench()
-	var ok: bool = worst[0] == 0.0 and worst[1] <= CHECK_TOL
+	var ok: bool = worst[0] == 0.0 and worst[1] <= CHECK_TOL and corpse_updates == 0
 	print("BENCH rig2 check: %s; flat clip samples differ from RigPose.sample by %.12f (must be 0), node transforms flat vs dictionary path differ by at most %.6f px (limit %.3f), %d compared" % [
 		"ok" if ok else "FAIL", worst[0], worst[1], CHECK_TOL, int(worst[2])])
 	if not user_args.has("--no-game"):
@@ -342,6 +353,8 @@ func _check() -> PackedFloat64Array:
 func _frames(what: String, mix: String = "mixed", lod: int = 1) -> float:
 	clock = 0.0
 	mix_now = mix
+	_flinches = 0
+	_corpse_snaps = 0
 	for i: int in COUNT:
 		var an: RigAnimator = anims[i]
 		an.reset()
@@ -349,6 +362,11 @@ func _frames(what: String, mix: String = "mixed", lod: int = 1) -> float:
 		# stagger the LOD so the same number update every frame
 		for k: int in i % lod:
 			an.update(0.0)
+		if mix == "corpse":
+			# a finished corpse, as Rig2Bridge leaves it: one snapped pose, then nothing
+			an.set_dead(true, true, i % 2 == 1)
+			an.update(0.0, true)
+			_corpse_snaps += 1
 	mode_now = what
 	for k: int in WARMUP:
 		await get_tree().process_frame
@@ -359,12 +377,19 @@ func _frames(what: String, mix: String = "mixed", lod: int = 1) -> float:
 	return float(frame_us) / 1000.0 / float(FRAMES)
 
 
+func _updates_sum() -> int:
+	var n: int = 0
+	for an: RigAnimator in anims:
+		n += an.updates
+	return n
+
+
 ## What character i does in an animator run: 0 stands, 1 walks, 2 attacks (standing or
-## walking, by turns).
+## walking, by turns); "flinch" and "corpse" stand.
 func _role(i: int) -> int:
 	if mix_now == "walk":
 		return 1
-	if mix_now == "idle":
+	if mix_now == "idle" or mix_now == "flinch" or mix_now == "corpse":
 		return 0
 	if mix_now == "attack":
 		return 2
@@ -408,6 +433,9 @@ func _process(_delta: float) -> void:
 				if ac == "":
 					ac = clip_of[i] if clip_of[i] != "walk" and clip_of[i] != "idle" else "swing_right"
 				an.set_attack(ac, state, progress)
+			elif mix_now == "flinch" and not an.flinching():
+				an.flinch(Vector2(0.6, -0.8) if i % 2 == 0 else Vector2(-0.8, 0.6), 0.7 + 0.1 * float(i % 7))
+				_flinches += 1
 			an.update(1.0 / 60.0)
 	frame_us += Time.get_ticks_usec() - t0
 

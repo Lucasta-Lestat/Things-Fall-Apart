@@ -3,9 +3,10 @@
 How the engine uses them: `docs/design/rig2_animation.md` sections 4 and 5.
 
 Built today (`clips.json`): `idle`, `walk`, `swing_right`, `swing_left`, `thrust`,
-`bow_draw`, `guard_2h`, `swing_2h`, `thrust_2h`.
-Not built: `death`, `hit_react`, `shield_guard`, `drink`, `cheer`, `laugh`
-(drafts in `src/`); `cast` and `thrust_left` do not exist.
+`bow_draw`, `guard_2h`, `swing_2h`, `thrust_2h`, `hit_react`, `death`,
+`death_mirror`.
+Not built: `shield_guard`, `drink`, `cheer`, `laugh` (drafts in `src/`);
+`cast` and `thrust_left` do not exist.
 
 | File | What | Edit by hand? |
 |---|---|---|
@@ -22,7 +23,8 @@ python -m tools.rigkit.clips check     # schema + invariants; prints the clip li
 
 Run both from the project folder after any edit in `src/`. `check` fails if
 `clips.json` does not match what `build` would write, so never edit
-`clips.json` itself. Neither command needs anything outside `Rigs/clips`.
+`clips.json` itself. `build` needs nothing outside `Rigs/clips`; `check`'s
+death rule also reads the human race pack in `Rigs/races` (the arm draw tier).
 
 After a rebuild, refresh the fixtures that hold clip samples and run their tests:
 
@@ -102,8 +104,9 @@ mark, so a change to an attack clip moves its numbers.
 - **`{"mirror_of": "swing_right"}`** is a whole clip: `_l`/`_r` swapped, every
   rotation negated, position x negated. It uses the source clip's policy unless
   `_rig.json` names its own.
-- **`"draft": true`** keeps a clip out of `clips.json`. The M2 clips (death,
-  hit_react and the others) are raw imports parked this way; `check` lists them.
+- **`"draft": true`** keeps a clip out of `clips.json`. `shield_guard`,
+  `drink`, `cheer` and `laugh` are raw imports parked this way; `check` lists
+  them.
 - **`"aux"`**: named scalar tracks with no pose channel, keyed like the others:
   `reach`, `hand`, `string`, `twang` (only these names; times sorted inside
   `[0, length]`; `build` adds the end holds; `mirror_of` copies them; `clips
@@ -150,7 +153,8 @@ mark, so a change to an attack clip moves its numbers.
   draws the full depth. A clip edit cannot pull a hand behind the head.
 
 Policies in use: `swing_right`, `thrust`, `bow_draw` "ends"; `idle`, `walk`,
-`guard_2h`, `swing_2h`, `thrust_2h` "absolute".
+`guard_2h`, `swing_2h`, `thrust_2h`, `death` "absolute"; `hit_react`
+"additive".
 
 **Renders** (offline, no Godot): `python -m tools.rigkit.anim_sheet --race human
 --clip swing_2h --outfit leather_boot,greatsword --gif`, `--clip thrust_2h
@@ -158,7 +162,45 @@ Policies in use: `swing_right`, `thrust`, `bow_draw` "ends"; `idle`, `walk`,
 stance), `--clip bow_draw --outfit leather_boot,shortbow --frames 10 --gif` (the
 string drawn as the engine draws it); `--overview bow_draw 0.35 --outfit
 leather_boot,shortbow` (every race at full draw, with the second hand and the
-string).
+string). `--clip hit_react --outfit leather_boot,longsword --push 1,0 --gif`
+(the flinch laid over idle, pushed toward pack +x; `--over swing_right` lays it
+over the attack held at its hit mark, where only the head moves); `--clip
+death --outfit chain_shirt,leather_boot,kettle_helm` and `--clip
+death_mirror`.
+
+## The hit flinch (`hit_react`, policy `additive`)
+
+- Its keys are OFFSETS, added by the engine to whatever frame is showing
+  (`RigPose.add_flinch_flat`, `pose.add_flinch`); the built clip carries
+  `"additive": true` and no rest pose is merged in.
+- Authored for a blow from straight in front: a push toward pack -Y. The engine
+  turns the `pos` offsets onto the real push and scales the twist (`rot.torso`,
+  `rot.head`) by the push's sideways share, then everything by the strength
+  (0.7 to 1.3).
+- While an attack plays or an arm is aimed, only the head flinches (the hand
+  chain is guarded), so a flinch never moves a weapon off its phase-locked pose.
+- `check`: length 0.3 to 0.5 s; every track starts and ends at 0; rot within
+  15 degrees, elev within 20, pos within 0.25 `torso.lx`; every channel peaks
+  at the same key (the first after 0, printed as `peak 0.06`).
+
+## Death (`death`, `death_mirror`)
+
+- Policy `absolute`, `hold_last`: from the rest pose to a body lying on its
+  back seen from directly above, then held as the corpse. `death_mirror` is
+  `{"mirror_of": "death"}`.
+- `check` (lying rules, at the last key unless noted): length 0.8 to 1.4 s;
+  every arm elevation at most 10 (one forearm may stay at 25); root y at most
+  -0.3 and |root x| at most 0.1; `scale.torso` y 1.15 to 1.3 at the end and 0.9
+  to 1.3 throughout; head y + root y at most -0.9 (the head lies past the
+  shoulder line); root y + foot y within -0.1 to 0.3 at every key (the feet
+  stay put); `death_mirror` the exact mirror.
+- **Arm draw tier**: on the human pack at 30 Hz the elbow-behind-the-shoulder
+  test (`ARM_BEHIND`, -0.03) may change at most once per arm and never between
+  0.15 and 0.6 s, so an arm does not pop under and back over the garments mid
+  fall.
+- In game the clip starts at the rest pose but is cross-faded in over 0.12 s
+  from the frame shown at the kill (frozen by `RigAnimator.set_dead`), so a body
+  killed mid-swing, in the 2H guard or mid-draw does not snap to rest first.
 
 ## Rest policy (`_rig.json` `policy`)
 
@@ -171,6 +213,7 @@ a clip's arm channels meet the hanging rest pose when built:
 | `start` | first key only; elevation rest, then 0 |
 | `relative` | every key is added to the rest pose, at rest elevation |
 | `absolute` | used as written (idle, walk: authored on the rest pose) |
+| `additive` | used as written, as offsets; no rest merge, elevation range not checked (`hit_react`) |
 | none listed | used as written at full arm length (elevation 0) |
 
 An `elev` track written in the clip always wins over the policy's. An arm

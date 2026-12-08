@@ -64,6 +64,17 @@ static func loops(clip_name: String) -> bool:
 	return bool(_clip(clip_name).get("loop", false))
 
 
+## True for a clip built with policy "additive" (hit_react): offsets laid over a pose
+## (RigPose.add_flinch_flat), never a pose of its own.
+static func additive(clip_name: String) -> bool:
+	return bool(_clip(clip_name).get("additive", false))
+
+
+## True for a one-shot that holds its last key (death, guard_2h).
+static func holds_last(clip_name: String) -> bool:
+	return bool(_clip(clip_name).get("hold_last", false))
+
+
 ## {"windup_end", "hit", "strike_end"} in clip seconds; empty for a clip with no attack.
 static func marks(clip_name: String) -> Dictionary:
 	var m: Dictionary = _clip(clip_name).get("marks", {})

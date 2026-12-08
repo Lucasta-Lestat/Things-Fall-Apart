@@ -17,7 +17,8 @@
     "shield_guard": "start",
     "laugh": "relative",
     "cheer": "relative",
-    "hit_react": "relative",
+    "hit_react": "additive",
+    "death": "absolute",
     "guard_2h": "absolute",
     "swing_2h": "absolute",
     "thrust_2h": "absolute"

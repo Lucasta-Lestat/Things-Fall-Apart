@@ -30,6 +30,18 @@ extends RefCounted
 ##      bow the string is drawn too (RigCharacter.set_bow_string, aux "string"/"twang").
 ##   Specs are PACK space (RigCharacter.two_hand_spec / bow_spec); the string is handed
 ##   to the rig in node space (posed transforms minus origin()).
+##   2c. FLINCH  flinch(push, k): hit_react (an ADDITIVE clip, RigClips.additive) laid
+##      over everything above, between the bow aim and the arm IK, for its 0.4 s
+##      (RigPose.add_flinch_flat). The hand chain (torso, arms, root, feet) is guarded by
+##      max(action weight, arm IK weights): during a committed strike (weight 1) only the
+##      head reacts, so the hand, the weapon on it and its hit area are bit-identical to
+##      the unflinched frame. The second hand comes after it, so the off fist still closes
+##      on grip2 or the string. A hit during a flinch blends in (see flinch()).
+##   5. DEATH  set_dead(true): the death clip (absolute, hold_last) replaces every layer,
+##      blended in over DEATH_IN from the frame last SHOWN, frozen at the kill (swing,
+##      grip, string hand and flinch included: no snap to the bare base); once it holds its last pose the
+##      animator rests: update() does nothing until the rig's pose is touched by
+##      something else. Clocks run on time (a paused tree, delta 0, freezes them).
 ## Facing is the owner's business (the node's rotation). No node, no autoload, no timer.
 ##
 ## COST. Everything per frame runs on RigPose's FLAT samples (one PackedFloat64Array,
@@ -56,6 +68,13 @@ const ACTION_IN: float = 0.08    ## s, action weight 0 -> 1
 const ACTION_OUT: float = 0.12   ## s, action weight 1 -> 0
 const IK_RAMP: float = 0.12      ## s, arm IK weight in and out
 const CACHE_HZ: float = 60.0     ## the grid the loop clips are sampled on
+const HIT_REACT: String = "hit_react"
+const DEATH: String = "death"
+const DEATH_MIRROR: String = "death_mirror"
+const DEATH_IN: float = 0.12     ## s, the layered frame -> the death clip
+## rad/s the flinch's push direction may turn when a new hit comes from another side (no
+## jump of the shoved root: a retrigger moves it no faster than the clip itself does)
+const FLINCH_TURN: float = 8.0
 const _GROUPS: Array[String] = ["rot", "elev", "pos", "scale"]
 
 ## Above this speed (world px/s) the base clip is walk.
@@ -115,6 +134,30 @@ var _bow: RigPose.HoldSpec = null            # the bow's string hand (set_bow), 
 var _aim_on: bool = false
 var _aim: Vector2 = Vector2.ZERO             # pack px (set_aim)
 var _string_on: bool = false                 # the rig shows the drawn string
+# the hit flinch (flinch()): on, clip time, amplitude, push direction (pack, unit; the
+# direction shown and the one it turns toward)
+var _fl_on: bool = false
+var _fl_t: float = 0.0
+var _fl_k: float = 1.0
+var _fl_push: Vector2 = Vector2(0.0, -1.0)
+var _fl_push_to: Vector2 = Vector2(0.0, -1.0)
+var _fl_gen: int = 0                         # the _gen the five below were read at
+var _fl_plan: RigPose.ClipPlan = null        # null: no hit_react clip
+var _fl_slots: PackedInt32Array = PackedInt32Array()
+var _fl_len: float = 0.0
+var _fl_peak: float = 0.0                    # the clip's shared peak key time
+var _fl_root_peak: float = 0.0               # |pos.root| there (torso.lx)
+# death (set_dead)
+var _death_on: bool = false
+var _death_t: float = 0.0
+var _death_w: float = 0.0
+var _death_done: bool = false
+var _death_clip: String = ""
+var _death_plan: RigPose.ClipPlan = null
+var _death_len: float = 0.0
+var _death_from: PackedFloat64Array = PackedFloat64Array()   # the frame shown at the kill (DEATH_IN blends from it)
+var _shown_key: int = -1                     # the plain loop key last posed (as _last_step), -1 = a layered frame (_flat)
+var _seen_hold: RigPose.HoldSpec = null      # the grip _fetch_poses' pack row was posed with (stance 1), else null
 
 
 func _init(p_rig: RigCharacter = null) -> void:
@@ -136,6 +179,7 @@ func setup(p_rig: RigCharacter) -> void:
 	_last_serial = -1
 	if p_rig == null or _seen_pack != p_rig.race_id + "/" + p_rig.variant:
 		_seen_gen = 0
+		_seen_hold = null
 
 
 func rig() -> RigCharacter:
@@ -163,6 +207,11 @@ func reset() -> void:
 	_seen_gen = 0
 	_aim_on = false
 	_hide_string()
+	_fl_on = false
+	_death_on = false
+	_death_done = false
+	_death_t = 0.0
+	_death_w = 0.0
 
 
 # ------------------------------------------------------------------ locomotion
@@ -374,6 +423,189 @@ func _hide_string() -> void:
 			_rig.set_bow_string(PackedVector2Array())
 
 
+# ---------------------------------------------------------------------- flinch
+
+## Flinch from a hit: hit_react laid over whatever plays (layer 2c). `push` = the way the
+## blow shoves the body, PACK space (any length; ZERO = straight back, no twist), k = the
+## amplitude (Rig2Bridge: 0.7 .. 1.3 by the damage's share of max health). Ignored while
+## dead, without a rig or without the clip. A hit during a flinch does not restart it:
+## the amplitude goes to the larger one, the clip time goes back onto the rising edge at
+## the height the root shows now (so nothing jumps), and the push turns toward the old
+## direction (weighted by how much of the flinch is left) plus the new one at FLINCH_TURN.
+## The flinch ends hit_react's length after the last rewind.
+func flinch(push: Vector2, k: float = 1.0) -> void:
+	if _death_on or _rig == null or not _load_flinch():
+		return
+	var p: Vector2 = push.normalized() if push.length_squared() > 0.0 else Vector2(0.0, -1.0)
+	if not _fl_on:
+		_settle()
+		_fl_t = 0.0
+		_fl_k = k
+		_fl_push = p
+		_fl_push_to = p
+		_fl_on = true
+		return
+	var now: float = _fl_root(_fl_t)
+	var e: float = clampf(now / _fl_root_peak, 0.0, 1.0) if _fl_root_peak > 0.0 else 0.0
+	var mix: Vector2 = _fl_push_to * e + p
+	_fl_push_to = mix.normalized() if mix.length_squared() > 1e-12 else p
+	var k_new: float = maxf(_fl_k, k)
+	if _fl_t > _fl_peak or k_new != _fl_k:
+		# back onto the rising edge, where k_new x |root| is what is shown now
+		var want: float = _fl_k * now / k_new
+		var lo: float = 0.0
+		var hi: float = _fl_peak
+		for i: int in 18:
+			var mid: float = (lo + hi) * 0.5
+			if _fl_root(mid) < want:
+				lo = mid
+			else:
+				hi = mid
+		_fl_t = minf(lo, _fl_t)
+		_fl_k = k_new
+
+
+func flinching() -> bool:
+	return _fl_on
+
+
+## hit_react's clip time while flinching.
+func flinch_time() -> float:
+	return _fl_t
+
+
+## The push direction the flinch shows now (pack, unit).
+func flinch_push() -> Vector2:
+	return _fl_push
+
+
+func flinch_amplitude() -> float:
+	return _fl_k
+
+
+## hit_react's peak key time (0 without the clip).
+func flinch_peak() -> float:
+	_load_flinch()
+	return _fl_peak
+
+
+## |pos.root| of hit_react at clip time t (torso.lx).
+func _fl_root(t: float) -> float:
+	var f: PackedFloat64Array = RigPose.sample_flat(_fl_plan, t)
+	return Vector2(f[RigPose.F_POS], f[RigPose.F_POS + 1]).length()
+
+
+## hit_react read once per clips generation; false without the clip.
+func _load_flinch() -> bool:
+	if _fl_gen == _gen:
+		return _fl_plan != null
+	_fl_gen = _gen
+	_fl_plan = null
+	if not RigClips.has(HIT_REACT):
+		return false
+	_fl_plan = RigClips.plan(HIT_REACT)
+	_fl_slots = mask_slots(HIT_REACT)
+	_fl_len = RigClips.length(HIT_REACT)
+	_fl_peak = additive_peak(HIT_REACT)
+	_fl_root_peak = _fl_root(_fl_peak)
+	return true
+
+
+## The key time an additive clip's tracks all peak at (clips check holds them to one):
+## the largest |value| key of its first position track (else rotation, elevation).
+static func additive_peak(clip_name: String) -> float:
+	var clips: Dictionary = RigClips.data().get("clips", {})
+	var clip: Dictionary = clips.get(clip_name, {})
+	for g: String in ["pos", "rot", "elev"]:
+		var tracks: Dictionary = clip.get(g, {})
+		for ch: String in tracks:
+			var keys: Array = tracks[ch]
+			var best_t: float = 0.0
+			var best_v: float = -1.0
+			for key: Array in keys:
+				var v: float = 0.0
+				for j: int in range(1, 3 if g == "pos" else 2):
+					v += float(key[j]) * float(key[j])
+				v = sqrt(v)
+				if v > best_v + 1e-6:
+					best_v = v
+					best_t = float(key[0])
+			return best_t
+	return 0.0
+
+
+# ----------------------------------------------------------------------- death
+
+## Dead (on) or alive again (off). On: the death clip (`mirror`: death_mirror, when built)
+## from time 0, blended in over DEATH_IN from the frame last shown, frozen here (so it
+## does not matter that the owner already dropped the hold, the bow or the action; snapped
+## when nothing was posed yet); `snap` starts it at its last pose at full weight (a corpse rebuilt or
+## restored: no fall played again). The action, the arm IK, the flinch and the drawn
+## string are dropped; the stance ramps out as set_hold(null) leaves it. Off: back to the
+## living layers, posed afresh on the next update.
+func set_dead(on: bool, snap: bool = false, mirror: bool = false) -> void:
+	if not on:
+		_death_on = false
+		_death_done = false
+		_death_t = 0.0
+		_death_w = 0.0
+		_death_from = PackedFloat64Array()
+		_seen_gen = 0
+		_last_step = -1
+		return
+	_death_clip = DEATH_MIRROR if mirror and RigClips.has(DEATH_MIRROR) else DEATH
+	_death_plan = RigClips.plan(_death_clip)
+	_death_len = RigClips.length(_death_clip)
+	_death_on = true
+	_death_done = false
+	_death_t = _death_len if snap else 0.0
+	_death_w = 1.0 if snap or updates == 0 else 0.0
+	_death_from = PackedFloat64Array() if _death_w >= 1.0 else _shown_flat()
+	if _death_from.is_empty():
+		_death_w = 1.0
+	_action_on = false
+	_action_w = 0.0
+	for i: int in 2:
+		_ik_on[i] = 0
+		_ik_w[i] = 0.0
+	_ik_any = false
+	_fl_on = false
+	_lod_dt = 0.0
+	_hide_string()
+
+
+func dead() -> bool:
+	return _death_on
+
+
+## Dead and the clip not yet resting on its last pose.
+func dying() -> bool:
+	return _death_on and not _death_done
+
+
+## Dead and the last pose applied: nothing more to do.
+func corpse_done() -> bool:
+	return _death_on and _death_done
+
+
+func death_clip() -> String:
+	return _death_clip if _death_on else ""
+
+
+func death_time() -> float:
+	return _death_t
+
+
+func death_weight() -> float:
+	return _death_w
+
+
+## Seconds of the death clip left to play, counting time defer() is holding back (<= 0:
+## the next update lands on the last pose).
+func death_remaining() -> float:
+	return maxf(_death_len - _death_t, (1.0 - _death_w) * DEATH_IN) - _lod_dt
+
+
 # ------------------------------------------------------------------------- lod
 
 ## Pose every n-th update() only (n >= 1); the skipped deltas are summed, so clocks
@@ -403,9 +635,12 @@ func defer(delta: float) -> void:
 ## True while nothing but the idle clip is shown and nothing asks for more: standing,
 ## no action driven or blending out, no arm aimed, no idle <-> walk blend under way.
 ## The owner may pose such a character less often (set_lod).
+## Dead: true once the death clip holds its last pose (corpse_done).
 func resting() -> bool:
+	if _death_on:
+		return _death_done
 	return _walk_w <= 0.0 and _speed <= walk_speed_min and not _action_on and _action_w <= 0.0 and not _ik_any \
-		and (_stance_w <= 0.0 or _stance_w >= 1.0)
+		and (_stance_w <= 0.0 or _stance_w >= 1.0) and not _fl_on
 
 
 # ---------------------------------------------------------------------- update
@@ -426,12 +661,15 @@ func update(delta: float, force: bool = false) -> bool:
 	var rig: RigCharacter = _rig
 	if rig == null or not is_instance_valid(rig) or not rig.is_animated():
 		return false
+	if _death_on:
+		return _update_death(rig, force)
 	_sample_ok = false
 	updates += 1
 	if (_action_w > 0.0 and _action != "") or _ik_any or (_walk_w > 0.0 and _walk_w < 1.0) \
-			or (_hold != null and _stance_w < 1.0) or (_hold == null and _stance_w > 0.0):
+			or (_hold != null and _stance_w < 1.0) or (_hold == null and _stance_w > 0.0) or _fl_on:
 		_flat = _layered()
 		_last_step = -1
+		_shown_key = -1
 		rig.pose_flat(_flat)
 		_last_serial = rig.pose_serial
 		if _bow != null:
@@ -455,7 +693,29 @@ func update(delta: float, force: bool = false) -> bool:
 	var xs: Array[Transform2D] = slots[step]
 	rig.pose_xforms(xs)
 	_last_step = key
+	_shown_key = key
 	_last_serial = rig.pose_serial
+	return true
+
+
+## The death layer's update: the clip (blended in from the layered frame while its weight
+## ramps), then nothing at all once it rests on the last pose (false: no pose work; the
+## rig is posed again only if something else touched its pose, or with `force`).
+func _update_death(rig: RigCharacter, force: bool) -> bool:
+	if _death_done and rig.pose_serial == _last_serial and not force:
+		return false
+	var d: PackedFloat64Array = RigPose.sample_flat(_death_plan, _death_t)
+	var s: PackedFloat64Array = d if _death_w >= 1.0 else RigPose.blend_flat(_death_from, d, _smooth(_death_w))
+	if _death_w >= 1.0 and not _death_from.is_empty():
+		_death_from = PackedFloat64Array()
+	_sample_ok = false
+	rig.pose_flat(s)
+	_flat = s
+	_last_step = -1
+	_shown_key = -1
+	_last_serial = rig.pose_serial
+	updates += 1
+	_death_done = _death_t >= _death_len and _death_w >= 1.0
 	return true
 
 
@@ -514,6 +774,18 @@ func _advance(dt: float) -> void:
 		for i: int in 2:
 			_ik_w[i] = _ramp(_ik_w[i], _ik_on[i] == 1, dt, IK_RAMP, IK_RAMP)
 		_ik_any = _ik_on[0] == 1 or _ik_on[1] == 1 or _ik_w[0] > 0.0 or _ik_w[1] > 0.0
+	if _fl_on:
+		_fl_t += dt
+		if _fl_push != _fl_push_to:
+			var a: float = _fl_push.angle_to(_fl_push_to)
+			var step: float = FLINCH_TURN * dt
+			_fl_push = _fl_push_to if absf(a) <= step else _fl_push.rotated(signf(a) * step)
+		if _fl_t >= _fl_len:
+			_fl_on = false
+			_last_step = -1
+	if _death_on:
+		_death_t = minf(_death_t + dt, _death_len)
+		_death_w = minf(_death_w + dt / DEATH_IN, 1.0)
 
 
 static func _smooth(w: float) -> float:
@@ -571,6 +843,7 @@ func _fetch_poses() -> void:
 		_read_clips()
 	_seen_gen = _gen
 	_seen_pack = _pack_key()
+	_seen_hold = _hold if _hold != null and _stance_w >= 1.0 else null
 	_last_step = -1
 	if not _loop_poses.has(_seen_pack):
 		_loop_poses[_seen_pack] = {}
@@ -607,6 +880,11 @@ func _layered() -> PackedFloat64Array:
 		var a: float = rad_to_deg((_aim - jt).angle())
 		var yaw: float = clampf(wrapf(a - 90.0, -180.0, 180.0), -RigPose.BOW_AIM_YAW_MAX, RigPose.BOW_AIM_YAW_MAX)
 		s[RigPose.F_ROT_TORSO] += yaw * aw
+	if _fl_on and _fl_plan != null:
+		var guard: float = aw
+		for i: int in 2:
+			guard = maxf(guard, _smooth(_ik_w[i]))
+		RigPose.add_flinch_flat(s, RigPose.sample_flat(_fl_plan, _fl_t), _fl_slots, _fl_push, _fl_k, guard)
 	if _ik_any:
 		for i: int in 2:
 			var wi: float = _ik_w[i]
@@ -630,6 +908,23 @@ func _layered() -> PackedFloat64Array:
 				RigPose.bow_draw_point(fp, s, _bow, depth))
 			s = drawn if wb >= 1.0 else RigPose.blend_flat(s, drawn, wb)
 	return s
+
+
+## The flat sample of the frame last shown (a copy), whatever the owner changed since:
+## _flat after a layered frame, else the plain loop step it posed (with the grip its
+## pack row was posed with). Empty before the first pose.
+func _shown_flat() -> PackedFloat64Array:
+	if updates == 0:
+		return PackedFloat64Array()
+	if _shown_key < 0:
+		return _flat.duplicate()
+	var walking: bool = _shown_key >= 65536
+	var plain: PackedFloat64Array = _flat_slot(WALK if walking else IDLE, _shown_key - 65536 if walking else _shown_key)
+	if _seen_hold == null or _rig == null:
+		return plain.duplicate()
+	var s: PackedFloat64Array = plain.duplicate()
+	_overlay_stance(s, 1.0)
+	return RigPose.second_hand_flat(_rig.pack_fk_plan(), _rig.pack_ik_plan(), s, _seen_hold, _seen_hold.point)
 
 
 ## guard_2h laid over `s` (in place) on the channels it drives, by weight w.

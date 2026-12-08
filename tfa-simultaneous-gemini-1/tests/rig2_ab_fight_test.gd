@@ -790,18 +790,51 @@ func _wiring() -> void:
 	await _wait(3)
 	_check(c._rig2_on and _bridges(c) == 1 and c.character_rig != null and not c.character_rig.visible, "wiring: with the rig scene back, a rebuild shows the new rig again (one bridge)")
 	bridge = c._rig2
-	# death hides both rigs and stops the bridge
+	# a hit flinches the new rig (visual only: damaged_by is read, nothing written)
+	var hp_before: int = c.current_health
+	c.take_damage({"slashing": 6.0}, Vector2.ZERO, null)
+	_check(c.is_alive() and c.current_health < hp_before, "wiring: a sword hit landed (%d -> %d)" % [hp_before, c.current_health])
+	_check(bridge.animator().flinching(), "wiring: and the new rig flinches")
+	await _wait(40)
+	_check(not bridge.animator().flinching(), "wiring: the flinch is over 0.4 s later")
+	# death: the new rig keeps the body (Rig2Bridge.corpse_body), plays the death clip and
+	# then rests; the DeathMarker is still made (hidden); the corpse physics are the flag-off ones
 	c.take_damage({"slashing": 9999.0}, Vector2.ZERO, null)
-	await _wait(3)
 	_check(not c.is_alive(), "wiring: the character died")
-	_check(not bridge.visible and not c.character_rig.visible, "wiring: death hides both rigs")
-	_check(not bridge.is_processing(), "wiring: a corpse's bridge does not process")
+	var marker: Node2D = c.get_node_or_null("DeathMarker") as Node2D
+	_check(marker != null and not marker.visible, "wiring: the DeathMarker exists and is hidden while the body is drawn")
+	_check(bridge.visible and not c.character_rig.visible, "wiring: death: the bridge is visible, the old rig hidden")
+	_check(bridge.animator().dying() and bridge.is_processing(), "wiring: the death clip plays (the bridge processes until it rests)")
+	await _wait(3)
+	_check(c.collision_layer == CollisionLayers.CORPSES and c.collision_mask == 0, "wiring: the corpse is on the CORPSES layer, as with the flag off")
+	_check(is_instance_valid(c) and c.is_inside_tree(), "wiring: the corpse stays in the scene")
+	await _wait(int(ceil((RigClips.length(RigAnimator.DEATH) + RigAnimator.DEATH_IN) * 60.0)) + 3)
+	_check(bridge.animator().corpse_done() and not bridge.is_processing(), "wiring: a finished corpse's bridge does not process")
 	posed = bridge.animator().updates
 	await _wait(10)
-	_check(bridge.animator().updates == posed, "wiring: a corpse's bridge poses nothing")
+	_check(bridge.animator().updates == posed, "wiring: a finished corpse's bridge poses nothing")
 	if is_instance_valid(w) and w.sprite != null:
 		_check(w.sprite.transform.is_equal_approx(rest) and w.sprite.z_index == 0, "wiring: a corpse's weapon has its own sprite transform")
+	# a rebuild of a corpse keeps the body, snapped to the last pose (no fall again)
+	c.rebuild_visuals()
+	await _wait(2)
+	bridge = c._rig2
+	_check(bridge != null and bridge.visible and bridge.animator().corpse_done() and marker != null and not marker.visible,
+		"wiring: a rebuilt corpse keeps its body at the last pose, tombstone hidden")
+	_check(bridge != null and not bridge.is_processing(), "wiring: and its bridge does not process")
 	c.queue_free()
+	await _wait(3)
+	# a corpse restored at 0 HP (map re-entry, save load: no character_died) is snapped
+	var c2: ProceduralCharacter = await _spawn(FIGHTERS[0])
+	await _wait(3)
+	var b2: Rig2Bridge = c2._rig2
+	c2.current_health = 0
+	c2.restore_dead_state()
+	_check(b2.visible and b2.animator().corpse_done() and absf(b2.animator().death_time() - RigClips.length(RigAnimator.DEATH)) < 1e-9,
+		"wiring: restore_dead_state snaps the body to the last pose (no clip)")
+	await _wait(3)
+	_check(not b2.is_processing() and c2.collision_layer == CollisionLayers.CORPSES, "wiring: a restored corpse does not process and is on CORPSES")
+	c2.queue_free()
 	await _wait(3)
 
 
@@ -975,7 +1008,11 @@ func _ready() -> void:
 		_finish(was)
 		return
 	var off1: Array = await _fight(false)
+	var flinch0: int = Rig2Bridge.flinch_count
+	var death0: int = Rig2Bridge.death_count
 	var on1: Array = await _fight(true)
+	print("INFO flag-on fight: %d flinches, %d deaths drawn by the new rig (visual only)" % [
+		Rig2Bridge.flinch_count - flinch0, Rig2Bridge.death_count - death0])
 	var off2: Array = await _fight(false)
 	if not user_args.has(NO_PACED_ARG):
 		await _paced_fights()

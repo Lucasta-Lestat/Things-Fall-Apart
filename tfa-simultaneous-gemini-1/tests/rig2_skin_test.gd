@@ -7,7 +7,8 @@ extends Node2D
 #  2. BODY     RigSkin.body per race: vertices, chain coordinate, arm side, the four
 #              weights, the triangle list of every draw tier (exact, in order), the
 #              bare flags, the core rectangles.
-#  3. DEFORM   RigSkin.deform of the body mesh at 8 poses per race, within the
+#  3. DEFORM   RigSkin.deform of the body mesh at 10 poses per race (the hit flinch peak
+#              and the death clip's last pose among them), within the
 #              fixture's tolerance (0.02 px; the task's limit is 0.05); deform_plan
 #              agrees with deform; the zero and empty poses give the bind vertices;
 #              RigSkin.arms_behind against anim_sheet's rule.
@@ -63,7 +64,7 @@ func _ready() -> void:
 	for p: Dictionary in fx_poses:
 		var sample_json: Dictionary = p["sample"]
 		poses.append([str(p["name"]), _sample_of(sample_json)])
-	_check("8 poses", poses.size() == 8, str(poses.size()))
+	_check("10 poses", poses.size() == 10, str(poses.size()))
 	var races: Dictionary = fx["races"]
 	_check("9 races (8 default packs + mephistkin_female/legacy)", races.size() == 9, str(races.size()))
 	_check("the fixture carries a pack with loose hair", races.has("mephistkin_female/legacy"))

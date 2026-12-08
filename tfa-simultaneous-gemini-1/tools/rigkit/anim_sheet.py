@@ -317,6 +317,10 @@ class PosedRig:
         self.hold_spec = None
         self.bow = None
         self.bow_look = None
+        # an additive clip (hit_react) is drawn laid over this: (base clip, its time or
+        # None = idle at 0 / an attack at its hit mark), pushed toward flinch_push (pack)
+        self.flinch_push = (0.0, -1.0)
+        self.flinch_over = "idle"
         held = {self.skel["slots"][it["slot"]]["side"]: it for it in items if it["slot"] in core.HELD_SLOTS}
         if ("r" in held and "l" not in held and all(core.hand_rig_ok(c.data, sd) and pose.has_arm(self.frames, sd)
                                                      for sd in SIDES)):
@@ -565,6 +569,8 @@ class PosedRig:
         (pose.layered: loops under the guard_2h stance, attacks laid over idle at t=0, the
         second hand solved)."""
         clip = clips["clips"][clip_name]
+        if clip.get("additive"):
+            return self.flinch_sample(clips, clip_name, t)
         if self.hold_spec is None and self.bow is None:
             return pose.sample(clips, clip_name, t)
         if clip.get("loop"):
@@ -573,6 +579,18 @@ class PosedRig:
             return pose.layered(self.frames, clips, "idle", 0.0, action=clip_name, act_t=t,
                                 hold=self.hold_spec, bow=self.bow)
         return pose.sample(clips, clip_name, t)
+
+    def flinch_sample(self, clips, clip_name, t):
+        """An additive clip as the animator shows it (rig_animator.gd _layered, layer 2c):
+        laid over `flinch_over` (idle at 0, or an attack held at its hit mark, where the
+        action guards the hand chain and only the head flinches), at k 1."""
+        over = self.flinch_over
+        if over in clips["clips"] and clips["clips"][over].get("marks"):
+            hit = float(clips["clips"][over]["marks"].get("hit", 0.0))
+            return pose.layered(self.frames, clips, "idle", 0.0, action=over, act_t=hit,
+                                hold=self.hold_spec, bow=self.bow, flinch=(t, self.flinch_push, 1.0))
+        return pose.layered(self.frames, clips, over if over in clips["clips"] else "idle", 0.0,
+                            hold=self.hold_spec, flinch=(t, self.flinch_push, 1.0))
 
     def frame_string(self, clips, clip_name, t, sample):
         """The drawn bow string at that frame (pose.string_points, pack px), or None for the
@@ -1188,6 +1206,8 @@ def main(argv=None):
     ap.add_argument("--skin-look", nargs="*", metavar="RACE", help="skin_look_<race>.jpg (default: the six review races)")
     ap.add_argument("--skin-joints", nargs="*", metavar="RACE", help="skin_joints_<race>.jpg close-ups")
     ap.add_argument("--skin-gifs", nargs="*", metavar="RACE", help="<race>_<clip>_skin.gif, dressed")
+    ap.add_argument("--push", default="0,-1", help="an additive clip's push, pack x,y (default 0,-1: straight back)")
+    ap.add_argument("--over", default="idle", help="what an additive clip is laid over: idle, walk or an attack clip (held at its hit mark)")
     ap.add_argument("--out", default=OUT)
     a = ap.parse_args(argv)
     if a.selftest:
@@ -1243,7 +1263,12 @@ def main(argv=None):
         return 1
     for iid, miss in rig.skipped:
         print("[skip] %s not worn (race has no %s)" % (iid, ", ".join(miss)))
+    px, py = (float(v) for v in a.push.split(","))
+    rig.flinch_push = (px, py)
+    rig.flinch_over = a.over
     stem = os.path.join(a.out, file_stem(a.race, a.variant, a.clip, outfit))
+    if clips["clips"][a.clip].get("additive") and (a.push != "0,-1" or a.over != "idle"):
+        stem += "_over_%s_push%s" % (a.over, a.push.replace(",", "_").replace("-", "m").replace(".", "p"))
     p = write_strip(rig, clips, a.clip, a.frames, stem + "_strip.png")
     print("wrote %s (%d bytes)" % (p, os.path.getsize(p)))
     if a.gif:

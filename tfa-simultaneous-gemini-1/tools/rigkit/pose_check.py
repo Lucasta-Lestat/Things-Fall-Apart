@@ -1,10 +1,10 @@
-"""The posed gate for the skinned rig: numbers for every race at five key poses, before anyone
+"""The posed gate for the skinned rig: numbers for every race at seven key poses, before anyone
 looks at pictures (docs/design/rig2_skinning.md section 10).
 
     python -m tools.rigkit.pose_check [--races a,b] [--variant default] [--outfits bare,shirt]
 
 For every race x pose (rest, swing_right windup_end, swing_right hit, thrust windup_end, thrust
-hit) x outfit (bare, shirt = peasants_stained_shirt, robes = dark_robes, plate = breastplate;
+hit, and the corpse: death and death_mirror at their last frame) x outfit (bare, shirt = peasants_stained_shirt, robes = dark_robes, plate = breastplate;
 each with a longsword, so the main hand is a fist) it draws the skinned pieces with
 tools/rigkit/anim_sheet.PosedRig (pose.py and skin.py arithmetic, the design's draw order) and
 writes one row to tools/rigkit/out/anim/pose_check.json (and .csv):
@@ -90,7 +90,9 @@ def key_poses(clips):
             ("swing_right_windup_end", pose.sample(clips, "swing_right", float(sw["windup_end"]))),
             ("swing_right_hit", pose.sample(clips, "swing_right", float(sw["hit"]))),
             ("thrust_windup_end", pose.sample(clips, "thrust", float(th["windup_end"]))),
-            ("thrust_hit", pose.sample(clips, "thrust", float(th["hit"]))))
+            ("thrust_hit", pose.sample(clips, "thrust", float(th["hit"])))) + tuple(
+        (n + "_end", pose.sample(clips, n, float(clips["clips"][n]["length"])))
+        for n in ("death", "death_mirror") if n in clips["clips"])
 
 
 BODY_TAGS = ("body", "bare", "skin", "arm", "arm_l", "arm_r", "garment", "sleeve")
