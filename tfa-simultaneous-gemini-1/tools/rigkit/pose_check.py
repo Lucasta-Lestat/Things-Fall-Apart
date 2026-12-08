@@ -36,7 +36,11 @@ writes one row to tools/rigkit/out/anim/pose_check.json (and .csv):
                           fills. Reported only: a sharp armpit or a folded elbow counts too.
     skin_through_px       visible skin-mesh pixels that a SOFT garment covered in the bind pose
                           (the garment's bind alpha, eroded 2 px): bare skin showing through
-                          cloth at a joint
+                          cloth at a joint. A pixel of skin drawn at trunk_over_feet's z after
+                          TrunkOverFeet (SkinShoulder, an arm tier behind the shoulder) does not
+                          count where TrunkOverFeet itself is opaque: those pieces lay under it
+                          in the old draw order and the pixel showed its painted bind body (see
+                          over_trunk)
     skin_through_bind_px  the same at bind (the measure's own noise; should be 0)
     heel_px               main-hand palm heel pixels of the skin mesh left visible outside the
                           fist (design 5.2)
@@ -205,6 +209,42 @@ def mesh_numbers(rig, aff, only_body=False):
     return flipped, hi
 
 
+def over_trunk(rig, aff, top):
+    """Bool map (canvas size): pixels whose top piece is skin drawn at trunk_over_feet's z AFTER
+    TrunkOverFeet (SkinShoulder, and an arm tier whose elbow is behind the shoulder line) where
+    TrunkOverFeet's own posed alpha is opaque. Those skin pieces were below TrunkOverFeet in the
+    old order (body z), so such a pixel showed TrunkOverFeet's painted bind body, which this gate
+    never counted as skin: it is the bind picture's own slit, not one the pose opened. They sit
+    over TrunkOverFeet only so a moved shoulder is not cut by it (rig2_animation.md section 7)."""
+    out = np.zeros(top.shape, bool)
+    tof = [i for i, p in enumerate(rig.pieces) if p.name == "TrunkOverFeet"]
+    if not tof or getattr(rig, "mode", "") != "skin":
+        return out
+    order = rig.draw_order(aff)
+    z5 = rig.skel["body_layers"]["trunk_over_feet"]
+    behind = rig.arms_behind(aff)
+    sk = set(rig.skin_pieces())
+    late = []
+    for pi in order[order.index(tof[0]) + 1:]:
+        p = rig.pieces[pi]
+        side = getattr(p, "arm_side", None)
+        z = z5 if (side and behind.get(side)) else p.z
+        if pi in sk and z == z5:
+            late.append(pi)
+    if not late:
+        return out
+    p = rig.pieces[tof[0]]
+    patch, x0, y0 = rig._warp(p, aff.get(p.frame))
+    if patch is None:
+        return out
+    h, w = patch.shape[:2]
+    H, W = top.shape
+    xa, ya, xb, yb = max(x0, 0), max(y0, 0), min(x0 + w, W), min(y0 + h, H)
+    if xa < xb and ya < yb:
+        out[ya:yb, xa:xb] = patch[ya - y0:yb - y0, xa - x0:xb - x0, 3] >= OPAQUE
+    return out & np.isin(top, late)
+
+
 def measure(rig, sample, attr, base_holes, bg_tex):
     H, W = rig.canvas.size
     top = np.full((H, W), -1, np.int32)
@@ -221,7 +261,8 @@ def measure(rig, sample, attr, base_holes, bg_tex):
     row["hole_all_px"] = max(every - base_holes[3], 0)
     a = rig.render_skin_attr(aff, attr)
     visible = np.isin(top, rig.skin_pieces()) & (a[:, :, 3] >= OPAQUE)
-    row["skin_through_px"] = int((visible & (a[:, :, 0] >= OPAQUE)).sum())
+    seen = visible & ~over_trunk(rig, aff, top)
+    row["skin_through_px"] = int((seen & (a[:, :, 0] >= OPAQUE)).sum())
     row["heel_px"] = int((visible & (a[:, :, 1] >= OPAQUE)).sum())
     arm = np.zeros(opaque.shape, bool)
     for t in ("arm", "arm_l", "arm_r", "sleeve"):
@@ -308,7 +349,8 @@ def main(argv=None):
             bg_tex = bind_bg_texture(rig)
             base_holes = hole_numbers(rig, ztags, zaff, zimg, bg_tex)
             za = rig.render_skin_attr(zaff, attr)
-            through0 = int((np.isin(ztop, rig.skin_pieces()) & (za[:, :, 3] >= OPAQUE) & (za[:, :, 0] >= OPAQUE)).sum())
+            through0 = int((np.isin(ztop, rig.skin_pieces()) & ~over_trunk(rig, zaff, ztop)
+                            & (za[:, :, 3] >= OPAQUE) & (za[:, :, 0] >= OPAQUE)).sum())
             mine = []
             for pname, s in poses:
                 row = {"race": race, "variant": a.variant, "pose": pname, "outfit": oname,

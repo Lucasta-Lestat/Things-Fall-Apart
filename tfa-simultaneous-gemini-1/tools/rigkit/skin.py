@@ -664,10 +664,17 @@ def core_rects(block):
 
 
 def body_tiers(race, block=None):
-    """The body mesh weighted and split: dict(verts, uvs, c, side, W, tiers, bare). uvs = pack
-    positions. bare = per tier, bool per triangle: it lies in the head's box and is drawn from
-    bare.png (the engine subtracts the overlay's offset from its UVs). Grid lines run along the
-    box, so a triangle is wholly inside or outside it; its centroid decides."""
+    """The body mesh weighted and split: dict(verts, uvs, c, side, W, tiers, bare, lift). uvs =
+    pack positions. bare = per tier, bool per triangle: it lies in the head's box and is drawn
+    from bare.png (the engine subtracts the overlay's offset from its UVs). Grid lines run along
+    the box, so a triangle is wholly inside or outside it; its centroid decides. lift = per
+    tier, bool per triangle: a corner carries arm weight (c * C_SCALE rounds above 0, the
+    quantised c clip_tiers sorts by). The trunk tier's lifted
+    triangles (the shoulder band) are drawn as "SkinShoulder" at body_layers.trunk_over_feet,
+    over feet items, since they move with the arm: an arm swung across the legs must not take
+    its shoulder skin under the boots. Its unlifted triangles (the rigid ring) stay at the
+    body's z. Tiers 1 and 2 are always lifted (c >= 1). Each tier is sorted by summed c, so
+    the unlifted triangles of the trunk tier come first and splitting it keeps its order."""
     block = block or race[KEY]
     bm = body_mesh(race, block)
     c = sample_c(block, bm["verts"])
@@ -681,7 +688,9 @@ def body_tiers(race, block=None):
         cen = verts[ts].mean(axis=1)
         flags.append((cen[:, 0] > box[0]) & (cen[:, 0] < box[2]) & (cen[:, 1] > box[1]) & (cen[:, 1] < box[3]))
     side, W = weights(race["frames"], verts, c2)
-    return {"verts": verts, "uvs": uvs, "c": c2, "side": side, "W": W, "tiers": tiers, "bare": flags}
+    cq = np.array([int(round(float(x) * C_SCALE)) for x in c2], np.int64)
+    lift = [(cq[ts].max(axis=1) > 0) if len(ts) else np.zeros(0, bool) for ts in tiers]
+    return {"verts": verts, "uvs": uvs, "c": c2, "side": side, "W": W, "tiers": tiers, "bare": flags, "lift": lift}
 
 
 # ------------------------------------------------------------------ garments
@@ -948,6 +957,7 @@ def build_fixture():
                  "verts": _rl(bt["verts"]), "c_verts": _rl(bt["c"], 6), "side": [int(x) for x in bt["side"]],
                  "W": _rl(bt["W"], 6), "tiers": [[int(x) for x in t.ravel()] for t in bt["tiers"]],
                  "bare": [[int(x) for x in f] for f in bt["bare"]],
+                 "lift": [[int(x) for x in f] for f in bt["lift"]],
                  "core_rects": [[float(v) for v in r] for r in core_rects(blk)], "deform": {}, "behind": {},
                  # the low_hair cells as quads (x0, y0, x1, y1), [] on a pack without loose locks
                  "low_hair": [[float(v) for v in q] for q in (core.part_quads(blk["low_hair"], 0.0) if blk.get("low_hair") else [])]}

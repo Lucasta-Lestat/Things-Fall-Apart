@@ -263,19 +263,24 @@ func _skin_names(data: Dictionary) -> Array[String]:
 		return out
 	var tiers: Array = skin["tiers"]
 	var flags: Array = skin["bare"]
+	var lifts: Array = skin["lift"]
 	var side: PackedByteArray = skin["side"]
 	for t: int in 3:
 		var tris: PackedInt32Array = tiers[t]
 		var fl: PackedByteArray = flags[t]
-		for bare_pass: int in [1, 0]:
-			for si: int in (1 if t == 0 else 2):
-				var any: bool = false
-				for k: int in fl.size():
-					if int(fl[k]) == bare_pass and (t == 0 or int(side[tris[k * 3]]) == si):
-						any = true
-						break
-				if any:
-					out.append(SKIN_TIERS[t] + ("Bare" if bare_pass == 1 else "") + ("" if t == 0 else "_" + ["l", "r"][si]))
+		var lf: PackedByteArray = lifts[t]
+		# the trunk tier: unlifted triangles ("SkinTrunk"), then the shoulder band ("SkinShoulder")
+		for lift_pass: int in ([0, 1] if t == 0 else [-1]):
+			for bare_pass: int in [1, 0]:
+				for si: int in (1 if t == 0 else 2):
+					var any: bool = false
+					for k: int in fl.size():
+						if int(fl[k]) == bare_pass and (t == 0 or int(side[tris[k * 3]]) == si) and (lift_pass < 0 or int(lf[k]) == lift_pass):
+							any = true
+							break
+					if any:
+						var base: String = RigCharacter.SKIN_SHOULDER_NAME if lift_pass == 1 else SKIN_TIERS[t]
+						out.append(base + ("Bare" if bare_pass == 1 else "") + ("" if t == 0 else "_" + ["l", "r"][si]))
 	return out
 
 
@@ -489,11 +494,14 @@ func _skin_arrays(rc: RigCharacter, tag: String, fk: Dictionary, pose_name: Stri
 
 ## The arm group: every node in the arm z, in tree order, must be exactly: OverGarment,
 ## upper tier (skin, then garments by layer), fore tier (the same), the open hands.
-## `under` = sides whose soft tiers are at the body's z instead.
-func _z_group(rc: RigCharacter, tag: String, arm_z: int, body_z: int, garments: Array[String], under: Array[String]) -> void:
+## `under` = sides whose soft tiers are at trunk_over_feet's z instead (after
+## TrunkOverFeet and SkinShoulder in tree order, so over feet items and the shoulder
+## band, under every torso garment).
+func _z_group(rc: RigCharacter, tag: String, arm_z: int, _body_z: int, garments: Array[String], under: Array[String]) -> void:
 	var data: Dictionary = RigLibrary.race(rc.race_id, rc.variant)
 	var skin: Array[String] = _skin_names(data)
 	var skel: Dictionary = RigLibrary.skeleton()
+	var under_z: int = int(skel["body_layers"]["trunk_over_feet"])
 	var by_layer: Array[String] = garments.duplicate()
 	by_layer.sort_custom(func(a: String, b: String) -> bool:
 		return int(RigLibrary.item(a).get("layer", 1)) < int(RigLibrary.item(b).get("layer", 1)))
@@ -523,7 +531,6 @@ func _z_group(rc: RigCharacter, tag: String, arm_z: int, body_z: int, garments: 
 	var got: Array[String] = []
 	var got_under: Array[String] = []
 	var trunk_at: int = -1
-	var foot_at: int = -1
 	var first_under: int = -1
 	var last_under: int = -1
 	var i: int = 0
@@ -531,11 +538,9 @@ func _z_group(rc: RigCharacter, tag: String, arm_z: int, body_z: int, garments: 
 		var c2: Node2D = child as Node2D
 		if c2.z_index == arm_z:
 			got.append(str(child.name))
-		if str(child.name).begins_with("SkinTrunk"):
+		if str(child.name).begins_with(RigCharacter.SKIN_SHOULDER_NAME) or str(child.name) == "TrunkOverFeet":
 			trunk_at = i
-		if str(child.name) == "Foot_l":
-			foot_at = i
-		if child.has_meta("arm_side") and c2.z_index == body_z:
+		if child.has_meta("arm_side") and c2.z_index == under_z:
 			got_under.append(str(child.name))
 			if first_under < 0:
 				first_under = i
@@ -546,8 +551,16 @@ func _z_group(rc: RigCharacter, tag: String, arm_z: int, body_z: int, garments: 
 	want_under.sort()
 	_check(tag + ": tiers under the garments", str(got_under) == str(want_under), "%s  vs  %s" % [got_under, want_under])
 	if not want_under.is_empty():
-		_check(tag + ": the under tiers draw after SkinTrunk and before the feet", trunk_at >= 0 and first_under > trunk_at and (foot_at < 0 or last_under < foot_at),
-			"trunk %d, under %d..%d, foot %d" % [trunk_at, first_under, last_under, foot_at])
+		# same-z siblings draw in tree order: after TrunkOverFeet and the shoulder band
+		_check(tag + ": the under tiers draw after TrunkOverFeet and SkinShoulder", trunk_at >= 0 and first_under > trunk_at,
+			"shoulder/trunk-over-feet %d, under %d..%d" % [trunk_at, first_under, last_under])
+	# the shoulder band shares TrunkOverFeet's z and draws after it
+	var tof: Node = rc.get_node_or_null("TrunkOverFeet")
+	var sh: Node2D = rc.get_node_or_null(RigCharacter.SKIN_SHOULDER_NAME) as Node2D
+	if sh != null:
+		_check(tag + ": SkinShoulder at trunk_over_feet's z, after TrunkOverFeet", sh.z_index == under_z
+			and (tof == null or (tof as Node2D).z_index == under_z and tof.get_index() < sh.get_index()),
+			"z %d, index %d vs %d" % [sh.z_index, sh.get_index(), tof.get_index() if tof != null else -1])
 
 
 ## Loose hair (skin.py low_hair; docs/design/rig2_skinning.md): what the pack must have
@@ -767,9 +780,11 @@ func _case(race: String, variant: String) -> void:
 				if not (sp.uv[i] + off - origin).is_equal_approx(sp.polygon[i]):
 					uv_ok = false
 		_check("%s %s texture and uv" % [tag, n], uv_ok and sp.texture == (bare_tex if is_bare else body.texture))
-		_check("%s %s z" % [tag, n], sp.z_index == (body_z if n.begins_with("SkinTrunk") else arm_z), str(sp.z_index))
+		var lift_z: int = int(layers["trunk_over_feet"])
+		var trunk_tier: bool = n.begins_with("SkinTrunk") or n.begins_with(RigCharacter.SKIN_SHOULDER_NAME)
+		_check("%s %s z" % [tag, n], sp.z_index == (body_z if n.begins_with("SkinTrunk") else (lift_z if trunk_tier else arm_z)), str(sp.z_index))
 		_check("%s %s is attached to Skel" % [tag, n], sp.get_node_or_null(sp.skeleton) == rc.get_node("Skel") and sp.get_bone_count() >= 1
-			and sp.get_bone_count() <= (7 if n.begins_with("SkinTrunk") else 4), "%d bones" % sp.get_bone_count())
+			and sp.get_bone_count() <= (7 if trunk_tier else 4), "%d bones" % sp.get_bone_count())
 	if bare != null:
 		var bare_uv_ok: bool = true
 		for i: int in bare.polygon.size():

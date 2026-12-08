@@ -41,7 +41,7 @@ Any other frame resolves to a posed frame through the `bones` table in `Rigs/ske
 |---|---|
 | `Body`, `Bare` (minus the deforming cells), `TrunkOverFeet`, `OverGarment`, `HairLow` | `torso` |
 | `Head`, `Hair`, head items | `head` |
-| `SkinTrunk`, `SkinUpper_s`, `SkinFore_s` and their `...Bare...` twins | skinned (`Skel`) |
+| `SkinTrunk`, `SkinShoulder`, `SkinUpper_s`, `SkinFore_s` and their `...Bare...` twins | skinned (`Skel`) |
 | soft torso garment: `Item_<id>__t0`, `__t1_s`, `__t2_s` | skinned (`Skel`) |
 | rigid torso garment, legs items, cape, pack | `torso` |
 | `Hand_s`, fist, glove hand and back | `hand_s` |
@@ -299,10 +299,10 @@ The rig's z values are relative to the host and stay inside the old range (-4 to
 | z | Nodes |
 |---|---|
 | -4, -3 | back items |
-| 0 | `Body`, `Bare`, `HairLow`, `SkinTrunk`, arm tiers of an arm that is behind the shoulder line, feet |
+| 0 | `Body`, `Bare`, `HairLow`, `SkinTrunk` (the trunk skin tier's triangles with no arm weight), bare feet (`Foot_s`) |
 | 3 | legs items |
 | 4 | feet items |
-| 5 | `TrunkOverFeet` |
+| 5 | `TrunkOverFeet`, then `SkinShoulderBare` / `SkinShoulder` (the trunk skin tier's arm-weighted triangles: the shoulder band), then the soft arm tiers of an arm that is behind the shoulder line |
 | 6-9 | torso garments by layer (a soft garment's trunk tier) |
 | 9 | a held item's `under` piece (the bow's painted string) and, while drawn, `BowString` (two `Line2D`s, `Edge` and `Core`, from `RigCharacter.set_bow_string`; the `under` piece is hidden meanwhile): under the forearm, the fist (16) over it |
 | 10 | `OverGarment`, then the arm group in tree order (`rig2_skinning.md` section 7), then the open hands |
@@ -312,6 +312,8 @@ The rig's z values are relative to the host and stay inside the old range (-4 to
 | 17-19 | glove hand, back, cuff |
 | 20 | head |
 | 23 | head items |
+
+**Nothing that moves with an arm is at or under the feet items' z.** The trunk skin tier is split by `skin.body_tiers` / `RigSkin.body` "lift" flags: a triangle with a corner whose quantised c (`round(c * C_SCALE)`) is above 0 carries arm weight and is drawn by `SkinShoulder` at `trunk_over_feet`'s z, after `TrunkOverFeet` (same-z siblings: tree order), so an arm swung across the legs (`bow_draw`'s full draw, the swings, the thrusts) takes its shoulder skin over the boots and over the static trunk hem, and the static hem no longer paints the bind shoulder over a moved one. The tier is sorted by summed quantised c, so its unlifted triangles come first and the split keeps the order. The rest of the tier (the rigid one-cell ring, pure torso weight) stays at z 0, so the trunk away from the arms is still covered by boots exactly as in the static picture. An arm behind the shoulder line drops to the same z 5, after `SkinShoulder`: still over its shoulder skin and over the feet, still under every torso garment (6-9). Gates: `anim_sheet --selftest` (feet order, 219 frames, 3 races) and `rig2_two_hand_test` G. FEET.
 
 The weapon layer is constant. The old rig's facing flip (21 front, -7 back) is not carried over: it existed because the old rest pose tucked the hands in front of the boots.
 

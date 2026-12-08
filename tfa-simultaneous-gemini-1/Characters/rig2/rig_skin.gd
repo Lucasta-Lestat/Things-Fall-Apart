@@ -544,9 +544,14 @@ static func core_rects(blk: Dictionary) -> Array[Rect2]:
 
 ## The body's skin mesh, weighted and split (skin.body_tiers): {"verts", "uvs" (pack
 ## px, = verts), "c", "side", "w", "tiers": 3 x PackedInt32Array (triangle indices),
-## "bare": 3 x PackedByteArray}. bare = per triangle of a tier, 1 when it lies in the
-## head's box and is drawn from the `bare` overlay (subtract the overlay's offset from
-## its UVs). {} when the pack cannot be skinned. Not cached here: RigLibrary.body_skin.
+## "bare": 3 x PackedByteArray, "lift": 3 x PackedByteArray}. bare = per triangle of a
+## tier, 1 when it lies in the head's box and is drawn from the `bare` overlay (subtract
+## the overlay's offset from its UVs). lift = per triangle of a tier, 1 when a corner
+## carries arm weight: its c * C_SCALE rounds above 0, the quantised c the tiers are
+## sorted by, so a tier's unlifted triangles come first (always 1 on tiers 1 and 2).
+## RigCharacter draws the trunk tier's lifted triangles (the shoulder band) as
+## "SkinShoulder" at body_layers.trunk_over_feet, over feet items. {} when the pack cannot be
+## skinned. Not cached here: RigLibrary.body_skin.
 static func body(race: Dictionary) -> Dictionary:
 	if not usable(race):
 		return {}
@@ -581,7 +586,18 @@ static func body(race: Dictionary) -> Dictionary:
 	var overlays: Dictionary = race.get("overlays", {})
 	var box: Rect2 = RigFit.head_box(race) if overlays.has("bare") else Rect2()
 	var flags: Array[PackedByteArray] = []
+	var lifts: Array[PackedByteArray] = []
 	for ts: PackedInt32Array in tiers:
+		var lf: PackedByteArray = PackedByteArray()
+		@warning_ignore("integer_division")
+		lf.resize(ts.size() / 3)
+		for i: int in lf.size():
+			var on: bool = false
+			for k: int in 3:
+				if _round_even(m.c[ts[i * 3 + k]] * C_SCALE) > 0:
+					on = true
+			lf[i] = 1 if on else 0
+		lifts.append(lf)
 		var fl: PackedByteArray = PackedByteArray()
 		@warning_ignore("integer_division")
 		fl.resize(ts.size() / 3)
@@ -595,6 +611,7 @@ static func body(race: Dictionary) -> Dictionary:
 		flags.append(fl)
 	var out: Dictionary = _result(m, frames, tiers)
 	out["bare"] = flags
+	out["lift"] = lifts
 	return out
 
 

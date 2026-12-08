@@ -16,10 +16,13 @@ MESH SKINNING is the default (docs/design/rig2_skinning.md, tools/rigkit/skin.py
 shoulder bands of the trunk and soft garments are meshes whose vertices blend between the posed
 frames. Draw order in that mode:
 
-    z 0    Body, Bare (minus the deforming cells, hands, feet), SkinTrunk, [HairLow: hair lying
-           loose beside an arm, skin.py low_hair], [arm tiers of a side whose elbow is behind the
-           shoulder line: ORD_UNDER], Foot_s
-    z 5    TrunkOverFeet
+    z 0    Body, Bare (minus the deforming cells, hands, feet), [HairLow: hair lying loose beside
+           an arm, skin.py low_hair], SkinTrunk (the trunk tier's triangles with no arm weight),
+           Foot_s
+    z 4    feet items
+    z 5    TrunkOverFeet, SkinShoulder (the trunk tier's arm-weighted triangles: the shoulder
+           band moves with the arm, so it draws over feet items), [arm tiers of a side whose
+           elbow is behind the shoulder line: ORD_UNDER]
     z 6-9  each torso garment's trunk tier (item.json "skin": soft = skinned, rigid = on the torso)
     z 10   OverGarment; upper-arm tier: skin, then garments by layer; forearm tier: the same;
            open Hand_s
@@ -72,11 +75,13 @@ ORD_OVER, ORD_SHOULDER, ORD_ELBOW, ORD_UPPER, ORD_FORE, ORD_GARMENT, ORD_HAND = 
 # skinned mode (rig2_skinning.md 7): tier 1 (skin, then garments by layer), tier 2 (the same), hand
 ORD_T1_SKIN, ORD_T1_GARMENT, ORD_T2_SKIN, ORD_T2_GARMENT = 10, 20, 50, 60
 # An arm whose elbow is drawn back behind the shoulder line (a thrust's wind-up) is UNDER the
-# shoulder seen from above: that side's arm tiers then draw straight after the trunk skin, below
-# every torso garment, instead of in the z 10 group. Without this the bare upper arm past a short
+# shoulder seen from above: that side's arm tiers then draw straight after the shoulder skin
+# (trunk_over_feet's z, so still over feet items), below every torso garment, instead of in the
+# z 10 group. Without this the bare upper arm past a short
 # sleeve lies on top of the sleeve's root and the shirt reads as torn open at the shoulder.
 ARM_BEHIND = -0.03        # (elbow - shoulder) . front, in upper-arm lengths, below which the arm is "behind"
-ORD_UNDER = 3             # at the body's z: after Body, Bare and SkinTrunk, before the feet
+ORD_UNDER = 3             # at trunk_over_feet's z: after TrunkOverFeet and SkinShoulder, under every torso garment
+ORD_SHOULDER_SKIN = 1     # at trunk_over_feet's z: SkinShoulder, after TrunkOverFeet (skin.body_tiers "lift")
 ORD_LOW_HAIR = 1.5        # at the body's z: HairLow (skin.py low_hair), after Body and Bare, before SkinTrunk
 HALF = 0.5                # see _draw_tris
 SQUASHED = 10.0            # texture area per picture area above which a triangle is drawn centre-exact
@@ -361,6 +366,17 @@ class PosedRig:
         if not len(tris):
             return
         guards = tier_guards(self.frames, self.block, tier) if soft else ()
+        if tier == 0 and tag == "skin":
+            # the body's trunk tier: the arm-weighted triangles (the shoulder band) are lifted
+            # over feet items (skin.body_tiers "lift"); the rest stay at the body's z
+            lift = m["lift"][0]
+            bl = self.skel["body_layers"]
+            for zz, oo, nm, sel in ((z, order, name, ~lift),
+                                    (bl["trunk_over_feet"], ORD_SHOULDER_SKIN, "SkinShoulder", lift)):
+                if sel.any():
+                    self.pieces.append(MeshPiece(zz, oo, nm, tag, tex, m["verts"], m["uvs"], m["side"], m["W"],
+                                                 tris[sel], guards))
+            return
         if tier == 0:
             self.pieces.append(MeshPiece(z, order, name, tag, tex, m["verts"], m["uvs"], m["side"], m["W"], tris, guards))
             self.pieces[-1].soft = bool(soft) and tag != "skin"
@@ -633,7 +649,7 @@ class PosedRig:
                 if p.name.endswith("#under"):
                     continue
                 side = getattr(p, "arm_side", None)
-                z = self.skel["body_layers"]["body"] if (side and behind.get(side)) else p.z
+                z = self.skel["body_layers"]["trunk_over_feet"] if (side and behind.get(side)) else p.z
                 if z > self.bow_look[4]:
                     self._draw_string(out, string)
                     pending = False
@@ -671,8 +687,8 @@ class PosedRig:
         order = list(range(len(self.pieces)))
         if self.mode == "skin":
             behind = self.arms_behind(aff)
-            body_z = self.skel["body_layers"]["body"]
-            order.sort(key=lambda i: ((body_z, ORD_UNDER) if getattr(self.pieces[i], "arm_side", None)
+            under_z = self.skel["body_layers"]["trunk_over_feet"]
+            order.sort(key=lambda i: ((under_z, ORD_UNDER) if getattr(self.pieces[i], "arm_side", None)
                                       and behind[self.pieces[i].arm_side] else (self.pieces[i].z, self.pieces[i].order)))
         return order
 
@@ -1186,6 +1202,60 @@ def selftest(race="orc", verbose=True):
                      100.0 * share, in_arm, int(outside)))
     print("%s anim_sheet selftest: %d outfits, %d failed (tolerance: channel diff > %d on at most %.2f %% of drawn px)"
           % ("PASS" if not bad else "FAIL", len(SELFTEST_OUTFITS), bad, SELFTEST_DIFF, 100.0 * SELFTEST_MAX_SHARE))
+    bad += feet_order_selftest(verbose=verbose)
+    return 1 if bad else 0
+
+
+# (outfit, clips) the arm-over-feet rule is checked on: the bow's full draw and every attack that
+# swings an arm across the legs
+FEET_ORDER_CASES = ((("leather_boot", "shortbow"), ("bow_draw",)),
+                    (("leather_boot", "longsword"), ("swing_right", "swing_left", "thrust", "walk", "hit_react")),
+                    (("plate_sabaton", "greatsword"), ("swing_2h", "thrust_2h")))
+FEET_ORDER_RACES = ("human", "dwarf_male", "orc")
+ARM_FRAMES = ("upperarm_", "forearm_", "hand_", "grip", "palm_")
+
+
+def arm_weighted(piece):
+    """True when the piece moves with an arm: a mesh piece with a vertex weighted to an arm
+    frame (skin.weights: W[:, 1:]), or a rigid piece bound to an arm frame (a hand, a fist, a
+    held item)."""
+    if isinstance(piece, MeshPiece):
+        return bool(len(piece.tris)) and float(piece.W[np.unique(piece.tris)][:, 1:].max()) > 0.0
+    return bool(piece.frame) and piece.frame.startswith(ARM_FRAMES)
+
+
+def feet_order_selftest(races=FEET_ORDER_RACES, verbose=True):
+    """No piece that moves with an arm (the shoulder band of the trunk skin included) is drawn
+    before a feet item, at any sampled frame of the bow draw and the arm-swinging clips: an arm
+    swung across the legs is never overdrawn by a boot. Checks the draw order at each frame
+    (arms_behind moves the under tiers), so it holds for every pixel."""
+    clips = pose.load_clips()
+    bad = 0
+    n = 0
+    for race in races:
+        for outfit, names in FEET_ORDER_CASES:
+            rig = PosedRig(race, "default", outfit)
+            feet = [i for i, p in enumerate(rig.pieces) if p.frame and p.frame.startswith("foot_") and p.tag == "item"]
+            arms = [i for i, p in enumerate(rig.pieces) if arm_weighted(p)]
+            if not feet or not arms:
+                print("FAIL feet order %s %s: no feet items or no arm pieces" % (race, outfit_name(outfit)))
+                bad += 1
+                continue
+            for name in names:
+                clip = clips["clips"][name]
+                for t in frame_times(clip, 9)[0] + [0.35] * (name == "bow_draw"):
+                    order = rig.draw_order(pose.fk(rig.frames, rig.frame_sample(clips, name, t)))
+                    at = {pi: k for k, pi in enumerate(order)}
+                    last_foot = max(at[i] for i in feet)
+                    under = [rig.pieces[i].name for i in arms if at[i] < last_foot]
+                    n += 1
+                    if under:
+                        bad += 1
+                        if verbose:
+                            print("FAIL feet order %s %s %s t=%.3f: drawn before a feet item: %s"
+                                  % (race, outfit_name(outfit), name, t, ", ".join(under)))
+    print("%s anim_sheet feet order: %d frames, %d with an arm piece under a feet item"
+          % ("PASS" if not bad else "FAIL", n, bad))
     return 1 if bad else 0
 
 

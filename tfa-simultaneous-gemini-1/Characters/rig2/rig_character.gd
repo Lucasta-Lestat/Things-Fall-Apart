@@ -14,13 +14,17 @@ extends Node2D
 ##   RIGID  head, open hands, fists, feet, held items, headwear, gloves, boots, back
 ##          items, plate. Each is BOUND to one posed frame; apply_pose() assigns
 ##          `transform = pose * bind` and its vertices never change.
-##   SKINNED  the arms with the shoulder bands of the trunk ("SkinTrunk", "SkinUpper_s",
-##          "SkinFore_s", plus "...Bare..." twins for the cells under the head's box)
+##   SKINNED  the arms with the shoulder bands of the trunk ("SkinTrunk", "SkinShoulder",
+##          "SkinUpper_s", "SkinFore_s", plus "...Bare..." twins for the cells under the
+##          head's box)
 ##          and every soft torso garment ("Item_<id>__t0", "__t1_s", "__t2_s"). Each
 ##          vertex blends between the torso and the arm frames of its side (RigSkin), so
 ##          skin and cloth stretch across shoulder and elbow as one piece. Three draw
 ##          tiers per mesh: trunk (the body's z, or the garment's), upper arm and
-##          forearm (the arm group's z, over every torso garment).
+##          forearm (the arm group's z, over every torso garment). The body's trunk
+##          tier is drawn in two parts: its triangles with arm weight ("SkinShoulder")
+##          at trunk_over_feet's z, over feet items, the rest ("SkinTrunk") at the
+##          body's z (docs/design/rig2_animation.md 7).
 ## The deforming cells leave "Body" and "Bare"; "Bare" replaces "HeadBox" so the head
 ## can turn. apply_pose() takes one pack-space Transform2D per posed frame (RigPose.fk).
 ## Skinning is done by the engine: the skinned polygons are attached to "Skel", a
@@ -60,6 +64,10 @@ const SIDES: Array[String] = ["l", "r"]
 ## rig2_skinning.md 7). Arm tiers are one node per side ("SkinUpper_l"); triangles
 ## under the head's box draw the `bare` overlay from a twin node ("SkinUpperBare_l").
 const SKIN_TIER_NAMES: Array[String] = ["SkinTrunk", "SkinUpper", "SkinFore"]
+## The trunk tier's arm-weighted triangles (RigSkin.body "lift": the shoulder band) are
+## drawn by this node (and its "...Bare" twin) at body_layers.trunk_over_feet, after
+## "TrunkOverFeet" in tree order; "SkinTrunk" keeps the rest at the body's z.
+const SKIN_SHOULDER_NAME: String = "SkinShoulder"
 ## Tree order inside the arm group (one z; same-z siblings draw in tree order): upper
 ## tier skin, upper tier garments by layer, fore tier skin, fore tier garments by
 ## layer; then the open hands. Mirrors anim_sheet's ORD_T1_SKIN .. ORD_T2_GARMENT.
@@ -182,6 +190,11 @@ func setup(p_race: String, p_variant: String = "default") -> bool:
 	if overlays.has("trunk") and layers.has("trunk_over_feet"):
 		var trunk: Dictionary = overlays["trunk"]
 		_bind(_sprite("TrunkOverFeet", str(trunk["file"]), RigFit._v(trunk["offset"]), int(layers["trunk_over_feet"])), "torso")
+		# the shoulder band shares its z and draws over it (same-z siblings: tree order)
+		for nm: String in [SKIN_SHOULDER_NAME + "Bare", SKIN_SHOULDER_NAME]:
+			var sh: Node = get_node_or_null(nm)
+			if sh != null:
+				move_child(sh, -1)
 	if overlays.has("over"):
 		var over: Dictionary = overlays["over"]
 		_bind(_sprite("OverGarment", str(over["file"]), RigFit._v(over["offset"]), int(layers["arms_over_garments"])), "torso")
@@ -324,28 +337,36 @@ func _build_skin(body_tex: Texture2D, z: int) -> void:
 			bare_tex = load(bare_path)
 	var tiers: Array = data["tiers"]
 	var flags: Array = data["bare"]
+	var lifts: Array = data["lift"]
 	var side: PackedByteArray = data["side"]
 	var arm_z: int = _arm_z()
+	var lift_z: int = _lift_z(z)
 	for tier: int in 3:
 		var tris: PackedInt32Array = tiers[tier]
 		var fl: PackedByteArray = flags[tier]
-		# the cells under the head's box first: they lie nearer the trunk (lower c)
-		for bare_pass: int in [1, 0]:
-			if bare_pass == 1 and bare_tex == null:
-				continue
-			for si: int in (1 if tier == 0 else 2):
-				var want: PackedByteArray = fl if bare_tex != null else PackedByteArray()
-				var mine: PackedInt32Array = _pick_tris(tris, side, -1 if tier == 0 else si, want, bare_pass)
-				if mine.is_empty():
+		# the trunk tier in two parts: its triangles with no arm weight at the body's z, then
+		# the arm-weighted ones (the shoulder band, "SkinShoulder") at trunk_over_feet's z
+		for lift_pass: int in ([0, 1] if tier == 0 else [-1]):
+			var part: PackedInt32Array = tris if lift_pass < 0 else _pick_tris(tris, side, -1, lifts[0], lift_pass)
+			var part_fl: PackedByteArray = fl if lift_pass < 0 else _pick_flags(fl, lifts[0], lift_pass)
+			# the cells under the head's box first: they lie nearer the trunk (lower c)
+			for bare_pass: int in [1, 0]:
+				if bare_pass == 1 and bare_tex == null:
 					continue
-				var node_name: String = SKIN_TIER_NAMES[tier] + ("Bare" if bare_pass == 1 else "")
-				if tier > 0:
-					node_name += "_" + SIDES[si]
-				var poly: Polygon2D = _skin_polygon(node_name, bare_tex if bare_pass == 1 else body_tex, data, mine,
-					z if tier == 0 else arm_z, box.position if bare_pass == 1 else Vector2.ZERO, true)
-				poly.set_meta("skin_tier", tier)
-				if tier > 0:
-					_arm_meta(poly, (RANK_T1_SKIN if tier == 1 else RANK_T2_SKIN) - bare_pass, SIDES[si])
+				for si: int in (1 if tier == 0 else 2):
+					var want: PackedByteArray = part_fl if bare_tex != null else PackedByteArray()
+					var mine: PackedInt32Array = _pick_tris(part, side, -1 if tier == 0 else si, want, bare_pass)
+					if mine.is_empty():
+						continue
+					var node_name: String = (SKIN_SHOULDER_NAME if lift_pass == 1 else SKIN_TIER_NAMES[tier]) + ("Bare" if bare_pass == 1 else "")
+					if tier > 0:
+						node_name += "_" + SIDES[si]
+					var tz: int = arm_z if tier > 0 else (lift_z if lift_pass == 1 else z)
+					var poly: Polygon2D = _skin_polygon(node_name, bare_tex if bare_pass == 1 else body_tex, data, mine,
+						tz, box.position if bare_pass == 1 else Vector2.ZERO, true)
+					poly.set_meta("skin_tier", tier)
+					if tier > 0:
+						_arm_meta(poly, (RANK_T1_SKIN if tier == 1 else RANK_T2_SKIN) - bare_pass, SIDES[si])
 
 
 ## The triangles (three indices each) of `tris` whose first corner is on arm side `s`
@@ -361,6 +382,16 @@ static func _pick_tris(tris: PackedInt32Array, side: PackedByteArray, s: int, fl
 		out.append(tris[t])
 		out.append(tris[t + 1])
 		out.append(tris[t + 2])
+	return out
+
+
+## The flags of `flags` (one per triangle) whose triangle's `lift` flag is `flag`: the
+## flag list of _pick_tris(tris, side, -1, lift, flag).
+static func _pick_flags(flags: PackedByteArray, lift: PackedByteArray, flag: int) -> PackedByteArray:
+	var out: PackedByteArray = PackedByteArray()
+	for i: int in flags.size():
+		if int(lift[i]) == flag:
+			out.append(flags[i])
 	return out
 
 
@@ -451,6 +482,16 @@ func _skin_polygon(node_name: String, tex: Texture2D, data: Dictionary, tris: Pa
 func _arm_z() -> int:
 	var layers: Dictionary = RigLibrary.skeleton()["body_layers"]
 	return int(layers["arms_over_garments"])
+
+
+## Animated mode: the z of the skin that moves with an arm but is not in the arm group:
+## the trunk tier's shoulder band ("SkinShoulder") and the soft arm tiers of an arm
+## behind the shoulder line. trunk_over_feet's z: over feet items (an arm swung across
+## the legs never takes its shoulder under a boot), under every torso garment. `fallback`
+## (the body's z) for a skeleton without that layer.
+func _lift_z(fallback: int) -> int:
+	var layers: Dictionary = RigLibrary.skeleton()["body_layers"]
+	return int(layers.get("trunk_over_feet", fallback))
 
 
 ## Animated mode's "Bare": the `bare` overlay as a polygon over the head's box with
@@ -945,8 +986,9 @@ func hold_pose(side: String, item_id: String = "") -> Dictionary:
 ## Animated mode: put the arm group in its tree order, since same-z siblings draw in
 ## tree order (docs/design/rig2_skinning.md 7; anim_sheet.PosedRig.draw_order):
 ##   OverGarment
-##   the soft arm tiers of a side whose arm is BEHIND the shoulder line, at the BODY's
-##     z (after Body, Bare and SkinTrunk, before the feet), in build order
+##   the soft arm tiers of a side whose arm is BEHIND the shoulder line, at
+##     trunk_over_feet's z (after TrunkOverFeet and SkinShoulder, over feet items, under
+##     every torso garment), in build order
 ##   every other arm-tier node at the arm z, by rank (upper tier: skin, garments by
 ##     layer; fore tier: the same), then build order
 ##   the open hands, then the feet
@@ -959,7 +1001,7 @@ func _order_arm_group() -> void:
 	if over != null:
 		order.append(over)
 	var layers: Dictionary = RigLibrary.skeleton()["body_layers"]
-	var body_z: int = int(layers["body"])
+	var under_z: int = _lift_z(int(layers["body"]))
 	var arm_z: int = int(layers["arms_over_garments"])
 	var under: Array[Node] = []
 	var pieces: Array[Node] = []
@@ -970,7 +1012,7 @@ func _order_arm_group() -> void:
 		if child.has_meta("arm_side"):
 			is_under = bool(_under.get(str(child.get_meta("arm_side")), false))
 		var n2: Node2D = child as Node2D
-		n2.z_index = body_z if is_under else arm_z
+		n2.z_index = under_z if is_under else arm_z
 		if is_under:
 			under.append(child)
 		else:

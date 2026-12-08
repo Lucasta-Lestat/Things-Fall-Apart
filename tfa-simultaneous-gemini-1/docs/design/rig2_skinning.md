@@ -133,7 +133,7 @@ The trunk outside the bands only ever takes the torso transform and needs pixel-
 | Open hand | `Hand_s`, the pixel-exact cut-out bound to `hand_s`. The mesh keeps a `HAND_RIM = 3` px strip of the hand cut-out along the forearm's end, so it always reaches under the rigid hand. Grid lines run along the far edge of that strip and along both sides of the wrist, so no cell reaches further under the hand than the strip. |
 | Fist, gloves | Bound to `hand_s` at z 16 to 19. `pose_check` counts palm-heel pixels showing outside the fist (`heel_px`). |
 | Head | `Head` bound to `head`, z 20. Under it the core's `Bare` and the mesh's `bare.png` cells. |
-| Feet | `Foot_s` cut-outs, translate only, under `TrunkOverFeet`. |
+| Feet | `Foot_s` cut-outs, translate only, under `TrunkOverFeet` and `SkinShoulder`. |
 | Held items | Bound to `hand_s`. |
 
 ### 4.3 Clipping a mesh along a lift line
@@ -186,15 +186,17 @@ Same-z siblings draw in tree order; `RigCharacter._order_arm_group` keeps the or
 
 | z | Nodes, in tree order |
 |---|---|
-| 0 | `Body`, `Bare`, `HairLow`, `SkinTrunk`, `SkinTrunkBare`, the soft arm tiers of an arm that is **behind the shoulder line**, `Foot_s` |
-| 3 to 5 | legs items, feet items, `TrunkOverFeet` |
+| 0 | `Body`, `Bare`, `HairLow`, `SkinTrunkBare`, `SkinTrunk` (tier 0's triangles with no arm weight), `Foot_s` |
+| 3, 4 | legs items, feet items |
+| 5 | `TrunkOverFeet`, `SkinShoulderBare`, `SkinShoulder` (tier 0's arm-weighted triangles, `lift` flags: the shoulder band moves with the arm and draws over feet items), the soft arm tiers of an arm that is **behind the shoulder line** |
 | 6 to 9 | each torso garment's tier 0 (`Item_<id>__t0`), at the slot z plus layer |
 | 10 | `OverGarment`; upper tier: `SkinUpper_s`, `SkinUpperBare_s`, garment `__t1_s` by layer; fore tier: `SkinFore_s`, `SkinForeBare_s`, garment `__t2_s` by layer; then `Hand_s` |
 | 11 and up | cape mantle, pack straps, held items, fist, gloves, head, head items |
 
 - **Arm across the chest.** Beyond the upper lift line the arm and its sleeve are at z 10, over every torso garment.
-- **Shoulder under the collar.** Inside the line, skin is at z 0 and each garment at its own layer.
-- **Arm behind the shoulder line.** When `(elbow - shoulder) . front`, in upper-arm lengths, is below `ARM_BEHIND = -0.03`, that side's soft arm tiers drop to the body's z, under the trunk's garments. Without this a bare upper arm past a short sleeve lies on top of the sleeve's root and the shirt reads as torn open. `apply_pose` checks it every pose and reorders only on a change.
+- **Shoulder under the collar.** Inside the line, skin is at z 0 (the shoulder band at 5) and each garment at its own layer (6 and up).
+- **Arm across the legs.** The shoulder band (`SkinShoulder`) and every arm tier are above the feet items (z 4), so a boot never covers an arm swung across the legs.
+- **Arm behind the shoulder line.** When `(elbow - shoulder) . front`, in upper-arm lengths, is below `ARM_BEHIND = -0.03`, that side's soft arm tiers drop to `trunk_over_feet`'s z (5), after `SkinShoulder`, under the trunk's garments. Without this a bare upper arm past a short sleeve lies on top of the sleeve's root and the shirt reads as torn open. `apply_pose` checks it every pose and reorders only on a change.
 
 ## 7. Data
 
@@ -237,7 +239,8 @@ RigCharacter (Node2D)
   Skel (Skeleton2D)
     torso, upperarm_l, forearm_l, hand_l, upperarm_r, forearm_r, hand_r   (Bone2D, all direct children)
   Body, Bare, HairLow, Foot_s, Head, Hair, TrunkOverFeet, OverGarment, Hand_s, items ...  (rigid, bound)
-  SkinTrunk, SkinTrunkBare, SkinUpper_s, SkinUpperBare_s, SkinFore_s, SkinForeBare_s      (Polygon2D, skinned)
+  SkinTrunkBare, SkinTrunk, SkinShoulderBare, SkinShoulder (after TrunkOverFeet),
+  SkinUpper_s, SkinUpperBare_s, SkinFore_s, SkinForeBare_s                                (Polygon2D, skinned)
   Item_<id>__t0, Item_<id>__t1_s, Item_<id>__t2_s                                         (Polygon2D, skinned; empty tiers not built)
 ```
 
@@ -286,7 +289,7 @@ Python computes in float64, GDScript in float32; the fixture tolerance is 0.02 p
 |---|---|---|
 | `hole_px` | thin enclosed gaps at the posed shoulders and elbows, minus the same count at bind. **Counted only on pixels that are see-through in the finished picture** (a gap under the head is not seen). Not counted when present at bind (below) | hard above `HOLE_MAX = 30` |
 | `hole_bind_bg_px`, `hole_all_px` | the pixels the present-at-bind rule left out; the count without the rule | reported |
-| `skin_through_px` | visible skin-mesh pixels that a soft garment covered at bind | hard above `SKIN_MAX = 40` at rest, swing hit, thrust hit; a warning at the two wind-ups |
+| `skin_through_px` | visible skin-mesh pixels that a soft garment covered at bind; a pixel of skin drawn at `trunk_over_feet`'s z after `TrunkOverFeet` (`SkinShoulder`, an arm tier behind the shoulder) does not count where `TrunkOverFeet` itself is opaque, since in the order before the shoulder band was lifted that pixel showed `TrunkOverFeet`'s painted bind body (`pose_check.over_trunk`) | hard above `SKIN_MAX = 40` at rest, swing hit, thrust hit; a warning at the two wind-ups |
 | `head_uncovered_px` | head-label pixels that `Body`, `Bare` and `Head` do not cover at bind | hard above 1 % of the head label |
 | `flipped_tris`, `flipped_body_tris` | folded triangles | warning above `FLIP_WARN = 160` (body) |
 | `max_stretch`, `slit_px`, `heel_px`, `arm_over_head_px`, `hand_outside` | | reported |

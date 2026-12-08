@@ -6,7 +6,8 @@ extends Node2D
 #  1. FIELD    RigSkin.sample_c at 200 points per race (inside, outside and off the grid).
 #  2. BODY     RigSkin.body per race: vertices, chain coordinate, arm side, the four
 #              weights, the triangle list of every draw tier (exact, in order), the
-#              bare flags, the core rectangles.
+#              bare flags, the lift flags (the trunk tier's arm-weighted triangles, drawn
+#              as "SkinShoulder" over feet items), the core rectangles.
 #  3. DEFORM   RigSkin.deform of the body mesh at 10 poses per race (the hit flinch peak
 #              and the death clip's last pose among them), within the
 #              fixture's tolerance (0.02 px; the task's limit is 0.05); deform_plan
@@ -318,6 +319,17 @@ func _body_mismatches(race_id: String, got: Dictionary, e: Dictionary, track: bo
 		bad.append("W %.7f" % d_w)
 	var want_tiers: Array = e["tiers"]
 	var want_flags: Array = e["bare"]
+	var lifts: Array = got.get("lift", [])
+	var want_lifts: Array = e["lift"]
+	for t: int in 3:
+		var lf: PackedByteArray = lifts[t] if t < lifts.size() else PackedByteArray()
+		var wl: Array = want_lifts[t]
+		var lf_off: bool = lf.size() != wl.size()
+		for i: int in mini(lf.size(), wl.size()):
+			if int(lf[i]) != int(wl[i]):
+				lf_off = true
+		if lf_off:
+			bad.append("tier %d lift flags" % t)
 	for t: int in 3:
 		var tris: PackedInt32Array = tiers[t]
 		if tris != _ints(want_tiers[t]):
@@ -360,7 +372,7 @@ func _body(race_id: String, e: Dictionary) -> void:
 	if got.is_empty():
 		return
 	var bad: PackedStringArray = _body_mismatches(race_id, got, e, true)
-	_check(race_id + " body: vertices, c, side, W, tiers, bare flags and 8 deformed poses match skin.py", bad.is_empty(), str(bad))
+	_check(race_id + " body: vertices, c, side, W, tiers, bare and lift flags and 8 deformed poses match skin.py", bad.is_empty(), str(bad))
 	var verts: PackedVector2Array = got["verts"]
 	var side: PackedByteArray = got["side"]
 	var w: PackedFloat32Array = got["w"]
@@ -370,6 +382,33 @@ func _body(race_id: String, e: Dictionary) -> void:
 	var tier2: PackedInt32Array = tiers[2]
 	_check(race_id + " body: mesh size", verts.size() >= 200 and tier0.size() > 0 and tier1.size() > 0 and tier2.size() > 0, str(verts.size()))
 	_check(race_id + " body: cached per pack", is_same(RigLibrary.body_skin(race), got))
+	# lift flags: the trunk tier is split into a torso-only part and an arm-weighted part
+	# (both non-empty), a lifted triangle has a corner with arm weight and an unlifted one
+	# none, the unlifted ones come first (the tier is sorted by summed c, so splitting it
+	# keeps the draw order) and every arm-tier triangle is lifted
+	var lifts: Array = got["lift"]
+	var c_all: PackedFloat64Array = got["c"]
+	var lift_bad: int = 0
+	var n_lift: int = 0
+	var seen_lift: bool = false
+	var lf0: PackedByteArray = lifts[0]
+	for k: int in lf0.size():
+		var cm: float = maxf(c_all[tier0[k * 3]], maxf(c_all[tier0[k * 3 + 1]], c_all[tier0[k * 3 + 2]]))
+		var on: bool = int(lf0[k]) == 1
+		if on != (RigSkin._round_even(cm * RigSkin.C_SCALE) > 0) or (seen_lift and not on):
+			lift_bad += 1
+		if on:
+			n_lift += 1
+			seen_lift = true
+	for t: int in [1, 2]:
+		var lft: PackedByteArray = lifts[t]
+		for k: int in lft.size():
+			if int(lft[k]) != 1:
+				lift_bad += 1
+	@warning_ignore("integer_division")
+	var n0: int = tier0.size() / 3
+	_check(race_id + " body: lift flags split the trunk tier (rigid first, then the shoulder band)",
+		lift_bad == 0 and n_lift > 0 and n_lift < n0, "%d bad, %d of %d lifted" % [lift_bad, n_lift, n0])
 	# per pose, reported one by one
 	var deforms: Dictionary = e["deform"]
 	var behind_fx: Dictionary = e["behind"]

@@ -22,6 +22,15 @@ extends Node2D
 #             half the nock spacing, and the drawing fist never goes back past the posed
 #             head joint along the draw line (RigPose.bow_draw_point's clamp); naga_male
 #             is clamped (it anchors at the head, short of draw_px).
+#  G. FEET    human, dwarf_male, orc in boots / sabatons: through bow_draw (shortbow),
+#             swing_right, swing_left and thrust (longsword), swing_2h and thrust_2h
+#             (greatsword) no visible node that moves with an arm (a skinned polygon with
+#             arm weight: the trunk skin's shoulder band "SkinShoulder", the arm tiers and
+#             the soft garments' tiers; a node bound to an arm frame: open hands, fists,
+#             held items; the drawn BowString) draws before a feet node (a lower z, or
+#             the same z earlier in tree order), so an
+#             arm swung across the legs is never overdrawn by a boot; and "SkinTrunk"
+#             (the trunk skin left at the body's z) carries no arm weight.
 #  E. BRIDGE  a fake host: the attack clip table (bow_draw / "" / swing_2h), the bow's
 #             sprite texture swap (strung at rest, unstrung while drawn, restored on
 #             release_weapons, set_active(false) and unequip), the sprite and holder
@@ -114,6 +123,7 @@ func _ready() -> void:
 	test_cache()
 	test_bow()
 	test_anchor()
+	test_feet_order()
 	await test_bridge()
 	if checks < MIN_CHECKS:
 		fails += 1
@@ -530,6 +540,89 @@ func test_bow() -> void:
 			an.clear_action()
 		an.set_bow(null)
 		rig.free()
+
+
+# -------------------------------------------------------------------- G feet
+
+const FEET_RACES: Array[String] = ["human", "dwarf_male", "orc"]
+## [feet item, held item, clips]
+const FEET_CASES: Array = [["leather_boot", "shortbow", ["bow_draw"]],
+	["leather_boot", "longsword", ["swing_right", "swing_left", "thrust"]],
+	["plate_sabaton", "greatsword", ["swing_2h", "thrust_2h"]]]
+
+
+## True when a skinned polygon has a vertex weighted to an arm bone.
+func _arm_weighted(rig: RigCharacter, node: Node) -> bool:
+	var plan: Dictionary = rig.skin_bind(node)
+	if plan.is_empty():
+		return false
+	var w: PackedFloat32Array = plan["w"]
+	for i: int in range(0, w.size(), 4):
+		if w[i] < 1.0:
+			return true
+	return false
+
+
+func _on_arm(frame: String) -> bool:
+	return frame.begins_with("upperarm_") or frame.begins_with("forearm_") or frame.begins_with("hand_") 		or frame.begins_with("grip") or frame.begins_with("palm_")
+
+
+func test_feet_order() -> void:
+	var frames_seen: int = 0
+	for race_id: String in FEET_RACES:
+		for case: Array in FEET_CASES:
+			var rig: RigCharacter = new_rig(race_id)
+			if rig == null:
+				check(false, "feet: %s builds" % race_id)
+				continue
+			var feet_id: String = str(case[0])
+			var held_id: String = str(case[1])
+			rig.wear(feet_id)
+			rig.wear(held_id)
+			var an: RigAnimator = RigAnimator.new(rig)
+			if held_id == "shortbow":
+				an.set_bow(rig.bow_spec(held_id))
+			elif held_id == "greatsword":
+				an.set_hold(rig.two_hand_spec(held_id))
+			var feet_z: int = -1000
+			var feet_last: Dictionary = {}		# z -> highest tree index of a feet node at that z
+			var feet_direct: bool = true
+			for n: Variant in rig.item_nodes(feet_id):
+				var ci: CanvasItem = n
+				feet_z = maxi(feet_z, ci.z_index)
+				if ci.get_parent() != rig or not ci.z_as_relative:
+					feet_direct = false
+				feet_last[ci.z_index] = maxi(int(feet_last.get(ci.z_index, -1)), ci.get_index())
+			check(feet_z > -1000, "feet: %s wears %s" % [race_id, feet_id])
+			check(feet_direct, "feet: %s %s nodes are relative-z children of the rig (draw order = z, then tree order)" % [race_id, feet_id])
+			var trunk: Node = rig.get_node_or_null("SkinTrunk")
+			check(trunk == null or not _arm_weighted(rig, trunk), "feet: %s SkinTrunk carries no arm weight" % race_id)
+			check(rig.get_node_or_null(RigCharacter.SKIN_SHOULDER_NAME) != null, "feet: %s has a SkinShoulder" % race_id)
+			var clip_names: Array = case[2]
+			for clip: String in clip_names:
+				for ph: Array in [[RigPose.PHASE_WINDUP, 0.0], [RigPose.PHASE_WINDUP, 0.5], [RigPose.PHASE_WINDUP, 1.0],
+						[RigPose.PHASE_STRIKE, 0.5], [RigPose.PHASE_RECOVERY, 0.5], [RigPose.PHASE_RECOVERY, 1.0]]:
+					an.reset()
+					an.set_attack(clip, int(ph[0]), float(ph[1]))
+					an.update(0.2, true)
+					frames_seen += 1
+					var low: PackedStringArray = PackedStringArray()
+					for child: Node in rig.get_children():
+						var c2: CanvasItem = child as CanvasItem
+						if c2 == null or not c2.visible or not c2.z_as_relative:
+							continue
+						var moves: bool = _arm_weighted(rig, child) or _on_arm(rig.bound_frame(child)) or child == rig.bow_string_node()
+						# drawn before a feet node: a lower z, or the same z earlier in tree order
+						var before: bool = c2.z_index < feet_z
+						if feet_last.has(c2.z_index) and child.get_index() < int(feet_last[c2.z_index]):
+							before = true
+						if moves and before:
+							low.append("%s z%d #%d" % [child.name, c2.z_index, child.get_index()])
+					check(low.is_empty(), "feet: %s %s+%s %s %d@%.1f nothing on the arm drawn before a feet node (z %d): %s"
+						% [race_id, feet_id, held_id, clip, int(ph[0]), float(ph[1]), feet_z, low])
+				an.clear_action()
+			rig.free()
+	check(frames_seen == FEET_RACES.size() * 6 * 6, "feet: %d frames checked" % frames_seen)
 
 
 # -------------------------------------------------------------------- F anchor
