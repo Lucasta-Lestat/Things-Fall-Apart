@@ -28,8 +28,10 @@ extends Node2D
 ## The deforming cells leave "Body" and "Bare"; "Bare" replaces "HeadBox" so the head
 ## can turn. apply_pose() takes one pack-space Transform2D per posed frame (RigPose.fk).
 ## Skinning is done by the engine: the skinned polygons are attached to "Skel", a
-## Skeleton2D with seven FLAT Bone2D children (rest = identity) whose `transform` is
-## assigned from code, so a bone's transform IS its frame's posed affine. There is no
+## Skeleton2D with thirteen FLAT Bone2D children (rest = identity) whose `transform` is
+## assigned from code, so a bone's transform IS its frame's posed affine (the seven
+## RigSkin.BONES; the six RigSkin.SHOULDER_BONES are the shoulder band's in-between
+## frames, RigSkin.shoulder_frames, made from the pose in _apply_px). There is no
 ## AnimationPlayer and no track anywhere (the old rig's nested-bone track bug cannot
 ## come back), and no autoload. `skin_mode = "cpu"` builds no skeleton and rewrites the
 ## polygons' vertices instead (tests, and the fallback should engine skinning differ).
@@ -105,6 +107,7 @@ var _skin_ok: bool = false                                 # animated and the pa
 var _skin_cpu: bool = false                                # this character was built with skin_mode "cpu"
 var _skel: Skeleton2D = null                               # "Skel" (bones mode)
 var _bones: Dictionary = {}                                # posed frame -> Bone2D
+var _sh_bones: Array[Bone2D] = []                          # RigSkin.SHOULDER_BONES (bones mode), posed in _apply_px
 var _skinned: Dictionary = {}                              # Polygon2D -> RigSkin.plan (bind vertices in node space, side, weights)
 var _under: Dictionary = {"l": false, "r": false}          # side -> its arm is behind the shoulder line (RigSkin.arms_behind)
 var _seq: int = 0                                          # build order of arm-group nodes
@@ -315,18 +318,24 @@ func _build_skin(body_tex: Texture2D, z: int) -> void:
 		_skel = Skeleton2D.new()
 		_skel.name = "Skel"
 		add_child(_skel)
-		for bone_name: String in RigSkin.BONES:
+		_sh_bones.clear()
+		for bone_name: String in RigSkin.all_bones():
 			var bone: Bone2D = Bone2D.new()
 			bone.name = bone_name
 			bone.set_autocalculate_length_and_angle(false)
 			bone.set_length(1.0)
 			bone.rest = Transform2D.IDENTITY
 			_skel.add_child(bone)
+			if RigSkin.SHOULDER_BONES.has(bone_name):
+				_sh_bones.append(bone)
+				continue
 			_bones[bone_name] = bone
 			_sync_posed()
 			if _posed.has(bone_name):
 				var x: Transform2D = _posed[bone_name]
 				bone.transform = x
+		_sync_posed()
+		_pose_shoulder_bones(RigSkin.bone_xforms(_posed, _ab_shoulder) if not _posed.is_empty() else [])
 	var box: Rect2 = RigFit.head_box(_race)
 	var bare_tex: Texture2D = null
 	var overlays: Dictionary = _race.get("overlays", {})
@@ -453,7 +462,7 @@ func _skin_polygon(node_name: String, tex: Texture2D, data: Dictionary, tris: Pa
 		add_child(poly)
 		_bind(poly, "torso")
 		return poly
-	var plan: Dictionary = RigSkin.plan(pts, pside, pw)
+	var plan: Dictionary = RigSkin.plan(pts, pside, pw, _ab_shoulder)
 	plan["src"] = psrc
 	_skinned[poly] = plan
 	if _skin_cpu:
@@ -461,21 +470,26 @@ func _skin_polygon(node_name: String, tex: Texture2D, data: Dictionary, tris: Pa
 		if not _posed.is_empty():
 			poly.polygon = RigSkin.deform_plan(plan, _posed)
 	else:
-		var used: PackedByteArray = plan["used"]
-		var n: int = pts.size()
-		for b: int in RigSkin.BONES.size():
-			if used[b] == 0:
-				continue
-			var bone_side: int = 0 if b <= 3 else 1
-			var slot: int = b - bone_side * 3          # 0 torso, 1 upper arm, 2 forearm, 3 hand
-			var bw: PackedFloat32Array = PackedFloat32Array()
-			bw.resize(n)
-			for i: int in n:
-				bw[i] = pw[i * 4 + slot] if (b == 0 or int(pside[i]) == bone_side) else 0.0
-			poly.add_bone(NodePath(RigSkin.BONES[b]), bw)
+		var names: Array[String] = RigSkin.all_bones()
+		var weights: Dictionary = RigSkin.bone_weights(plan)
+		for b: int in RigSkin.N_BONES:
+			if weights.has(b):
+				var bw: PackedFloat32Array = weights[b]
+				poly.add_bone(NodePath(names[b]), bw)
 		poly.skeleton = NodePath("../Skel")
 	add_child(poly)
 	return poly
+
+
+## Bones mode: the shoulder band's in-between bones from RigSkin.bone_xforms output
+## (nothing to do on an empty or partial pose: they stay where they are).
+func _pose_shoulder_bones(bx: Array) -> void:
+	if bx.size() < RigSkin.N_BONES:
+		return
+	for k: int in _sh_bones.size():
+		var x: Variant = bx[RigSkin.BONES.size() + k]
+		if x != null:
+			_sh_bones[k].transform = x
 
 
 ## The z of the arm group (animated mode): the over-garment anatomy layer.
@@ -602,6 +616,7 @@ func clear() -> void:
 	_skin_ok = false
 	_skel = null
 	_bones.clear()
+	_sh_bones.clear()
 	_skinned.clear()
 	_under = {"l": false, "r": false}
 	_seq = 0
@@ -854,6 +869,15 @@ func _apply_px() -> void:
 		return
 	for i: int in _bone_nodes.size():
 		_bone_nodes[i].transform = px[_bone_frame[i]]
+	if not _sh_bones.is_empty():
+		# the shoulder band's in-between bones (RigSkin.shoulder_frames), from the torso, the
+		# shoulder_<s> frame and the upper arm (RigPose.POSED order: X_SIDE + X_PER_SIDE * s
+		# + 0 upper arm, + 3 shoulder)
+		for si: int in 2:
+			var b: int = RigPose.X_SIDE + RigPose.X_PER_SIDE * si
+			var q: Array[Transform2D] = RigSkin.shoulder_frames(px[RigPose.X_TORSO], px[b + 3], px[b], _ab_shoulder[si])
+			for k: int in q.size():
+				_sh_bones[3 * si + k].transform = q[k]
 	if _skin_cpu:
 		_sync_posed()
 		for poly: Polygon2D in _skinned.keys():

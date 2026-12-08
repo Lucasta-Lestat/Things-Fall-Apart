@@ -8,11 +8,14 @@ extends Node2D
 #              weights, the triangle list of every draw tier (exact, in order), the
 #              bare flags, the lift flags (the trunk tier's arm-weighted triangles, drawn
 #              as "SkinShoulder" over feet items), the core rectangles.
-#  3. DEFORM   RigSkin.deform of the body mesh at 10 poses per race (the hit flinch peak
-#              and the death clip's last pose among them), within the
+#  3. DEFORM   RigSkin.deform of the body mesh at 11 poses per race (the hit flinch peak,
+#              the death clip's last pose and "arms_across", both upper arms turned past
+#              180 degrees as a two-handed grip turns them, among them), within the
 #              fixture's tolerance (0.02 px; the task's limit is 0.05); deform_plan
 #              agrees with deform; the zero and empty poses give the bind vertices;
-#              RigSkin.arms_behind against anim_sheet's rule.
+#              RigSkin.arms_behind against anim_sheet's rule; at arms_across the shoulder
+#              band keeps its size (SHOULDER_STEPS chain) where plain linear blending
+#              collapses it onto the joint.
 #  4. GARMENT  RigSkin.garment for 3 items x 8 races: mode, subdivision, fitted
 #              vertices, UVs, c, side, the triangles of every tier, and the deformed
 #              vertices at 3 poses. (Fitted positions are float32 here and float64 in
@@ -31,6 +34,7 @@ const TOL_C: float = 2e-6          # the fixture rounds c to 6 places
 const TOL_C_FIT: float = 1e-4      # c sampled at a float32 fitted position
 const TOL_W: float = 2e-6
 const MIN_CHECKS: int = 300
+const BAND_MIN: float = 0.35       # _band_size at arms_across (pose_check.BAND_MIN)
 
 var fails: int = 0
 var checks: int = 0
@@ -65,7 +69,7 @@ func _ready() -> void:
 	for p: Dictionary in fx_poses:
 		var sample_json: Dictionary = p["sample"]
 		poses.append([str(p["name"]), _sample_of(sample_json)])
-	_check("10 poses", poses.size() == 10, str(poses.size()))
+	_check("11 poses", poses.size() == 11, str(poses.size()))
 	var races: Dictionary = fx["races"]
 	_check("9 races (8 default packs + mephistkin_female/legacy)", races.size() == 9, str(races.size()))
 	_check("the fixture carries a pack with loose hair", races.has("mephistkin_female/legacy"))
@@ -183,6 +187,41 @@ func _ascending(tris: PackedInt32Array, c: PackedFloat64Array) -> bool:
 func _pack(key: String) -> Dictionary:
 	var parts: PackedStringArray = key.split("/")
 	return RigLibrary.race(parts[0], parts[1] if parts.size() > 1 else "default")
+
+
+## The pack's bind shoulder joints (pack px), as deform and plan take them.
+func _joints(race_id: String) -> PackedVector2Array:
+	var race: Dictionary = _pack(race_id)
+	return RigSkin.joints(race["frames"])
+
+
+func _pose_index(pose_name: String) -> int:
+	for i: int in poses.size():
+		var pose: Array = poses[i]
+		if str(pose[0]) == pose_name:
+			return i
+	return -1
+
+
+## The middle of both shoulder bands (vertices with torso and upper-arm weight both
+## over 0.3): summed posed distance to the posed shoulder joint over the summed bind
+## distance to the bind joint. ~1 when the band turns with the arm; linear blending of
+## two frames turned ~180 degrees apart pulls it onto the joint (~0.1). Lowest side.
+func _band_size(verts: PackedVector2Array, side: PackedByteArray, w: PackedFloat32Array,
+		posed: PackedVector2Array, joints: PackedVector2Array, fk: Dictionary) -> float:
+	var worst: float = INF
+	for s: int in 2:
+		var x_u: Transform2D = fk.get("upperarm_" + RigSkin.SIDES[s], Transform2D.IDENTITY)
+		var pj: Vector2 = x_u * joints[s]
+		var db: float = 0.0
+		var dp: float = 0.0
+		for i: int in verts.size():
+			if int(side[i]) == s and w[i * 4] > 0.3 and w[i * 4 + 1] > 0.3:
+				db += verts[i].distance_to(joints[s])
+				dp += posed[i].distance_to(pj)
+		if db > 0.0:
+			worst = minf(worst, dp / db)
+	return worst
 
 
 func _fk(race_id: String, pose_index: int) -> Dictionary:
@@ -343,7 +382,8 @@ func _body_mismatches(race_id: String, got: Dictionary, e: Dictionary, track: bo
 		if fl_off:
 			bad.append("tier %d bare flags" % t)
 	var deforms: Dictionary = e["deform"]
-	var plan: Dictionary = RigSkin.plan(verts, side, w)
+	var joints: PackedVector2Array = _joints(race_id)
+	var plan: Dictionary = RigSkin.plan(verts, side, w, joints)
 	for pi: int in poses.size():
 		var pose: Array = poses[pi]
 		var pose_name: String = str(pose[0])
@@ -352,7 +392,7 @@ func _body_mismatches(race_id: String, got: Dictionary, e: Dictionary, track: bo
 			var x_t: Transform2D = fk["torso"]
 			for k: String in fk.keys():
 				fk[k] = x_t
-		var out: PackedVector2Array = RigSkin.deform(verts, side, w, fk)
+		var out: PackedVector2Array = RigSkin.deform(verts, side, w, fk, joints)
 		var d: float = _worst(out, _pts(deforms[pose_name]))
 		if d > tol:
 			bad.append("deform %s %.4f" % [pose_name, d])
@@ -372,7 +412,7 @@ func _body(race_id: String, e: Dictionary) -> void:
 	if got.is_empty():
 		return
 	var bad: PackedStringArray = _body_mismatches(race_id, got, e, true)
-	_check(race_id + " body: vertices, c, side, W, tiers, bare and lift flags and 8 deformed poses match skin.py", bad.is_empty(), str(bad))
+	_check(race_id + " body: vertices, c, side, W, tiers, bare and lift flags and 11 deformed poses match skin.py", bad.is_empty(), str(bad))
 	var verts: PackedVector2Array = got["verts"]
 	var side: PackedByteArray = got["side"]
 	var w: PackedFloat32Array = got["w"]
@@ -413,24 +453,37 @@ func _body(race_id: String, e: Dictionary) -> void:
 	var deforms: Dictionary = e["deform"]
 	var behind_fx: Dictionary = e["behind"]
 	var frames: Dictionary = race["frames"]
+	var joints: PackedVector2Array = RigSkin.joints(frames)
 	for pi: int in poses.size():
 		var pose: Array = poses[pi]
 		var pose_name: String = str(pose[0])
 		var fk: Dictionary = _fk(race_id, pi)
-		var d: float = _worst(RigSkin.deform(verts, side, w, fk), _pts(deforms[pose_name]))
+		var d: float = _worst(RigSkin.deform(verts, side, w, fk, joints), _pts(deforms[pose_name]))
 		_check("%s body deform %s" % [race_id, pose_name], d <= tol, "worst %.5f px" % d)
 		var want_b: Array = behind_fx[pose_name]
 		var got_b: Dictionary = RigSkin.arms_behind(frames, fk)
 		_check("%s arms_behind %s" % [race_id, pose_name], bool(got_b["l"]) == (int(want_b[0]) == 1) and bool(got_b["r"]) == (int(want_b[1]) == 1),
 			"%s vs %s" % [got_b, want_b])
 	# the identity: the empty pose and fk(zero) give the bind vertices back
-	var d_empty: float = _worst(RigSkin.deform(verts, side, w, {}), verts)
+	var d_empty: float = _worst(RigSkin.deform(verts, side, w, {}, joints), verts)
 	_check(race_id + " body: the empty pose is the bind mesh", d_empty <= 1e-3, "%.6f" % d_empty)
-	var d_zero: float = _worst(RigSkin.deform(verts, side, w, RigPose.fk(frames, RigPose.zero_sample())), verts)
+	var d_zero: float = _worst(RigSkin.deform(verts, side, w, RigPose.fk(frames, RigPose.zero_sample()), joints), verts)
 	_check(race_id + " body: fk(zero) is the bind mesh", d_zero <= 2e-3, "%.6f" % d_zero)
 	# the rest pose really moves the arm (so the comparison above is not vacuous)
-	var moved: float = _worst(RigSkin.deform(verts, side, w, _fk(race_id, 1)), verts)
+	var moved: float = _worst(RigSkin.deform(verts, side, w, _fk(race_id, 1), joints), verts)
 	_check(race_id + " body: the rest pose moves the mesh", moved > 20.0, "%.2f px" % moved)
+	# the shoulder band at arms_across: with the joints it keeps its size; plain linear
+	# blending (no joints) collapses its middle onto the joint and misses the fixture
+	var ai: int = _pose_index("arms_across")
+	if ai >= 0:
+		var fk_a: Dictionary = _fk(race_id, ai)
+		var kept: float = _band_size(verts, side, w, RigSkin.deform(verts, side, w, fk_a, joints), joints, fk_a)
+		var lbs: PackedVector2Array = RigSkin.deform(verts, side, w, fk_a)
+		var lost: float = _band_size(verts, side, w, lbs, joints, fk_a)
+		_check(race_id + " body: arms_across keeps the shoulder band (posed / bind size of its middle)",
+			kept >= BAND_MIN and lost < BAND_MIN, "%.3f with the chain, %.3f linear" % [kept, lost])
+		_check(race_id + " body: plain linear blending misses skin.py at arms_across",
+			_worst(lbs, _pts(deforms["arms_across"])) > 1.0)
 	# weights: sum to 1, at most two non-zero
 	var sum_off: float = 0.0
 	var many: int = 0
@@ -494,14 +547,15 @@ func _garment_mismatches(g: Dictionary, got: Dictionary, track: bool) -> PackedS
 		if in_order:
 			ordered_same += 1
 	var deforms: Dictionary = g["deform"]
-	var plan: Dictionary = RigSkin.plan(verts, side, w)
+	var joints: PackedVector2Array = _joints(race_id)
+	var plan: Dictionary = RigSkin.plan(verts, side, w, joints)
 	for pi: int in poses.size():
 		var pose: Array = poses[pi]
 		var pose_name: String = str(pose[0])
 		if not deforms.has(pose_name):
 			continue
 		var fk: Dictionary = _fk(race_id, pi)
-		var out: PackedVector2Array = RigSkin.deform(verts, side, w, fk)
+		var out: PackedVector2Array = RigSkin.deform(verts, side, w, fk, joints)
 		var d: float = _worst(out, _pts(deforms[pose_name]))
 		if d > tol:
 			bad.append("deform %s %.4f" % [pose_name, d])
@@ -534,7 +588,8 @@ func _garment(g: Dictionary) -> void:
 	var w: PackedFloat32Array = got["w"]
 	var tiers: Array = got["tiers"]
 	var t1: PackedInt32Array = tiers[1]
-	var moved: float = _worst(RigSkin.deform(verts, side, w, _fk(race_id, 1)), verts)
+	var g_frames: Dictionary = race["frames"]
+	var moved: float = _worst(RigSkin.deform(verts, side, w, _fk(race_id, 1), RigSkin.joints(g_frames)), verts)
 	if str(g["mode"]) == "soft":
 		_check(tag + ": a soft garment has sleeves in the arm tier and moves with the arm", t1.size() > 0 and moved > 20.0, "%d, %.2f px" % [t1.size(), moved])
 	else:

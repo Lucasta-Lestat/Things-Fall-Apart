@@ -5,7 +5,8 @@ extends RefCounted
 ##
 ## The arms, the shoulder bands of the trunk and every soft garment are meshes whose
 ## vertices blend linearly between the posed frame transforms of RigPose.fk (torso,
-## upperarm_s, forearm_s, hand_s). A race pack carries the weight field in its
+## upperarm_s, forearm_s, hand_s); across the shoulder band through in-between frames
+## that turn with the arm (shoulder_frames, SHOULDER_STEPS). A race pack carries the weight field in its
 ## race.json block "skinning" (the design page calls it "skin"; that key was taken by
 ## the skin colour ramp):
 ##
@@ -28,6 +29,17 @@ const SIDES: Array[String] = ["l", "r"]
 ## Bone / weight order. A vertex of side s (0 = l, 1 = r) has four weights, over
 ## BONES[0] and BONES[1 + 3 * s .. 3 + 3 * s].
 const BONES: Array[String] = ["torso", "upperarm_l", "forearm_l", "hand_l", "upperarm_r", "forearm_r", "hand_r"]
+## The shoulder band turns through this many equal steps (skin.py SHOULDER_STEPS; deform).
+const SHOULDER_STEPS: int = 4
+## ... and shrinks toward its joint as linear blending would, never below this share
+## (skin.py SHOULDER_RHO_MIN; shoulder_frames).
+const SHOULDER_RHO_MIN: float = 0.5
+## The in-between frames of the shoulder band (shoulder_frames), SHOULDER_STEPS - 1 per
+## side: bone index 7 + 3 * s + (k - 1) is step k of side s. Not posed frames: they are
+## made from torso, shoulder_<s> and upperarm_<s> (RigPose.fk) and the bind shoulder joint.
+const SHOULDER_BONES: Array[String] = ["shoulder_q1_l", "shoulder_q2_l", "shoulder_q3_l",
+	"shoulder_q1_r", "shoulder_q2_r", "shoulder_q3_r"]
+const N_BONES: int = 13
 const SKIN_MODES: Array[String] = ["soft", "rigid", "pieces"]
 const C_SCALE: float = 10000.0
 const GARMENT_CELL: float = 18.0
@@ -201,40 +213,146 @@ static func bone_of(s: int, k: int) -> String:
 	return BONES[0] if k == 0 else BONES[s * 3 + k]
 
 
-## Linear blend skinning: v' = sum_i W_i * M_i(v) over the four frames of the vertex's
-## side. `xforms` = {frame: Transform2D} in the space of `verts` (RigPose.fk for pack
-## px); a frame it lacks is the identity. The plain reference; see deform_plan().
-static func deform(verts: PackedVector2Array, side: PackedByteArray, w: PackedFloat32Array, xforms: Dictionary) -> PackedVector2Array:
-	var per: Array[PackedVector2Array] = []
-	for name: String in BONES:
-		var x: Transform2D = xforms.get(name, Transform2D.IDENTITY)
-		per.append(x * verts)
+## BONES then SHOULDER_BONES: the names of the N_BONES bone indices of plan() / deform().
+static func all_bones() -> Array[String]:
+	var out: Array[String] = BONES.duplicate()
+	out.append_array(SHOULDER_BONES)
+	return out
+
+
+## The bind shoulder joints [l, r] (pack px; a side without an upper arm: (0, 0)), the
+## points deform() turns the shoulder band about. Subtract a node's origin for its space.
+static func joints(frames: Dictionary) -> PackedVector2Array:
+	var out: PackedVector2Array = PackedVector2Array([Vector2.ZERO, Vector2.ZERO])
+	for i: int in 2:
+		var n: String = "upperarm_" + SIDES[i]
+		if frames.has(n):
+			var f: Dictionary = frames[n]
+			var o: Array = f["o"]
+			out[i] = Vector2(float(o[0]), float(o[1]))
+	return out
+
+
+## The SHOULDER_STEPS - 1 in-between frames of one side's shoulder band (skin.py
+## shoulder_frames): step k (f = k / SHOULDER_STEPS) is turned f of the way from the
+## torso `t` to the upper arm `up` about `joint`, its stretch (the torso's scale, the
+## arm's foreshortening) mixed linearly and scaled by rho = |(1 - f) + f e^(i phi)|, the
+## shrink linear blending gives there, floored at SHOULDER_RHO_MIN: up to ~120 degrees
+## (rest, the one-handed clips) the band moves as with linear blending (within ~1 game
+## px); past that it no longer collapses onto the joint. The turn is read off `sh`, RigPose.fk's
+## shoulder_<s> frame (the torso turned by half the arm's turn), so an arm turned past
+## 180 degrees turns its band the way the arm went.
+static func shoulder_frames(t: Transform2D, sh: Transform2D, up: Transform2D, joint: Vector2) -> Array[Transform2D]:
+	var th_t: float = atan2(t.x.y, t.x.x)
+	var half: float = fposmod(atan2(sh.x.y, sh.x.x) - th_t + PI, TAU) - PI
+	var th_u: float = th_t + 2.0 * half
+	var st: Transform2D = Transform2D(-th_t, Vector2.ZERO) * Transform2D(t.x, t.y, Vector2.ZERO)
+	var su: Transform2D = Transform2D(-th_u, Vector2.ZERO) * Transform2D(up.x, up.y, Vector2.ZERO)
+	var p: Vector2 = t * joint
+	var phi: float = 2.0 * half
+	var out: Array[Transform2D] = []
+	for k: int in range(1, SHOULDER_STEPS):
+		var f: float = float(k) / float(SHOULDER_STEPS)
+		var rho: float = maxf(Vector2((1.0 - f) + f * cos(phi), f * sin(phi)).length(), SHOULDER_RHO_MIN)
+		var mix: Transform2D = Transform2D((st.x * (1.0 - f) + su.x * f) * rho, (st.y * (1.0 - f) + su.y * f) * rho, Vector2.ZERO)
+		var l: Transform2D = Transform2D(th_t + f * 2.0 * half, Vector2.ZERO) * mix
+		l.origin = p - l.basis_xform(joint)
+		out.append(l)
+	return out
+
+
+## Every bone's transform for a pose: [N_BONES], BONES from `xforms` (a frame it lacks:
+## the identity) and SHOULDER_BONES from shoulder_frames; a pose without a side's
+## shoulder_<s> frame puts its in-betweens on the straight blend of torso and upper arm
+## (plain linear skinning, as skin.py does then). With no `joints` they are left null
+## (deform blends linearly; plan() without joints never uses them).
+static func bone_xforms(xforms: Dictionary, joints: PackedVector2Array) -> Array:
+	var out: Array = []
+	out.resize(N_BONES)
+	for k: int in BONES.size():
+		out[k] = xforms.get(BONES[k], Transform2D.IDENTITY)
+	if joints.size() < 2:
+		return out
+	for i: int in 2:
+		var sn: String = SIDES[i]
+		var t: Transform2D = out[0]
+		var up: Transform2D = out[3 * i + 1]
+		if xforms.has("shoulder_" + sn):
+			var q: Array[Transform2D] = shoulder_frames(t, xforms["shoulder_" + sn], up, joints[i])
+			for k: int in q.size():
+				out[BONES.size() + 3 * i + k] = q[k]
+		else:
+			# no turn to read: the in-betweens lie on the straight blend (plain linear skinning)
+			for k: int in range(1, SHOULDER_STEPS):
+				var f: float = float(k) / float(SHOULDER_STEPS)
+				out[BONES.size() + 3 * i + k - 1] = Transform2D(t.x.lerp(up.x, f), t.y.lerp(up.y, f), t.origin.lerp(up.origin, f))
+	return out
+
+
+## Skinning: v' = sum_i W_i * M_i(v) over the four frames of the vertex's side (linear
+## blend), except across the SHOULDER band: with `joints` (joints(), in the space of
+## `verts`) a vertex between the torso and the upper arm blends between the two frames
+## of the chain [torso, shoulder_frames, upper arm] its upper-arm weight falls between
+## (skin.py deform). `xforms` = {frame: Transform2D} in the space of `verts` (RigPose.fk
+## for pack px); a frame it lacks is the identity. The plain reference; see deform_plan().
+static func deform(verts: PackedVector2Array, side: PackedByteArray, w: PackedFloat32Array, xforms: Dictionary,
+		joints: PackedVector2Array = PackedVector2Array()) -> PackedVector2Array:
+	var bx: Array = bone_xforms(xforms, joints)
 	var out: PackedVector2Array = PackedVector2Array()
 	out.resize(verts.size())
 	for i: int in verts.size():
+		var s: int = int(side[i])
+		var s3: int = s * 3
+		var w0: float = w[i * 4]
+		var w1: float = w[i * 4 + 1]
 		var acc: Vector2 = Vector2.ZERO
-		var s3: int = int(side[i]) * 3
-		for k: int in 4:
+		var k0: int = 0
+		if w0 > 0.0 and w1 > 0.0 and bx[BONES.size() + 3 * s] != null:
+			var u: float = w1 * SHOULDER_STEPS
+			var seg: int = clampi(int(floor(u)), 0, SHOULDER_STEPS - 1)
+			var fr: float = u - seg
+			var xa: Transform2D = bx[_chain(s, seg)]
+			var xb: Transform2D = bx[_chain(s, seg + 1)]
+			acc = (xa * verts[i]) * (1.0 - fr) + (xb * verts[i]) * fr
+			k0 = 2
+		for k: int in range(k0, 4):
 			var wk: float = w[i * 4 + k]
 			if wk != 0.0:
-				var pk: PackedVector2Array = per[0 if k == 0 else s3 + k]
-				acc += pk[i] * wk
+				var x: Transform2D = bx[0 if k == 0 else s3 + k]
+				acc += (x * verts[i]) * wk
 		out[i] = acc
 	return out
 
 
+## Bone index of step `j` (0 = torso .. SHOULDER_STEPS = upper arm) of side `s`'s
+## shoulder chain.
+static func _chain(s: int, j: int) -> int:
+	if j <= 0:
+		return 0
+	if j >= SHOULDER_STEPS:
+		return s * 3 + 1
+	return BONES.size() + 3 * s + j - 1
+
+
 ## deform() prepared for repeated use on one mesh. A vertex has at most two non-zero
-## weights (c is one number), so the plan stores, per pair of frames, the vertices that
-## blend between them; vertices wholly on the mesh's commonest frame cost nothing.
-static func plan(verts: PackedVector2Array, side: PackedByteArray, w: PackedFloat32Array) -> Dictionary:
+## weights (c is one number), so the plan stores, per pair of bones, the vertices that
+## blend between them; vertices wholly on the mesh's commonest bone cost nothing. With
+## `joints` a shoulder-band vertex is put on the pair of its shoulder chain (deform);
+## the plan keeps the joints for deform_plan. Per vertex: "fa", "fb" (bone indices into
+## all_bones()) and "wv" (the weight of fb; fa has 1 - wv), what a Skeleton2D is given.
+static func plan(verts: PackedVector2Array, side: PackedByteArray, w: PackedFloat32Array,
+		joints: PackedVector2Array = PackedVector2Array()) -> Dictionary:
 	var n: int = verts.size()
+	var chained: bool = joints.size() >= 2
 	var fa: PackedInt32Array = PackedInt32Array()
 	var fb: PackedInt32Array = PackedInt32Array()
 	var wb: PackedFloat32Array = PackedFloat32Array()
 	fa.resize(n)
 	fb.resize(n)
 	wb.resize(n)
-	var count: PackedInt32Array = PackedInt32Array([0, 0, 0, 0, 0, 0, 0])
+	var count: PackedInt32Array = PackedInt32Array()
+	count.resize(N_BONES)
+	count.fill(0)
 	for i: int in n:
 		var s3: int = int(side[i]) * 3
 		var a: int = -1
@@ -253,25 +371,33 @@ static func plan(verts: PackedVector2Array, side: PackedByteArray, w: PackedFloa
 			b = a
 			wb[i] = 0.0
 			count[a] += 1
+		elif chained and a == 0 and b == s3 + 1:
+			var u: float = wb[i] * SHOULDER_STEPS
+			var seg: int = clampi(int(floor(u)), 0, SHOULDER_STEPS - 1)
+			a = _chain(int(side[i]), seg)
+			b = _chain(int(side[i]), seg + 1)
+			wb[i] = u - seg
 		fa[i] = a
 		fb[i] = b
 	var base: int = 0
-	for k: int in 7:
+	for k: int in N_BONES:
 		if count[k] > count[base]:
 			base = k
-	var groups: Dictionary = {}          # a * 8 + b -> index in the lists below
+	var groups: Dictionary = {}          # a * 16 + b -> index in the lists below
 	var g_a: PackedInt32Array = PackedInt32Array()
 	var g_b: PackedInt32Array = PackedInt32Array()
 	var g_idx: Array[PackedInt32Array] = []
 	var g_w: Array[PackedFloat32Array] = []
-	var used: PackedByteArray = PackedByteArray([0, 0, 0, 0, 0, 0, 0])
+	var used: PackedByteArray = PackedByteArray()
+	used.resize(N_BONES)
+	used.fill(0)
 	used[base] = 1
 	for i: int in n:
 		used[fa[i]] = 1
 		used[fb[i]] = 1
 		if fa[i] == base and fb[i] == base:
 			continue
-		var key: int = fa[i] * 8 + fb[i]
+		var key: int = fa[i] * 16 + fb[i]
 		if not groups.has(key):
 			groups[key] = g_a.size()
 			g_a.append(fa[i])
@@ -281,19 +407,57 @@ static func plan(verts: PackedVector2Array, side: PackedByteArray, w: PackedFloa
 		var g: int = groups[key]
 		g_idx[g].append(i)
 		g_w[g].append(wb[i])
-	return {"verts": verts, "side": side, "w": w, "base": base, "used": used, "a": g_a, "b": g_b, "idx": g_idx, "wb": g_w}
+	return {"verts": verts, "side": side, "w": w, "joints": joints if chained else PackedVector2Array(),
+		"base": base, "used": used, "a": g_a, "b": g_b, "idx": g_idx, "wb": g_w, "fa": fa, "fb": fb, "wv": wb}
+
+
+## {bone index: per-vertex weights} of a plan, for every bone it uses (Polygon2D.add_bone).
+static func bone_weights(p: Dictionary) -> Dictionary:
+	var fa: PackedInt32Array = p["fa"]
+	var fb: PackedInt32Array = p["fb"]
+	var wv: PackedFloat32Array = p["wv"]
+	var used: PackedByteArray = p["used"]
+	var n: int = fa.size()
+	var out: Dictionary = {}
+	for b: int in N_BONES:
+		if used[b] == 0:
+			continue
+		var bw: PackedFloat32Array = PackedFloat32Array()
+		bw.resize(n)
+		bw.fill(0.0)
+		for i: int in n:
+			if fa[i] == fb[i]:
+				if fa[i] == b:
+					bw[i] = 1.0
+			elif fa[i] == b:
+				bw[i] = 1.0 - wv[i]
+			elif fb[i] == b:
+				bw[i] = wv[i]
+		out[b] = bw
+	return out
 
 
 ## deform() through a plan; the same result within float noise.
 static func deform_plan(p: Dictionary, xforms: Dictionary) -> PackedVector2Array:
 	var verts: PackedVector2Array = p["verts"]
 	var used: PackedByteArray = p["used"]
+	var joints: PackedVector2Array = p["joints"]
 	var per: Array[PackedVector2Array] = []
-	for k: int in 7:
+	var bx: Array = []
+	var sh_used: bool = false
+	for k: int in range(BONES.size(), N_BONES):
+		sh_used = sh_used or used[k] == 1
+	if sh_used:
+		bx = bone_xforms(xforms, joints)
+	for k: int in N_BONES:
 		if used[k] == 0:
 			per.append(PackedVector2Array())
 			continue
-		var x: Transform2D = xforms.get(BONES[k], Transform2D.IDENTITY)
+		var x: Transform2D = Transform2D.IDENTITY
+		if k < BONES.size():
+			x = xforms.get(BONES[k], Transform2D.IDENTITY)
+		elif bx[k] != null:
+			x = bx[k]
 		per.append(x * verts)
 	var base: int = p["base"]
 	var out: PackedVector2Array = per[base].duplicate()

@@ -105,7 +105,7 @@ class MeshPiece:
     (skin.deform). `verts` are bind positions in pack px, `uvs` texture px of `tex`
     (premultiplied float RGBA), triangles are drawn in order, later ones over earlier ones."""
     __slots__ = ("z", "order", "name", "tag", "tex", "verts", "uvs", "side", "W", "tris", "frame", "guards", "guard_of",
-                 "arm_side", "soft")
+                 "arm_side", "soft", "joints")
 
     def __init__(self, z, order, name, tag, tex, verts, uvs, side, W, tris, guards=()):
         """`guards` = [(frame, line)]: triangles that touch a lift line they lie beyond are only
@@ -118,6 +118,7 @@ class MeshPiece:
         self.arm_side = None        # "l" / "r" for an arm-tier piece (see ORD_UNDER)
         self.soft = False           # a soft garment's piece (pose_check: skin must not show through it)
         self.guards = list(guards)
+        self.joints = None          # {side: bind shoulder joint}: the shoulder band turns about it (skin.deform)
         self.guard_of = np.full(len(tris), -1, int)
         for gi, (_, (ox, oy, ax, ay, t)) in enumerate(self.guards):
             d = (verts[:, 0] - ox) * ax + (verts[:, 1] - oy) * ay - t
@@ -125,7 +126,7 @@ class MeshPiece:
             self.guard_of[(dt.min(axis=1) < 1.5) & (dt.max(axis=1) > -1e-3) & (self.guard_of < 0)] = gi
 
     def posed(self, aff):
-        return skin.deform(aff, self.verts, self.side, self.W)
+        return skin.deform(aff, self.verts, self.side, self.W, self.joints)
 
 
 def tier_guards(frames, block, tier):
@@ -325,6 +326,10 @@ class PosedRig:
         self.parts = parts
         self._build_body(patch_source)
         self._build_items()
+        joints = skin.joints(self.frames)
+        for p in self.pieces:
+            if isinstance(p, MeshPiece):
+                p.joints = joints
         self.pieces.sort(key=lambda p: (p.z, p.order))
         # the second hand (docs/design/rig2_animation.md 5): a two-handed item (hold.grip2)
         # or a bow (hold.string) in the main hand with the off hand free, both hands rigged

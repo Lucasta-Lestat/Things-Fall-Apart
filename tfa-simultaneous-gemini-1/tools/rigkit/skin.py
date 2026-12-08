@@ -67,6 +67,8 @@ GARMENT_CELL = 18.0
 GARMENT_K_MAX = 4
 CLIP_EPS = 1e-4
 MIN_RIGID = 4.0           # px of rigid zone a limb must keep between its two bands
+SHOULDER_STEPS = 4        # deform(): the shoulder band turns through this many equal steps
+SHOULDER_RHO_MIN = 0.5    # ... and shrinks toward its joint as linear blending would, but never below this
 FIT_RIGID = 8.0           # bands on a short limb are narrowed until its rigid zone is this long
 SHRINK_STEP = 0.85
 SHRINK_TRIES = 16
@@ -434,8 +436,59 @@ def weights(frames, pts, c):
     return side_of(frames, pts), W
 
 
-def deform(affines, verts, side, W):
-    """Linear blend skinning: v' = sum_i W_i * M_i(v) over the four frames of the vertex's side.
+def joints(frames):
+    """{side: (x, y)}: the bind shoulder joints (pack px) deform() turns the shoulder band
+    about; a side without an upper arm is left out."""
+    return {sn: (float(frames["upperarm_" + sn]["o"][0]), float(frames["upperarm_" + sn]["o"][1]))
+            for sn in SIDES if ("upperarm_" + sn) in frames}
+
+
+def _angle(a):
+    return math.degrees(math.atan2(a[1], a[0]))
+
+
+def shoulder_frames(affines, side, joint):
+    """The SHOULDER_STEPS - 1 in-between frames of one side's shoulder band
+    (docs/design/rig2_skinning.md 9.1): frame k (f = k / SHOULDER_STEPS) is turned f of the
+    way from the torso to the upper arm about the shoulder joint, its stretch (the torso's
+    scale, the arm's foreshortening) mixed linearly and scaled by rho = |(1 - f) + f e^(i phi)|,
+    the shrink linear blending gives there, floored at SHOULDER_RHO_MIN: up to ~120 degrees
+    (rest, the one-handed clips) the band moves as with linear blending (within ~1 game px);
+    past that it no longer collapses onto the joint. The turn is read off pose.fk's "shoulder_<side>" frame (the torso turned by
+    half the arm's turn), so an arm turned past 180 degrees (a two-handed grip folds the off
+    arm across the chest by ~190) turns its band the way the arm went. None when the pose
+    has no shoulder_<side> frame (the band then blends linearly, which is what
+    RigSkin.bone_xforms' straight in-betweens give); a missing torso or upper arm is the
+    identity."""
+    sh = affines.get("shoulder_" + side)
+    if sh is None or joint is None:
+        return None
+    t = affines.get("torso", pose.identity())
+    up = affines.get("upperarm_" + side, pose.identity())
+    th_t = _angle(t)
+    half = (_angle(sh) - th_t + 180.0) % 360.0 - 180.0
+    th_u = th_t + 2.0 * half
+    st = pose.mul_m(pose.rot_m(-th_t), t[:4])
+    su = pose.mul_m(pose.rot_m(-th_u), up[:4])
+    p = pose.apply(t, joint)
+    out = []
+    phi = math.radians(2.0 * half)
+    for k in range(1, SHOULDER_STEPS):
+        f = k / float(SHOULDER_STEPS)
+        rho = max(math.hypot((1.0 - f) + f * math.cos(phi), f * math.sin(phi)), SHOULDER_RHO_MIN)
+        mix = tuple(rho * ((1.0 - f) * st[i] + f * su[i]) for i in range(4))
+        out.append(pose.about(pose.mul_m(pose.rot_m(th_t + f * 2.0 * half), mix), joint, p))
+    return out
+
+
+def deform(affines, verts, side, W, joints=None):
+    """Skinning: v' = sum_i W_i * M_i(v) over the four frames of the vertex's side (linear
+    blend), except across the SHOULDER band: with `joints` (joints(frames), in the space of
+    `verts`) a vertex between the torso and the upper arm (W_torso and W_upper both > 0)
+    blends between the two of shoulder_frames' chain [torso, in-betweens, upper arm] its
+    upper-arm weight falls between (w_u * SHOULDER_STEPS). Linear blending of two frames
+    turned ~180 degrees apart collapses the band's middle onto the joint (the shoulder reads
+    as torn off); the chain keeps every step under 1/SHOULDER_STEPS of the turn.
     `affines` = pose.fk output; a frame the pose lacks is the identity."""
     verts = np.asarray(verts, float)
     out = np.zeros_like(verts)
@@ -444,13 +497,28 @@ def deform(affines, verts, side, W):
         if not sel.any():
             continue
         v = verts[sel]
+        w = W[sel]
         acc = np.zeros_like(v)
+        chain = shoulder_frames(affines, sn, (joints or {}).get(sn))
+        both = (w[:, 0] > 0.0) & (w[:, 1] > 0.0) if chain is not None else np.zeros(len(v), bool)
         for k, name in enumerate(("torso", "upperarm_" + sn, "forearm_" + sn, "hand_" + sn)):
-            a = affines.get(name, pose.identity())
-            w = W[sel, k:k + 1]
-            acc += w * np.stack([a[0] * v[:, 0] + a[2] * v[:, 1] + a[4], a[1] * v[:, 0] + a[3] * v[:, 1] + a[5]], axis=1)
+            wk = np.where(both, 0.0, w[:, k]) if k < 2 else w[:, k]
+            acc += wk[:, None] * _apply(affines.get(name, pose.identity()), v)
+        if both.any():
+            chain = [affines.get("torso", pose.identity())] + chain + [affines.get("upperarm_" + sn, pose.identity())]
+            u = w[:, 1] * SHOULDER_STEPS
+            seg = np.clip(np.floor(u).astype(int), 0, SHOULDER_STEPS - 1)
+            fr = u - seg
+            for j in range(SHOULDER_STEPS):
+                m = both & (seg == j)
+                if m.any():
+                    acc[m] += (1.0 - fr[m])[:, None] * _apply(chain[j], v[m]) + fr[m][:, None] * _apply(chain[j + 1], v[m])
         out[sel] = acc
     return out
+
+
+def _apply(a, v):
+    return np.stack([a[0] * v[:, 0] + a[2] * v[:, 1] + a[4], a[1] * v[:, 0] + a[3] * v[:, 1] + a[5]], axis=1)
 
 
 # ------------------------------------------------------------------ lift lines and tiers
@@ -918,7 +986,20 @@ def fixture_poses(clips):
             ("swing_windup", pose.sample(clips, "swing_right", float(sw["windup_end"]))),
             ("swing_hit", pose.sample(clips, "swing_right", float(sw["hit"]))),
             ("thrust_windup", pose.sample(clips, "thrust", float(th["windup_end"]))),
-            ("thrust_hit", pose.sample(clips, "thrust", float(th["hit"])))] + _hit_death_poses(clips)
+            ("thrust_hit", pose.sample(clips, "thrust", float(th["hit"])))] + _hit_death_poses(clips) + [
+        ("arms_across", arms_across(clips))]
+
+
+def arms_across(clips):
+    """Rest with both upper arms turned past 180 degrees (no foreshortening): the fold a
+    two-handed grip gives the off arm of a short-armed race (dwarf_male guard_2h: -191).
+    Linear blending collapses the shoulder band there; deform's chain must not."""
+    s = pose.rest_sample(clips)
+    s["rot"]["upperarm_l"] = -191.0
+    s["rot"]["upperarm_r"] = 186.0
+    s["elev"]["upperarm_l"] = 0.0
+    s["elev"]["upperarm_r"] = 0.0
+    return s
 
 
 def _hit_death_poses(clips):
@@ -964,7 +1045,7 @@ def build_fixture():
         rig = types.SimpleNamespace(frames=data["frames"])
         for name, s in poses:
             aff = pose.fk(data["frames"], s)
-            entry["deform"][name] = _rl(deform(aff, bt["verts"], bt["side"], bt["W"]))
+            entry["deform"][name] = _rl(deform(aff, bt["verts"], bt["side"], bt["W"], joints(data["frames"])))
             behind = anim_sheet.PosedRig.arms_behind(rig, aff)
             entry["behind"][name] = [int(bool(behind[sn])) for sn in SIDES]
         out["races"][race] = entry
@@ -979,7 +1060,8 @@ def build_fixture():
                  "deform": {}}
             for name, s in poses:
                 if name in ("rest", "swing_hit", "thrust_windup"):
-                    e["deform"][name] = _rl(deform(pose.fk(data["frames"], s), g["verts"], g["side"], g["W"]))
+                    e["deform"][name] = _rl(deform(pose.fk(data["frames"], s), g["verts"], g["side"], g["W"],
+                                                    joints(data["frames"])))
             out["garments"].append(e)
     return out
 

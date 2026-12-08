@@ -10,12 +10,12 @@ Everything else about animation (clips, pose maths, animator, bridge, weapons) i
 
 | Question | Answer |
 |---|---|
-| Blend | Linear blend skinning (LBS) over `torso`, `upperarm_s`, `forearm_s`, `hand_s`. |
+| Blend | Linear blend skinning (LBS) over `torso`, `upperarm_s`, `forearm_s`, `hand_s`, except across the shoulder band, which blends along a chain of in-between frames that turn with the arm (section 9.1). |
 | Weights | One scalar field per pack, the chain coordinate `c` in 0..3, baked offline from the label map and stored in `race.json`. Body and garments both sample it. |
 | Body topology | A rigid core (quad polygons, pixel-exact cuts) plus one skin mesh over the arms and shoulder bands, on a 12 px grid. |
 | Garments | The item's own mesh, subdivided, fitted as in static mode, then weighted by sampling `c` at the fitted positions. |
 | Draw order | Each mesh is clipped along two straight lines that lie in rigid zones (mid upper arm, mid forearm) into three tiers: trunk, upper, fore. |
-| Engine | `Polygon2D` + `Skeleton2D` with seven flat `Bone2D` nodes whose `transform` is assigned from code. No `AnimationPlayer`. A `cpu` mode on the same data exists for tests and as a fallback. |
+| Engine | `Polygon2D` + `Skeleton2D` with thirteen flat `Bone2D` nodes (the seven frames and the shoulder band's six in-betweens) whose `transform` is assigned from code. No `AnimationPlayer`. A `cpu` mode on the same data exists for tests and as a fallback. |
 | Soft or rigid | `item.json` key `"skin"`: `soft`, `rigid` or `pieces`. |
 | Block name | `race.json` key **`"skinning"`**. (`"skin"` in `race.json` is the skin colour ramp. `"skin"` in `item.json` is the soft / rigid switch.) |
 
@@ -238,6 +238,7 @@ Written by `python -m tools.rigkit.skin <race>[/<variant>] | --all`, and by `bui
 RigCharacter (Node2D)
   Skel (Skeleton2D)
     torso, upperarm_l, forearm_l, hand_l, upperarm_r, forearm_r, hand_r   (Bone2D, all direct children)
+    shoulder_q1_l .. shoulder_q3_l, shoulder_q1_r .. shoulder_q3_r       (Bone2D: the shoulder band's in-betweens, 9.1)
   Body, Bare, HairLow, Foot_s, Head, Hair, TrunkOverFeet, OverGarment, Hand_s, items ...  (rigid, bound)
   SkinTrunkBare, SkinTrunk, SkinShoulderBare, SkinShoulder (after TrunkOverFeet),
   SkinUpper_s, SkinUpperBare_s, SkinFore_s, SkinForeBare_s                                (Polygon2D, skinned)
@@ -258,8 +259,10 @@ Those captures predate the `low_hair` change; `HairLow` has not been seen in a r
 ### 8.3 Reference maths
 
 ```
-skin.deform(affines, verts, side, W) -> verts'      v' = sum over the 4 frames of the vertex's side of W_i * M_i(v)
-RigSkin.deform(...) / RigSkin.deform_plan(plan, xforms)
+skin.deform(affines, verts, side, W, joints) -> verts'   v' = sum over the 4 frames of the vertex's side of W_i * M_i(v),
+                                                         shoulder band: along the SHOULDER_STEPS chain (9.1)
+RigSkin.deform(..., joints) / RigSkin.plan(..., joints) / RigSkin.deform_plan(plan, xforms)
+RigSkin.joints(frames), skin.joints(frames)              the bind shoulder joints (pack px; node space = minus origin)
 ```
 
 Python computes in float64, GDScript in float32; the fixture tolerance is 0.02 px.
@@ -269,6 +272,16 @@ Python computes in float64, GDScript in float32; the fixture tolerance is 0.02 p
 - It is the only blend `Polygon2D` skinning does.
 - **Flipped triangles are expected and are a warning, not a failure.** LBS folds the front of the shoulder band over itself whenever the upper arm hangs (rest: a 78 degree turn across the band), on every race: all 1040 `pose_check` rows have folded body triangles. It reads as the arm lying over the chest. `pose_check` warns when a row's body count is over `FLIP_WARN = 160` (no row is today), so a change in band widths can be compared.
 - An elbow bent past about 120 degrees thins (thrust wind-up). The cure is data: widen `b_el` in `tune`, or cap the forearm rotation in the clip.
+
+### 9.1 The shoulder band turns through in-between frames
+
+Plain LBS of two frames turned by an angle `phi` puts a vertex of weight 1/2 at `cos(phi / 2)` of its distance from the joint. At the rest pose (`phi` 78) that is 0.78, which reads as the arm lying over the chest. The two-handed stance and attacks (`guard_2h`, `swing_2h`, `thrust_2h`) and `bow_draw` solve the off arm onto the grip and fold it across the chest by 180 to 200 degrees on short-armed races (dwarf_male `guard_2h`: -191; halfling, dwarves, human at `thrust_2h` wind-up): there the middle of the band collapses onto the joint, the shoulder's outer side ends at the joint and its painted outline folds through the band. It reads as the arm torn off at the shoulder (the user's "the dwarf's arm dislocates at his shoulder"). The fold arrived with the two-handed clips (ca455f4a); the field, the weights and the race data were not at fault.
+
+So a shoulder-band vertex (torso and upper-arm weight both non-zero) is blended along a chain of `SHOULDER_STEPS + 1 = 5` frames: torso, three in-betweens, upper arm. A vertex with upper-arm weight `w` blends between steps `floor(4 w)` and the next. Step `k` (f = k / 4) is the torso turned by `f * phi` about the bind shoulder joint, its stretch (torso scale, arm foreshortening, each de-rotated) mixed linearly and scaled by `rho = |(1 - f) + f e^(i phi)|`, the shrink plain LBS gives at that weight, floored at `SHOULDER_RHO_MIN = 0.5`. Up to a turn of about 120 degrees the floor never acts and the band moves as with plain LBS (rest, swing and thrust: within 6 pack px, about 1 game px); past it the band's middle keeps half its size and turns the way the arm went instead of collapsing. Without the floor (a pure turn) the band kept its full size and swung out into flat "wings" beside the head on every race at the two-handed stance; half is the look of a shoulder cap round a folded arm.
+
+The in-betweens are made per pose from `torso`, `upperarm_s` and fk's `shoulder_s` frame (the torso turned by half the arm's turn, the same frame the cut-out joint patches use): the turn is read off `shoulder_s`, so an arm unwrapped past 180 degrees turns its band the way the arm went. A pose without `shoulder_s` gets in-betweens on the straight blend, which is plain LBS. Data and weights are unchanged. In `bones` mode the in-betweens are six more bones (`shoulder_q1_s` .. `shoulder_q3_s`) posed in `RigCharacter._apply_px`; in `cpu` mode `deform_plan` makes them.
+
+Gate: `pose_check`'s shoulder band pass (every race, every sampled frame of the stance, the two-handed clips, `bow_draw` and the one-handed set): the band's middle must keep `BAND_MIN = 0.35` of its bind size. With plain LBS every race fails (dwarf_male 0.13, human 0.11, orc 0.18); with the chain every race is about 0.45. `rig2_skin_test` checks the engine twin at the fixture's `arms_across` pose (both upper arms past 180) and that plain LBS misses the fixture there.
 
 ## 10. Tests and gates
 
@@ -383,6 +396,8 @@ Pictures: `tools/rigkit/out/anim/skin_fix4_before_after.jpg` (the sleeve-side ru
 | `SHOULDER_OFF`, `SHOULDER_FIT` | 0.85 half-thicknesses, 0.35 to 0.95 of the arm | `build_race.py` |
 | `SLEEVE_FIT` | 1.15 across scales | `build_race.py` |
 | clip epsilon | 1e-4 px | both |
+| `SHOULDER_STEPS`, `SHOULDER_RHO_MIN` | 4 (three in-between bones per side), 0.5 | both (`skin.py`, `RigSkin`) |
+| `BAND_MIN`, `BAND_W` | 0.35 of the bind size, weights over 0.3 | `pose_check.py`; `rig2_skin_test` |
 | fixture tolerance | 0.02 px | tests |
 
 ## 13. What is not done

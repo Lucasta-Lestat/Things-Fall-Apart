@@ -10,7 +10,8 @@ extends Node2D
 #  1. DATA     "anim" and "skinning" are derived keys; a re-skin variant inherits both.
 #  2. CELLS    RigFit.skin_cells on hand-made weights ("pieces" garments).
 #  3. NODES    per race, bare and dressed: the animated node set exists; "Skel" has
-#              seven flat bones at rest = identity; HeadBox is hidden and Bare shown;
+#              thirteen flat bones at rest = identity (RigSkin.all_bones: the seven
+#              frames and the shoulder band's six in-betweens); HeadBox is hidden and Bare shown;
 #              the deforming cells are out of Body and Bare and inside a Skin polygon;
 #              no Arm_* / Joint_* cut-out is left; nothing is top_level, light_mask
 #              stays 1, no Area2D, no AnimationPlayer.
@@ -351,14 +352,15 @@ func _signature(rc: RigCharacter) -> PackedStringArray:
 
 # --------------------------------------------------------------------- skinning
 
-## The skeleton: seven flat bones, rest = identity, nothing animating them.
+## The skeleton: thirteen flat bones (RigSkin.all_bones), rest = identity, nothing
+## animating them.
 func _skeleton(rc: RigCharacter, tag: String) -> void:
 	var skel: Skeleton2D = rc.get_node_or_null("Skel") as Skeleton2D
 	_check(tag + ": Skel is a Skeleton2D", skel != null)
 	if skel == null:
 		return
 	_check(tag + ": Skel sits at the identity", skel.transform == Transform2D.IDENTITY and skel.get_parent() == rc)
-	_check(tag + ": seven bones", skel.get_child_count() == 7 and skel.get_bone_count() == 7, "%d children, %d bones" % [skel.get_child_count(), skel.get_bone_count()])
+	_check(tag + ": thirteen bones", skel.get_child_count() == RigSkin.N_BONES and skel.get_bone_count() == RigSkin.N_BONES, "%d children, %d bones" % [skel.get_child_count(), skel.get_bone_count()])
 	var flat: bool = true
 	var names: Array[String] = []
 	for child: Node in skel.get_children():
@@ -367,7 +369,7 @@ func _skeleton(rc: RigCharacter, tag: String) -> void:
 			flat = false
 		names.append(str(child.name))
 	_check(tag + ": bones are flat, rest = identity", flat)
-	_check(tag + ": bone names", str(names) == str(RigSkin.BONES), str(names))
+	_check(tag + ": bone names", str(names) == str(RigSkin.all_bones()), str(names))
 	var players: Array[Node] = rc.find_children("*", "AnimationMixer", true, false)
 	_check(tag + ": no AnimationPlayer", players.is_empty())
 
@@ -379,10 +381,20 @@ func _bones_at(rc: RigCharacter, tag: String, fk: Dictionary, tol: float) -> voi
 		_check(tag + ": Skel", false)
 		return
 	var off: PackedStringArray = PackedStringArray()
+	# the shoulder band's in-betweens: RigSkin.bone_xforms on the node-space pose
+	var node_fk: Dictionary = {}
+	for k: String in fk.keys():
+		var xk: Transform2D = fk[k]
+		node_fk[k] = _node_space(xk, rc.origin())
+	var bx: Array = RigSkin.bone_xforms(node_fk, _node_joints(rc))
+	var names: Array[String] = RigSkin.all_bones()
 	for child: Node in skel.get_children():
 		var bone: Bone2D = child as Bone2D
 		var want: Transform2D = Transform2D.IDENTITY
-		if fk.has(str(bone.name)):
+		var bi: int = names.find(str(bone.name))
+		if bi >= RigSkin.BONES.size():
+			want = bx[bi]
+		elif fk.has(str(bone.name)):
 			var x: Transform2D = fk[str(bone.name)]
 			want = _node_space(x, rc.origin())
 		if tol == 0.0:
@@ -445,7 +457,7 @@ func _skin_arrays(rc: RigCharacter, tag: String, fk: Dictionary, pose_name: Stri
 		if got.size() != verts.size() or verts.is_empty() or poly.uv.size() != verts.size():
 			bad.append("%s: arrays" % poly.name)
 			continue
-		var want: PackedVector2Array = RigSkin.deform(verts, side, w, node_fk)
+		var want: PackedVector2Array = RigSkin.deform(verts, side, w, node_fk, _node_joints(rc))
 		var worst: float = 0.0
 		for i: int in verts.size():
 			worst = maxf(worst, got[i].distance_to(want[i]))
@@ -784,7 +796,7 @@ func _case(race: String, variant: String) -> void:
 		var trunk_tier: bool = n.begins_with("SkinTrunk") or n.begins_with(RigCharacter.SKIN_SHOULDER_NAME)
 		_check("%s %s z" % [tag, n], sp.z_index == (body_z if n.begins_with("SkinTrunk") else (lift_z if trunk_tier else arm_z)), str(sp.z_index))
 		_check("%s %s is attached to Skel" % [tag, n], sp.get_node_or_null(sp.skeleton) == rc.get_node("Skel") and sp.get_bone_count() >= 1
-			and sp.get_bone_count() <= (7 if trunk_tier else 4), "%d bones" % sp.get_bone_count())
+			and sp.get_bone_count() <= (RigSkin.N_BONES if trunk_tier else 4 + RigSkin.SHOULDER_STEPS - 1), "%d bones" % sp.get_bone_count())
 	if bare != null:
 		var bare_uv_ok: bool = true
 		for i: int in bare.polygon.size():
@@ -1034,6 +1046,16 @@ func _bound_right(rc: RigCharacter, tag: String) -> void:
 
 
 ## Node-space version of a pack-space transform.
+## The pack's bind shoulder joints in the character's node space (RigSkin.joints).
+func _node_joints(rc: RigCharacter) -> PackedVector2Array:
+	var race: Dictionary = RigLibrary.race(rc.race_id, rc.variant)
+	var frames: Dictionary = race.get("frames", {})
+	var j: PackedVector2Array = RigSkin.joints(frames)
+	for i: int in j.size():
+		j[i] -= rc.origin()
+	return j
+
+
 func _node_space(x: Transform2D, origin: Vector2) -> Transform2D:
 	return Transform2D(Vector2(1.0, 0.0), Vector2(0.0, 1.0), -origin) * x * Transform2D(Vector2(1.0, 0.0), Vector2(0.0, 1.0), origin)
 

@@ -48,8 +48,19 @@ writes one row to tools/rigkit/out/anim/pose_check.json (and .csv):
     hand_outside          sides whose hand centre leaves the padded canvas
     head_uncovered_px     at bind: head-label pixels that the body, Bare and Head do not cover
 
+Per race (not per row), the SHOULDER BAND pass (races[race]["shoulder_band"], and
+shoulder_band.csv beside the .csv): the middle of each shoulder band of the body's skin mesh
+(vertices with torso and upper-arm weight both over BAND_W) at every sampled frame of the
+clips in BAND_CASES, which include the two-handed and bow clips whose off arm the second-hand
+solve folds past 180 degrees. Its size is the summed distance of those vertices to the posed
+shoulder joint over the same at bind; the lowest frame and side is kept. skin.deform's
+shoulder chain keeps it at or above ~SHOULDER_RHO_MIN (0.45 at the worst frame); linear
+blending of the torso and an upper arm turned ~180 degrees apart pulled it onto the joint
+(0.11-0.18), which read as the arm torn off at the shoulder (dwarf_male guard_2h).
+
 Exit code: non-zero on HARD failures only:
     a pack that cannot be skinned (no block, no labels, no hand cut-outs),
+    a shoulder band smaller than BAND_MIN at any sampled frame of BAND_CASES,
     hole_px > HOLE_MAX,
     skin_through_px > SKIN_MAX at rest, swing hit or thrust hit,
     a head that the body, Bare and Head do not cover (HEAD_MAX_SHARE of the head label).
@@ -85,6 +96,16 @@ COVER_ERODE = 2          # px the bind coverage of a soft garment is shrunk by
 HEAD_MAX_SHARE = 0.01    # hard failure: more of the head label than this is not covered
 OPAQUE = 128
 GATED = ("rest", "swing_right_hit", "thrust_hit")
+BAND_MIN = 0.35          # hard failure: a shoulder band's middle shrunk below this share of its bind size
+                         # (skin.SHOULDER_RHO_MIN keeps it at ~0.45; plain linear blending fell to 0.11)
+BAND_W = 0.3             # a band vertex: torso and upper-arm weight both over this
+BAND_FRAMES = 9
+# (outfit, clips): the stance and the two-handed attacks with a glaive (hold.grip2), the bow's
+# draw, and the one-handed set with a longsword
+BAND_CASES = ((("leather_boot", "glaive"), ("idle", "walk", "guard_2h", "swing_2h", "thrust_2h")),
+              (("leather_boot", "shortbow"), ("bow_draw",)),
+              (("leather_boot", "longsword"), ("idle", "walk", "swing_right", "swing_left", "thrust", "thrust_left",
+                                               "cast", "shoot", "hit_react", "death")))
 
 
 def key_poses(clips):
@@ -285,6 +306,48 @@ def measure(rig, sample, attr, base_holes, bg_tex):
     return row
 
 
+def band_size(rig, piece, aff):
+    """Lowest side's posed / bind size of the shoulder band's middle (BAND_W) on mesh piece
+    `piece` (the body's skin) at the pose `aff`; None when the mesh has no band vertex."""
+    V, W, sd = piece.verts, piece.W, piece.side
+    P = piece.posed(aff)
+    worst = None
+    for si, sn in enumerate(("l", "r")):
+        m = (sd == si) & (W[:, 0] > BAND_W) & (W[:, 1] > BAND_W)
+        if not m.any():
+            continue
+        j = np.array(rig.frames["upperarm_" + sn]["o"], float)
+        pj = np.array(pose.apply(aff["upperarm_" + sn], j))
+        db = np.linalg.norm(V[m] - j, axis=1).sum()
+        dp = np.linalg.norm(P[m] - pj, axis=1).sum()
+        if db > 0.0:
+            r = float(dp / db)
+            worst = r if worst is None else min(worst, r)
+    return worst
+
+
+def band_numbers(race, variant, clips, skel):
+    """(lowest band size, "outfit clip t side" where it is, frames measured) over BAND_CASES."""
+    from .anim_sheet import frame_times
+    worst, where, n = None, "", 0
+    for items, names in BAND_CASES:
+        rig = PosedRig(race, variant, list(items), skel)
+        body = [p for p in rig.pieces if isinstance(p, MeshPiece) and p.name.startswith("Skin")
+                and p.tag == "skin"]
+        if not body:
+            continue
+        for name in names:
+            if name not in clips["clips"]:
+                continue
+            for t in frame_times(clips["clips"][name], BAND_FRAMES)[0]:
+                aff = pose.fk(rig.frames, rig.frame_sample(clips, name, t))
+                r = band_size(rig, body[0], aff)
+                n += 1
+                if r is not None and (worst is None or r < worst):
+                    worst, where = r, "%s %s t=%.3f" % (items[-1], name, t)
+    return worst, where, n
+
+
 def head_numbers(rig):
     """(uncovered px, head label px) at bind: body + Bare + Head against the painting."""
     label = rig.canvas.mask("face", "hair")
@@ -312,6 +375,7 @@ def main(argv=None):
         print("no race or outfit matches")
         return 2
     rows = []
+    band_rows = []
     per_race = {}
     hard = []
     reclass = []            # rows the present-at-bind rule takes out of the hard failures
@@ -330,6 +394,18 @@ def main(argv=None):
             hard.append("%s: no %s block (run tools.rigkit.skin)" % (race, skin.KEY))
             continue
         line = []
+        try:
+            bmin, bwhere, bn = band_numbers(race, a.variant, clips, skel)
+        except (PoseRenderError, KeyError, FileNotFoundError) as e:
+            bmin, bwhere, bn = None, "not measured: %s" % e, 0
+        info["shoulder_band"] = {"min": None if bmin is None else round(bmin, 3), "at": bwhere, "frames": bn}
+        band_rows.append({"race": race, "variant": a.variant, "band_min": "" if bmin is None else round(bmin, 3),
+                          "at": bwhere, "frames": bn})
+        if bmin is not None and bmin < BAND_MIN:
+            msg = "shoulder band collapses to %.2f of its bind size (%s): the arm reads as torn off" % (bmin, bwhere)
+            info["hard"].append(msg)
+            hard.append("%s: %s" % (race, msg))
+        line.append("band %.2f" % bmin if bmin is not None else "band -")
         for oname, items in outfits:
             try:
                 rig = PosedRig(race, a.variant, items, skel)
@@ -402,12 +478,15 @@ def main(argv=None):
                "rows_with_heel": sum(1 for r in rows if r["heel_px"] > 0),
                "rows_with_arm_over_head": sum(1 for r in rows if r["arm_over_head_px"] > 0),
                "rows_with_hand_outside": sum(1 for r in rows if r["hand_outside"]),
-               "max_stretch": max([r["max_stretch"] for r in rows] or [1.0])}
+               "max_stretch": max([r["max_stretch"] for r in rows] or [1.0]),
+               "shoulder_band_min": min([r["band_min"] for r in band_rows if r["band_min"] != ""] or [1.0])}
     with open(a.out, "w", encoding="utf-8", newline="\n") as f:
         json.dump({"version": 3, "renderer": "skin", "poses": [p for p, _ in poses], "outfits": {n: i for n, i in outfits},
                    "thresholds": {"hole_max": HOLE_MAX, "skin_max": SKIN_MAX, "flip_warn": FLIP_WARN, "hole_reach": HOLE_REACH,
                                   "hole_kernel": HOLE_KERNEL, "cover_erode": COVER_ERODE,
-                                  "head_max_share": HEAD_MAX_SHARE, "gated_poses": list(GATED)},
+                                  "head_max_share": HEAD_MAX_SHARE, "gated_poses": list(GATED),
+                                  "band_min": BAND_MIN, "band_w": BAND_W, "band_frames": BAND_FRAMES,
+                                  "band_cases": [["+".join(i), list(n)] for i, n in BAND_CASES]},
                    "summary": summary, "hard": hard, "present_at_bind": reclass, "races": per_race, "rows": rows}, f, indent=1)
         f.write("\n")
     if rows:
@@ -415,6 +494,11 @@ def main(argv=None):
             w = csv.DictWriter(f, fieldnames=list(rows[0]))
             w.writeheader()
             w.writerows(rows)
+    if band_rows:
+        with open(os.path.join(os.path.dirname(a.out), "shoulder_band.csv"), "w", encoding="utf-8", newline="") as f:
+            w = csv.DictWriter(f, fieldnames=list(band_rows[0]))
+            w.writeheader()
+            w.writerows(band_rows)
     for line in reclass:
         print("present at bind (not a failure): " + line)
     print("pose_check: %s" % json.dumps(summary))
