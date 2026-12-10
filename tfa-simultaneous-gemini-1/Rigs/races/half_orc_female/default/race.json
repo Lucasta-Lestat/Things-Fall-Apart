@@ -13,7 +13,7 @@
  "gender": "female",
  "source": "gen_plan paint-over: p6d_2.png (guide p6d.guide, tilt 15.0 deg)",
  "install": {
-  "match": "half_orc_female/default",
+  "match": "half_orc_female/legacy",
   "match_by": "span",
   "guide_iou": 0.9764,
   "px_per_source_px": 0.77283,
@@ -33,7 +33,8 @@
    "shoulder r: 2555 px of trunk outboard of x=882 relabelled upper arm (cut was inside the deltoid)",
    "head: label snapped to the painted contour (area x1.02 of the guide's head; 1990 px of head rim kept)",
    "hair: label re-cut on the painted hair (area x0.88 of the guide's hair; 7456 px of guide hair became skin labels)",
-   "head ring: 938 px of thin trunk label round the top of the head given to the head"
+   "head ring: 938 px of thin trunk label round the top of the head given to the head",
+   "head: painted neck and shoulder skin below each ear and outside the face contour (the face label took it) relabelled trunk; the ears, the face outline and the hanging lock stay head (head drew bare skin flaps over worn garments)"
   ],
   "options": {
    "head_snap": true,
@@ -3232,32 +3233,32 @@
     -0.0014
    ],
    "lx": 152.448,
-   "ly": 168.019,
-   "ly_neg": 56.15
+   "ly": 168.002,
+   "ly_neg": 56.133
   },
   "back": {
    "o": [
     511.38,
-    121.81
+    121.83
    ],
    "ax": [
     1.0,
     -0.0014
    ],
    "lx": 152.448,
-   "ly": 56.15
+   "ly": 56.133
   },
   "head": {
    "o": [
-    512.47,
-    130.53
+    511.8,
+    116.3
    ],
    "ax": [
     1.0,
     0.0
    ],
-   "lx": 103.126,
-   "ly": 103.126
+   "lx": 94.427,
+   "ly": 94.427
   },
   "head_full": {
    "o": [
@@ -3298,13 +3299,13 @@
  },
  "promoted_from": "tilt15",
  "face": {
-  "eye": 0.848,
+  "eye": 1.098,
   "by": "auto",
-  "conf": 20.0
+  "conf": 19.98
  },
  "anim": {
   "version": 1,
-  "labels_sha": "701808a1185db4d67261bb748ce5a67fcbbd8ee8",
+  "labels_sha": "81322668459f6c00c718349f251eec24eeb3c206",
   "cap": {
    "shoulder": 1.0,
    "elbow": 1.0
@@ -3312,7 +3313,7 @@
  },
  "skinning": {
   "version": 1,
-  "labels_sha": "701808a1185db4d67261bb748ce5a67fcbbd8ee8",
+  "labels_sha": "81322668459f6c00c718349f251eec24eeb3c206",
   "tune": {
    "b_in": 0.45,
    "b_out": 1.1,

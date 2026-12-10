@@ -233,7 +233,9 @@ goblin         0.70 | goblin_male 31.1 goblin_female 40.4    35.8 |       33.6  
 human_undead   1.00 | human_undead_male 46.8 human_undead_female 50.5    48.6 |       48.0       47.5       47.5       -0.5     -1%
 ```
 
-Big gender spreads inside one race (naga_male 23.1 against naga_female 60.0, goluna 27.1 / 56.7, cerebrals 54.7 / 33.0, human 56.3 / 41.6) are art-size differences between the two packs; the mean gives each such race one number that fits neither gender closely. Changing that (gendered `hand_reach`, or resizing a pack) is the user's call.
+**Naga updated 2026-12-09 (the user's approval).** After naga_male's pack was put at the right scale (2026-12-08, `world_scale` 0.059 -> 0.1401; `rigging_rewrite.md` section 5) its apex hand measures 54.7 world px (was 23.1), so the race mean is 57.4 and `hand_reach` was re-measured and written: naga **41.0 -> 56.5** (+15.5 px of reach, +38 %, both genders; the row above is the 2026-12-07 record). Written with `hand_reach --write` and only the naga line kept: the same run re-measures mephistkin 55.5 -> 56.0, not approved, left at 55.5.
+
+Big gender spreads inside one race (naga_male 23.1 (54.7 since the rescale) against naga_female 60.0, goluna 27.1 / 56.7, cerebrals 54.7 / 33.0, human 56.3 / 41.6) are art-size differences between the two packs; the mean gives each such race one number that fits neither gender closely. Changing that (gendered `hand_reach`, or resizing a pack) is the user's call.
 
 **Result, `tests/rig2_weapon_tip_test` (flag on, drawn tip at the hit frame minus reach, world px).** Before: orc longsword +19.1, spear +15.6, dagger +28.7 (documented gaps), dwarf_male +3.5 / +1.8 / +11.3, human +1.1 / -2.2 / +8.4. After: orc -0.4 / -3.9 / +9.2, dwarf_male -7.4 / -9.0 / +0.5, human unchanged. `PASS checks=99 known_gaps=0`; the `KNOWN_GAPS` table is empty. With the flag OFF the old rig's pictures did not move but the reach did, so the old orc tip now falls short: dr -28.9 / -17.8 / -9.6 (was -9.4 / +1.7 / +9.9), old dwarf -18.0 / -9.9 / -4.5.
 
