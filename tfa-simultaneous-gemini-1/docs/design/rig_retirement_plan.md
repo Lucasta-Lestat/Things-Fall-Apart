@@ -1,0 +1,342 @@
+# Old-rig retirement plan
+
+Written 2026-12-11 on branch `claude/rigging-workflow-rewrite-bca442` at HEAD 1d09b3c0. This is an audit and a plan; no code was changed and Godot was not run.
+
+## Summary for the user
+
+**Where we are.** The new rig can draw every race the old rig draws (52 of 52 packs) and plays every clip the game uses. With `--rig2` on, weapons, hit areas and shot origins already follow the new rig. What is left is mostly plumbing: the new rig is still built on top of a hidden old rig, finds its pack through the old scene path, and falls back to the old picture for five wearable items. Nothing is merged to main, and two intro branches are still adding old-rig content.
+
+**Stages, in order.**
+
+0. Prep and baselines: record reference logs, add a pack key to races, new guard tests. Medium.
+1. Merge the rig2 branch to main, flag still off. Small, plus your approval.
+2. Turn the new rig on by default. Small.
+3. Remove the fallback: five item packs or a rule change. Small code, some art.
+4. Build the new rig without the old one. Large; the main risk.
+5. Delete old code paths and the kill switch. Medium.
+6. Delete `RigCharacters/` (374 MB) and the legacy body rig. Small, not reversible in practice.
+
+**Decisions needed from you.**
+
+- Approve animation rounds 1, 3 and 4, and a windowed look at the new rig.
+- Accept the changed hit and shot numbers (G1 to G3).
+- Merge order for the two intro branches.
+- What packless worn items do.
+- What happens if a new-rig pack fails to load.
+- How long each soak lasts, and when the kill switch goes.
+
+## How to read this
+
+- Paths are relative to the project folder `tfa-simultaneous-gemini-1`. `PC` = `Characters/ProceduralCharacter.gd`, `BR` = `Characters/rig2/rig2_bridge.gd`.
+- Line numbers are for HEAD 1d09b3c0. Intro-branch line numbers are for `claude/game-dialogue-editing-1ad3bb` at 9c22561d.
+- Effort: S = under a day, M = 1 to 3 days, L = more.
+- "Not verified" marks every claim that was carried from a survey or a doc without a check in code. Section 9 lists them together.
+
+## 1. State of play
+
+- **Gameplay mostly follows the new rig with the flag on.** Holders, hit areas, tips and shot origins ride rig2 hands (`PC:311-317`). Character melee never read a rig (`Global/MeleeReach.gd:97-173`, not re-checked in this pass). Three paths still go through the old node:
+  - The attack clip-or-IK choice reads the old rig's `actions()` and returns early when `character_rig == null` (`PC:4656`, `PC:4665-4666`).
+  - The cast IK gate tests `character_rig` (`PC:9546`).
+  - `place_holders` returns 0 when the bridge is inactive or the character is dead (`BR:1376`, `BR:1383`), so holders of stand-by and dead characters follow the old grips (`PC:318-328`).
+- **In game code on this branch, only `PC` touches the old rig node.** On the intro branch `Global/CutsceneDirector.gd:3515-3519` also does, and `PC` there scales and tints the old node for swim and flight (section 2, K15 and K16).
+- **Content is at parity for what the game spawns.** `RigCharacters/` and `Rigs/races/` hold the same 52 folder names; each pack has `default` and `legacy`, and orc also has `ashen`. `Rigs/clips/clips.json` has 18 clips; the old rig plays 6 in game.
+- **rig2 cannot exist without the old rig.**
+  - The bridge is created only when `character_rig != null` (`PC:4492`) and is ordered after it (`PC:4518`).
+  - Body setup is entered only when `body_sprite_data` or `rig_scene_path` is set (`PC:3404`), and rig2 attaches only after `_setup_character_rig()` succeeds (`PC:4193-4196`).
+  - The pack id comes from the `RigCharacters/<pack>/` folder name in `rig_scene_path` (`BR:457-481`). For dictionary hosts the bridge reads `body.rig_scene` from `data/races.json` itself (`BR:160`, `BR:440-455`).
+- **Five wearable items still switch a character to the old picture.** The bridge is always built when the race has a pack; `PC:4499-4509` forces `strict_items` off during creation. `strict_items` (`BR:130`) only decides which rig is shown, through `_ok()` (`BR:2079-2080`) in `_rig2_tick`. No template or faction spawns the five items.
+- **The A/B tests keep no stored baseline.** `tests/rig2_ab_fight_test.gd` and `tests/rig2_ab_cull_test.gd` contain no `FileAccess` call; they compare a live flag-off run with a live flag-on run.
+- **The flag is off by default and nothing is merged.** `project.godot` has no `rig2` entry. `docs/rigging_rewrite.md:3` says nothing is merged to main. HEAD is 35 commits ahead of the merge base; main is 18 ahead and has changed `PC` (+35/-1).
+- **Animation rounds 1, 3 and 4 are marked "not yet approved by the user"** (`docs/rigging_rewrite.md:883, 893, 894`). The steer doc has no such line for round 2 (hit and death); its status is not stated.
+
+### Corrections to earlier surveys (checked in code)
+
+| Question | Finding | Evidence |
+|---|---|---|
+| Does a held weapon with no pack cause a fallback? | No. Only worn slots count as missing. | `BR:590-607` (not re-read in this pass; both critics confirmed) |
+| Is the "hand follows the old grip" branch dead? | No. It still runs for flag off, for stand-by characters and for dead characters. It can go in Stage 5 at the earliest. | `PC:318-328`; `BR:1376`, `BR:1383` |
+| Do the legs items have old-rig art? | Yes, on 34 of 52 scenes. | critic check; not re-counted |
+| Can the bridge be stored in `character_rig`? | Partly. `actions`, `set_arm_ik`, `clear_arm_ik` are real; `play_action`, `set_moving` and the garment and equipment setters are no-ops. | `BR:2356-2373` |
+| Does anything set `rig_pack` or `rig_variant`? | No. They are read only at `BR:475-476`. | `BR:475-476` |
+| Does the bridge's node name collide with the rebuild teardown? | No in the game path. The bridge names itself `CharacterRig` in `_init` (`BR:312`), but `PC:4507` renames it `Rig2Bridge` before `add_child`, so the teardown list at `PC:3362` does not match it. Not run. | `BR:312`; `PC:4507`; `PC:3362` |
+| Are the bow shot-origin numbers in the docs? | Yes: 13.1 px mean, 18.0 max. The steer doc still quotes the older 19.6. | `docs/rig2_in_game_testing.md:116, 118, 124`; `docs/rigging_rewrite.md:896` |
+
+## 2. Blockers
+
+| # | Must be true before deletion | Evidence | Effort | Depends on |
+|---|---|---|---|---|
+| K1 | Races carry a pack key that does not name the old scene (`body.rig_pack` in `data/races.json`, set by `RaceDatabase`, field on `PC`). Every reader moves: the bridge's two paths, `hand_reach.py`, the showcase, the capture log line. | `BR:457-481`; `BR:160`, `BR:440-455`; `Global/RaceDatabase.gd:175-176`; `tools/rigkit/hand_reach.py:49, 82`; `tests/rig2_showcase.gd:353`; `tests/rig2_capture.gd:358` | S–M | — |
+| K2 | Default clothing is keyed on "race has a pack", not `body.rig_scene`. The same gate serves spawn (`_ensure_clothed`) and NPC restore (`clothe_if_bare`). | `Characters/TopDownCharacterDatabase.gd:502-505, 519-522, 530-541`; `Game.gd:798` | S | K1 |
+| K3 | rig2 builds without the old scene: body setup is entered for a race with `rig_pack`, rig2 is first choice, and it owns visibility and ordering. `rig_scene_path` stays populated until Stage 6, because blanking it early sends 16 rigged races to legacy part sprites. | `PC:3404`, `PC:3413-3415`, `PC:4193-4208`, `PC:4489-4521` | M | K1 |
+| K4 | Side effects of `_setup_character_rig` move to the rig2 setup: facing south, hiding the Line2D body, `use_sprite_overlays`. | `PC:4341-4349`, `PC:4739-4747` | S | K3 |
+| K5 | "Has a rig" stops meaning `character_rig != null` in `_process`, the paused branch, `_ready`, the cast gate and attack play. | `PC:1075`, `PC:4775`, `PC:4808`, `PC:9546`, `PC:4656` | S–M | K3 |
+| K6 | Clip-or-IK choice and arm aim go straight to the bridge. Holders of dead characters get a rig2 source. | `PC:4656-4668`; `BR:2356-2364`; `BR:1383` | M | K3 |
+| K7 | Wearables stop going to the old rig, and flat equipment icons stay hidden on rig2 characters. | `PC:7311-7340`, `PC:3416-3420` | S–M | K3 |
+| K8 | No character is ever shown on the old picture: `_ok()` is always true, because the five worn items have packs or `strict_items` is false by decision. | `BR:130`, `BR:2079-2080`; `PC:4499-4509` | S code, or 5 × S–M art | G6 |
+| K9 | A stored gameplay baseline exists (golden logs for the character and weapon channels, flag on), with a rule for re-recording after a clip retune. | no `FileAccess` in `tests/rig2_ab_fight_test.gd` or `rig2_ab_cull_test.gd` | M | G1–G3 |
+| K10 | Wardrobe guards are ported to rig2: `spawn_clothing_check`, `wearable_strip_check`, `orc_rig_check`, `npc_race_persistence_check`. Three of them read `c.skeletal_rig`. The steer doc also asks for `RigProbe`'s invariants (IK lands on target, reach loss) to be ported. | `tests/spawn_clothing_check.gd:37`, `orc_rig_check.gd:28`, `npc_race_persistence_check.gd:28`; `docs/rigging_rewrite.md:865, 876` | M | K1, K3 |
+| K11 | rig2 tests stop pinning coexistence. | `tests/rig2_ab_fight_test.gd:784-795` (asserts on `rig_scene_path`), `rig2_flag_off_test`, `rig2_bench`, `rig2_hit_area_test`, `rig2_cast_test.gd:945` | M | K1, K9 |
+| K12 | You have approved animation rounds 1, 3 and 4, and looked at the new rig in a real renderer. | `docs/rigging_rewrite.md:883, 893, 894` | user time | G15 |
+| K13 | Old-rig content on the two intro branches has rig2 packs before it merges, or those branches merge after Stage 4. Both branches add `gullmen_*` and `neurovore_*` folders (85 and 93 files each) and 11 to 13 files in each of `human`, `human_female`, `half_orc_female`, `half_orc_male`. `game-dialogue-editing` also adds six `northman_*` folders. | `git diff --name-only <merge-base> <branch> -- RigCharacters`; contents of the added files not inspected | 4 M + 6 S–M + 5 M + 1 L (survey estimate) | G9 |
+| K14 | Nothing can re-create `RigCharacters/`: the external generator is archived (36 uncommitted paths there today; `tools/install_tfa.py` writes into TFA), and the in-repo `tools/scratch_races/*.py` on the intro branches is retired or re-pointed at `Rigs/races`. | `git status --short` in the generator repo; `git ls-tree` of `tools/scratch_races/` on both branches | S | G9 |
+| K15 | The bridge has a real one-shot clip call, and cutscene emotes use it. Today `play_action` is a no-op, so an emote step's `anim` key would do nothing and raise no warning. No data row uses `anim` yet. | intro branch `Global/CutsceneDirector.gd:3515-3519`; `BR:2371-2372` | M | G9 |
+| K16 | Swim and flight visuals act on the rig2 node. Today they set scale and tint on the hidden old node. | intro branch `PC:662, 789-790, 3245-3251` | S | G9 |
+| K17 | `PC` no longer uses `SkeletalBodyRig` (51 references, typed field at `PC:211`) before `Characters/skeletal_body_rig.gd` is deleted. Otherwise `PC` does not parse. | `PC:211`, `PC:4206-4208`, `PC:8315-8316`; grep count | S–M | K3, G13 |
+| K18 | A failed rig2 build has a defined result. Today a failed rig scene falls through to legacy part sprites or `SkeletalBodyRig`. 49 templates carry their own `body_sprites`, and 16 of the 26 rigged races have `body_sprites` in `data/races.json`. | `PC:4197-4208`; count over `data/TopDownCharacters.json` and `data/races.json` | S | G13 |
+| K19 | The rig2 branch is merged to main with your approval. | `docs/rigging_rewrite.md:3`; `git rev-list --count` | S plus conflicts in `PC` | G12 |
+
+**Not blockers:**
+
+- **13 packless held weapons.** They get a generic fist hold.
+- **9 unrigged races** (carapacians, centaur, pixie, bugaboo, troll, wolf, bear, horse, rat). They never touch `RigCharacters/`.
+- **Saves.** The NPC snapshot stores `race_id` and gender (`Game.gd:885-889, 5961`); whether any save file is written was not verified.
+- **Missing poses** (sit, block, prone and the rest). Neither rig has them.
+- **`steel_pauldrons`.** `Shoulders` is not a slot the rigs draw (`PC:7313-7318`, `BR:107`).
+- **Hands slot.** `leather_glove` and `plate_gauntlet` packs exist, but neither rig has a `hands` slot (`BR:107`; `PC:7313-7318`).
+
+## 3. Staged plan
+
+Every stage through 5 can be undone by a revert; the old assets stay on disk until Stage 6. Stages 2 to 4 can also be undone at run time with `--no-rig2`.
+
+### Stage 0: Prep and baselines (M)
+
+- **Entry:** none.
+- **Work:**
+  - K1, additively: add `rig_pack` beside `rig_scene`; move the bridge's two readers, `hand_reach.py` and the showcase to it.
+  - K2.
+  - K9: a recorder that writes the flag-on character and weapon channels of the fight and cull tests to `tests/fixtures/`. Re-record rule: a commit that changes a clip, a hold or `hand_reach` re-records the weapon channel in the same commit and states the delta; the character channel must not change.
+  - A data sweep: every worn item on every template and faction resolves to a pack. It must include the `Cape` slot name as well as `Back`.
+  - New tests that Stage 4 will need: spawn facing, flat icons (none on rig2 characters, restored on unrigged races), restored corpse after a warp, `clothe_if_bare` on restore.
+  - Two small gameplay tests: door and crate hits; wall-adjacent and point-blank shots.
+  - `rig2_weapon_tip_test` over all 52 packs.
+  - One stored `rig2_bench` run and one `perrow_load_bench` run (it lives on main), each repeated three times on a quiet machine.
+- **Gate:** the rig2 suite is green with the flag on and off; `spawn_clothing_check` is green; the sweep is green.
+- **You see:** nothing.
+- **Rollback:** revert.
+
+### Stage 1: Merge to main (S plus conflicts)
+
+- **Entry:** Stage 0; your approval to merge (G12).
+- **Work:** merge main into the branch, resolve `PC`, re-run the suite, merge to main with the flag off.
+- **Gate:** flag-off suite green on main; `rig2_flag_off_test` green.
+- **You see:** nothing; the flag is off.
+- **Rollback:** revert the merge.
+
+### Stage 2: Default on (S)
+
+- **Entry:** K12; decisions G1 to G3.
+- **Work:**
+  - Set `rig2/enabled = true` in `project.godot`; keep `--no-rig2`.
+  - In `_rig2_tick`, log one line per character each time the shown rig changes to the old one: `RIG2-STANDBY <name> <race> <unsupported list>`.
+  - Turn `rig2_flag_off_test` into a "kill switch works" test.
+  - Re-baseline `perrow_load_bench`.
+- **Gate:** golden logs match; `rig2_capture -- --game --dry` reports every character of `tg_hillside_lower` on rig2; a soak of the agreed length (G14) has no `RIG2-STANDBY` line other than for the five known items.
+- **You see:** the new rig everywhere; corpses as bodies instead of tombstones; two-handed and cast clips; a hitch of 230 to 260 ms at the first character (doc figure, not re-measured).
+- **Rollback:** flip the setting.
+
+### Stage 3: No fallback (S code plus art)
+
+- **Entry:** Stage 2 soak clean; decision G6.
+- **Work:** land the worn packs (Appendix A) and, if G6 says so, set `strict_items = false`. The sweep becomes a hard failure. Remove the stand-by state from `_rig2_tick`.
+- **Gate:** sweep green; `rig2_showcase --smoke` shows 0 refusals; the mid-swing backpack scenario in `rig2_ab_fight_test` is re-pointed; zero `RIG2-STANDBY` lines in a soak.
+- **You see:** the five items drawn on rig2, or not drawn, per G6. No character flips to the old picture.
+- **Rollback:** restore `strict_items`.
+
+### Stage 4: rig2 builds alone (L)
+
+- **Entry:** Stage 3; decision G13.
+- **Work:**
+  - K3 to K7, K17 and K18 in one change. `rig_scene_path` stays populated; the old scene is instantiated only under `--no-rig2`.
+  - Death, corpse and rebuild stop naming the old node (`PC:8315-8321`, `PC:3362`, `PC:3413-3415`).
+  - `_rig2_old_run` (`PC:4566-4583`) goes with the old node.
+  - K10 test ports.
+  - If the intro branches have merged: K15 and K16.
+- **Gate:**
+  - Golden logs identical on the character channel; weapon channel identical or re-recorded with a stated reason.
+  - Ported K10 tests and the four Stage 0 tests green.
+  - `rig2_bench` and `perrow_load_bench` medians no worse than the stored runs by more than 10 %.
+  - A soak of the agreed length with no script error.
+- **You see:** possibly faster spawns. The docs put `rebuild_visuals` at 330 to 400 ms per character with the flag off (`docs/rig2_in_game_testing.md:99`); how much of that is the old rig was never measured.
+- **Rollback:** `--no-rig2` still runs the old path.
+
+### Stage 5: Remove the old code paths and the flag (M)
+
+- **Entry:** Stage 4 soak (G14); decision G8.
+- **Work:**
+  - K11.
+  - Delete from `PC`: `character_rig`, `_rig_grip_*`, `_rig_finger_reach`, `_held_item_clearance`, `RIG_HOLDER_Z_*`, the old-grip branch at `PC:318-328`, the wearable block with `RIG_WEARABLE_ALIASES`, `_setup_character_rig`, `_sync_character_rig`, `rig_scale` and `RIG_DEFAULT_SCALE` (`PC:222, 350, 4330-4332`), and all `skeletal_rig` code.
+  - Type the bridge and drop the lazy loader.
+  - Delete `EditorScripts/probe_rig.gd`, `probe_rig_smoke.gd`, `probe_mixer.gd`, `RigProbe.tscn`, `RigSmoke.tscn`, `MixerProbe.tscn` and their `.uid` files. They use the `CharacterRig` class, so they must go before `RigCharacters/CharacterRig.gd`.
+  - Delete `walk_cycle_shot`, `djargo_shot` and `melee_reach_check`.
+- **Gate:** full suite, golden logs and wardrobe guards green. A grep for `character_rig`, `RigCharacters`, `CharacterRig` and `SkeletalBodyRig` over `*.gd`, `*.tscn` and `*.py` matches only this allow-list: `RigCharacters/` itself, `data/races.json`, `Characters/skeletal_body_rig.gd`, `scripts/`, comments in `BR`, `tools/rigkit/hand_reach.py`, `import_legacy.py`, `pack_check.py`, `pose.py`.
+- **You see:** nothing.
+- **Rollback:** revert; the assets are still present.
+
+### Stage 6: Delete (S; not reversible in practice)
+
+- **Entry:** Stage 5 green; K13 and K14 resolved; your go-ahead.
+- **Work:**
+  - Remove `rig_scene` and `rig_scale` from `data/races.json` and `Global/RaceDatabase.gd:175-176`. Adjust `tools/rigkit/pack_check.py:12, 69`; mark `import_legacy.py` dead (it raises without `rig_scale`, `:100`).
+  - Delete `RigCharacters/` (4,512 tracked files, 374 MB, not in LFS).
+  - Delete `Characters/skeletal_body_rig.gd`, the two `body_manifest.json` files, `scripts/extract_body_parts.py` with its config, `scripts/_preview_body.py`, `extract_male_elf_body_parts.py` and `process_male_elf_isolated.py` (sibling names from a critic; not re-listed).
+  - Remove `body_sprites` from the 16 rigged races and the 49 templates, per G13.
+  - One headless `--import` to rescan the class cache (`.godot/global_script_class_cache.cfg` holds `CharacterRig`) and drop the import cache.
+  - Update the docs and memory notes.
+- **Gate:** project parse check, full suite, `rig2_capture -- --game --dry`.
+- **You see:** a smaller checkout. History and the remote do not shrink.
+
+### Later (optional)
+
+- Delete `Rigs/races/*/legacy` (40 MiB). Dependents to change first: `tools/rigkit/gen_plan.py` (headsize, `legacy_pack`), `draft_td.py:437, 531`, `gen_item.py:1477-1481`, `export_parity.py`, `skin.py`, `build_race.py` (line refs for the last three from a critic); and three tests with fixtures: `rig2_parity_test.gd:284`, `rig2_posed_test.gd:41-44`, `rig2_skin_test.gd:74-75, 296`.
+- Prune `Characters/Assets/Body Parts/` art for rigged races and `body_part_sprites.gd` use for them (`docs/rigging_rewrite.md:867`). Needs a reachability audit.
+- Rewrite history to reclaim the blobs.
+- Move the nine unrigged races to rig2.
+- Port the Skaarsgaardian gear (G16).
+
+## 4. Content gaps
+
+| Area | Total | On rig2 | Gap | Blocks deletion? |
+|---|---|---|---|---|
+| Worn items (Head 6, Torso 8, Back 2, Cape 2, Legs 2, Feet 2) | 22 | 17 | 5 | Yes (K8) |
+| Held items | 36 | 23 | 13 | No |
+| Rigged race folders | 52 | 52 | 0 | — |
+| Races with no rig on either side | 9 of 35 | 0 | 9 | No |
+| In-game clips the old rig plays | 6 | 6 (18 built) | 0 | — |
+| Intro branches: new race folders / worn items | 10 / 5 | 0 / 0 | 15, plus tentacles and the files added to 4 existing folders | Yes at merge (K13) |
+| Skaarsgaardian gear (uncommitted in the generator repo, `docs/rigging_rewrite.md:64`) | 5 pieces | 0 | 5 | Your call (G16) |
+
+- **Capes and backpacks share one rig2 `back` slot.** Capes are `equip_slot: "Cape"` in `data/Items.json`.
+- **Packs with no item row:** `chain_shirt`, `great_helm`, `plate_sabaton`, `leather_glove`, `plate_gauntlet` (survey; not re-checked).
+- **Missing alias:** `venonan_vestments` is aliased at `PC:7311` but not in the bridge's alias table; it resolves through the pack's `item_ids` (critic confirmed).
+- **Open art on default packs:** the naga_male tail cut and the curled relaxed hand (from the steer doc).
+
+## 5. Decisions
+
+| # | Decision | Facts | Recommendation |
+|---|---|---|---|
+| G1 | Accept the rig2 object-hit footprint | Peg test 685 → 392; cull test 256 → 184 (docs) | Accept, because the hit area now equals the drawn blade. Add the door and crate test first. |
+| G2 | Accept moved shot origins | Bow 13.1 px mean, 18.0 max; pistol 15.0 mean, 18.0 max (`docs/rig2_in_game_testing.md:116, 124`; `docs/design/rig2_animation.md:339`) | Accept after the wall-adjacent and point-blank cases pass. |
+| G3 | Drop the short-weapon outward push | Old rig: 5.6 to 8.9 px for daggers and pistols; rig2: 0 (docs) | Accept, and delete `_held_item_clearance` in Stage 5. |
+| G4 | Per-gender `hand_reach` | Survey figures; not verified | Run the 52-pack tip test first; split by gender only where the measured gap exceeds 12 px. |
+| G5 | Mephistkin `hand_reach` 55.5 → 56.0 | Survey figure; not verified | Approve. |
+| G6 | Packless worn items | 5 items; none spawned | Make the three cheap packs (`steel_greaves`, `shadow_cloak`, `leather_backpack`), set `strict_items = false`, and make the sweep a hard gate. Legs items then draw nothing until a legs pack exists. |
+| G7 | Corpse picture | rig2 body against a tombstone | Body everywhere; tombstone only for unrigged races. |
+| G8 | Kill switch | Keeping `--no-rig2` keeps the old code and 374 MB | Keep through the Stage 4 soak; remove in Stage 5. |
+| G9 | Intro branches | Two branches carry old-rig folders, a cutscene clip hook, swim and flight visuals, and an in-repo folder cloner | Stop adding old-rig content there now. Either merge them before Stage 4 and take K13, K15 and K16 as port items, or rebase them after Stage 4. |
+| G10 | Timing authority | rig2 clips are phase-locked to `attack_animator` (docs) | Keep `Weapons/attack_animator.gd` as is. |
+| G11 | Scope of "old rig" | Nine races use part sprites or Line2D bodies | Scope is `RigCharacters/` plus `SkeletalBodyRig`; the nine races come later. |
+| G12 | Merge to main | 35 commits ahead, main 18 ahead, `PC` changed on both | Merge with the flag off as Stage 1, before the default flips. |
+| G13 | Failed rig2 build | Today's fall-through draws legacy part sprites with a warning | Hard error in tests and a loud warning plus the Line2D body in game; delete the `body_sprites` of rigged races and templates in Stage 6. |
+| G14 | Soak length | No measure exists | One play session of at least an hour on the launch map per soak, with the log checked afterwards. |
+| G15 | Windowed look | `rig2_capture` needs a real renderer; you have asked for no popup windows | One batched, announced off-screen capture run; pass means you have looked at the sheets and named no blocker. |
+| G16 | Skaarsgaardian gear | 5 pieces, 4 races, uncommitted in the generator repo | Decide whether it is ported to `Rigs/items` before the generator is archived. |
+
+## 6. Risks
+
+- **The baseline is lost if Stage 4 starts before K9.**
+- **Golden logs go stale.** The weapon channel depends on clips by design, and rounds 1, 3 and 4, the naga tail and the relaxed hand are all still open. Without the re-record rule the gate is meaningless.
+- **Naked or icon-covered NPCs.** K2 and K7 are small but regress every spawn and every restore if missed.
+- **Invisible gear.** After Stage 3 a packless worn item draws nothing; only the sweep catches it.
+- **Never seen on a GPU.** All perf numbers are headless, and the bench notes were taken on a shared machine (`docs/rig2_in_game_testing.md:114-116`).
+- **Intro-branch drift.** Each new old-rig folder adds porting work. Both branches change `PC` and `data/races.json` by about 1,600 lines against the merge base, which will conflict with Stage 4.
+- **Folder re-creation.** The generator repo and `tools/scratch_races/clone.py` can both write new `RigCharacters/` folders until K14 is done.
+- **Disk.** C: has 30 GB free of 952 GB. Each worktree carries `RigCharacters/` (374 MB) and `Rigs/` (94 MB) plus both import caches until Stage 6.
+- **Shared checkout.** Other sessions edit `Rigs/items` and naga art now; `PC` is the single collision point.
+- **History does not shrink** unless it is rewritten.
+
+## 7. Parallel work streams
+
+| Stream | Files | Collides with |
+|---|---|---|
+| A. Core switch (K1–K7, K17, K18; Stages 1, 2, 4, 5) | `PC`, `BR`, `Global/RaceDatabase.gd`, `TopDownCharacterDatabase.gd`, `data/races.json`, `project.godot` | Single owner; serial. |
+| B. Item packs | New folders under `Rigs/items/` | The robes work: leave `dark_robes` alone. |
+| C. New tests and fixtures | New files under `tests/` and `tests/fixtures/` | None. |
+| D. Tip test over 52 packs, then `hand_reach` | `tests/rig2_weapon_tip_test.gd` | `data/races.json` writes go through A. |
+| E. Intro-branch port (K13, K15, K16) | Its own worktree; new `Rigs/races/` folders | The naga art: avoid `Rigs/races/naga_*`. |
+| F. Wardrobe test ports (K10) | Four existing tests | Needs K1's field name. |
+| G. Docs, memory, generator archive | `docs/*`, memory folder, external repo | None. |
+
+## 8. Quick wins
+
+1. Record the golden logs before anything else moves (K9).
+2. Add `rig_pack` to `data/races.json` additively (K1).
+3. Add `steel_greaves` to the `plate_sabaton` pack's `item_ids`.
+4. Make `shadow_cloak` a recolour of `red_cape`.
+5. Add the `venonan_vestments` alias to the bridge.
+6. Tell the intro-branch sessions to stop cloning old-rig folders (K14).
+7. Correct `docs/rigging_rewrite.md:896` (19.6 px is superseded by 13.1 and 15.0).
+
+## 9. Not verified
+
+- Whether any save file is written.
+- Whether round 2 (hit and death) is approved.
+- What the files added to `human`, `human_female`, `half_orc_female` and `half_orc_male` on the intro branches are.
+- Whether the Terrain Generation gate references in `C:/dev/tg_gate_refs` include characters.
+- The 230 to 260 ms first-character hitch, the attack-heavy scene cost, the import cache size, the git object count, and the guard weapon-roll share: all quoted from docs or surveys.
+- G4 and G5 figures.
+- The effort estimate for K13.
+- Runtime behaviour of park and drop once no old rig exists (read, not run).
+- A critic's claim that `rig2_ab_cull_test`, `rig2_weapon_tip_test`, `rig2_two_hand_test` and `rig2_animator_test` read old-rig `PC` internals was checked and not confirmed: a grep finds such reads only in `rig2_ab_fight_test`, `rig2_bench`, `rig2_flag_off_test`, `rig2_hit_area_test` and `rig2_cast_test.gd:945`.
+- A critic's claim that only four rigged races have `body_sprites` was checked and is wrong: 16 do.
+
+## Appendix A: Items
+
+**Worn, no pack (5):**
+
+| Item | Old-rig art | Cheapest route |
+|---|---|---|
+| `leather_backpack` | all 52 scenes | New back pack modelled on `adventurer_pack` (M) |
+| `shadow_cloak` | all 52 | Recolour of `red_cape` (S–M) |
+| `steel_greaves` | all 52 | Alias to `plate_sabaton` (S) |
+| `leather_pants` | 34 of 52 | First legs pack (M) |
+| `armored_leggings` | 34 of 52 | Recolour once pants exist (S) |
+
+**Held, no pack (13):** `shortsword`, `flaming_sword`, `match_striker`, `ghost_buster_sword`, `battle_axe`, `frost_axe`, `holy_mace`, `warhammer`, `heartbreaker`, `chrome_smoker`, `halberd`, `longbow`, `light_crossbow`.
+
+**Covered worn (17):**
+
+- Head: `kettle_helm`, `fancy_metal_helmet`, `full_face_helmet`, `golden_crown_helm`, `dark_hood`, `purple_hood`.
+- Torso: `venonan_vestments`, `breastplate_2`, `leather_armor`, `legionnaires_armor`, `dark_robes`, `padded_vest`, `peasant's_stained_shirt`, `noble's_blouse`.
+- Back and Cape: `adventurer's_pack`, `red_travel_cape`.
+- Feet: `leather_boots`.
+
+**Covered held (23):** `longsword`, `pensword`, `winters_grip`, `prod_of_justice`, `handaxe`, `rapier`, `pike`, `sickle`, `staff`, `maul`, `great_axe`, `great_club`, `hammer`, `glaive`, `dagger`, `stilleto`, `spear`, `mace`, `shortbow`, `pistol`, `greatsword`, `buckler`, `iron_shield`.
+
+**Intro branch worn (5, survey):** `nasal_helm`, `spangenhelm`, `fur_cloak`, `fur_boots`, `fur_kilt`.
+
+**Old-rig baked layers with no pack:** `EQ_back_leather_backpack`, `EQ_back_shadow_cloak`, `EQ_feet_steel_greaves`, `EQ_head_sallet` (no item row), `EQ_legs_armored_leggings`, `EQ_legs_leather_pants` (critic count; not re-counted).
+
+## Appendix B: Races and creatures
+
+- **Rigged, full parity:** 52 folders, 26 of 35 races.
+- **No rig on either side (9):** `wolf`, `bear`, `horse`, `centaur` (quadruped part sprites); `rat`; `carapacians` (legacy bipedal sprites); `pixie`, `bugaboo`, `troll` (Line2D body).
+- **Rigged races that also carry `body_sprites` (16):** human, halfling, half_elf, quadrelf, dwarf, kobold, saurian, mephistkin, orc, draconian, goatmen, dhampir, high_elf, aedelf, grimalkin, human_undead.
+- **Intro branches:** `gullmen_*` and `neurovore_*` on both; six `northman_*` folders on `game-dialogue-editing` only.
+
+## Appendix C: Animations
+
+| Clip or pose | Old rig in game | rig2 |
+|---|---|---|
+| `idle`, `walk`, `swing_right`, `swing_left`, `thrust`, `bow_draw` | yes | yes |
+| `thrust_left`, `shoot`, `shoot_left`, `cast`, `cast_left`, `cast_self` | arm IK only | yes |
+| `guard_2h`, `swing_2h`, `thrust_2h` | none | yes |
+| `hit_react`, `death`, `death_mirror` | baked, never called | yes |
+| `cheer`, `drink`, `laugh`, `shield_guard` | baked, never called on this branch; the intro-branch cutscene hook would call them | drafts, not built; no one-shot call on the bridge (K15) |
+| Crossbow clip, face-down death, tentacle sway | none | none |
+| Sit, sleep, prone, crouch, block, parry, dodge, mounted, carry, climb, reload, throw | none | none |
+
+## Appendix D: Tests
+
+| Fate | Tests |
+|---|---|
+| Convert to golden logs | `rig2_ab_fight_test` (also drop the `rig_scene_path` asserts at `:784-795`), `rig2_ab_cull_test` |
+| Trim the flag-off half | `rig2_hit_area_test`, `rig2_weapon_tip_test`, `rig2_cast_test` |
+| Re-point to `rig_pack` | `rig2_showcase` (`:353`), `rig2_capture` (`:358`), and the fake hosts in `rig2_animator_test`, `rig2_cast_test`, `rig2_hit_death_test`, `rig2_two_hand_test` |
+| Rewrite part 2 | `rig2_bench` |
+| Port to rig2 | `spawn_clothing_check`, `wearable_strip_check`, `orc_rig_check`, `npc_race_persistence_check`; `RigProbe` invariants |
+| Turn into a kill-switch test, then retire in Stage 5 | `rig2_flag_off_test` |
+| Retire | `melee_reach_check`, `walk_cycle_shot`, `djargo_shot`, `EditorScripts/probe_rig.gd`, `probe_rig_smoke.gd`, `probe_mixer.gd`, `RigProbe.tscn`, `RigSmoke.tscn`, `MixerProbe.tscn` |
+| Keep until the legacy packs go | `rig2_parity_test`, `rig2_posed_test`, `rig2_skin_test` |
+| Keep unchanged | `rig2_pose_test`, `rig2_gun_thrust_test`, `melee_geometry_check`, `melee_arc_check`, `melee_bands_check`, `melee_repeat_check` |
+| Re-run after Stage 4, not otherwise classified | `unique_items_check` (`:25`) and `wearable_qa_shot` (`:15`) call `rebuild_visuals`; `perrow_load_bench` on main |
+| Not checked for holder-position sensitivity | `character_feedback_test`, `unseen_targets_r6_test`, `planning_port_test`, `integration_r6_test`, `dialogue_quest_feedback_test` |
