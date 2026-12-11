@@ -340,3 +340,19 @@ Every stage through 5 can be undone by a revert; the old assets stay on disk unt
 | Keep unchanged | `rig2_pose_test`, `rig2_gun_thrust_test`, `melee_geometry_check`, `melee_arc_check`, `melee_bands_check`, `melee_repeat_check` |
 | Re-run after Stage 4, not otherwise classified | `unique_items_check` (`:25`) and `wearable_qa_shot` (`:15`) call `rebuild_visuals`; `perrow_load_bench` on main |
 | Not checked for holder-position sensitivity | `character_feedback_test`, `unseen_targets_r6_test`, `planning_port_test`, `integration_r6_test`, `dialogue_quest_feedback_test` |
+
+## User decisions (2026-12-11)
+
+The user agreed with every recommendation in the section 5 table (G1 to G16).
+In particular: G12, merge rig2 to main with the flag off, is approved as
+Stage 1 (after Stage 0 lands); G1 to G3, the changed hit and shot numbers,
+are accepted once the named guard tests exist.
+
+Two additions from the user:
+
+- **G16 is answered: port the Skaarsgaardian gear** into the new system
+  (item packs under `Rigs/items`), not just preserve it.
+- **Animal and monster rigs** (wolf, horse and the like) should be brought
+  onto the new system "at some point". This widens G11: the unrigged
+  bodies are a later work stream of their own, not part of retiring the
+  humanoid old rig, and do not block Stages 0 to 6.
