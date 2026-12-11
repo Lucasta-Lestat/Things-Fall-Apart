@@ -42,6 +42,20 @@ writes one row to tools/rigkit/out/anim/pose_check.json (and .csv):
                           in the old draw order and the pixel showed its painted bind body (see
                           over_trunk)
     skin_through_bind_px  the same at bind (the measure's own noise; should be 0)
+    flank_px              outfits with a sleeved torso garment: visible body pixels (trunk pieces
+                          and skin mesh) that come from the race's OUTER CHEST band at bind
+                          (check.flank_band: the sides of the chest under the armpits): bare skin
+                          between the garment's body and its sleeve. Unlike skin_through_px it
+                          counts skin the garment never covered, so a garment whose art is cut
+                          too narrow under the sleeves (the dark robes before their side panels
+                          were painted in: 10 % of the band at bind, every race) shows here at
+                          every pose. 0 for the other outfits
+    flank_share           flank_px over the band's size at bind
+    flank_over            flank_share minus the `shirt` outfit's at the same pose on the same race
+                          (0 for the shirt itself and when the shirt is not in the run). A pack
+                          has its own share that no garment covers (a hip under every hem), and
+                          an arm drawn away from the trunk opens the same band under any cloth;
+                          the plain shirt is the reference for both
     heel_px               main-hand palm heel pixels of the skin mesh left visible outside the
                           fist (design 5.2)
     arm_over_head_px      arm, hand and sleeve pixels that lie under the head
@@ -63,6 +77,7 @@ Exit code: non-zero on HARD failures only:
     a shoulder band smaller than BAND_MIN at any sampled frame of BAND_CASES,
     hole_px > HOLE_MAX,
     skin_through_px > SKIN_MAX at rest, swing hit or thrust hit,
+    flank_over > FLANK_OVER at rest, swing hit or thrust hit,
     a head that the body, Bare and Head do not cover (HEAD_MAX_SHARE of the head label).
 Everything else is reported. The two wind-up poses fold the arm hardest (elbow past 120
 degrees); their see-through is a warning, not a failure.
@@ -82,7 +97,7 @@ import time
 import cv2
 import numpy as np
 
-from . import core, pose, skin
+from . import check, core, pose, skin
 from .anim_sheet import OUT, MeshPiece, PosedRig, PoseRenderError, draw_mesh
 
 OUTFITS = (("bare", ["longsword"]), ("shirt", ["peasants_stained_shirt", "longsword"]),
@@ -91,6 +106,9 @@ HOLE_REACH = 1.6         # limb half-thicknesses round a posed joint that are se
 HOLE_KERNEL = 5          # px, the closing that finds slits
 HOLE_MAX = 30            # hard failure: more new hole pixels than this at the joints of one row
 FLIP_WARN = 160          # warning: more folded body triangles than this in one row
+FLANK_OVER = 0.04        # hard failure: a sleeved garment bares this much more of the outer chest band than
+                         # the shirt does in a gated pose (the robes before their side panels: 0.05-0.13
+                         # at rest on 2 races in 3; after: under 0.01)
 SKIN_MAX = 40            # hard failure: more see-through skin pixels than this in a gated pose
 COVER_ERODE = 2          # px the bind coverage of a soft garment is shrunk by
 HEAD_MAX_SHARE = 0.01    # hard failure: more of the head label than this is not covered
@@ -191,7 +209,8 @@ def hole_numbers(rig, tags, aff, img, bg_tex):
 
 def attr_texture(rig):
     """(attr texture, has soft garment): R = covered by a soft garment at bind, G = main-hand
-    cut-out (the palm heel), A = the body's alpha; premultiplied, pack px."""
+    cut-out (the palm heel), B = the outer chest band (check.flank_band; only with a sleeved
+    torso garment on, also kept as rig.flank_band), A = the body's alpha; premultiplied, pack px."""
     c = rig.canvas
     h, w = c.body.shape[:2]
     H, W = c.size
@@ -214,8 +233,35 @@ def attr_texture(rig):
     tex = np.zeros((h, w, 4), np.float32)
     tex[:, :, 0] = cov * a
     tex[:, :, 1] = heel * a
+    rig.flank_band = None
+    if any(check.flank_gated(it, rig.skel) for it in rig.items):
+        rig.flank_band = check.flank_band(c)[c.pad:c.pad + h, c.pad:c.pad + w]
+        tex[:, :, 2] = rig.flank_band * a
     tex[:, :, 3] = a
     return tex, soft
+
+
+TRUNK_PIECES = ("Body", "Bare", "TrunkOverFeet", "OverGarment")
+
+
+def flank_numbers(rig, aff, top, visible, a):
+    """(px, share of the band) of the bind picture's outer chest band that shows as body at this
+    pose: skin-mesh pixels carrying the band (attr B), and pixels of the rigid trunk pieces whose
+    bind position (through the torso's posed affine, inverted) lies in the band."""
+    band = getattr(rig, "flank_band", None)
+    if band is None or not band.any():
+        return 0, 0.0
+    n = int((visible & (a[:, :, 2] >= OPAQUE)).sum())
+    rigid = [i for i, p in enumerate(rig.pieces) if not isinstance(p, MeshPiece) and p.name in TRUNK_PIECES]
+    ys, xs = np.nonzero(np.isin(top, rigid))
+    if len(ys):
+        t = aff["torso"]
+        lin = np.array([[t[0], t[2]], [t[1], t[3]]], float)
+        p = np.linalg.solve(lin, np.stack([xs - rig.pad - t[4], ys - rig.pad - t[5]]).astype(float))
+        px, py = np.round(p[0]).astype(int), np.round(p[1]).astype(int)
+        ok = (px >= 0) & (px < band.shape[1]) & (py >= 0) & (py < band.shape[0])
+        n += int(band[py[ok], px[ok]].sum())
+    return n, float(n) / float(band.sum())
 
 
 def mesh_numbers(rig, aff, only_body=False):
@@ -289,6 +335,8 @@ def measure(rig, sample, attr, base_holes, bg_tex):
     seen = visible & ~over_trunk(rig, aff, top)
     row["skin_through_px"] = int((seen & (a[:, :, 0] >= OPAQUE)).sum())
     row["heel_px"] = int((visible & (a[:, :, 1] >= OPAQUE)).sum())
+    fpx, fsh = flank_numbers(rig, aff, top, visible, a)
+    row["flank_px"], row["flank_share"] = fpx, round(fsh, 4)
     arm = np.zeros(opaque.shape, bool)
     for t in ("arm", "arm_l", "arm_r", "sleeve"):
         if t in tags:
@@ -406,6 +454,7 @@ def main(argv=None):
             info["hard"].append(msg)
             hard.append("%s: %s" % (race, msg))
         line.append("band %.2f" % bmin if bmin is not None else "band -")
+        flank_ref = {}          # pose -> the shirt outfit's flank_share
         for oname, items in outfits:
             try:
                 rig = PosedRig(race, a.variant, items, skel)
@@ -437,6 +486,12 @@ def main(argv=None):
                        "items": "+".join(i["id"] for i in rig.items)}
                 row.update(measure(rig, s, attr, base_holes, bg_tex))
                 row["skin_through_bind_px"] = through0
+                if oname == "shirt":
+                    flank_ref[pname] = row["flank_share"]
+                    row["flank_over"] = 0.0
+                else:
+                    has = rig.flank_band is not None and pname in flank_ref
+                    row["flank_over"] = round(row["flank_share"] - flank_ref[pname], 4) if has else 0.0
                 row["head_uncovered_px"] = info.get("head_uncovered_px", 0)
                 rows.append(row)
                 mine.append(row)
@@ -450,6 +505,9 @@ def main(argv=None):
                                                                     row["hole_all_px"] - row["hole_px"], row["hole_px"]))
                 if row["skin_through_px"] > SKIN_MAX:
                     probs.append((gated, "%d skin px through a soft garment" % row["skin_through_px"]))
+                if row["flank_over"] > FLANK_OVER:
+                    probs.append((gated, "%.1f%% of the outer chest band bare beside the garment (%.1f%% more than the shirt)"
+                                  % (100 * row["flank_share"], 100 * row["flank_over"])))
                 if row["flipped_body_tris"] > FLIP_WARN:
                     probs.append((False, "%d body triangles folded" % row["flipped_body_tris"]))
                 for is_hard, msg in probs:
@@ -460,8 +518,9 @@ def main(argv=None):
                     else:
                         info["warn"].append(msg)
                         warn += 1
-            line.append("%s hole %d slit %d thru %d fold %d/%d heel %d str %.1f" % (
+            line.append("%s hole %d slit %d thru %d flank %.3f fold %d/%d heel %d str %.1f" % (
                 oname, max(r["hole_px"] for r in mine), max(r["slit_px"] for r in mine), max(r["skin_through_px"] for r in mine),
+                max(r["flank_share"] for r in mine),
                 max(r["flipped_body_tris"] for r in mine), max(r["flipped_tris"] for r in mine),
                 max(r["heel_px"] for r in mine), max(r["max_stretch"] for r in mine)))
         tag = "HARD" if info["hard"] else ("warn" if info["warn"] else " ok ")
@@ -475,14 +534,17 @@ def main(argv=None):
                "rows_with_skin_through": sum(1 for r in rows if r["skin_through_px"] > SKIN_MAX),
                "rows_with_flipped_body_tris": sum(1 for r in rows if r["flipped_body_tris"] > 0),
                "rows_with_flipped_garment_tris": sum(1 for r in rows if r["flipped_tris"] > r["flipped_body_tris"]),
+               "rows_with_flank_over": sum(1 for r in rows if r["flank_over"] > FLANK_OVER),
+               "max_flank_over": max([r["flank_over"] for r in rows] or [0.0]),
                "rows_with_heel": sum(1 for r in rows if r["heel_px"] > 0),
                "rows_with_arm_over_head": sum(1 for r in rows if r["arm_over_head_px"] > 0),
                "rows_with_hand_outside": sum(1 for r in rows if r["hand_outside"]),
                "max_stretch": max([r["max_stretch"] for r in rows] or [1.0]),
                "shoulder_band_min": min([r["band_min"] for r in band_rows if r["band_min"] != ""] or [1.0])}
     with open(a.out, "w", encoding="utf-8", newline="\n") as f:
-        json.dump({"version": 3, "renderer": "skin", "poses": [p for p, _ in poses], "outfits": {n: i for n, i in outfits},
-                   "thresholds": {"hole_max": HOLE_MAX, "skin_max": SKIN_MAX, "flip_warn": FLIP_WARN, "hole_reach": HOLE_REACH,
+        json.dump({"version": 4, "renderer": "skin", "poses": [p for p, _ in poses], "outfits": {n: i for n, i in outfits},
+                   "thresholds": {"hole_max": HOLE_MAX, "skin_max": SKIN_MAX, "flank_over": FLANK_OVER,
+                                  "flank_band": list(check.FLANK_BAND), "flip_warn": FLIP_WARN, "hole_reach": HOLE_REACH,
                                   "hole_kernel": HOLE_KERNEL, "cover_erode": COVER_ERODE,
                                   "head_max_share": HEAD_MAX_SHARE, "gated_poses": list(GATED),
                                   "band_min": BAND_MIN, "band_w": BAND_W, "band_frames": BAND_FRAMES,

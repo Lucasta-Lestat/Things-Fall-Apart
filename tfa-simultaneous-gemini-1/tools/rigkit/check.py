@@ -27,6 +27,16 @@ with the race's labels:
            overlay's plain-skin fill (never-painted trunk in view round a helm smaller than
            the mane). Same bands. `snout` is the same under the hidden FACE (a muzzle that
            hung over the chest): WARN above 15 %, never FAIL
+  flank    sleeved torso garments: share of the OUTER CHEST the garment leaves bare at bind: the
+           body label (head excluded) further than FLANK_BAND[0] half shoulder spans from the
+           centre line and FLANK_BAND[1]..[2] of the torso frame's front depth below the shoulder
+           line, i.e. the sides of the chest under the armpits, between the sleeve and the waist.
+           The dark robes were painted cinched in under the sleeves there, inside their own guide,
+           and bared 12 % of that band on the proxy race (11 % on average over the default packs). A race
+           pack has its own share no garment covers (a hip under the hem, an old pack's odd
+           label), so the gate is `flank_x`: the garment's flank minus the MEDIAN flank of the
+           race's other sleeved torso garments in Rigs/items. WARN above 5 %, FAIL above 12 %.
+           A sleeveless piece's arm holes bare that band by design: not measured
   toe_peek feet items: share of the bare foot that is still drawn outside the boot
            (toes, claws, webbing showing past it). Enclosing footwear (item.json
            "encloses", docs 3.7) hides the foot cut-outs, so only a pack without
@@ -86,6 +96,8 @@ VOID = (0.03, 0.01)          # enclosing headwear: share of the head art left as
 PATCH = (0.03, 0.01)         # enclosing headwear: share of the head art, hidden hair, bared as the plain-skin patch
 SNOUT = (9.99, 0.15)         # the same under the hidden face (a muzzle over the chest): WARN only
 VOID_REACH = 0.15            # a hole is a gap narrower than twice this many head radii
+FLANK_BAND = (0.50, 0.05, 0.75)     # outer chest: |u| above x half spans; v between y0 and y1 front depths
+FLANK_X = (0.12, 0.05)              # sleeved torso garments: flank over the race's median: FAIL above, WARN above
 BACK_LOW = 0.30                     # back items: share shown beside the trunk below the shoulder line: WARN
 
 
@@ -121,6 +133,55 @@ def _target(canvas, item, side):
         m = canvas.mask("leg_l", "leg_r")
         return m, m | canvas.mask("body")
     return None, None
+
+
+def flank_band(canvas):
+    """Bool map (canvas size) of the outer chest band (FLANK_BAND) of a race: see `flank`."""
+    f = canvas.data["frames"]["torso"]
+    tgt = canvas.mask("body") & ~canvas.mask("face", "hair")
+    yy, xx = np.nonzero(tgt)
+    ax = np.asarray(f["ax"], float)
+    dx, dy = xx - (float(f["o"][0]) + canvas.pad), yy - (float(f["o"][1]) + canvas.pad)
+    u = (dx * ax[0] + dy * ax[1]) / float(f["lx"])
+    v = (-dx * ax[1] + dy * ax[0]) / float(f["ly"])
+    keep = (np.abs(u) > FLANK_BAND[0]) & (v > FLANK_BAND[1]) & (v < FLANK_BAND[2])
+    band = np.zeros(canvas.size, bool)
+    band[yy[keep], xx[keep]] = True
+    return band
+
+
+def flank_gated(item, skel):
+    """True for the garments `flank` is measured on: torso slot, with sleeves."""
+    return item.get("slot") == "torso" and item.get("sleeve", "sleeveless") != "sleeveless"
+
+
+def flank_share(canvas, item, skel, mask=None):
+    """Share of the race's outer chest band that `item` leaves bare at bind (None: no band)."""
+    band = flank_band(canvas)
+    n = int(band.sum())
+    if n == 0:
+        return None
+    if mask is None:
+        mask = np.zeros(canvas.size, bool)
+        for _, layer, _s in item_layers(canvas, item, skel):
+            mask |= layer[:, :, 3] > 24
+    return float((band & ~mask).sum()) / float(n)
+
+
+def flank_others(canvas, skel):
+    """{item id: flank} of every sleeved torso garment in Rigs/items that fits this race: the
+    reference `flank_x` is taken from. Kept on the canvas (one race, many rows)."""
+    got = getattr(canvas, "_flank_others", None)
+    if got is None:
+        got = {}
+        for iid in core.list_items():
+            it = core.load_item(iid)
+            if flank_gated(it, skel) and not core.missing_frames(it, skel, canvas.data):
+                v = flank_share(canvas, it, skel)
+                if v is not None:
+                    got[iid] = v
+        canvas._flank_others = got
+    return got
 
 
 def check_glove(canvas, item, skel, base):
@@ -456,6 +517,20 @@ def check_pair(canvas, item, skel):
             elif row["spill"] > sw and row["status"] == "ok":
                 row["status"] = "WARN"
                 row["why"].append("%d%% off the body" % (100 * row["spill"]))
+        if flank_gated(item, skel):
+            fl = flank_share(canvas, item, skel, mask)
+            if fl is not None:
+                rest = [v for k, v in flank_others(canvas, skel).items() if k != item["id"]]
+                row["flank"] = round(fl, 3)
+                row["flank_x"] = round(fl - (float(np.median(rest)) if rest else 0.0), 3)
+                if row["flank_x"] > FLANK_X[0]:
+                    row["status"] = "FAIL"
+                    row["why"].append("bares %d%% of the outer chest under the armpits (%d%% more than the race's other garments)"
+                                      % (round(100 * fl), round(100 * row["flank_x"])))
+                elif row["flank_x"] > FLANK_X[1]:
+                    if row["status"] == "ok":
+                        row["status"] = "WARN"
+                    row["why"].append("bares %d%% of the outer chest under the armpits" % round(100 * fl))
         if core.scale_mode(item, skel) == "free":
             along, across = core.frame_stretch(item, skel, race, root, side)
             ratio = along / across

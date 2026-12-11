@@ -11,7 +11,7 @@
  "layer": 2,
  "ease": 1.0,
  "camera": "tilt15",
- "source": "gen_item paint-over: dark_robes/r2_1.png (proxy orc, guide IoU 0.915); frames are the proxy's, not measured",
+ "source": "gen_item paint-over: dark_robes/r4_1.png (proxy orc, guide IoU 0.937); frames are the proxy's, not measured",
  "collar": {
   "U": 0.005,
   "V": -0.2074,
@@ -941,6 +941,14 @@
     8
    ],
    [
+    6,
+    9
+   ],
+   [
+    7,
+    9
+   ],
+   [
     8,
     9
    ],
@@ -986,6 +994,14 @@
    ],
    [
     19,
+    9
+   ],
+   [
+    20,
+    9
+   ],
+   [
+    21,
     9
    ],
    [
