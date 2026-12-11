@@ -23,7 +23,7 @@ from PIL import Image
 
 from . import anim_parts, core, skin
 from .skin import loose_hair, shoulder_capsule
-from .derive import EYE_MIN_CONF, LabelError, _radius, derive_frames, eye_line, hand_parts, label_masks, skin_ramp, skull_frame
+from .derive import EYE_MIN_CONF, PALETTE, LabelError, _radius, derive_frames, eye_line, hand_parts, label_masks, skin_ramp, skull_frame
 
 
 OVERLAY_FEATHER = 0.9    # px (sigma) the head / over-garment overlays' label edge is feathered by
@@ -384,6 +384,91 @@ def build_hair(race, variant):
     return core.load_race(race, variant), "hair: %s" % (hair,)
 
 
+UNDER_FILL = "under_fill.png"
+OVER_PATCH = "over_patch.png"
+UNDER_TRIM = 4.0         # px of the over layer faded along its cut against the arm labels, where the fill is solid
+UNDER_SEAM = 5.0         # px the over layer's other cut edges are feathered by where the fill carries on past them
+OVER_PATCH_RING = 7      # px (ellipse) of the over layer copied down round the patch's footprint, so no seam opens
+ARM_LABELS = ("upperarm_l", "upperarm_r", "forearm_l", "forearm_r", "hand_l", "hand_r")
+
+
+def stored_paint(folder, name, shape):
+    """A pack's stored extra paint (`under_fill.png` / `over_patch.png` in the pack's folder), or
+    None: an RGBA picture (straight alpha) on the pack's canvas. Source files like labels_fix.png:
+    a rebuild or a re-install applies them again (stored_paint_layers), `pack_check paint` guards it.
+
+        under_fill.png   paint for places the painting leaves empty and a moved arm bares (naga_male:
+                         the tail behind the T-posed arms). Laid UNDER the pixels of the `trunk`
+                         overlay (trunk.png, body_layers.trunk_over_feet): over Body, under the
+                         shoulder band, the arms and over.png, so it never hides the body.
+        over_patch.png   a repaint of over-garment anatomy that replaces the over layer in its
+                         footprint (naga_male: the coil's own loop opening closed). It is drawn at
+                         the trunk overlay's level as well, on top of the fill, and over.png is
+                         EMPTIED in its footprint: left in over.png (z 10) it draws above the
+                         shoulder band (z 5), and a lifted arm's armpit skin went under tail scales."""
+    path = os.path.join(folder, name)
+    if not os.path.exists(path):
+        return None
+    px = np.array(Image.open(path).convert("RGBA"))
+    if px.shape[:2] != tuple(shape):
+        raise LabelError("%s is %s, the pack is %s: the painting or its crop changed, redo it"
+                         % (name, px.shape[1::-1], tuple(shape)[::-1]))
+    return px
+
+
+def lay_over(top, bottom):
+    """`top` composited over `bottom` (RGBA uint8, straight alpha)."""
+    ta = top[:, :, 3:4].astype(np.float32) / 255
+    ba = bottom[:, :, 3:4].astype(np.float32) / 255
+    outa = ta + ba * (1 - ta)
+    outc = (top[:, :, :3] * ta + bottom[:, :, :3] * ba * (1 - ta)) / np.maximum(outa, 1e-3)
+    return np.dstack([outc, outa * 255]).round().clip(0, 255).astype(np.uint8)
+
+
+def stored_paint_layers(over, lab, fill, patch):
+    """(over layer, under layer), both pack-size RGBA: what a pack's stored paint makes of its over
+    layer (`over`, pack-size RGBA or None) and what goes under the trunk overlay's own pixels.
+
+    fill:  the over layer is faded UNDER_TRIM px along its cut against the arm labels where the fill
+           is solid (the arm's contour line is baked into that edge; the fill shows through
+           instead), and UNDER_SEAM px along its other cuts that the fill carries on past.
+    patch: laid over the over layer's own pixels (its footprint and OVER_PATCH_RING px round it),
+           that over the fill; the over layer is emptied in the patch's footprint."""
+    h, w = lab.shape[:2]
+    over = np.zeros((h, w, 4), np.uint8) if over is None else over.copy()
+    under = np.zeros((h, w, 4), np.uint8)
+    if fill is not None:
+        arm = np.zeros((h, w), bool)
+        for n in ARM_LABELS:
+            arm |= (lab == np.array(PALETTE[n], np.uint8)).all(axis=2)
+        fa = fill[:, :, 3]
+        d = cv2.distanceTransform((~arm).astype(np.uint8), cv2.DIST_L2, 5)
+        fade = np.where(fa >= 253, np.clip((d - 1.0) / UNDER_TRIM, 0, 1), 1.0)
+        over[:, :, 3] = np.round(over[:, :, 3] * fade).astype(np.uint8)
+        om = over[:, :, 3] > 128
+        beyond = (fa > 250) & ~om
+        near = cv2.dilate(beyond.astype(np.uint8), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (13, 13))) > 0
+        d2 = cv2.distanceTransform((~beyond).astype(np.uint8), cv2.DIST_L2, 5)
+        fade2 = np.where(om & near & (fa > 250), np.clip((d2 - 0.5) / UNDER_SEAM, 0, 1), 1.0)
+        over[:, :, 3] = np.round(over[:, :, 3] * fade2).astype(np.uint8)
+        under = fill
+    if patch is not None:
+        foot = patch[:, :, 3] > 0
+        k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * OVER_PATCH_RING + 1, 2 * OVER_PATCH_RING + 1))
+        ring = cv2.dilate(foot.astype(np.uint8), k) > 0
+        below = over.copy()
+        below[~ring] = 0
+        under = lay_over(lay_over(patch, below), under)
+        over[foot, 3] = 0
+    return over, under
+
+
+def _crop_alpha(rgba):
+    ys, xs = np.nonzero(rgba[:, :, 3] > 0)
+    x0, x1, y0, y1 = int(xs.min()), int(xs.max()) + 1, int(ys.min()), int(ys.max()) + 1
+    return rgba[y0:y1, x0:x1], (x0, y0)
+
+
 def write_overlays(folder, body_rgba, lab, frames=None, feet=()):
     """Body pixels that must be drawn again ABOVE worn items: the head (over
     collars and capes) and any over-garment anatomy (crests, fins, tail coils).
@@ -392,9 +477,14 @@ def write_overlays(folder, body_rgba, lab, frames=None, feet=()):
     With `frames`, also `bare` (the head's box with the head removed, shown under
     enclosing headwear) and `trunk` (the trunk round the feet, drawn over boots). `feet` = the
     pack's foot cut-outs: `bare` is written without them, because the feet are drawn as their own
-    pieces (core.py, enclosing footwear)."""
+    pieces (core.py, enclosing footwear).
+    A pack's stored paint (stored_paint: under_fill.png, over_patch.png) is laid under the `trunk`
+    overlay's pixels and trims `over` (stored_paint_layers); any pack with these files gets them."""
     masks = label_masks(lab)
     out = {}
+    fill = stored_paint(folder, UNDER_FILL, lab.shape[:2])
+    patch = stored_paint(folder, OVER_PATCH, lab.shape[:2])
+    under = None            # stored paint for under the trunk overlay's pixels (stored_paint_layers)
     groups = {"head": ("face", "hair"), "over": ("over_garment",)}
     for name, labels in groups.items():
         m = np.zeros(lab.shape[:2], bool)
@@ -402,9 +492,12 @@ def write_overlays(folder, body_rgba, lab, frames=None, feet=()):
             if l in masks:
                 m |= masks[l]
         path = os.path.join(folder, name + ".png")
+        stored = name == "over" and (fill is not None or patch is not None)
         if not m.any():
             if os.path.exists(path):
                 os.remove(path)
+            if stored:
+                _, under = stored_paint_layers(None, lab, fill, patch)
             continue
         ys, xs = np.nonzero(m)
         x0, x1, y0, y1 = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1
@@ -414,24 +507,45 @@ def write_overlays(folder, body_rgba, lab, frames=None, feet=()):
         soft = cv2.GaussianBlur(m.astype(np.float32), (0, 0), OVERLAY_FEATHER)[y0:y1, x0:x1]
         soft = np.clip((soft - 0.25) / 0.5, 0.0, 1.0)
         cut[:, :, 3] = np.round(cut[:, :, 3] * soft).astype(np.uint8)
-        Image.fromarray(cut, "RGBA").save(path, optimize=True)
-        out[name] = {"file": name + ".png", "offset": [int(x0), int(y0)]}
-    hair = hair_overlay(folder, body_rgba, masks, frames)
-    if frames is not None:
-        for name, patch in (("bare", bare_patch(body_rgba, masks, frames)),
-                            ("trunk", trunk_patch(body_rgba, masks, frames))):
-            path = os.path.join(folder, name + ".png")
-            if patch is None:
+        if stored:
+            whole = np.zeros(body_rgba.shape, np.uint8)
+            whole[y0:y1, x0:x1] = cut
+            whole, under = stored_paint_layers(whole, lab, fill, patch)
+            if not (whole[:, :, 3] > 0).any():
                 if os.path.exists(path):
                     os.remove(path)
                 continue
+            cut, (x0, y0) = _crop_alpha(whole)
+        Image.fromarray(cut, "RGBA").save(path, optimize=True)
+        out[name] = {"file": name + ".png", "offset": [int(x0), int(y0)]}
+    hair = hair_overlay(folder, body_rgba, masks, frames)
+    if fill is not None or patch is not None:
+        if under is None:
+            _, under = stored_paint_layers(None, lab, fill, patch)
+        if not (under[:, :, 3] > 0).any():
+            under = None
+    if frames is not None or under is not None:
+        for name, piece in (("bare", bare_patch(body_rgba, masks, frames) if frames is not None else None),
+                            ("trunk", trunk_patch(body_rgba, masks, frames) if frames is not None else None)):
+            path = os.path.join(folder, name + ".png")
+            if name == "trunk" and under is not None:
+                # the stored paint goes UNDER the trunk patch's own pixels; trunk.png grows to hold it
+                whole = np.zeros(body_rgba.shape, np.uint8)
+                if piece is not None:
+                    px0, py0 = piece[1]
+                    whole[py0:py0 + piece[0].shape[0], px0:px0 + piece[0].shape[1]] = piece[0]
+                piece = _crop_alpha(lay_over(whole, under))
+            if piece is None:
+                if os.path.exists(path) and frames is not None:
+                    os.remove(path)
+                continue
             if name == "bare" and feet:
-                x0, y0 = patch[1]
-                gone = parts_mask(feet, body_rgba.shape[:2])[y0:y0 + patch[0].shape[0], x0:x0 + patch[0].shape[1]]
-                patch[0][gone] = 0
-            Image.fromarray(patch[0], "RGBA").save(path, optimize=True)
-            out[name] = {"file": name + ".png", "offset": [int(patch[1][0]), int(patch[1][1])],
-                         "size": [int(patch[0].shape[1]), int(patch[0].shape[0])]}
+                x0, y0 = piece[1]
+                gone = parts_mask(feet, body_rgba.shape[:2])[y0:y0 + piece[0].shape[0], x0:x0 + piece[0].shape[1]]
+                piece[0][gone] = 0
+            Image.fromarray(piece[0], "RGBA").save(path, optimize=True)
+            out[name] = {"file": name + ".png", "offset": [int(piece[1][0]), int(piece[1][1])],
+                         "size": [int(piece[0].shape[1]), int(piece[0].shape[0])]}
     if hair:
         out["hair"] = hair          # last: the order build_hair leaves, so a rebuild keeps the file's key order
     return out

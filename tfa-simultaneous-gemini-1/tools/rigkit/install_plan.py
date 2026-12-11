@@ -810,7 +810,8 @@ def install(painting, race, variant, guide=None, match=None, match_by="span", wo
             keep_legs=False, keep_shoulder_cut=False, head_snap=True, debug=None, hair="guide",
             snap_symmetric=False, contour="paint", save_label_fix=None):
     """Make a race pack from a painting and its guide. A labels_fix.png in the pack's folder is
-    applied to the derived label map (label_patch). `save_label_fix` = a note: do not install;
+    applied to the derived label map (label_patch). Its under_fill.png and over_patch.png (stored
+    paint, build_race.stored_paint) are kept and applied by the build. `save_label_fix` = a note: do not install;
     store the difference between the pack's hand-edited labels.png and the map this install
     derives as labels_fix.png."""
     guide = guide or guide_prefix_for(painting)
@@ -917,6 +918,12 @@ def install(painting, race, variant, guide=None, match=None, match_by="span", wo
     notes.extend(more)
     if patch is not None:
         apply_label_patch(lab, patch, opaque, notes)        # the note only: the pixels are in already
+    # the pack's stored paint (build_race.stored_paint) is a source file like the label fix: nothing
+    # here removes it, build_race.build below lays it into trunk.png / over.png again (it refuses a
+    # file that is not on the new canvas), and `pack_check paint` fails if it was not applied
+    for name in (build_race.UNDER_FILL, build_race.OVER_PATCH):
+        if os.path.exists(os.path.join(out, name)):
+            notes.append("%s: the pack's stored paint, kept and applied by build_race" % name)
 
     os.makedirs(out, exist_ok=True)
     Image.fromarray(body, "RGBA").save(os.path.join(out, "body.png"), optimize=True)

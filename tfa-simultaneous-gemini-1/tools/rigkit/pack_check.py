@@ -1,9 +1,10 @@
-"""Three whole-cast sanity checks on the default race packs, all cheap (seconds).
+"""Four whole-cast sanity checks on the default race packs, all cheap (seconds).
 
     python -m tools.rigkit.pack_check            every check; exit 1 on any FAIL
     python -m tools.rigkit.pack_check held       only the held-item proportion check
     python -m tools.rigkit.pack_check seam       only the head-seam check
     python -m tools.rigkit.pack_check fix        only the stored-label-fix check
+    python -m tools.rigkit.pack_check paint      only the stored-paint check
     python -m tools.rigkit.pack_check --verbose  every row, not only the flagged ones
 
 HELD (held-item proportion, 2026-12-08: "the axe looks enormous on that Naga"). A held item is
@@ -49,6 +50,17 @@ on painted body (body.png alpha >= 128, the mask install_plan applies the fix un
 label in labels.png. FAIL on any pixel that does not: a re-install, a labels.png edit or a repaint
 dropped a reviewed fix. This is what guards the dwarves, orc_female and half_orc_female.
 
+PAINT (stored paint still applied, and on the right layer, 2026-12-11). A pack's under_fill.png and
+over_patch.png (build_race.stored_paint; naga_male: the tail behind the arms and the coil's loop
+opening) are source files that build_race lays into the pack's overlays. Two rows per pack:
+  under  every opaque under_fill pixel (alpha >= 128) is opaque in trunk.png, and where the fill is
+         solid and nothing lies over it (no over_patch near, not a trunk-labelled pixel) trunk.png
+         has the fill's colour.
+  patch  every opaque over_patch pixel is opaque in trunk.png, with the patch's colour where the
+         patch is solid, and over.png is EMPTY in the patch's whole footprint: the patch belongs
+         under the shoulder band (z 5), and left in over.png (z 10) it covers a lifted arm's armpit.
+FAIL on any pixel: a rebuild ignored the files, or someone composited the patch into over.png again.
+
 KNOWN rows are reviewed findings: listed with the value recorded, a row must stay within the band
 of it (so it cannot drift unnoticed), and is reported as "known". One that comes under the limit
 is a FAIL that asks for the row to be taken out.
@@ -62,6 +74,7 @@ from PIL import Image
 
 from . import core
 from .derive import PALETTE
+from .build_race import OVER_PATCH, OVER_PATCH_RING, UNDER_FILL
 from .install_plan import LABEL_FIX, measures
 
 REF_ITEM = "handaxe"
@@ -196,6 +209,64 @@ def label_fix_mismatch(race, variant="default"):
     return int(sel.sum()), int(bad.sum())
 
 
+PAINT_TOL = 2          # 8-bit colour steps a stored-paint pixel may differ by in the overlay
+
+
+def _overlay_full(folder, rj, name, shape):
+    """A pack overlay on the pack's canvas (RGBA uint8; all zero when the pack has none)."""
+    full = np.zeros(shape + (4,), np.uint8)
+    ov = rj.get("overlays", {}).get(name)
+    if ov is None:
+        return full
+    im = np.array(Image.open(os.path.join(folder, ov["file"])).convert("RGBA"))
+    x, y = ov["offset"]
+    full[y:y + im.shape[0], x:x + im.shape[1]] = im
+    return full
+
+
+def stored_paint_mismatch(race, variant="default"):
+    """{"under": (px, bad), "patch": (px, bad)} for the stored-paint files the pack has (PAINT in the
+    module text); bad = -1 when the file is not on the pack's canvas. {} when it has neither."""
+    folder = core.race_dir(race, variant)
+    paths = {k: os.path.join(folder, f) for k, f in (("under", UNDER_FILL), ("patch", OVER_PATCH))}
+    if not any(os.path.exists(p) for p in paths.values()):
+        return {}
+    rj = core.load_json(os.path.join(folder, "race.json"))
+    lab = np.array(Image.open(os.path.join(folder, "labels.png")).convert("RGB"))
+    shape = lab.shape[:2]
+    src = {k: np.array(Image.open(p).convert("RGBA")) if os.path.exists(p) else None for k, p in paths.items()}
+    out = {}
+    for k, px in src.items():
+        if px is not None and px.shape[:2] != shape:
+            out[k] = (int((px[:, :, 3] >= 128).sum()), -1)
+            src[k] = None
+    trunk = _overlay_full(folder, rj, "trunk", shape)
+    over = _overlay_full(folder, rj, "over", shape)
+
+    def off(px):        # colour differs from trunk.png by more than PAINT_TOL
+        return (np.abs(trunk[:, :, :3].astype(np.int32) - px[:, :, :3].astype(np.int32)) > PAINT_TOL).any(axis=2)
+
+    patch = src["patch"]
+    near_patch = np.zeros(shape, bool)
+    if patch is not None:
+        k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * OVER_PATCH_RING + 1, 2 * OVER_PATCH_RING + 1))
+        near_patch = cv2.dilate((patch[:, :, 3] > 0).astype(np.uint8), k) > 0
+    trunk_lab = (lab == np.array(PALETTE["body"])).all(axis=2)
+    if src["under"] is not None:
+        fill = src["under"]
+        sel = fill[:, :, 3] >= 128
+        bad = sel & (trunk[:, :, 3] < 128)
+        bad |= (fill[:, :, 3] == 255) & ~near_patch & ~trunk_lab & ((trunk[:, :, 3] < 255) | off(fill))
+        out["under"] = (int(sel.sum()), int(bad.sum()))
+    if patch is not None:
+        sel = patch[:, :, 3] >= 128
+        bad = sel & (trunk[:, :, 3] < 128)
+        bad |= (patch[:, :, 3] == 255) & ~trunk_lab & ((trunk[:, :, 3] < 255) | off(patch))
+        bad |= (patch[:, :, 3] > 0) & (over[:, :, 3] > 0)
+        out["patch"] = (int(sel.sum()), int(bad.sum()))
+    return out
+
+
 def judge(value, limit, known, band):
     if value is None:
         return "n/a", False
@@ -208,7 +279,7 @@ def judge(value, limit, known, band):
     return ("FAIL" if value > limit else "ok"), value > limit
 
 
-def run(which=("held", "seam", "fix"), verbose=False, out=sys.stdout):
+def run(which=("held", "seam", "fix", "paint"), verbose=False, out=sys.stdout):
     failures = 0
     packs = default_packs()
     if "held" in which:
@@ -250,6 +321,26 @@ def run(which=("held", "seam", "fix"), verbose=False, out=sys.stdout):
             if verbose or verdict != "ok":
                 out.write("  %-22s %6d px  %s\n" % (r, px, verdict))
         out.write("  %d packs with a fix\n" % n)
+    if "paint" in which:
+        out.write("=== stored paint: %s in trunk.png; %s in trunk.png and out of over.png ===\n" % (UNDER_FILL, OVER_PATCH))
+        n = 0
+        for r in packs:
+            m = stored_paint_mismatch(r)
+            n += bool(m)
+            for row, fname in (("under", UNDER_FILL), ("patch", OVER_PATCH)):
+                if row not in m:
+                    continue
+                px, bad = m[row]
+                if bad < 0:
+                    verdict = "FAIL (%s is not on the pack's canvas: redo it)" % fname
+                elif bad:
+                    verdict = "FAIL (%d px of %s not applied as built by build_race: rebuild the pack)" % (bad, fname)
+                else:
+                    verdict = "ok"
+                failures += verdict != "ok"
+                if verbose or verdict != "ok":
+                    out.write("  %-22s %-6s %6d px  %s\n" % (r, row, px, verdict))
+        out.write("  %d packs with stored paint\n" % n)
     out.write("pack_check: %d failure(s)\n" % failures)
     return failures
 
@@ -257,7 +348,7 @@ def run(which=("held", "seam", "fix"), verbose=False, out=sys.stdout):
 def main(argv=None):
     args = list(argv if argv is not None else sys.argv[1:])
     verbose = "--verbose" in args
-    which = tuple(a for a in args if a in ("held", "seam", "fix")) or ("held", "seam", "fix")
+    which = tuple(a for a in args if a in ("held", "seam", "fix", "paint")) or ("held", "seam", "fix", "paint")
     return 1 if run(which, verbose) else 0
 
 
