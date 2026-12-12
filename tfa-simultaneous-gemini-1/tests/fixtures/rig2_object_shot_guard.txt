@@ -2,116 +2,525 @@
 ## Recorded by tests/rig2_object_shot_guard_test.gd -- --record-golden (flag off, then on).
 ## Re-record rule: a commit that changes a clip, a hold or hand_reach re-records in the same commit and names the lines.
 OBJECT flag=off human/longsword      body r=21.6 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=off human/longsword      body r=21.6 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
 OBJECT flag=off human/dagger         body r=21.6 | door+0=MISS door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=off human/dagger         body r=21.6 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
 OBJECT flag=off human/mace           body r=21.6 | door+0=MISS door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=off human/mace           body r=21.6 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
 OBJECT flag=off human/handaxe        body r=21.6 | door+0=MISS door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=off human/handaxe        body r=21.6 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
 OBJECT flag=off human/spear          body r=21.6 | door+0=MISS door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=off human/spear          body r=21.6 | box16+0=MISS box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
 OBJECT flag=off human/greatsword     body r=21.6 | door+0=MISS door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=off human/greatsword     body r=21.6 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
+OBJECT flag=off human/stilleto       body r=21.6 | door+0=MISS door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=off human/stilleto       body r=21.6 | box16+0=MISS box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
+OBJECT flag=off human/rapier         body r=21.6 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=off human/rapier         body r=21.6 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
+OBJECT flag=off human/sickle         body r=21.6 | door+0=MISS door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=off human/sickle         body r=21.6 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
+OBJECT flag=off human/shortsword     body r=21.6 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=off human/shortsword     body r=21.6 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
 OBJECT flag=off human_f/longsword    body r=21.6 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=off human_f/longsword    body r=21.6 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
 OBJECT flag=off human_f/dagger       body r=21.6 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=off human_f/dagger       body r=21.6 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
 OBJECT flag=off human_f/mace         body r=21.6 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=off human_f/mace         body r=21.6 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
 OBJECT flag=off human_f/handaxe      body r=21.6 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=off human_f/handaxe      body r=21.6 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
 OBJECT flag=off human_f/spear        body r=21.6 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=off human_f/spear        body r=21.6 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
 OBJECT flag=off human_f/greatsword   body r=21.6 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=off human_f/greatsword   body r=21.6 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
+OBJECT flag=off human_f/stilleto     body r=21.6 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=off human_f/stilleto     body r=21.6 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
+OBJECT flag=off human_f/rapier       body r=21.6 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=off human_f/rapier       body r=21.6 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
+OBJECT flag=off human_f/sickle       body r=21.6 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=off human_f/sickle       body r=21.6 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
+OBJECT flag=off human_f/shortsword   body r=21.6 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=off human_f/shortsword   body r=21.6 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
 OBJECT flag=off dwarf/longsword      body r=21.6 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=off dwarf/longsword      body r=21.6 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
 OBJECT flag=off dwarf/dagger         body r=21.6 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=off dwarf/dagger         body r=21.6 | box16+0=hit box16+12=MISS box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=MISS
 OBJECT flag=off dwarf/mace           body r=21.6 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=off dwarf/mace           body r=21.6 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
 OBJECT flag=off dwarf/handaxe        body r=21.6 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=off dwarf/handaxe        body r=21.6 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
 OBJECT flag=off dwarf/spear          body r=21.6 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=off dwarf/spear          body r=21.6 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
 OBJECT flag=off dwarf/greatsword     body r=21.6 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=off dwarf/greatsword     body r=21.6 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
+OBJECT flag=off dwarf/stilleto       body r=21.6 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=off dwarf/stilleto       body r=21.6 | box16+0=hit box16+12=MISS box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=MISS
+OBJECT flag=off dwarf/rapier         body r=21.6 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=off dwarf/rapier         body r=21.6 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
+OBJECT flag=off dwarf/sickle         body r=21.6 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=off dwarf/sickle         body r=21.6 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
+OBJECT flag=off dwarf/shortsword     body r=21.6 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=off dwarf/shortsword     body r=21.6 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
 OBJECT flag=off orc/longsword        body r=27.9 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=off orc/longsword        body r=27.9 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
 OBJECT flag=off orc/dagger           body r=27.9 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=off orc/dagger           body r=27.9 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
 OBJECT flag=off orc/mace             body r=27.9 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=off orc/mace             body r=27.9 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
 OBJECT flag=off orc/handaxe          body r=27.9 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=off orc/handaxe          body r=27.9 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
 OBJECT flag=off orc/spear            body r=27.9 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=off orc/spear            body r=27.9 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
 OBJECT flag=off orc/greatsword       body r=27.9 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=off orc/greatsword       body r=27.9 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
+OBJECT flag=off orc/stilleto         body r=27.9 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=off orc/stilleto         body r=27.9 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
+OBJECT flag=off orc/rapier           body r=27.9 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=off orc/rapier           body r=27.9 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
+OBJECT flag=off orc/sickle           body r=27.9 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=off orc/sickle           body r=27.9 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
+OBJECT flag=off orc/shortsword       body r=27.9 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=off orc/shortsword       body r=27.9 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
+OBJECT flag=off orc_f/dagger         body r=27.9 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=off orc_f/dagger         body r=27.9 | box16+0=MISS box16+12=MISS box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
+OBJECT flag=off orc_f/stilleto       body r=27.9 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=off orc_f/stilleto       body r=27.9 | box16+0=MISS box16+12=MISS box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
+OBJECT flag=off orc_f/rapier         body r=27.9 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=off orc_f/rapier         body r=27.9 | box16+0=MISS box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
+OBJECT flag=off orc_f/sickle         body r=27.9 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=off orc_f/sickle         body r=27.9 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
+OBJECT flag=off orc_f/shortsword     body r=27.9 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=off orc_f/shortsword     body r=27.9 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
+OBJECT flag=off half_orc/dagger      body r=21.6 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=off half_orc/dagger      body r=21.6 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
+OBJECT flag=off half_orc/stilleto    body r=21.6 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=off half_orc/stilleto    body r=21.6 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
+OBJECT flag=off half_orc/rapier      body r=21.6 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=off half_orc/rapier      body r=21.6 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
+OBJECT flag=off half_orc/sickle      body r=21.6 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=off half_orc/sickle      body r=21.6 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
+OBJECT flag=off half_orc/shortsword  body r=21.6 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=off half_orc/shortsword  body r=21.6 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
+OBJECT flag=off saurian/dagger       body r=24.8 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=off saurian/dagger       body r=24.8 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
+OBJECT flag=off saurian/stilleto     body r=24.8 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=off saurian/stilleto     body r=24.8 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
+OBJECT flag=off saurian/rapier       body r=24.8 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=off saurian/rapier       body r=24.8 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
+OBJECT flag=off saurian/sickle       body r=24.8 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=off saurian/sickle       body r=24.8 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
+OBJECT flag=off saurian/shortsword   body r=24.8 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=off saurian/shortsword   body r=24.8 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
+OBJECT flag=off sobruaro/dagger      body r=24.8 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=off sobruaro/dagger      body r=24.8 | box16+0=MISS box16+12=MISS box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=MISS crate+10+12=MISS
+OBJECT flag=off sobruaro/stilleto    body r=24.8 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=off sobruaro/stilleto    body r=24.8 | box16+0=MISS box16+12=MISS box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=MISS crate+10+12=MISS
+OBJECT flag=off sobruaro/rapier      body r=24.8 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=off sobruaro/rapier      body r=24.8 | box16+0=MISS box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
+OBJECT flag=off sobruaro/sickle      body r=24.8 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=off sobruaro/sickle      body r=24.8 | box16+0=MISS box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
+OBJECT flag=off sobruaro/shortsword  body r=24.8 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=off sobruaro/shortsword  body r=24.8 | box16+0=MISS box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
+OBJECT flag=off sobruaro_f/dagger    body r=24.8 | door+0=MISS door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=off sobruaro_f/dagger    body r=24.8 | box16+0=MISS box16+12=MISS box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=MISS crate+10+12=MISS
+OBJECT flag=off sobruaro_f/stilleto  body r=24.8 | door+0=MISS door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=off sobruaro_f/stilleto  body r=24.8 | box16+0=MISS box16+12=MISS box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=MISS crate+10+12=MISS
+OBJECT flag=off sobruaro_f/rapier    body r=24.8 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=off sobruaro_f/rapier    body r=24.8 | box16+0=MISS box16+12=MISS box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
+OBJECT flag=off sobruaro_f/sickle    body r=24.8 | door+0=MISS door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=off sobruaro_f/sickle    body r=24.8 | box16+0=MISS box16+12=MISS box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
+OBJECT flag=off sobruaro_f/shortsword body r=24.8 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=off sobruaro_f/shortsword body r=24.8 | box16+0=MISS box16+12=MISS box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
+OBJECT flag=off draconian/dagger     body r=24.8 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=off draconian/dagger     body r=24.8 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
+OBJECT flag=off draconian/stilleto   body r=24.8 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=off draconian/stilleto   body r=24.8 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
+OBJECT flag=off draconian/rapier     body r=24.8 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=off draconian/rapier     body r=24.8 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
+OBJECT flag=off draconian/sickle     body r=24.8 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=off draconian/sickle     body r=24.8 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
+OBJECT flag=off draconian/shortsword body r=24.8 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=off draconian/shortsword body r=24.8 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
+OBJECT flag=off gnome/dagger         body r=15.3 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=off gnome/dagger         body r=15.3 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
+OBJECT flag=off gnome/stilleto       body r=15.3 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=off gnome/stilleto       body r=15.3 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
+OBJECT flag=off gnome/rapier         body r=15.3 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=off gnome/rapier         body r=15.3 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
+OBJECT flag=off gnome/sickle         body r=15.3 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=off gnome/sickle         body r=15.3 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
+OBJECT flag=off gnome/shortsword     body r=15.3 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=off gnome/shortsword     body r=15.3 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
 SHOT   flag=off human/shortbow   point blank    | +0=TARGET +8=TARGET +24=TARGET +60=TARGET
 SHOT   flag=off human/shortbow   wall ahead 64px | +0=WALL +8=WALL +16=WALL
 SHOT   flag=off human/shortbow   wall ahead 16px | +0=TARGET +8=WALL +16=WALL
 SHOT   flag=off human/shortbow   wall beside    | x+=TARGET x-=TARGET
+SHOT   flag=off human/shortbow   bodies about   | behind10=TARGET behind20=TARGET same=TARGET left20=TARGET right20=TARGET deck12=TARGET
 SHOT   flag=off human/pistol     point blank    | +0=TARGET +8=TARGET +24=TARGET +60=TARGET
 SHOT   flag=off human/pistol     wall ahead 64px | +0=WALL +8=WALL +16=WALL
 SHOT   flag=off human/pistol     wall ahead 16px | +0=TARGET +8=TARGET +16=TARGET
 SHOT   flag=off human/pistol     wall beside    | x+=TARGET x-=TARGET
+SHOT   flag=off human/pistol     bodies about   | behind10=TARGET behind20=TARGET same=TARGET left20=TARGET right20=TARGET deck12=TARGET
 SHOT   flag=off human_f/shortbow point blank    | +0=TARGET +8=TARGET +24=TARGET +60=TARGET
 SHOT   flag=off human_f/shortbow wall ahead 64px | +0=WALL +8=WALL +16=WALL
 SHOT   flag=off human_f/shortbow wall ahead 16px | +0=WALL +8=WALL +16=WALL
 SHOT   flag=off human_f/shortbow wall beside    | x+=TARGET x-=TARGET
+SHOT   flag=off human_f/shortbow bodies about   | behind10=TARGET behind20=TARGET same=TARGET left20=TARGET right20=TARGET deck12=ALLY
 SHOT   flag=off human_f/pistol   point blank    | +0=TARGET +8=TARGET +24=TARGET +60=TARGET
 SHOT   flag=off human_f/pistol   wall ahead 64px | +0=WALL +8=WALL +16=WALL
 SHOT   flag=off human_f/pistol   wall ahead 16px | +0=WALL +8=WALL +16=WALL
 SHOT   flag=off human_f/pistol   wall beside    | x+=TARGET x-=TARGET
+SHOT   flag=off human_f/pistol   bodies about   | behind10=TARGET behind20=TARGET same=TARGET left20=TARGET right20=TARGET deck12=TARGET
 SHOT   flag=off dwarf/shortbow   point blank    | +0=TARGET +8=TARGET +24=TARGET +60=TARGET
 SHOT   flag=off dwarf/shortbow   wall ahead 64px | +0=WALL +8=WALL +16=WALL
 SHOT   flag=off dwarf/shortbow   wall ahead 16px | +0=WALL +8=WALL +16=WALL
 SHOT   flag=off dwarf/shortbow   wall beside    | x+=TARGET x-=TARGET
+SHOT   flag=off dwarf/shortbow   bodies about   | behind10=TARGET behind20=TARGET same=TARGET left20=TARGET right20=TARGET deck12=ALLY
 SHOT   flag=off dwarf/pistol     point blank    | +0=TARGET +8=TARGET +24=TARGET +60=TARGET
 SHOT   flag=off dwarf/pistol     wall ahead 64px | +0=WALL +8=WALL +16=WALL
 SHOT   flag=off dwarf/pistol     wall ahead 16px | +0=WALL +8=WALL +16=WALL
 SHOT   flag=off dwarf/pistol     wall beside    | x+=TARGET x-=TARGET
+SHOT   flag=off dwarf/pistol     bodies about   | behind10=TARGET behind20=TARGET same=TARGET left20=TARGET right20=TARGET deck12=TARGET
 SHOT   flag=off orc/shortbow     point blank    | +0=TARGET +8=TARGET +24=TARGET +60=TARGET
 SHOT   flag=off orc/shortbow     wall ahead 64px | +0=WALL +8=WALL +16=WALL
 SHOT   flag=off orc/shortbow     wall ahead 16px | +0=WALL +8=WALL +16=WALL
 SHOT   flag=off orc/shortbow     wall beside    | x+=TARGET x-=TARGET
+SHOT   flag=off orc/shortbow     bodies about   | behind10=TARGET behind20=TARGET same=TARGET left20=TARGET right20=TARGET deck12=TARGET
 SHOT   flag=off orc/pistol       point blank    | +0=TARGET +8=TARGET +24=TARGET +60=TARGET
 SHOT   flag=off orc/pistol       wall ahead 64px | +0=WALL +8=WALL +16=WALL
 SHOT   flag=off orc/pistol       wall ahead 16px | +0=TARGET +8=WALL +16=WALL
 SHOT   flag=off orc/pistol       wall beside    | x+=TARGET x-=TARGET
+SHOT   flag=off orc/pistol       bodies about   | behind10=TARGET behind20=TARGET same=TARGET left20=TARGET right20=TARGET deck12=TARGET
+SHOT   flag=off orc_f/shortbow   point blank    | +0=TARGET +8=TARGET +24=TARGET +60=TARGET
+SHOT   flag=off orc_f/shortbow   wall ahead 64px | +0=WALL +8=WALL +16=WALL
+SHOT   flag=off orc_f/shortbow   wall ahead 16px | +0=WALL +8=WALL +16=WALL
+SHOT   flag=off orc_f/shortbow   wall beside    | x+=TARGET x-=TARGET
+SHOT   flag=off orc_f/shortbow   bodies about   | behind10=TARGET behind20=TARGET same=TARGET left20=TARGET right20=TARGET deck12=ALLY
+SHOT   flag=off orc_f/pistol     point blank    | +0=TARGET +8=TARGET +24=TARGET +60=TARGET
+SHOT   flag=off orc_f/pistol     wall ahead 64px | +0=WALL +8=WALL +16=WALL
+SHOT   flag=off orc_f/pistol     wall ahead 16px | +0=TARGET +8=WALL +16=WALL
+SHOT   flag=off orc_f/pistol     wall beside    | x+=TARGET x-=TARGET
+SHOT   flag=off orc_f/pistol     bodies about   | behind10=TARGET behind20=TARGET same=TARGET left20=TARGET right20=TARGET deck12=TARGET
+SHOT   flag=off half_orc/shortbow point blank    | +0=TARGET +8=TARGET +24=TARGET +60=TARGET
+SHOT   flag=off half_orc/shortbow wall ahead 64px | +0=WALL +8=WALL +16=WALL
+SHOT   flag=off half_orc/shortbow wall ahead 16px | +0=WALL +8=WALL +16=WALL
+SHOT   flag=off half_orc/shortbow wall beside    | x+=TARGET x-=TARGET
+SHOT   flag=off half_orc/shortbow bodies about   | behind10=TARGET behind20=TARGET same=TARGET left20=TARGET right20=TARGET deck12=ALLY
+SHOT   flag=off half_orc/pistol  point blank    | +0=TARGET +8=TARGET +24=TARGET +60=TARGET
+SHOT   flag=off half_orc/pistol  wall ahead 64px | +0=WALL +8=WALL +16=WALL
+SHOT   flag=off half_orc/pistol  wall ahead 16px | +0=WALL +8=WALL +16=WALL
+SHOT   flag=off half_orc/pistol  wall beside    | x+=TARGET x-=TARGET
+SHOT   flag=off half_orc/pistol  bodies about   | behind10=TARGET behind20=TARGET same=TARGET left20=TARGET right20=TARGET deck12=TARGET
+SHOT   flag=off saurian/shortbow point blank    | +0=TARGET +8=TARGET +24=TARGET +60=TARGET
+SHOT   flag=off saurian/shortbow wall ahead 64px | +0=WALL +8=WALL +16=WALL
+SHOT   flag=off saurian/shortbow wall ahead 16px | +0=WALL +8=WALL +16=WALL
+SHOT   flag=off saurian/shortbow wall beside    | x+=TARGET x-=TARGET
+SHOT   flag=off saurian/shortbow bodies about   | behind10=TARGET behind20=TARGET same=TARGET left20=TARGET right20=TARGET deck12=ALLY
+SHOT   flag=off saurian/pistol   point blank    | +0=TARGET +8=TARGET +24=TARGET +60=TARGET
+SHOT   flag=off saurian/pistol   wall ahead 64px | +0=WALL +8=WALL +16=WALL
+SHOT   flag=off saurian/pistol   wall ahead 16px | +0=TARGET +8=WALL +16=WALL
+SHOT   flag=off saurian/pistol   wall beside    | x+=TARGET x-=TARGET
+SHOT   flag=off saurian/pistol   bodies about   | behind10=TARGET behind20=TARGET same=TARGET left20=TARGET right20=TARGET deck12=TARGET
+SHOT   flag=off sobruaro/shortbow point blank    | +0=TARGET +8=TARGET +24=TARGET +60=TARGET
+SHOT   flag=off sobruaro/shortbow wall ahead 64px | +0=WALL +8=WALL +16=WALL
+SHOT   flag=off sobruaro/shortbow wall ahead 16px | +0=WALL +8=WALL +16=WALL
+SHOT   flag=off sobruaro/shortbow wall beside    | x+=TARGET x-=TARGET
+SHOT   flag=off sobruaro/shortbow bodies about   | behind10=TARGET behind20=TARGET same=TARGET left20=TARGET right20=TARGET deck12=ALLY
+SHOT   flag=off sobruaro/pistol  point blank    | +0=TARGET +8=TARGET +24=TARGET +60=TARGET
+SHOT   flag=off sobruaro/pistol  wall ahead 64px | +0=WALL +8=WALL +16=WALL
+SHOT   flag=off sobruaro/pistol  wall ahead 16px | +0=TARGET +8=WALL +16=WALL
+SHOT   flag=off sobruaro/pistol  wall beside    | x+=TARGET x-=TARGET
+SHOT   flag=off sobruaro/pistol  bodies about   | behind10=TARGET behind20=TARGET same=TARGET left20=TARGET right20=TARGET deck12=TARGET
+SHOT   flag=off sobruaro_f/shortbow point blank    | +0=TARGET +8=TARGET +24=TARGET +60=TARGET
+SHOT   flag=off sobruaro_f/shortbow wall ahead 64px | +0=WALL +8=WALL +16=WALL
+SHOT   flag=off sobruaro_f/shortbow wall ahead 16px | +0=TARGET +8=WALL +16=WALL
+SHOT   flag=off sobruaro_f/shortbow wall beside    | x+=TARGET x-=TARGET
+SHOT   flag=off sobruaro_f/shortbow bodies about   | behind10=TARGET behind20=TARGET same=TARGET left20=TARGET right20=TARGET deck12=TARGET
+SHOT   flag=off sobruaro_f/pistol point blank    | +0=TARGET +8=TARGET +24=TARGET +60=TARGET
+SHOT   flag=off sobruaro_f/pistol wall ahead 64px | +0=WALL +8=WALL +16=WALL
+SHOT   flag=off sobruaro_f/pistol wall ahead 16px | +0=TARGET +8=TARGET +16=TARGET
+SHOT   flag=off sobruaro_f/pistol wall beside    | x+=TARGET x-=TARGET
+SHOT   flag=off sobruaro_f/pistol bodies about   | behind10=TARGET behind20=TARGET same=TARGET left20=TARGET right20=TARGET deck12=TARGET
+SHOT   flag=off draconian/shortbow point blank    | +0=TARGET +8=TARGET +24=TARGET +60=TARGET
+SHOT   flag=off draconian/shortbow wall ahead 64px | +0=WALL +8=WALL +16=WALL
+SHOT   flag=off draconian/shortbow wall ahead 16px | +0=WALL +8=WALL +16=WALL
+SHOT   flag=off draconian/shortbow wall beside    | x+=TARGET x-=TARGET
+SHOT   flag=off draconian/shortbow bodies about   | behind10=TARGET behind20=TARGET same=TARGET left20=TARGET right20=TARGET deck12=ALLY
+SHOT   flag=off draconian/pistol point blank    | +0=TARGET +8=TARGET +24=TARGET +60=TARGET
+SHOT   flag=off draconian/pistol wall ahead 64px | +0=WALL +8=WALL +16=WALL
+SHOT   flag=off draconian/pistol wall ahead 16px | +0=TARGET +8=WALL +16=WALL
+SHOT   flag=off draconian/pistol wall beside    | x+=TARGET x-=TARGET
+SHOT   flag=off draconian/pistol bodies about   | behind10=TARGET behind20=TARGET same=TARGET left20=TARGET right20=TARGET deck12=TARGET
+SHOT   flag=off gnome/shortbow   point blank    | +0=TARGET +8=TARGET +24=TARGET +60=TARGET
+SHOT   flag=off gnome/shortbow   wall ahead 64px | +0=WALL +8=WALL +16=WALL
+SHOT   flag=off gnome/shortbow   wall ahead 16px | +0=WALL +8=WALL +16=WALL
+SHOT   flag=off gnome/shortbow   wall beside    | x+=TARGET x-=TARGET
+SHOT   flag=off gnome/shortbow   bodies about   | behind10=TARGET behind20=TARGET same=TARGET left20=TARGET right20=TARGET deck12=ALLY
+SHOT   flag=off gnome/pistol     point blank    | +0=TARGET +8=TARGET +24=TARGET +60=TARGET
+SHOT   flag=off gnome/pistol     wall ahead 64px | +0=WALL +8=WALL +16=WALL
+SHOT   flag=off gnome/pistol     wall ahead 16px | +0=TARGET +8=WALL +16=WALL
+SHOT   flag=off gnome/pistol     wall beside    | x+=TARGET x-=TARGET
+SHOT   flag=off gnome/pistol     bodies about   | behind10=TARGET behind20=TARGET same=TARGET left20=TARGET right20=TARGET deck12=TARGET
 OBJECT flag=on  human/longsword      body r=21.6 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=on  human/longsword      body r=21.6 | box16+0=MISS box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
 OBJECT flag=on  human/dagger         body r=21.6 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=on  human/dagger         body r=21.6 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
 OBJECT flag=on  human/mace           body r=21.6 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=on  human/mace           body r=21.6 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
 OBJECT flag=on  human/handaxe        body r=21.6 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=on  human/handaxe        body r=21.6 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
 OBJECT flag=on  human/spear          body r=21.6 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=on  human/spear          body r=21.6 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
 OBJECT flag=on  human/greatsword     body r=21.6 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=on  human/greatsword     body r=21.6 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
+OBJECT flag=on  human/stilleto       body r=21.6 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=on  human/stilleto       body r=21.6 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
+OBJECT flag=on  human/rapier         body r=21.6 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=on  human/rapier         body r=21.6 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
+OBJECT flag=on  human/sickle         body r=21.6 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=on  human/sickle         body r=21.6 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
+OBJECT flag=on  human/shortsword     body r=21.6 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=on  human/shortsword     body r=21.6 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
 OBJECT flag=on  human_f/longsword    body r=21.6 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=on  human_f/longsword    body r=21.6 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
 OBJECT flag=on  human_f/dagger       body r=21.6 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=on  human_f/dagger       body r=21.6 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
 OBJECT flag=on  human_f/mace         body r=21.6 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=on  human_f/mace         body r=21.6 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
 OBJECT flag=on  human_f/handaxe      body r=21.6 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=on  human_f/handaxe      body r=21.6 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
 OBJECT flag=on  human_f/spear        body r=21.6 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=on  human_f/spear        body r=21.6 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
 OBJECT flag=on  human_f/greatsword   body r=21.6 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=on  human_f/greatsword   body r=21.6 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
+OBJECT flag=on  human_f/stilleto     body r=21.6 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=on  human_f/stilleto     body r=21.6 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
+OBJECT flag=on  human_f/rapier       body r=21.6 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=on  human_f/rapier       body r=21.6 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
+OBJECT flag=on  human_f/sickle       body r=21.6 | door+0=hit door+12=hit door+24=MISS crate+0=hit crate+12=hit crate+24=MISS
+NARROW flag=on  human_f/sickle       body r=21.6 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
+OBJECT flag=on  human_f/shortsword   body r=21.6 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=on  human_f/shortsword   body r=21.6 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
 OBJECT flag=on  dwarf/longsword      body r=21.6 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=on  dwarf/longsword      body r=21.6 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
 OBJECT flag=on  dwarf/dagger         body r=21.6 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=on  dwarf/dagger         body r=21.6 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
 OBJECT flag=on  dwarf/mace           body r=21.6 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=on  dwarf/mace           body r=21.6 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
 OBJECT flag=on  dwarf/handaxe        body r=21.6 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=on  dwarf/handaxe        body r=21.6 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
 OBJECT flag=on  dwarf/spear          body r=21.6 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=on  dwarf/spear          body r=21.6 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
 OBJECT flag=on  dwarf/greatsword     body r=21.6 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=on  dwarf/greatsword     body r=21.6 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
+OBJECT flag=on  dwarf/stilleto       body r=21.6 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=on  dwarf/stilleto       body r=21.6 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
+OBJECT flag=on  dwarf/rapier         body r=21.6 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=on  dwarf/rapier         body r=21.6 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
+OBJECT flag=on  dwarf/sickle         body r=21.6 | door+0=hit door+12=hit door+24=MISS crate+0=hit crate+12=hit crate+24=MISS
+NARROW flag=on  dwarf/sickle         body r=21.6 | box16+0=hit box16+12=MISS box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=MISS
+OBJECT flag=on  dwarf/shortsword     body r=21.6 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=on  dwarf/shortsword     body r=21.6 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
 OBJECT flag=on  orc/longsword        body r=27.9 | door+0=MISS door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
-OBJECT flag=on  orc/dagger           body r=27.9 | door+0=hit door+12=hit door+24=hit crate+0=MISS crate+12=MISS crate+24=MISS
+NARROW flag=on  orc/longsword        body r=27.9 | box16+0=MISS box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
+OBJECT flag=on  orc/dagger           body r=27.9 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=on  orc/dagger           body r=27.9 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
 OBJECT flag=on  orc/mace             body r=27.9 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=on  orc/mace             body r=27.9 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
 OBJECT flag=on  orc/handaxe          body r=27.9 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=on  orc/handaxe          body r=27.9 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
 OBJECT flag=on  orc/spear            body r=27.9 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=on  orc/spear            body r=27.9 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
 OBJECT flag=on  orc/greatsword       body r=27.9 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=on  orc/greatsword       body r=27.9 | box16+0=MISS box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
+OBJECT flag=on  orc/stilleto         body r=27.9 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=on  orc/stilleto         body r=27.9 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
+OBJECT flag=on  orc/rapier           body r=27.9 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=on  orc/rapier           body r=27.9 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
+OBJECT flag=on  orc/sickle           body r=27.9 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=on  orc/sickle           body r=27.9 | box16+0=MISS box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
+OBJECT flag=on  orc/shortsword       body r=27.9 | door+0=MISS door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=on  orc/shortsword       body r=27.9 | box16+0=MISS box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
+OBJECT flag=on  orc_f/dagger         body r=27.9 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=on  orc_f/dagger         body r=27.9 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
+OBJECT flag=on  orc_f/stilleto       body r=27.9 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=on  orc_f/stilleto       body r=27.9 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
+OBJECT flag=on  orc_f/rapier         body r=27.9 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=on  orc_f/rapier         body r=27.9 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
+OBJECT flag=on  orc_f/sickle         body r=27.9 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=on  orc_f/sickle         body r=27.9 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
+OBJECT flag=on  orc_f/shortsword     body r=27.9 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=on  orc_f/shortsword     body r=27.9 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
+OBJECT flag=on  half_orc/dagger      body r=21.6 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=on  half_orc/dagger      body r=21.6 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
+OBJECT flag=on  half_orc/stilleto    body r=21.6 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=on  half_orc/stilleto    body r=21.6 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
+OBJECT flag=on  half_orc/rapier      body r=21.6 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=on  half_orc/rapier      body r=21.6 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
+OBJECT flag=on  half_orc/sickle      body r=21.6 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=on  half_orc/sickle      body r=21.6 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
+OBJECT flag=on  half_orc/shortsword  body r=21.6 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=on  half_orc/shortsword  body r=21.6 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
+OBJECT flag=on  saurian/dagger       body r=24.8 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=on  saurian/dagger       body r=24.8 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
+OBJECT flag=on  saurian/stilleto     body r=24.8 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=on  saurian/stilleto     body r=24.8 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
+OBJECT flag=on  saurian/rapier       body r=24.8 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=on  saurian/rapier       body r=24.8 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
+OBJECT flag=on  saurian/sickle       body r=24.8 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=on  saurian/sickle       body r=24.8 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
+OBJECT flag=on  saurian/shortsword   body r=24.8 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=on  saurian/shortsword   body r=24.8 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
+OBJECT flag=on  sobruaro/dagger      body r=24.8 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=on  sobruaro/dagger      body r=24.8 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
+OBJECT flag=on  sobruaro/stilleto    body r=24.8 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=on  sobruaro/stilleto    body r=24.8 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
+OBJECT flag=on  sobruaro/rapier      body r=24.8 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=on  sobruaro/rapier      body r=24.8 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
+OBJECT flag=on  sobruaro/sickle      body r=24.8 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=MISS
+NARROW flag=on  sobruaro/sickle      body r=24.8 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
+OBJECT flag=on  sobruaro/shortsword  body r=24.8 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=on  sobruaro/shortsword  body r=24.8 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
+OBJECT flag=on  sobruaro_f/dagger    body r=24.8 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=on  sobruaro_f/dagger    body r=24.8 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
+OBJECT flag=on  sobruaro_f/stilleto  body r=24.8 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=on  sobruaro_f/stilleto  body r=24.8 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
+OBJECT flag=on  sobruaro_f/rapier    body r=24.8 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=on  sobruaro_f/rapier    body r=24.8 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
+OBJECT flag=on  sobruaro_f/sickle    body r=24.8 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=on  sobruaro_f/sickle    body r=24.8 | box16+0=MISS box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
+OBJECT flag=on  sobruaro_f/shortsword body r=24.8 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=on  sobruaro_f/shortsword body r=24.8 | box16+0=MISS box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
+OBJECT flag=on  draconian/dagger     body r=24.8 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=on  draconian/dagger     body r=24.8 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
+OBJECT flag=on  draconian/stilleto   body r=24.8 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=on  draconian/stilleto   body r=24.8 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
+OBJECT flag=on  draconian/rapier     body r=24.8 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=on  draconian/rapier     body r=24.8 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
+OBJECT flag=on  draconian/sickle     body r=24.8 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=on  draconian/sickle     body r=24.8 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
+OBJECT flag=on  draconian/shortsword body r=24.8 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=on  draconian/shortsword body r=24.8 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
+OBJECT flag=on  gnome/dagger         body r=15.3 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=on  gnome/dagger         body r=15.3 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
+OBJECT flag=on  gnome/stilleto       body r=15.3 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=on  gnome/stilleto       body r=15.3 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
+OBJECT flag=on  gnome/rapier         body r=15.3 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+NARROW flag=on  gnome/rapier         body r=15.3 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
+OBJECT flag=on  gnome/sickle         body r=15.3 | door+0=hit door+12=hit door+24=MISS crate+0=hit crate+12=hit crate+24=MISS
+NARROW flag=on  gnome/sickle         body r=15.3 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
+OBJECT flag=on  gnome/shortsword     body r=15.3 | door+0=hit door+12=hit door+24=MISS crate+0=hit crate+12=hit crate+24=MISS
+NARROW flag=on  gnome/shortsword     body r=15.3 | box16+0=hit box16+12=hit box24+0=hit box24+12=hit crate-10+0=hit crate-10+12=hit crate+10+0=hit crate+10+12=hit
 SHOT   flag=on  human/shortbow   point blank    | +0=TARGET +8=TARGET +24=TARGET +60=TARGET
 SHOT   flag=on  human/shortbow   wall ahead 64px | +0=WALL +8=WALL +16=WALL
-SHOT   flag=on  human/shortbow   wall ahead 16px | +0=TARGET +8=WALL +16=WALL
+SHOT   flag=on  human/shortbow   wall ahead 16px | +0=WALL +8=WALL +16=WALL
 SHOT   flag=on  human/shortbow   wall beside    | x+=TARGET x-=TARGET
-SHOT   flag=on  human/pistol     point blank    | +0=nothing +8=TARGET +24=TARGET +60=TARGET
+SHOT   flag=on  human/shortbow   bodies about   | behind10=TARGET behind20=TARGET same=TARGET left20=TARGET right20=TARGET deck12=TARGET
+SHOT   flag=on  human/pistol     point blank    | +0=TARGET +8=TARGET +24=TARGET +60=TARGET
 SHOT   flag=on  human/pistol     wall ahead 64px | +0=WALL +8=WALL +16=WALL
-SHOT   flag=on  human/pistol     wall ahead 16px | +0=TARGET +8=TARGET +16=TARGET
+SHOT   flag=on  human/pistol     wall ahead 16px | +0=WALL +8=WALL +16=WALL
 SHOT   flag=on  human/pistol     wall beside    | x+=TARGET x-=TARGET
+SHOT   flag=on  human/pistol     bodies about   | behind10=TARGET behind20=TARGET same=TARGET left20=TARGET right20=TARGET deck12=TARGET
 SHOT   flag=on  human_f/shortbow point blank    | +0=TARGET +8=TARGET +24=TARGET +60=TARGET
 SHOT   flag=on  human_f/shortbow wall ahead 64px | +0=WALL +8=WALL +16=WALL
 SHOT   flag=on  human_f/shortbow wall ahead 16px | +0=WALL +8=WALL +16=WALL
 SHOT   flag=on  human_f/shortbow wall beside    | x+=TARGET x-=TARGET
+SHOT   flag=on  human_f/shortbow bodies about   | behind10=TARGET behind20=TARGET same=TARGET left20=TARGET right20=TARGET deck12=ALLY
 SHOT   flag=on  human_f/pistol   point blank    | +0=TARGET +8=TARGET +24=TARGET +60=TARGET
 SHOT   flag=on  human_f/pistol   wall ahead 64px | +0=WALL +8=WALL +16=WALL
-SHOT   flag=on  human_f/pistol   wall ahead 16px | +0=TARGET +8=TARGET +16=WALL
+SHOT   flag=on  human_f/pistol   wall ahead 16px | +0=WALL +8=WALL +16=WALL
 SHOT   flag=on  human_f/pistol   wall beside    | x+=TARGET x-=TARGET
+SHOT   flag=on  human_f/pistol   bodies about   | behind10=TARGET behind20=TARGET same=TARGET left20=TARGET right20=TARGET deck12=TARGET
 SHOT   flag=on  dwarf/shortbow   point blank    | +0=TARGET +8=TARGET +24=TARGET +60=TARGET
 SHOT   flag=on  dwarf/shortbow   wall ahead 64px | +0=WALL +8=WALL +16=WALL
 SHOT   flag=on  dwarf/shortbow   wall ahead 16px | +0=WALL +8=WALL +16=WALL
 SHOT   flag=on  dwarf/shortbow   wall beside    | x+=TARGET x-=TARGET
+SHOT   flag=on  dwarf/shortbow   bodies about   | behind10=TARGET behind20=TARGET same=TARGET left20=TARGET right20=TARGET deck12=ALLY
 SHOT   flag=on  dwarf/pistol     point blank    | +0=TARGET +8=TARGET +24=TARGET +60=TARGET
 SHOT   flag=on  dwarf/pistol     wall ahead 64px | +0=WALL +8=WALL +16=WALL
-SHOT   flag=on  dwarf/pistol     wall ahead 16px | +0=TARGET +8=TARGET +16=WALL
+SHOT   flag=on  dwarf/pistol     wall ahead 16px | +0=WALL +8=WALL +16=WALL
 SHOT   flag=on  dwarf/pistol     wall beside    | x+=TARGET x-=TARGET
+SHOT   flag=on  dwarf/pistol     bodies about   | behind10=TARGET behind20=TARGET same=TARGET left20=TARGET right20=TARGET deck12=TARGET
 SHOT   flag=on  orc/shortbow     point blank    | +0=TARGET +8=TARGET +24=TARGET +60=TARGET
 SHOT   flag=on  orc/shortbow     wall ahead 64px | +0=WALL +8=WALL +16=WALL
-SHOT   flag=on  orc/shortbow     wall ahead 16px | +0=TARGET +8=TARGET +16=WALL
+SHOT   flag=on  orc/shortbow     wall ahead 16px | +0=WALL +8=WALL +16=WALL
 SHOT   flag=on  orc/shortbow     wall beside    | x+=TARGET x-=TARGET
-SHOT   flag=on  orc/pistol       point blank    | +0=nothing +8=nothing +24=TARGET +60=TARGET
+SHOT   flag=on  orc/shortbow     bodies about   | behind10=TARGET behind20=TARGET same=TARGET left20=TARGET right20=TARGET deck12=TARGET
+SHOT   flag=on  orc/pistol       point blank    | +0=TARGET +8=TARGET +24=TARGET +60=TARGET
 SHOT   flag=on  orc/pistol       wall ahead 64px | +0=WALL +8=WALL +16=WALL
-SHOT   flag=on  orc/pistol       wall ahead 16px | +0=TARGET +8=TARGET +16=TARGET
+SHOT   flag=on  orc/pistol       wall ahead 16px | +0=WALL +8=WALL +16=WALL
 SHOT   flag=on  orc/pistol       wall beside    | x+=TARGET x-=TARGET
-OPEN   swings that miss a door the attacker touches: flag off 5, flag on 1 | swings that miss a crate straight ahead: flag off 0, flag on 3
-OPEN   shots that hit nothing point blank: flag off 0, flag on 3 | shots through a 16 px wall: flag off 5, flag on 13
+SHOT   flag=on  orc/pistol       bodies about   | behind10=TARGET behind20=TARGET same=TARGET left20=TARGET right20=TARGET deck12=TARGET
+SHOT   flag=on  orc_f/shortbow   point blank    | +0=TARGET +8=TARGET +24=TARGET +60=TARGET
+SHOT   flag=on  orc_f/shortbow   wall ahead 64px | +0=WALL +8=WALL +16=WALL
+SHOT   flag=on  orc_f/shortbow   wall ahead 16px | +0=WALL +8=WALL +16=WALL
+SHOT   flag=on  orc_f/shortbow   wall beside    | x+=TARGET x-=TARGET
+SHOT   flag=on  orc_f/shortbow   bodies about   | behind10=TARGET behind20=TARGET same=TARGET left20=TARGET right20=TARGET deck12=TARGET
+SHOT   flag=on  orc_f/pistol     point blank    | +0=TARGET +8=TARGET +24=TARGET +60=TARGET
+SHOT   flag=on  orc_f/pistol     wall ahead 64px | +0=WALL +8=WALL +16=WALL
+SHOT   flag=on  orc_f/pistol     wall ahead 16px | +0=WALL +8=WALL +16=WALL
+SHOT   flag=on  orc_f/pistol     wall beside    | x+=TARGET x-=TARGET
+SHOT   flag=on  orc_f/pistol     bodies about   | behind10=TARGET behind20=TARGET same=TARGET left20=TARGET right20=TARGET deck12=TARGET
+SHOT   flag=on  half_orc/shortbow point blank    | +0=TARGET +8=TARGET +24=TARGET +60=TARGET
+SHOT   flag=on  half_orc/shortbow wall ahead 64px | +0=WALL +8=WALL +16=WALL
+SHOT   flag=on  half_orc/shortbow wall ahead 16px | +0=WALL +8=WALL +16=WALL
+SHOT   flag=on  half_orc/shortbow wall beside    | x+=TARGET x-=TARGET
+SHOT   flag=on  half_orc/shortbow bodies about   | behind10=TARGET behind20=TARGET same=TARGET left20=TARGET right20=TARGET deck12=TARGET
+SHOT   flag=on  half_orc/pistol  point blank    | +0=TARGET +8=TARGET +24=TARGET +60=TARGET
+SHOT   flag=on  half_orc/pistol  wall ahead 64px | +0=WALL +8=WALL +16=WALL
+SHOT   flag=on  half_orc/pistol  wall ahead 16px | +0=WALL +8=WALL +16=WALL
+SHOT   flag=on  half_orc/pistol  wall beside    | x+=TARGET x-=TARGET
+SHOT   flag=on  half_orc/pistol  bodies about   | behind10=TARGET behind20=TARGET same=TARGET left20=TARGET right20=TARGET deck12=TARGET
+SHOT   flag=on  saurian/shortbow point blank    | +0=TARGET +8=TARGET +24=TARGET +60=TARGET
+SHOT   flag=on  saurian/shortbow wall ahead 64px | +0=WALL +8=WALL +16=WALL
+SHOT   flag=on  saurian/shortbow wall ahead 16px | +0=WALL +8=WALL +16=WALL
+SHOT   flag=on  saurian/shortbow wall beside    | x+=TARGET x-=TARGET
+SHOT   flag=on  saurian/shortbow bodies about   | behind10=TARGET behind20=TARGET same=TARGET left20=TARGET right20=TARGET deck12=TARGET
+SHOT   flag=on  saurian/pistol   point blank    | +0=TARGET +8=TARGET +24=TARGET +60=TARGET
+SHOT   flag=on  saurian/pistol   wall ahead 64px | +0=WALL +8=WALL +16=WALL
+SHOT   flag=on  saurian/pistol   wall ahead 16px | +0=WALL +8=WALL +16=WALL
+SHOT   flag=on  saurian/pistol   wall beside    | x+=TARGET x-=TARGET
+SHOT   flag=on  saurian/pistol   bodies about   | behind10=TARGET behind20=TARGET same=TARGET left20=TARGET right20=TARGET deck12=TARGET
+SHOT   flag=on  sobruaro/shortbow point blank    | +0=TARGET +8=TARGET +24=TARGET +60=TARGET
+SHOT   flag=on  sobruaro/shortbow wall ahead 64px | +0=WALL +8=WALL +16=WALL
+SHOT   flag=on  sobruaro/shortbow wall ahead 16px | +0=WALL +8=WALL +16=WALL
+SHOT   flag=on  sobruaro/shortbow wall beside    | x+=TARGET x-=TARGET
+SHOT   flag=on  sobruaro/shortbow bodies about   | behind10=TARGET behind20=TARGET same=TARGET left20=TARGET right20=TARGET deck12=TARGET
+SHOT   flag=on  sobruaro/pistol  point blank    | +0=TARGET +8=TARGET +24=TARGET +60=TARGET
+SHOT   flag=on  sobruaro/pistol  wall ahead 64px | +0=WALL +8=WALL +16=WALL
+SHOT   flag=on  sobruaro/pistol  wall ahead 16px | +0=WALL +8=WALL +16=WALL
+SHOT   flag=on  sobruaro/pistol  wall beside    | x+=TARGET x-=TARGET
+SHOT   flag=on  sobruaro/pistol  bodies about   | behind10=TARGET behind20=TARGET same=TARGET left20=TARGET right20=TARGET deck12=TARGET
+SHOT   flag=on  sobruaro_f/shortbow point blank    | +0=TARGET +8=TARGET +24=TARGET +60=TARGET
+SHOT   flag=on  sobruaro_f/shortbow wall ahead 64px | +0=WALL +8=WALL +16=WALL
+SHOT   flag=on  sobruaro_f/shortbow wall ahead 16px | +0=WALL +8=WALL +16=WALL
+SHOT   flag=on  sobruaro_f/shortbow wall beside    | x+=TARGET x-=TARGET
+SHOT   flag=on  sobruaro_f/shortbow bodies about   | behind10=TARGET behind20=TARGET same=TARGET left20=TARGET right20=TARGET deck12=TARGET
+SHOT   flag=on  sobruaro_f/pistol point blank    | +0=TARGET +8=TARGET +24=TARGET +60=TARGET
+SHOT   flag=on  sobruaro_f/pistol wall ahead 64px | +0=WALL +8=WALL +16=WALL
+SHOT   flag=on  sobruaro_f/pistol wall ahead 16px | +0=WALL +8=WALL +16=WALL
+SHOT   flag=on  sobruaro_f/pistol wall beside    | x+=TARGET x-=TARGET
+SHOT   flag=on  sobruaro_f/pistol bodies about   | behind10=TARGET behind20=TARGET same=TARGET left20=TARGET right20=TARGET deck12=TARGET
+SHOT   flag=on  draconian/shortbow point blank    | +0=TARGET +8=TARGET +24=TARGET +60=TARGET
+SHOT   flag=on  draconian/shortbow wall ahead 64px | +0=WALL +8=WALL +16=WALL
+SHOT   flag=on  draconian/shortbow wall ahead 16px | +0=WALL +8=WALL +16=WALL
+SHOT   flag=on  draconian/shortbow wall beside    | x+=TARGET x-=TARGET
+SHOT   flag=on  draconian/shortbow bodies about   | behind10=TARGET behind20=TARGET same=TARGET left20=TARGET right20=TARGET deck12=TARGET
+SHOT   flag=on  draconian/pistol point blank    | +0=TARGET +8=TARGET +24=TARGET +60=TARGET
+SHOT   flag=on  draconian/pistol wall ahead 64px | +0=WALL +8=WALL +16=WALL
+SHOT   flag=on  draconian/pistol wall ahead 16px | +0=WALL +8=WALL +16=WALL
+SHOT   flag=on  draconian/pistol wall beside    | x+=TARGET x-=TARGET
+SHOT   flag=on  draconian/pistol bodies about   | behind10=TARGET behind20=TARGET same=TARGET left20=TARGET right20=TARGET deck12=TARGET
+SHOT   flag=on  gnome/shortbow   point blank    | +0=TARGET +8=TARGET +24=TARGET +60=TARGET
+SHOT   flag=on  gnome/shortbow   wall ahead 64px | +0=WALL +8=WALL +16=WALL
+SHOT   flag=on  gnome/shortbow   wall ahead 16px | +0=WALL +8=WALL +16=WALL
+SHOT   flag=on  gnome/shortbow   wall beside    | x+=TARGET x-=TARGET
+SHOT   flag=on  gnome/shortbow   bodies about   | behind10=TARGET behind20=TARGET same=TARGET left20=TARGET right20=TARGET deck12=ALLY
+SHOT   flag=on  gnome/pistol     point blank    | +0=TARGET +8=TARGET +24=TARGET +60=TARGET
+SHOT   flag=on  gnome/pistol     wall ahead 64px | +0=WALL +8=WALL +16=WALL
+SHOT   flag=on  gnome/pistol     wall ahead 16px | +0=WALL +8=WALL +16=WALL
+SHOT   flag=on  gnome/pistol     wall beside    | x+=TARGET x-=TARGET
+SHOT   flag=on  gnome/pistol     bodies about   | behind10=TARGET behind20=TARGET same=TARGET left20=TARGET right20=TARGET deck12=TARGET
+OPEN   swings that miss a door the attacker touches: flag off 10, flag on 2 | short slashing blades out of reach 24 px off a small body: flag off 0, flag on 9
+OPEN   slashing blades that miss a narrow thing the old rig's struck: flag on 7
+OPEN   shots that hit nothing point blank: flag off 0, flag on 0 | shots through a 16 px wall: flag off 14, flag on 0

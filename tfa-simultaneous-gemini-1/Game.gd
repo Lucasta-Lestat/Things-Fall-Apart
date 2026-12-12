@@ -5324,7 +5324,14 @@ func spawn_projectile(shooter: ProceduralCharacter, direction: Vector2, weapon: 
 	proj.expired.connect(_on_weapon_projectile_expired.bind(shooter))
 
 	get_tree().current_scene.add_child(proj)
-	proj.launch(shooter.get_weapon_tip_world_position(), direction, shooter)
+	# The rig2 arm holds the muzzle further out than the old one (up to 84 px ahead of
+	# the body centre): the stretch between the body and the muzzle is swept, so a body
+	# or a thin wall the shooter is pressed against is hit, not skipped. The old rig
+	# launches as it always did (flag off stays as it was).
+	if shooter._rig2_on:
+		proj.launch_swept(shooter.get_weapon_tip_world_position(), direction, shooter, shooter.global_position)
+	else:
+		proj.launch(shooter.get_weapon_tip_world_position(), direction, shooter)
 	return proj
 
 

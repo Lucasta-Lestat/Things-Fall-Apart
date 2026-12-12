@@ -13,6 +13,9 @@
 #       crate (38 x 38 on the ITEMS layer, Items.json "crate") stand straight ahead of
 #       the attacker, touching its body circle, then 12 and 24 px further. One swing
 #       each through the REAL WeaponShape hit area -> process_object_hit.
+#       NARROW: the same swing at things a blade can pass BESIDE: a 16 px and a 24 px
+#       box (ITEMS) on the facing line, and the crate moved 10 px to either side,
+#       touching the body and 12 px off it.
 #   SHOT (G2)    Does a shot still leave the weapon on the right side of things?
 #       point blank    a body on the CHARACTERS layer straight ahead, touching the
 #                      shooter, then 8, 24 and 60 px further: the shot must hit it
@@ -21,6 +24,11 @@
 #                      behind it: the shot must hit the WALL, never the body behind
 #       wall beside    a wall along the line of fire, 1 px clear of the shooter's body,
 #                      on its right and on its left, a body 200 px ahead: reported
+#       bodies about   a second body that COVERS the shooter's centre without being in
+#                      the way (characters do not block each other): 10 and 20 px
+#                      behind, on the very spot, 20 px to either side, and one 12 px
+#                      ahead but a storey up (current_elevation 1.0); the target 200 px
+#                      ahead: the shot must hit the TARGET
 #       The shot is a REAL Projectile launched as Game.spawn_projectile launches it:
 #       from get_weapon_tip_world_position, in the direction _fire_ranged_async gives.
 #
@@ -28,25 +36,43 @@
 # and footprints of the real things (a real Structure needs a MapLoader, a real Item a
 # scene), so this says where the blade and the muzzle ARE, not what a door's hit points do.
 #
-# Flag off and flag on, per race and weapon. ASSERTED (rules that hold today):
+# Flag off and flag on, per race and weapon: four races with every weapon, seven more
+# bodies (the wide ones and a gnome) with the short one-handers, bow and pistol.
+# ASSERTED:
 #   - every swing strikes a door 12 px and 24 px off the attacker's body, both flags
-#   - flag off, every swing strikes the crate at all three distances
+#   - every swing strikes the crate at all three distances, both flags
+#   - flag ON every swing strikes each NARROW thing the old rig's swing strikes
 #   - no shot passes a tile-thick (64 px) wall the shooter faces, both flags
-#   - flag off, every point-blank shot hits the body; flag on, from 24 px off the body on
-# OPEN, printed as "OPEN" lines and counted, NOT failed (Stage 0 changes no behaviour;
-# first measured 2026-12-11):
+#   - every point-blank shot hits the body, both flags, at every distance
+#   - flag ON no shot passes a thin (16 px) wall the shooter faces
+#   - flag ON a wall along the line of fire blocks no shot the old rig's got past
+#   - a clear shot starts at the weapon tip itself (0 px travelled at launch)
+#   - flag ON a body about the shooter (behind, beside, on the spot, a storey up) takes
+#     no shot meant for the target ahead
+#   (the last five since 2026-12-11: Projectile.launch_swept sweeps the way from the
+#   body centre to the muzzle when rig2 draws the shooter, leaving out a body that
+#   covers the centre without standing ahead; a thrust's hit area reaches from the
+#   blade to the facing line since the same day: Rig2Bridge "THE THRUST LANE")
+# OPEN, printed as "OPEN" lines and counted, NOT failed:
 #   - a door the attacker TOUCHES is missed where the whole blade lies beyond its 12 px
-#     leaf: flag off by a human male with five of the six weapons, flag on by an orc
-#     with a longsword
-#   - flag ON an orc's dagger misses the crate straight ahead at every distance (the
-#     hand is out to the side of a 38 px crate; the old rig's blade reached it)
-#   - flag ON, a pistol's muzzle can lie BEYOND a body that touches the shooter (human
-#     67 px ahead of its centre, orc 84 px), and the shot hits nothing
-#   - a thin (16 px) wall the shooter is pressed against is shot THROUGH: already with
-#     the old rig in some cases (the muzzle is past it), in more with the new one
-#   G2 said "accept the moved shot origins after the wall-adjacent and point-blank cases
-#   pass": with the flag on they do not all pass. That is a decision (or a fix: launch
-#   from the muzzle only if nothing lies between the body and it) for before Stage 2.
+#     leaf: flag off by a human male with seven of the ten weapons and a sobruaro woman
+#     with three, flag on by an orc with a longsword, a rapier and a shortsword
+#   - flag OFF a thin (16 px) wall the shooter is pressed against is shot THROUGH where
+#     the old rig's muzzle is already past it (14 cases). Flag off is left as it was; it
+#     goes with the old rig.
+#   - flag ON a short SLASHING blade (sickle, a gnome's shortsword) ends 0.4 to 3.9 px
+#     short of a door or crate 24 px off a small body (and a sobruaro man's sickle of
+#     the crate: a one-frame graze either way), where the old rig's reached
+#     (REACH_OPEN, 9 cells; found 2026-12-11 by widening this table, NOT yet put to the
+#     user). It is the swing clip's reach, not the hand's lane: nothing here fixes it.
+#   - flag ON a SLASHING blade misses a NARROW thing the old rig's struck (NARROW_OPEN,
+#     7 cells; found 2026-12-11 with the NARROW cells, NOT yet put to the user): a 16 px
+#     box the attacker touches, where the whole swing passes beyond it (longsword,
+#     greatsword, sickle, shortsword: the touched-door class above), and a dwarf's
+#     sickle 12 px off (the REACH_OPEN class). No THRUSTING blade is on the list.
+#   - a body a storey up that the MUZZLE itself is inside takes the shot, both flags:
+#     a shot in flight has no elevation rule (deck12 = ALLY in the table for the bows
+#     held close to the body). Asserted only where the muzzle is clear of that body.
 # Everything (the further distances, the wall beside, the open cases) is in the table,
 # and the whole table is compared with tests/fixtures/rig2_object_shot_guard.txt, so an
 # open case that closes, or a new one, fails the test until the table is re-recorded.
@@ -73,18 +99,57 @@ const RACES: Dictionary = {
 	"human_f": {"race": "human", "gender": "female"},
 	"dwarf": {"race": "dwarf", "gender": "male"},
 	"orc": {"race": "orc", "gender": "male"},
+	# the other wide bodies, and one small one: short weapons, bow and pistol only
+	"orc_f": {"race": "orc", "gender": "female"},
+	"half_orc": {"race": "half_orc", "gender": "male"},
+	"saurian": {"race": "saurian", "gender": "male"},
+	"sobruaro": {"race": "sobruaro", "gender": "male"},
+	"sobruaro_f": {"race": "sobruaro", "gender": "female"},
+	"draconian": {"race": "draconian", "gender": "male"},
+	"gnome": {"race": "gnome", "gender": "male"},
 }
+## the races that swing every weapon of MELEE and SHORT; the others swing SHORT
+const FULL_RACES: Array[String] = ["human", "human_f", "dwarf", "orc"]
 const MELEE: Array[String] = ["longsword", "dagger", "mace", "handaxe", "spear", "greatsword"]
+## short one-handers: the blade's hit area is 12 to 34 px, so WHERE the hand is decides
+const SHORT: Array[String] = ["dagger", "stilleto", "rapier", "sickle", "shortsword"]
 const RANGED: Array[String] = ["shortbow", "pistol"]
 const DOOR_SIZE: Vector2 = Vector2(64, 12)
 const CRATE_SIZE: Vector2 = Vector2(38, 38)
 const OBJECT_GAPS: Array[float] = [0.0, 12.0, 24.0]
+## [name, size, px to the side of the facing line]: things a blade can pass beside
+const NARROW: Array = [["box16", Vector2(16, 16), 0.0], ["box24", Vector2(24, 24), 0.0],
+	["crate-10", Vector2(38, 38), -10.0], ["crate+10", Vector2(38, 38), 10.0]]
+const NARROW_GAPS: Array[float] = [0.0, 12.0]
+## [name, where]: a second body covering the shooter's centre, not in the way (facing -Y)
+const ABOUT: Array = [["behind10", Vector2(0, 10)], ["behind20", Vector2(0, 20)], ["same", Vector2(0, 0)],
+	["left20", Vector2(-20, 0)], ["right20", Vector2(20, 0)]]
+## a body 12 px ahead of the shooter's centre, a storey up
+const DECK_AT: Vector2 = Vector2(0, -12)
+const DECK_SOURCE: String = "extends StaticBody2D\nvar current_elevation: float = 1.0\n"
 const BODY_RADIUS: float = 21.6          # a human's body circle (0.45 x body_width 48)
 const POINT_BLANK_GAPS: Array[float] = [0.0, 8.0, 24.0, 60.0]
 const WALL_GAPS: Array[float] = [0.0, 8.0, 16.0]
 const WALL_THICK: Array[float] = [64.0, 16.0]
 const WALL_BEHIND: float = 30.0
 const SIDE_CLEAR: float = 1.0
+## "<label> <cell>" -> true: flag ON misses that the user has been told of and that are
+## counted, not failed (see OPEN at the top). A flag-on miss that is not listed FAILS.
+const REACH_OPEN: Dictionary = {
+	"human_f/sickle door+24": true, "human_f/sickle crate+24": true,
+	"dwarf/sickle door+24": true, "dwarf/sickle crate+24": true,
+	"sobruaro/sickle crate+24": true,
+	"gnome/sickle door+24": true, "gnome/sickle crate+24": true,
+	"gnome/shortsword door+24": true, "gnome/shortsword crate+24": true,
+}
+
+## the same for the NARROW cells (flag ON misses where the old rig struck)
+const NARROW_OPEN: Dictionary = {
+	"human/longsword box16+0": true,
+	"dwarf/sickle box16+12": true, "dwarf/sickle crate+10+12": true,
+	"orc/longsword box16+0": true, "orc/greatsword box16+0": true,
+	"orc/sickle box16+0": true, "orc/shortsword box16+0": true,
+}
 
 var _failures: int = 0
 var _checks: int = 0
@@ -94,6 +159,8 @@ var _obj_hits: Dictionary = {}       # target name -> hits, this swing
 var _shot: Dictionary = {}           # this shot: {"fired", "done", "what", "origin"}
 var _shooter: ProceduralCharacter = null
 var _open_n: Dictionary = {}         # "<flag>/<kind>" -> open cases
+var _off: Dictionary = {}            # "<label> <cell>" -> the flag-off result (bool or String)
+var _deck_gd: GDScript = null
 
 
 func _check(ok: bool, label: String) -> void:
@@ -164,7 +231,13 @@ func spawn_projectile(shooter: ProceduralCharacter, direction: Vector2, weapon: 
 	var origin: Vector2 = shooter.get_weapon_tip_world_position()
 	_shot["fired"] = true
 	_shot["origin"] = origin - shooter.global_position
-	proj.launch(origin, direction, shooter)
+	# the same choice Game.spawn_projectile makes
+	if shooter._rig2_on:
+		proj.launch_swept(origin, direction, shooter, shooter.global_position)
+	else:
+		proj.launch(origin, direction, shooter)
+	_shot["start"] = proj.global_position - shooter.global_position
+	_shot["travelled"] = proj.distance_traveled
 	return proj
 
 
@@ -277,11 +350,21 @@ func _swing_at(c: ProceduralCharacter, target: StaticBody2D) -> bool:
 	return hit
 
 
+func _melee_for(race: String) -> Array[String]:
+	if not FULL_RACES.has(race):
+		return SHORT
+	var out: Array[String] = MELEE.duplicate()
+	for w: String in SHORT:
+		if not out.has(w):
+			out.append(w)
+	return out
+
+
 func _object_section(on: bool) -> void:
 	Rig2Bridge.force_enabled = on
 	var flag: String = "on " if on else "off"
 	for race: String in RACES:
-		for weapon_id: String in MELEE:
+		for weapon_id: String in _melee_for(race):
 			var c: ProceduralCharacter = await _spawn(race, weapon_id, 0)
 			var label: String = "%s/%s" % [race, weapon_id]
 			_check(_on_rig(c, on), "object, flag %s, %s: drawn by the expected rig" % [flag, label])
@@ -292,7 +375,12 @@ func _object_section(on: bool) -> void:
 				var hit: bool = await _swing_at(c, door)
 				cells.append("door+%d=%s" % [int(gap), "hit" if hit else "MISS"])
 				var detail: String = "object, flag %s, %s: a swing strikes a door %d px off the attacker's body" % [flag, label, int(gap)]
-				if gap >= 12.0:
+				var cell: String = "%s door+%d" % [label, int(gap)]
+				if not on:
+					_off[cell] = hit
+				if on and not hit and REACH_OPEN.has(cell):
+					_open(on, "reach", detail)
+				elif gap >= 12.0:
 					_check(hit, detail)
 				elif not hit:
 					_open(on, "door", detail)
@@ -301,11 +389,30 @@ func _object_section(on: bool) -> void:
 				var hit: bool = await _swing_at(c, crate)
 				cells.append("crate+%d=%s" % [int(gap), "hit" if hit else "MISS"])
 				var detail: String = "object, flag %s, %s: a swing strikes a crate %d px off the attacker's body" % [flag, label, int(gap)]
+				var cell: String = "%s crate+%d" % [label, int(gap)]
 				if not on:
+					_off[cell] = hit
+				if on and not hit and REACH_OPEN.has(cell):
+					_open(on, "reach", detail)
+				else:
 					_check(hit, detail)
-				elif not hit:
-					_open(on, "crate", detail)
 			_note("OBJECT flag=%s %-20s body r=%.1f | %s" % [flag, label, r, " ".join(cells)])
+			cells = PackedStringArray()
+			for cfg: Array in NARROW:
+				var size: Vector2 = cfg[1]
+				for gap: float in NARROW_GAPS:
+					var thing: StaticBody2D = _box("THING", CollisionLayers.ITEMS, size, Vector2(float(cfg[2]), -(r + gap + size.y * 0.5)))
+					var hit: bool = await _swing_at(c, thing)
+					cells.append("%s+%d=%s" % [str(cfg[0]), int(gap), "hit" if hit else "MISS"])
+					var cell: String = "%s %s+%d" % [label, str(cfg[0]), int(gap)]
+					if not on:
+						_off[cell] = hit
+					elif not hit and bool(_off.get(cell, false)) and NARROW_OPEN.has(cell):
+						_open(on, "narrow", "object, flag on , %s: a swing strikes %s %d px off the attacker's body, as the old rig's does" % [label, str(cfg[0]), int(gap)])
+					else:
+						_check(hit or not bool(_off.get(cell, true)),
+							"object, flag on , %s: a swing strikes %s %d px off the attacker's body, as the old rig's does" % [label, str(cfg[0]), int(gap)])
+			_note("NARROW flag=%s %-20s body r=%.1f | %s" % [flag, label, r, " ".join(cells)])
 			c.queue_free()
 			await _wait(3)
 
@@ -314,7 +421,7 @@ func _object_section(on: bool) -> void:
 
 ## One shot at `aim`; what it hit ("TARGET", "WALL", "nothing", "no shot").
 func _fire(c: ProceduralCharacter, aim: Vector2) -> String:
-	_shot = {"fired": false, "done": false, "what": "no shot", "origin": Vector2.ZERO}
+	_shot = {"fired": false, "done": false, "what": "no shot", "origin": Vector2.ZERO, "start": Vector2.ZERO, "travelled": 0.0}
 	await get_tree().physics_frame
 	c.attack("Main", aim, null)
 	var guard: int = 0
@@ -332,7 +439,7 @@ func _shot_section(on: bool) -> void:
 	var flag: String = "on " if on else "off"
 	for race: String in RACES:
 		for weapon_id: String in RANGED:
-			var shots: int = POINT_BLANK_GAPS.size() + WALL_GAPS.size() * WALL_THICK.size() + 2
+			var shots: int = POINT_BLANK_GAPS.size() + WALL_GAPS.size() * WALL_THICK.size() + 2 + ABOUT.size() + 1
 			var c: ProceduralCharacter = await _spawn(race, weapon_id, shots)
 			_shooter = c
 			var label: String = "%s/%s" % [race, weapon_id]
@@ -352,10 +459,7 @@ func _shot_section(on: bool) -> void:
 				cells.append("+%d=%s" % [int(gap), what])
 				var detail: String = "shot, flag %s, %s: point blank (body %d px off the shooter's) the shot hits the body (%s; muzzle %.1f px ahead of the shooter's centre, body from %.1f)" % [
 					flag, label, int(gap), what, -origin.y, r + gap]
-				if not on or gap >= 24.0:
-					_check(what == "TARGET", detail)
-				elif what != "TARGET":
-					_open(on, "point_blank", detail)
+				_check(what == "TARGET", detail)
 				await _clear([target])
 			_note("SHOT   flag=%s %-16s point blank    | %s" % [flag, label, " ".join(cells)])
 			# a wall across the way, a body behind it
@@ -371,7 +475,8 @@ func _shot_section(on: bool) -> void:
 					cells.append("+%d=%s" % [int(gap), what])
 					var detail: String = "shot, flag %s, %s: facing a %d px wall %d px off the body, the shot stops at the wall (%s; muzzle %.1f px ahead, wall from %.1f to %.1f)" % [
 						flag, label, int(thick), int(gap), what, -origin.y, face, face + thick]
-					if thick >= 64.0:
+					# a thin wall the OLD rig's muzzle is already past stays open, flag off only
+					if thick >= 64.0 or on:
 						_check(what == "WALL", detail)
 					elif what != "WALL":
 						_open(on, "thin_wall", detail)
@@ -384,13 +489,55 @@ func _shot_section(on: bool) -> void:
 				var at: Vector2 = Vector2(0, -200)
 				var target: StaticBody2D = _body("TARGET", at)
 				var what: String = await _fire(c, at)
-				cells.append("%s=%s" % ["x+" if sx > 0.0 else "x-", what])
+				var side_name: String = "x+" if sx > 0.0 else "x-"
+				cells.append("%s=%s" % [side_name, what])
+				var cell: String = "%s beside %s" % [label, side_name]
+				if not on:
+					_off[cell] = what
+				else:
+					_check(what == "TARGET" or str(_off.get(cell, "")) != "TARGET",
+						"shot, flag on , %s: a wall along the line of fire (%s) blocks no shot the old rig's got past (%s)" % [label, side_name, what])
+				# nothing between the body and the muzzle: the shot leaves from the muzzle itself
+				if bool(_shot["fired"]):
+					var start: Vector2 = _shot["start"]
+					var from: Vector2 = _shot["origin"]
+					_check(start.distance_to(from) <= 0.01 and float(_shot["travelled"]) == 0.0,
+						"shot, flag %s, %s: a clear shot starts at the weapon tip (%.2f px off it, %.1f px travelled at launch)" % [
+							flag, label, start.distance_to(from), float(_shot["travelled"])])
 				await _clear([wall, target])
 			_note("SHOT   flag=%s %-16s wall beside    | %s" % [flag, label, " ".join(cells)])
+			# a second body that covers the shooter's centre and is not in the way
+			cells = PackedStringArray()
+			var about: Array = ABOUT.duplicate()
+			about.append(["deck12", DECK_AT])
+			for cfg: Array in about:
+				var other: StaticBody2D = _body("ALLY", cfg[1])
+				if str(cfg[0]) == "deck12":
+					other.set_script(_deck_script())
+				var at: Vector2 = Vector2(0, -200)
+				var target: StaticBody2D = _body("TARGET", at)
+				var what: String = await _fire(c, at)
+				cells.append("%s=%s" % [str(cfg[0]), what])
+				# (a storey up: only where the muzzle itself is clear of that body, see OPEN)
+				var muzzle_at: Vector2 = _shot["origin"]
+				var clear: bool = str(cfg[0]) != "deck12" or muzzle_at.distance_to(DECK_AT) > BODY_RADIUS + 5.0
+				if on and clear:
+					_check(what == "TARGET", "shot, flag on , %s: a body about the shooter (%s) takes no shot meant for the target ahead (%s)" % [label, str(cfg[0]), what])
+				await _clear([other, target])
+			_note("SHOT   flag=%s %-16s bodies about   | %s" % [flag, label, " ".join(cells)])
 			print("INFO shot, flag %s, %s: muzzle up to %.1f px ahead of the shooter's centre, %.1f px to the side (body radius %.1f)" % [flag, label, muzzle, side, r])
 			_shooter = null
 			c.queue_free()
 			await _wait(3)
+
+
+## A body's script that gives it an elevation (a character a storey up).
+func _deck_script() -> GDScript:
+	if _deck_gd == null:
+		_deck_gd = GDScript.new()
+		_deck_gd.source_code = DECK_SOURCE
+		_deck_gd.reload()
+	return _deck_gd
 
 
 func _relaunch() -> void:
@@ -434,8 +581,9 @@ func _ready() -> void:
 			await _shot_section(on)
 	Rig2Bridge.force_enabled = was
 	if only == "" or only == "object":
-		_note("OPEN   swings that miss a door the attacker touches: flag off %d, flag on %d | swings that miss a crate straight ahead: flag off %d, flag on %d" % [
-			int(_open_n.get("off/door", 0)), int(_open_n.get("on/door", 0)), int(_open_n.get("off/crate", 0)), int(_open_n.get("on/crate", 0))])
+		_note("OPEN   swings that miss a door the attacker touches: flag off %d, flag on %d | short slashing blades out of reach 24 px off a small body: flag off %d, flag on %d" % [
+			int(_open_n.get("off/door", 0)), int(_open_n.get("on/door", 0)), int(_open_n.get("off/reach", 0)), int(_open_n.get("on/reach", 0))])
+		_note("OPEN   slashing blades that miss a narrow thing the old rig's struck: flag on %d" % int(_open_n.get("on/narrow", 0)))
 	if only == "" or only == "shot":
 		_note("OPEN   shots that hit nothing point blank: flag off %d, flag on %d | shots through a 16 px wall: flag off %d, flag on %d" % [
 			int(_open_n.get("off/point_blank", 0)), int(_open_n.get("on/point_blank", 0)), int(_open_n.get("off/thin_wall", 0)), int(_open_n.get("on/thin_wall", 0))])

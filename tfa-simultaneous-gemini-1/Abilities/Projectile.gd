@@ -54,6 +54,82 @@ func launch(from_pos: Vector2, dir: Vector2, shooter: CollisionObject2D = null) 
 		add_collision_exception_with(shooter)
 	_launched = true
 
+## A weapon shot from a muzzle that may lie well ahead of the shooter's body (the rig2
+## arm: a pistol's muzzle is 50-84 px ahead of the body centre, past a body or a thin
+## wall the shooter is pressed against). The shot still leaves from `muzzle` along
+## `dir`, but the way the arm reaches, from `centre` (the shooter's body centre) out to
+## the muzzle, is swept first: whatever stands there is hit at once, with the same `hit`
+## signal a hit in flight gives. Nothing there: the projectile is at `muzzle`, exactly
+## as after launch(). Call after the projectile is in the scene tree.
+##
+## Characters do not block each other, so another body may cover `centre` itself (an
+## ally shoulder to shoulder or right behind, a deck walker above someone on the
+## ground). Such a body is in the way of the arm only if it stands AHEAD at the
+## shooter's own height: one that is beside or behind (not more ahead along `dir` than
+## it is to the side), or at another elevation (SWEEP_ELEVATION_GAP, the rule
+## ProceduralCharacter.get_separation_vector uses), is left out of the sweep, and is
+## an ordinary target again once the shot is in flight.
+const SWEEP_ELEVATION_GAP: float = 0.5
+
+
+func launch_swept(muzzle: Vector2, dir: Vector2, shooter: CollisionObject2D, centre: Vector2) -> void:
+	launch(muzzle, dir, shooter)
+	var reach: Vector2 = muzzle - centre
+	if reach.length_squared() <= 0.0001:
+		return
+	global_position = centre
+	var skipped: Array[PhysicsBody2D] = _bodies_not_ahead(centre, shooter)
+	for body: PhysicsBody2D in skipped:
+		add_collision_exception_with(body)
+	var collision: KinematicCollision2D = move_and_collide(reach)
+	if collision != null:
+		_launched = false
+		hit.emit(collision)
+		queue_free()
+		return
+	for body: PhysicsBody2D in skipped:
+		remove_collision_exception_with(body)
+	global_position = muzzle
+
+
+## The character bodies that cover `centre` (this projectile's shape laid there) without
+## standing ahead of it along `direction` at the shooter's elevation: see launch_swept.
+func _bodies_not_ahead(centre: Vector2, shooter: CollisionObject2D) -> Array[PhysicsBody2D]:
+	var out: Array[PhysicsBody2D] = []
+	var cs: CollisionShape2D = null
+	for child: Node in get_children():
+		if child is CollisionShape2D:
+			cs = child
+			break
+	if cs == null or cs.shape == null:
+		return out
+	var query: PhysicsShapeQueryParameters2D = PhysicsShapeQueryParameters2D.new()
+	query.shape = cs.shape
+	query.transform = Transform2D(rotation, centre) * cs.transform
+	query.collision_mask = CollisionLayers.CHARACTERS
+	query.collide_with_bodies = true
+	query.collide_with_areas = false
+	var exclude: Array[RID] = [get_rid()]
+	if shooter != null:
+		exclude.append(shooter.get_rid())
+	query.exclude = exclude
+	var shooter_elev: Variant = shooter.get(&"current_elevation") if shooter != null else null
+	for row: Dictionary in get_world_2d().direct_space_state.intersect_shape(query, 16):
+		var body: PhysicsBody2D = row.get("collider") as PhysicsBody2D
+		if body == null:
+			continue
+		var to: Vector2 = body.global_position - centre
+		var ahead: float = to.dot(direction)
+		var beside: float = absf(to.cross(direction))
+		var skip: bool = ahead <= 0.0 or ahead < beside
+		var elev: Variant = body.get(&"current_elevation")
+		if not skip and shooter_elev != null and elev != null \
+				and absf(float(elev) - float(shooter_elev)) > SWEEP_ELEVATION_GAP:
+			skip = true
+		if skip:
+			out.append(body)
+	return out
+
 
 func _physics_process(delta: float) -> void:
 	if PauseManager.is_paused or not _launched:

@@ -132,6 +132,11 @@ Nothing here changes what the game does. Before and after logs of the whole list
   - A 16 px wall right in front of the shooter is shot through in 5 cases with the flag off and 13 with it on (the muzzle is beyond the wall).
   - Crates: an orc with a dagger misses a crate straight ahead at all three distances with the flag on; with the flag off every crate is hit.
   - Doors touching the attacker: the flag-off human male misses with 5 of 6 weapons; with the flag on only the orc's longsword misses. Here the new rig is the better one.
+- **G1 / G2 fixes (2026-12-11, after the user's "fix them"; not committed).** The three flag-on failures above are closed, and the guard test now asserts them over 11 bodies (the four above plus orc female, half-orc, saurian, sobruaro male and female, draconian, gnome) and the short one-handers (dagger, stilleto, rapier, sickle, shortsword). Flag off is unchanged: all 56 flag-off lines of the old table are in the new one verbatim.
+  - **Shots (G2).** Cause: a shot started at the muzzle and nothing looked at the way from the body to the muzzle; the rig2 arm holds the muzzle 50 to 84 px ahead of the body centre. Fix: `Projectile.launch_swept` (`Abilities/Projectile.gd`) sweeps from the shooter's body centre out to the muzzle before the shot flies and reports whatever stands there as a normal `hit`; `Game.spawn_projectile` calls it only when rig2 draws the shooter (`_rig2_on`), so the old rig launches as before. `get_weapon_tip_world_position` is not changed (a clear shot still starts at the muzzle, 0 px travelled; asserted). Point-blank shots that hit nothing, flag on: 3 -> 0 (0 of 88 cells over the wider table). Shots through a 16 px wall, flag on: 13 -> 0 (0 of 66). Flag off keeps its own thin-wall cases (5 in the old table, 14 in the wider one); they go with the old rig, or the `if` is dropped at Stage 2. Side effect: a rig2 gun arm that pokes through a thin wall or a body standing AHEAD now hits that wall or body. A body that only covers the shooter's centre is left out of the sweep (review fix, same day): characters do not block each other, so an ally right behind, beside or on the very spot, or a deck walker a storey up (elevation more than 0.5 apart, the `get_separation_vector` rule), took the shot meant for the target ahead (30 of 30 review cells); "ahead" means more ahead along the shot than to the side. Such a body is an ordinary target again once the shot is in flight. Guard cells `bodies about` (behind 10 / 20, same spot, left / right 20, a storey up 12 px ahead), flag on asserted TARGET.
+  - **Orc dagger at the crate (G1): the thrust lane.** Cause: the `thrust` clip stabs straight ahead along the shoulder's lane, 8 to 20 px to the weapon hand's side of the facing line (orc male 20.1 px; a 38 px crate's side is at 19), where the old rig's hand stabbed along the facing line. Not reach, not the dropped push (G3), not the hit window. A first fix crossed the clip 16 degrees inward; review showed it only just cleared the centred crate (86 of 280 narrow-object cells still worse than the old rig: 16 / 24 / 32 px boxes on the facing line, the crate 5 or 10 px to the off-hand side), and it changed an approved clip. **It was taken back: `thrust.json`, `clips.json` and both fixtures are as at HEAD, the thrust looks as approved.** The fix is in the hit area instead (`Rig2Bridge._sync_thrust_lane`, "THE THRUST LANE"): from the clip's `windup_end` mark on, the thrusting hand's weapon `hitbox` gets one more shape, the convex hull of the blade's rectangle and the same rectangle moved sideways onto the facing line. Nothing reaches further forward or further out than the drawn blade. Objects only (the hit area's mask has no characters); `thrust`, `thrust_left`, `thrust_2h`. Result, flag on: every thrusting blade strikes every crate cell and every NARROW cell (16 and 24 px boxes on the facing line, crate at -10 / +10 px, 0 and 12 px off the body) on all 11 bodies; the review's 86 worse cells -> 0, and the old rig itself misses 30 of the 296 NARROW cells with a thrusting blade. What the user should know: a thrust can now break a thing the drawn blade passes up to 20 px beside, as long as the thing reaches the strip between blade and facing line.
+  - **Golden logs.** Character channel unchanged (fight 811 of 811, cull 7543 of 7543). Weapon channel re-recorded for the thrust lane: `fight_weapon.txt` 1003 -> 1102 lines (object hits 375 -> 474: B's spear 97 -> 190, C's dagger 12 -> 18, A's longsword 266 unchanged; flag off has 685), `cull_weapon.txt` 742 -> 798 (object hits 171 -> 227: L's spear 65 -> 118, H's dagger 5 -> 8); tips and shot lines as before (a few tip lines differ by 0.03 px of run noise); `cull_weapon_standing.txt` unchanged. `rig2_pose_fixture.json` and `rig2_skin_fixture.json` are as at HEAD.
+  - **Still OPEN.** (1) Doors the attacker touches (the blade lies beyond the 12 px leaf): flag off 10 cells, flag on 2 (orc longsword, shortsword). (1b) **New, found by the NARROW cells, not yet put to the user:** 7 cells where a SLASHING blade with the flag on misses a narrow thing the old rig's struck (`NARROW_OPEN`): a 16 px box the attacker touches (human longsword; orc longsword, greatsword, sickle, shortsword: the touched-door class) and a dwarf's sickle 12 px off (16 px box, crate +10 px: the reach class below). (1c) A thing wholly on the off-hand side of the facing line is out of a thrust's lane: the orc male's spear misses a crate 30 px to that side where the old rig's long diagonal reached it (review cells, not in the guard table). (1d) Both flags, older than this work: a thrust strikes a crate standing behind an 8 px wall that touches the attacker (25 of 25 review pairs); a shot in flight has no elevation rule (a body a storey up that the muzzle itself is inside takes the shot). (2) **New, found by the wider table, not yet put to the user:** with the flag on a short SLASHING blade ends 0.4 to 3.9 px short of a door or crate 24 px off the body where the old rig's reached: sickle for human female, dwarf, gnome; shortsword for gnome; sobruaro male sickle at the crate (9 cells, `REACH_OPEN` in the test; any other flag-on miss fails). It is the `swing_right` clip's forward reach (the blade crosses the front 45 degrees off the facing, the old rig's 20), not the hand's lane; closing it means retuning the swing clip, which moves most of the weapon channel.
 - **Tip test over all 52 packs:** `rig2_weapon_tip_test -- --all-packs` (a survey; the default run is unchanged). 144 rows measured, 31 outside the 12 px tolerance. Five races have a male / female gap above 12 px (G4): human 16.9, orc 18.3, goluna 29.1, cerebrals 23.4, dhampir 12.9. Goatmen and grimalkin are not measured: they spawn with a racial ability in the main hand and the harness cannot arm them.
 - **Bench baseline:** `tests/fixtures/rig2_bench_baseline.txt`, three runs of `tests/rig2_bench` on a machine that was not quiet. Treat the spread between the runs as the noise.
 - **Not done:** `perrow_load_bench` (it is on main, not on this branch; record it in Stage 1 after the merge).
@@ -370,6 +375,12 @@ In particular: G12, merge rig2 to main with the flag off, is approved as
 Stage 1 (after Stage 0 lands); G1 to G3, the changed hit and shot numbers,
 are accepted once the named guard tests exist.
 
+**Status of G1 to G3 after the fixes of 2026-12-11** ("Stage 0: what landed", the G1 / G2 fixes bullet):
+
+- **G1** (object-hit footprint): the crate condition is met for every thrusting blade tested, by the thrust lane (the hit area reaches from the blade to the facing line; the clip is as approved); door 12 / 24 px, crate and NARROW cases are hard assertions with the flag on. Open: 9 short-slashing-blade cells at 24 px and 7 slashing-blade NARROW cells (both need the user's word), and the doors the attacker touches (2 flag on, 10 flag off).
+- **G2** (moved shot origins): met. Point blank and the 16 px wall pass with the flag on for all 11 bodies, bow and pistol; the muzzle itself did not move.
+- **G3** (dropped outward push): stands. The push was not the cause of the dagger miss and was not restored.
+
 Two additions from the user:
 
 - **G16 is answered: port the Skaarsgaardian gear** into the new system
@@ -378,3 +389,28 @@ Two additions from the user:
   onto the new system "at some point". This widens G11: the unrigged
   bodies are a later work stream of their own, not part of retiring the
   humanoid old rig, and do not block Stages 0 to 6.
+
+### Follow-ups the user approved (2026-12-11)
+
+- **Split `hand_reach` by gender** for human, orc, goluna, cerebrals and
+  dhampir. The 52-pack tip survey measured gender gaps above the 12 px
+  rule on those five (16.9, 18.3, 29.1, 23.4, 12.9 px). Not started.
+  Goatmen and grimalkin were not measured.
+- **Corpses restored after a warp are bare.** `_enter_corpse_state` drops
+  the worn marks before the snapshot, so a corpse lies dressed before a
+  warp and bare after it. Not started. For creatures, a restored corpse
+  shows the painted sprite at once with no fade (`rig2_creatures.md` 12.6).
+
+### Shot and hit fix: decisions still owed (2026-12-12)
+
+- With the flag on, a body standing ahead-and-beside the shooter (within
+  about 45 px ahead and 28 px to the side) takes the shot where the old
+  rig shot past it: 34 of 90 cells in the reviewer's grid. It follows from
+  sweeping body centre to muzzle. Sweeping along the shot line instead
+  would remove the grazes.
+- 16 slashing-blade cells miss with the flag on where the old rig hit
+  (`REACH_OPEN` 9, `NARROW_OPEN` 7 in `rig2_object_shot_guard_test`). The
+  cause is the `swing_right` clip's forward reach; fixing it means
+  retuning that clip.
+- A thrust now breaks objects up to about 20 px beside the drawn blade,
+  between the blade and the facing line (objects only).

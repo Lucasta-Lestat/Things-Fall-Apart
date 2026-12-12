@@ -256,6 +256,9 @@ var _bow_paths: Array[String] = []       # [game_sprite, game_strung, game_unstr
 var _bow_spr: Sprite2D = null
 var _bow_orig: Texture2D = null
 static var _bow_tex: Dictionary = {}     # path -> Texture2D
+# the thrust lane (_sync_thrust_lane): the extra hit shape and the weapon hit area it sits in
+var _lane_shape: CollisionShape2D = null
+var _lane_area_id: int = 0             # the hit area (Area2D) it is a child of now; 0 = none
 # hits and death
 var _alive_seen: bool = false        # poll() has seen this host alive
 var _died_pending: bool = false      # the host emitted character_died: take_corpse plays the clip
@@ -344,6 +347,10 @@ func _notification(what: int) -> void:
 		_parent = get_parent()
 	elif what == NOTIFICATION_UNPARENTED:
 		_parent = null
+	elif what == NOTIFICATION_PREDELETE:
+		# the thrust lane's shape, when it is in no weapon's hit area, is nobody else's
+		if _lane_shape != null and is_instance_valid(_lane_shape) and _lane_shape.get_parent() == null:
+			_lane_shape.free()
 	elif what == NOTIFICATION_VISIBILITY_CHANGED:
 		# sent whenever this node's visibility IN THE TREE changes (its own flag or an
 		# ancestor's), so _vis is is_visible_in_tree() without the walk up the tree
@@ -998,6 +1005,7 @@ func _die(snap: bool) -> void:
 	_anim.clear_arm_ik()
 	_ik_world.clear()
 	release_weapons()
+	_drop_lane()
 	_anim.set_bow(null)
 	_anim.set_hold(null)
 	for side: String in RigPose.SIDES:
@@ -1022,6 +1030,7 @@ func _die(snap: bool) -> void:
 func _drop_rig() -> void:
 	_disconnect_host()
 	release_weapons()
+	_drop_lane()
 	_bow_paths = []
 	_anim.set_hold(null)
 	_anim.set_bow(null)
@@ -1079,6 +1088,7 @@ func set_active(on: bool) -> void:
 	_has_last_pos = false
 	if not on:
 		release_weapons()
+		_drop_lane()
 		_anim.clear_arm_ik()
 		_ik_world.clear()
 	_refresh_process()
@@ -1392,13 +1402,16 @@ func draw_weapons(host: Variant) -> void:
 ## other holders itself. Out of view (auto_lod) the last pose is used.
 func place_holders(host: Variant) -> int:
 	if not drives_holders or _rig == null or not _active or typeof(host) != TYPE_OBJECT:
+		_drop_lane()
 		return 0
 	var o: Object = host
 	if not is_instance_valid(o):
+		_drop_lane()
 		return 0
 	if o.get_instance_id() != _h_id:
 		_learn(host)
 	if _dead:
+		_drop_lane()
 		return 0
 	var placed: int = 0
 	for si: int in 2:
@@ -1426,7 +1439,94 @@ func place_holders(host: Variant) -> int:
 				_restore_bow()
 			else:
 				_swap_bow(_main_sprite(o))
+	_sync_thrust_lane(o, placed)
 	return placed
+
+
+## THE THRUST LANE. A thrust clip stabs along the SHOULDER's lane: the blade runs
+## parallel to the facing, 8 to 20 px to the weapon hand's side of it (the wider the
+## body, the further), where the old rig's hand stabbed along the facing line itself.
+## With the hit area under the drawn blade alone (Option A), an orc's dagger passed
+## beside a crate standing straight ahead, and every wide body missed a narrow object
+## on its facing line (rig_retirement_plan.md G1, regression 3). So from the clip's
+## windup_end mark on, the thrusting hand's weapon hit area also covers the strip
+## between the blade and the facing line: one more shape in the weapon's own `hitbox`
+## Area2D, the convex hull of the blade's rectangle (`hitbox_shape`) and the same
+## rectangle moved sideways (across the host's facing) until its centre is on the
+## facing line. Nothing reaches further forward or further out than the drawn blade
+## does. Objects only: the hit area's mask has no characters (they are MeleeReach's).
+## Laid by place_holders, every frame the holders are; gone when no thrust is playing,
+## the weapon left the hand, or the bridge stands by, dies or leaves the tree.
+const THRUST_LANE_SIDE: Dictionary = {"thrust": 1, "thrust_left": 0, "thrust_2h": 1}
+## a blade already this near the facing line (px) gets no lane
+const THRUST_LANE_MIN: float = 0.5
+
+
+func _sync_thrust_lane(o: Object, placed: int) -> void:
+	var clip: String = _anim.action()
+	if not THRUST_LANE_SIDE.has(clip):
+		_drop_lane()
+		return
+	var si: int = int(THRUST_LANE_SIDE[clip])
+	var host: Node2D = o as Node2D
+	if host == null or (placed & (1 << si)) == 0 or _h_items[si] == &"" \
+			or _anim.action_time() < float(RigClips.marks(clip).get("windup_end", 0.0)):
+		_drop_lane()
+		return
+	var held: Variant = o.get(_h_items[si])
+	var item: Node2D = (held as Node2D) if is_instance_valid(held) else null
+	var area: Area2D = null
+	var blade: CollisionShape2D = null
+	if item != null:
+		var av: Variant = item.get(&"hitbox")
+		var bv: Variant = item.get(&"hitbox_shape")
+		if is_instance_valid(av) and is_instance_valid(bv):
+			area = av as Area2D
+			blade = bv as CollisionShape2D
+	var rect: RectangleShape2D = (blade.shape as RectangleShape2D) if blade != null else null
+	if area == null or rect == null or not area.is_inside_tree() or blade.get_parent() != area:
+		_drop_lane()
+		return
+	var across: Vector2 = Vector2.RIGHT.rotated(host.global_rotation)
+	var off: float = (blade.global_position - host.global_position).dot(across)
+	if absf(off) < THRUST_LANE_MIN:
+		_drop_lane()
+		return
+	# the sideways move, in the hit area's own space (the blade shape is its child)
+	var move: Vector2 = area.global_transform.affine_inverse().basis_xform(across * -off)
+	var half: Vector2 = rect.size * 0.5
+	var pts: PackedVector2Array = PackedVector2Array()
+	for corner: Vector2 in [Vector2(-half.x, -half.y), Vector2(half.x, -half.y), Vector2(half.x, half.y), Vector2(-half.x, half.y)]:
+		var p: Vector2 = blade.transform * corner
+		pts.append(p)
+		pts.append(p + move)
+	if _lane_shape == null or not is_instance_valid(_lane_shape):
+		_lane_shape = CollisionShape2D.new()
+		_lane_shape.name = "Rig2ThrustLane"
+		_lane_shape.shape = ConvexPolygonShape2D.new()
+		_lane_area_id = 0
+	if _lane_area_id != area.get_instance_id():
+		if _lane_shape.get_parent() != null:
+			_lane_shape.get_parent().remove_child(_lane_shape)
+		area.add_child(_lane_shape)
+		_lane_area_id = area.get_instance_id()
+	(_lane_shape.shape as ConvexPolygonShape2D).set_point_cloud(pts)
+
+
+## Take the thrust lane's shape out of the weapon hit area it sits in (kept for the next thrust).
+func _drop_lane() -> void:
+	if _lane_area_id == 0:
+		return
+	_lane_area_id = 0
+	if _lane_shape != null and is_instance_valid(_lane_shape) and _lane_shape.get_parent() != null:
+		_lane_shape.get_parent().remove_child(_lane_shape)
+
+
+## The thrust lane's shape while it is in a weapon's hit area, else null (tests).
+func thrust_lane() -> CollisionShape2D:
+	if _lane_area_id == 0 or _lane_shape == null or not is_instance_valid(_lane_shape):
+		return null
+	return _lane_shape
 
 
 ## The main hand's held weapon Sprite2D (`sprite` of the item in the host's holder), or null.
@@ -1557,6 +1657,7 @@ func drawn_holder_xform(side: String, holder_scale: Vector2 = Vector2.ONE) -> Tr
 
 func _exit_tree() -> void:
 	release_weapons()
+	_drop_lane()
 
 
 ## Game ids worn now that the new rig cannot draw (no pack, or the race lacks a frame).
