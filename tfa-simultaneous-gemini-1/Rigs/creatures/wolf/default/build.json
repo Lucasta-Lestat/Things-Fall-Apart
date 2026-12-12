@@ -1,0 +1,290 @@
+{
+ "family": "quadruped",
+ "source": "Characters/Assets/Body Parts/Wolf/wolf contiguous.png",
+ "key": {
+  "ink_lum": 75,
+  "ink_close": 5,
+  "leg_ink_lum": 40,
+  "pockets": {}
+ },
+ "margin": 32,
+ "cuts": {
+  "tail_mid": 192,
+  "tail_base": 285,
+  "waist": 480,
+  "neck": 660
+ },
+ "legs": {
+  "leg_rl": {
+   "pivot": [
+    440,
+    312
+   ]
+  },
+  "leg_rr": {
+   "pivot": [
+    564,
+    312
+   ]
+  },
+  "leg_fl": {
+   "pivot": [
+    432,
+    640
+   ]
+  },
+  "leg_fr": {
+   "pivot": [
+    572,
+    640
+   ]
+  }
+ },
+ "polys": {
+  "leg_rl": [
+   [
+    385,
+    296
+   ],
+   [
+    434,
+    296
+   ],
+   [
+    438,
+    332
+   ],
+   [
+    437,
+    360
+   ],
+   [
+    440,
+    378
+   ],
+   [
+    442,
+    392
+   ],
+   [
+    440,
+    402
+   ],
+   [
+    437,
+    412
+   ],
+   [
+    435,
+    418
+   ],
+   [
+    432,
+    432
+   ],
+   [
+    430,
+    446
+   ],
+   [
+    429,
+    456
+   ],
+   [
+    424,
+    466
+   ],
+   [
+    412,
+    472
+   ],
+   [
+    385,
+    472
+   ]
+  ],
+  "leg_rr": [
+   [
+    620,
+    296
+   ],
+   [
+    567,
+    296
+   ],
+   [
+    564,
+    325
+   ],
+   [
+    565,
+    345
+   ],
+   [
+    562,
+    362
+   ],
+   [
+    562,
+    378
+   ],
+   [
+    565,
+    392
+   ],
+   [
+    567,
+    402
+   ],
+   [
+    569,
+    412
+   ],
+   [
+    570,
+    420
+   ],
+   [
+    572,
+    434
+   ],
+   [
+    575,
+    446
+   ],
+   [
+    580,
+    456
+   ],
+   [
+    584,
+    465
+   ],
+   [
+    596,
+    470
+   ],
+   [
+    620,
+    470
+   ]
+  ],
+  "leg_fl": [
+   [
+    380,
+    636
+   ],
+   [
+    419,
+    636
+   ],
+   [
+    419,
+    656
+   ],
+   [
+    421,
+    672
+   ],
+   [
+    421,
+    690
+   ],
+   [
+    428,
+    698
+   ],
+   [
+    431,
+    706
+   ],
+   [
+    432,
+    722
+   ],
+   [
+    428,
+    730
+   ],
+   [
+    424,
+    738
+   ],
+   [
+    416,
+    740
+   ],
+   [
+    380,
+    740
+   ]
+  ],
+  "leg_fr": [
+   [
+    625,
+    636
+   ],
+   [
+    584,
+    636
+   ],
+   [
+    585,
+    656
+   ],
+   [
+    584,
+    672
+   ],
+   [
+    585,
+    690
+   ],
+   [
+    579,
+    699
+   ],
+   [
+    576,
+    712
+   ],
+   [
+    575,
+    722
+   ],
+   [
+    578,
+    731
+   ],
+   [
+    581,
+    740
+   ],
+   [
+    588,
+    745
+   ],
+   [
+    625,
+    745
+   ]
+  ]
+ },
+ "tune": {
+  "leg_fl": {
+   "sigma": 0.14
+  },
+  "leg_fr": {
+   "sigma": 0.14
+  },
+  "leg_rl": {
+   "sigma": 0.14
+  },
+  "leg_rr": {
+   "sigma": 0.14
+  }
+ },
+ "world_scale": 0.104,
+ "notes": "Leg polygons traced by eye on the ink lines (source px): the wolf's fur strokes are as dark as its outline, so the box flood leaks; boxes stay supported for cleaner paintings.",
+ "tune_notes": "Leg seam sigma 0.14 (family 0.06): the paws are painted against the flank and the cheek, so a narrow seam folds the cells beside a stepping paw."
+}

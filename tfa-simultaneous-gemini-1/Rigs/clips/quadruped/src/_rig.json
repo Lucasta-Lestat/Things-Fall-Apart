@@ -1,0 +1,12 @@
+{
+ "version": 1,
+ "family": "quadruped",
+ "pos_unit": "root.ly",
+ "policy": {
+  "idle": "absolute",
+  "walk": "absolute",
+  "bite": "ends",
+  "hit_react": "additive",
+  "death": "absolute"
+ }
+}

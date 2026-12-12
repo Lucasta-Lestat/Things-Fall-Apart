@@ -1,0 +1,18 @@
+{
+ "name": "idle",
+ "length": 3.2,
+ "loop": true,
+ "hold_last": false,
+ "rot": {
+  "head": [[0, 0], [0.8, 3, "smooth"], [2.4, -3, "smooth"], [3.2, 0, "smooth"]],
+  "tail_1": [[0, 0], [0.8, 5, "smooth"], [2.4, -5, "smooth"], [3.2, 0, "smooth"]],
+  "tail_2": [[0, -5.5], [0.24, -8, "smooth"], [1.44, 8, "smooth"], [3.04, -8, "smooth"], [3.2, -5.5, "smooth"]],
+  "tail_3": [[0, -7], [0.48, -9, "smooth"], [1.68, 9, "smooth"], [3.2, -7, "smooth"]]
+ },
+ "pos": {},
+ "scale": {
+  "chest": [[0, 1, 1], [1.6, 1, 1.025, "smooth"], [3.2, 1, 1, "smooth"]],
+  "hips": [[0, 1, 1], [1.8, 1, 1.012, "smooth"], [3.2, 1, 1, "smooth"]]
+ },
+ "notes": "ABSOLUTE loop. Breathing (the chest widens, the hips a little and later), a slow look left and right, the tail swaying with its tip behind its base. Legs unkeyed: the paws stay where they are."
+}

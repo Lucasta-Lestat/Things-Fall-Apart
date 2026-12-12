@@ -1,0 +1,233 @@
+{
+ "id": "wolf",
+ "variant": "default",
+ "family": "quadruped",
+ "race": "wolf",
+ "facing": "south",
+ "art": "body.png",
+ "labels": "labels.png",
+ "mesh": "mesh.json",
+ "size": [
+  281,
+  814
+ ],
+ "crop": [
+  361,
+  68
+ ],
+ "source": "Characters/Assets/Body Parts/Wolf/wolf contiguous.png",
+ "key": {
+  "method": "ink_fill",
+  "ground_rgb": [
+   140,
+   140,
+   140
+  ],
+  "ink_lum": 75,
+  "ink_close": 5,
+  "leg_ink_lum": 40,
+  "silhouette_px": 108400,
+  "loose_px": 120138,
+  "shadow_px": 11753,
+  "components": 1,
+  "rim_ink": 1.0,
+  "pockets_seen": 10,
+  "pockets_cleared_px": 0
+ },
+ "unit": 93.14,
+ "measure": {
+  "nose_to_tail_base_px": 564,
+  "length_px": 750,
+  "width_px": 217
+ },
+ "world_scale": 0.104,
+ "cuts": {
+  "tail_mid": 192,
+  "tail_base": 285,
+  "waist": 480,
+  "neck": 660
+ },
+ "frames": {
+  "root": {
+   "o": [
+    140.64,
+    412
+   ],
+   "ax": [
+    0,
+    1
+   ],
+   "lx": 187.5,
+   "ly": 93.14
+  },
+  "hips": {
+   "o": [
+    140.64,
+    412
+   ],
+   "ax": [
+    0,
+    -1
+   ],
+   "lx": 195,
+   "ly": 88.8
+  },
+  "chest": {
+   "o": [
+    140.64,
+    412
+   ],
+   "ax": [
+    0,
+    1
+   ],
+   "lx": 180,
+   "ly": 97.83
+  },
+  "head": {
+   "o": [
+    140.64,
+    592
+   ],
+   "ax": [
+    0,
+    1
+   ],
+   "lx": 189,
+   "ly": 62.48
+  },
+  "tail_1": {
+   "o": [
+    141.0,
+    217.0
+   ],
+   "ax": [
+    0.01075,
+    -0.99994
+   ],
+   "lx": 93.01,
+   "ly": 48.57
+  },
+  "tail_2": {
+   "o": [
+    142.0,
+    124.0
+   ],
+   "ax": [
+    0.10846,
+    -0.9941
+   ],
+   "lx": 92.11,
+   "ly": 31.37
+  },
+  "leg_rl": {
+   "o": [
+    79.0,
+    244.0
+   ],
+   "ax": [
+    -0.1866,
+    0.98244
+   ],
+   "lx": 156.81,
+   "ly": 14.09
+  },
+  "leg_rr": {
+   "o": [
+    203.0,
+    244.0
+   ],
+   "ax": [
+    0.18138,
+    0.98341
+   ],
+   "lx": 151.24,
+   "ly": 13.97
+  },
+  "leg_fl": {
+   "o": [
+    71.0,
+    572.0
+   ],
+   "ax": [
+    -0.16119,
+    0.98692
+   ],
+   "lx": 97.02,
+   "ly": 8.23
+  },
+  "leg_fr": {
+   "o": [
+    211.0,
+    572.0
+   ],
+   "ax": [
+    0.18846,
+    0.98208
+   ],
+   "lx": 97.94,
+   "ly": 8.27
+  }
+ },
+ "attach": {
+  "mouth": {
+   "o": [
+    140.64,
+    781.0
+   ],
+   "heading_ax": [
+    0,
+    1
+   ],
+   "bone": "head"
+  },
+  "saddle": {
+   "o": [
+    140.64,
+    475.0
+   ],
+   "heading_ax": [
+    0,
+    1
+   ],
+   "bone": "chest"
+  }
+ },
+ "skinning": {
+  "version": 1,
+  "labels_sha": "0ffedf412eb568da",
+  "mesh_sha": "b4143d6e1151374a",
+  "step": 12,
+  "tune": {
+   "leg_fl": {
+    "sigma": 0.14
+   },
+   "leg_fr": {
+    "sigma": 0.14
+   },
+   "leg_rl": {
+    "sigma": 0.14
+   },
+   "leg_rr": {
+    "sigma": 0.14
+   }
+  }
+ },
+ "pinned": [
+  "cuts.tail_mid",
+  "cuts.tail_base",
+  "cuts.waist",
+  "cuts.neck",
+  "legs.leg_rl",
+  "legs.leg_rr",
+  "legs.leg_fl",
+  "legs.leg_fr",
+  "polys.leg_rl",
+  "polys.leg_rr",
+  "polys.leg_fl",
+  "polys.leg_fr"
+ ],
+ "notes": [
+  "world_scale provisional: body_length x body_size_mod (data/races.json) / nose_to_tail_base_px; M1b owns the rule"
+ ]
+}

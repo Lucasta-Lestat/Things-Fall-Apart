@@ -1,0 +1,70 @@
+{
+ "name": "walk",
+ "length": 0.8,
+ "loop": true,
+ "hold_last": false,
+ "rot": {},
+ "pos": {},
+ "scale": {},
+ "gait": {
+  "keys": 16,
+  "duty": 0.6,
+  "phase": {
+   "leg_rl": 0.0,
+   "leg_fl": 0.25,
+   "leg_rr": 0.5,
+   "leg_fr": 0.75
+  },
+  "reach": {
+   "leg_r*": 0.33,
+   "leg_f*": 0.33
+  },
+  "bias": {
+   "leg_r*": -0.2,
+   "leg_f*": -0.04
+  },
+  "lift_scale": [
+   1.0,
+   0.94
+  ],
+  "tuck": 0.03,
+  "waves": {
+   "rot.hips": {
+    "amp": 4,
+    "lag": 0.25
+   },
+   "rot.chest": {
+    "amp": -4,
+    "lag": 0.0
+   },
+   "rot.neck": {
+    "amp": 2,
+    "lag": 0.0
+   },
+   "rot.head": {
+    "amp": 3.2,
+    "lag": 0.0
+   },
+   "rot.tail_1": {
+    "amp": 6,
+    "lag": 0.4
+   },
+   "rot.tail_2": {
+    "amp": 9,
+    "lag": 0.55
+   },
+   "rot.tail_3": {
+    "amp": 10,
+    "lag": 0.7
+   },
+   "pos.root.x": {
+    "amp": 0.015,
+    "lag": 0.0
+   }
+  }
+ },
+ "hints": {
+  "stride_units": 1.1
+ },
+ "notes": "ABSOLUTE loop, a lateral-sequence walk (rear left, front left, rear right, front right). The legs come from the gait block: every paw travels 0.66 units (about 6.4 world px on the wolf) through its stance, so one cycle covers 2 * reach / duty = 1.1 units of ground (hints.stride_units: M1b's distance clock plays the cycle at speed / (stride_units * unit * world_scale) cycles a second, or the paws slide). The hind paws work behind their painted place (bias -0.2), where the haunch can stretch, instead of pushing into the flank ahead of them; the fore paws slide beside the cheeks (contact-slide gate). The hips turn so the hip of the reaching hind paw leads, the chest likewise for the fore paws (so the spine bends in an S), the head counter-turns to stay on course and the tail trails the hips, each bone later than the one before."
+}

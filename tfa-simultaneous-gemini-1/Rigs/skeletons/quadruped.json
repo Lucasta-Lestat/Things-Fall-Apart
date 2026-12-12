@@ -1,0 +1,27 @@
+{
+ "version": 1, "family": "quadruped", "facing": "south",
+ "unit": "root.ly",
+ "bones": [
+  {"name":"root",  "parent":null,    "channels":["rot","pos","scale"], "tier":null},
+  {"name":"hips",  "parent":"root",  "channels":["rot","scale"], "tier":"trunk", "skin":"region", "sigma":0.40},
+  {"name":"chest", "parent":"root",  "channels":["rot","scale"], "tier":"trunk", "skin":"region", "sigma":0.40},
+  {"name":"neck",  "parent":"chest", "channels":["rot","scale"], "tier":"trunk", "skin":"region", "sigma":0.20, "optional":true},
+  {"name":"head",  "parent":"neck",  "channels":["rot","pos","scale"], "tier":"head", "skin":"region", "sigma":0.18},
+  {"name":"tail_1","parent":"hips",  "channels":["rot","scale"], "tier":"tail", "skin":"region", "sigma":0.22, "optional":true, "chain":"tail"},
+  {"name":"tail_2","parent":"tail_1","channels":["rot"], "tier":"tail", "skin":"region", "sigma":0.22, "optional":true, "chain":"tail"},
+  {"name":"tail_3","parent":"tail_2","channels":["rot"], "tier":"tail", "skin":"region", "sigma":0.22, "optional":true, "chain":"tail"},
+  {"name":"leg_fl","parent":"chest", "channels":["rot","pos","scale"], "tier":"legs", "skin":"limb", "sigma":0.06, "ramp":0.6},
+  {"name":"leg_fr","parent":"chest", "channels":["rot","pos","scale"], "tier":"legs", "skin":"limb", "sigma":0.06, "ramp":0.6},
+  {"name":"leg_rl","parent":"hips",  "channels":["rot","pos","scale"], "tier":"legs", "skin":"limb", "sigma":0.06, "ramp":0.6},
+  {"name":"leg_rr","parent":"hips",  "channels":["rot","pos","scale"], "tier":"legs", "skin":"limb", "sigma":0.06, "ramp":0.6}
+ ],
+ "tiers": [{"name":"legs","z":0},{"name":"trunk","z":1},{"name":"tail","z":2},{"name":"head","z":3}],
+ "mirror": [["leg_fl","leg_fr"],["leg_rl","leg_rr"]],
+ "attach": {
+  "saddle": {"bone":"chest","at":[0.35,0.0],"z":1.5,"reserved":true},
+  "mouth":  {"bone":"head", "at":[1.0,0.0]}
+ },
+ "limits": {"rot":{"default":[-20,20],"head":[-30,30],"tail_*":[-40,40],"leg_*":[-40,40],"root":[-20,20]},
+            "scale":{"default":[0.7,1.4]}, "pos":{"default":[-0.6,0.6]}},
+ "weights_max": 4
+}
