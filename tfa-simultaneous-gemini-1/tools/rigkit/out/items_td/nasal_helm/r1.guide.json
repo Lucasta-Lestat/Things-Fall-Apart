@@ -1,0 +1,37 @@
+{
+ "item": "nasal_helm",
+ "proxy": "orc",
+ "tilt_deg": 15.0,
+ "zoom": 2.381,
+ "slot": "head",
+ "frames": {
+  "head": {
+   "o": [
+    686.33,
+    317.43
+   ],
+   "ax": [
+    1.0,
+    0.0
+   ],
+   "lx": 227.331,
+   "ly": 227.331
+  }
+ },
+ "ground": [
+  40,
+  190,
+  70
+ ],
+ "px_per_unit": 1523.459,
+ "proxy_head_scale": 1.362,
+ "shell": "open",
+ "build": "proxy",
+ "ground_name": "green",
+ "ground_why": "colourless swatch (weight 0.038)",
+ "one_sided": false,
+ "face": {
+  "eye": 1.09
+ },
+ "camera_iou_vs_gen_plan": 1.0
+}

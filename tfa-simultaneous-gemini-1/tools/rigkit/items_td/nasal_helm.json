@@ -1,0 +1,38 @@
+{
+ "shell": "open",
+ "spikes": 0,
+ "ridge": 0.012,
+ "pad": 0.012,
+ "ground": "auto",
+ "swatch": {
+  "box": [
+   40,
+   60,
+   210,
+   250
+  ]
+ },
+ "what": "a single helmet, a Norse nasal helm: a round iron skull cap with a nose guard",
+ "reads": "The large round dome that fills most of the block-out is the top of the helmet seen from above, with a raised band running over it from the back to the front. The curved raised band that follows the lower edge of the dome from one side round the front to the other side is the brow band on the helmet's rim. The short bar that comes forward from the middle of the brow band, at the bottom of the picture, is the nasal, the nose guard, seen from steeply above and squeezed short by the view. ",
+ "look": "a plain Norse raider's nasal helm of dull grey iron, seen from above: a smooth round dome made of two hammered iron halves joined under a riveted iron strap that runs over the crown from the back to the front, a riveted iron brow band around the front of the rim, and a short straight iron nose guard riveted to the middle of the brow band",
+ "paint": "Turn the simple forms into believable dull hammered iron: the domed skull with soft pale highlights and cool grey shading, faint hammer marks and a few fine scratches, the crown strap running from the back edge to the brow band as a flat raised iron strap with a row of small round rivets along it, the brow band a flat raised iron band exactly where the block-out has it, with small round rivets spaced evenly along it, and the nose guard a short flat iron bar with a rounded tip, fixed to the brow band with two rivets, exactly as long and as wide as the block-out has it",
+ "material": "dull grey hammered iron with its soft pale highlights and its cool grey shadows",
+ "hole_words": "",
+ "visor": {
+  "brow": 1.15,
+  "brow_u": 1.04,
+  "band": 0.06,
+  "front_u": 1.04,
+  "plate": 0.001,
+  "gap": 1.0,
+  "nasal": 0.12,
+  "nasal_to": 1.56,
+  "diamond": 0.0,
+  "slot_u": 0.0,
+  "front": 1.15
+ },
+ "face": {
+  "eye": null
+ },
+ "note": "The dome keeps the full size it has in the block-out, every edge of the painting lying on the block-out's own outline, and the nose guard ends exactly where the block-out's bar ends."
+}
