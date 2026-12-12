@@ -134,6 +134,13 @@ def load_pack(pack_id, variant="default"):
     return core.load_json(os.path.join(pack_dir(pack_id, variant), "creature.json"))
 
 
+def rest_art(pack):
+    """The file name of a pack's keyed rest painting: `art` itself on a single-sheet pack,
+    `art.rest` on a layered one (whose `art` maps tier names to layer files)."""
+    a = pack["art"]
+    return a["rest"] if isinstance(a, dict) else a
+
+
 def list_packs():
     """[(id, variant)] of every built pack under Rigs/creatures."""
     out = []
@@ -413,6 +420,7 @@ SYNTH_FULL = {
         "chest": {"o": [100, 200], "ax": [0, 1], "lx": 70, "ly": 44},
         "neck": {"o": [100, 270], "ax": [0, 1], "lx": 50, "ly": 20},
         "head": {"o": [102, 320], "ax": [0.6, 0.8], "lx": 60, "ly": 22},
+        "jaw": {"o": [120, 344], "ax": [0.6, 0.8], "lx": 24, "ly": 8},
         "tail_1": {"o": [100, 110], "ax": [0, -1], "lx": 30, "ly": 10},
         "tail_2": {"o": [100, 80], "ax": [-0.6, -0.8], "lx": 30, "ly": 9},
         "tail_3": {"o": [82, 56], "ax": [-1, 0], "lx": 30, "ly": 8},
@@ -421,7 +429,7 @@ SYNTH_FULL = {
         "leg_rl": {"o": [70, 130], "ax": [-0.8, 0.6], "lx": 55, "ly": 9},
         "leg_rr": {"o": [130, 130], "ax": [0.8, 0.6], "lx": 55, "ly": 9}}}
 SYNTH_NO_TAIL = {"unit": 40.0, "frames": {k: v for k, v in SYNTH_FULL["frames"].items()
-                                          if not k.startswith("tail") and k != "neck"}}
+                                          if not k.startswith("tail") and k not in ("neck", "jaw")}}
 SYNTH_SAMPLES = (
     {"rot": {"root": 20, "chest": -20, "neck": 20, "head": 30, "hips": 20, "tail_1": 40, "tail_2": 40, "tail_3": -40,
              "leg_fl": 40, "leg_rr": -40},
@@ -431,6 +439,7 @@ SYNTH_SAMPLES = (
     {"rot": {"root": -13.5, "hips": 7.25, "tail_1": -11, "tail_2": 17, "tail_3": 23},
      "pos": {"root": [-0.2, 0.1]}, "scale": {"hips": [1.2, 1.0]}},
     {"rot": {"head": -30}, "pos": {"head": [0.0, 0.3]}, "scale": {"head": [1.06, 1.02], "chest": [1.05, 0.98]}},
+    {"rot": {"head": 12, "jaw": -10}, "pos": {"jaw": [0.05, 0.48]}, "scale": {"jaw": [1.0, 1.12]}},
 )
 
 
@@ -460,7 +469,7 @@ def build_fixture(family_name="quadruped"):
     clips = load_clips(family_name)
     packs = [(p, v) for p, v in list_packs() if load_pack(p, v)["family"] == family_name]
     names = sorted(clips["clips"])
-    fx = {"version": 1, "key": "creature_tree", "tol": 1e-6, "family": family_name,
+    fx = {"version": 2, "key": "creature_tree", "tol": 1e-6, "family": family_name,
           "family_sha": file_sha(family_path(family_name)),
           "packs": ["%s/%s" % pv for pv in packs], "clips": names}
     synth = {"synth_full": SYNTH_FULL, "synth_no_tail": SYNTH_NO_TAIL}

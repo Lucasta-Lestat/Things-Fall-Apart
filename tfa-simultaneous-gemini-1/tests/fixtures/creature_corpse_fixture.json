@@ -1,0 +1,25 @@
+{
+ "version": 1,
+ "key": "creature_corpse",
+ "tol": 1e-06,
+ "family": "quadruped",
+ "rule": "u = clamp((t - from) / fade, 0, 1), sm(x) = x*x*(3 - 2x) on clamp(x, 0, 1); corpse alpha = sm(u / 0.5) (0 before `from`), drawn UNDER the skinned body; body alpha = 1 - sm((u - 0.3) / 0.7); from from + fade only the sprite remains. Body alpha fades the FLATTENED body as ONE group (all tiers composited first, then faded: a CanvasGroup), never each tier polygon on its own: per-tier fading would show the hidden under-paint and the jaw through the tiers above them",
+ "packs": {
+  "wolf/default": {
+   "sha": "8d77706cf1e9d2f3",
+   "size": [471,719],
+   "anchor": [320.64,372.0],
+   "handoff": {"from":0.8,"fade":0.2},
+   "clip": "death",
+   "clip_length": 1.1,
+   "sprite_at": [-180.0,40.0],
+   "sprite_at_mirrored": [-9.72,40.0],
+   "world_scale": 0.104,
+   "body_corpse_alpha": [[0.0,1.0,0.0],[0.5,1.0,0.0],[0.79,1.0,0.0],[0.8,1.0,0.0],[0.83,1.0,0.216],[0.86,1.0,0.648],[0.9,0.801749,1.0],[0.95,0.291545,1.0],[1.0,0.0,1.0],[1.05,0.0,1.0],[1.1,0.0,1.0],[1.3,0.0,1.0]],
+   "footprint_center": [-69.72,-16.82],
+   "footprint_center_mirrored": [69.72,-16.82],
+   "footprint_hull": [[26,-331],[79,-289],[103,-255],[111,-216],[113,-112],[87,100],[10,283],[-10,312],[-154,301],[-287,66],[-173,-314],[-162,-321],[-16,-338]],
+   "footprint_hull_mirrored": [[-26,-331],[-79,-289],[-103,-255],[-111,-216],[-113,-112],[-87,100],[-10,283],[10,312],[154,301],[287,66],[173,-314],[162,-321],[16,-338]]
+  }
+ }
+}

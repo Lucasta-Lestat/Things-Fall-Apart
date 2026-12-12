@@ -1,7 +1,10 @@
-"""Mesh, weights and linear-blend deform for creature packs (docs/design/rig2_creatures.md 5).
-One continuous sheet: a square grid over the cropped painting, every cell that holds paint,
-two triangles a cell on a fixed diagonal, ONE vertex array shared by every tier (no cracks,
-no invented pixels). Weights come from blurred label masks; a limb bone ramps from 0 at its
+"""Mesh, weights and linear-blend deform for creature packs (docs/design/rig2_creatures.md 3).
+Two bakes. SINGLE SHEET (`bake`, mesh version 1): a square grid over the cropped painting,
+every cell that holds paint, two triangles a cell on a fixed diagonal, ONE vertex array shared
+by every tier (no cracks, no invented pixels). LAYERED (`bake_layers`, mesh version 2): one
+such grid per art layer (creature_art), concatenated in tier order; vertices are not shared
+across tiers, a `rigid` layer gives every vertex wholly to its owner bone, and `tier_art`
+names the texture each tier draws. Weights come from blurred label masks; a limb bone ramps from 0 at its
 hidden pivot to 1 along its axis, the rest going to its parent. Python is the reference;
 tests/fixtures/creature_skin_fixture.json is the contract for M1b's twin.
 
@@ -22,7 +25,7 @@ from . import tree_pose as tp
 FIXTURE = os.path.join(core.ROOT, "tests", "fixtures", "creature_skin_fixture.json")
 STEP = 12
 ALPHA_MIN = 8
-FIXTURE_POSES = (("idle", 0.8), ("walk", 0.15), ("walk", 0.55), ("bite", 0.26), ("hit_react", 0.06), ("death", 1.1))
+FIXTURE_POSES = (("idle", 0.8), ("walk", 0.15), ("walk", 0.55), ("bite", 0.23), ("bite", 0.26), ("hit_react", 0.06), ("death", 1.1))
 FIXTURE_IDX = 64
 
 
@@ -216,6 +219,94 @@ def bake(family, pack, alpha, labels, step=STEP):
             "vw": [int(v) for v in vw.reshape(-1)]}
 
 
+def layer_allowed(family, frames, rigid_tiers):
+    """{bone: set} for a LAYERED pack: a vertex may be weighted to its owner and to the owner's
+    tree neighbours (parent, children, same-pivot siblings, across tiers) that sit in the same
+    or a LOWER tier and are not in a rigid layer. A part blends down onto what it sits on; the
+    part underneath never follows the one above it, and nothing follows a rigid leg or jaw.
+    No contact pairs: every seam has paint under it."""
+    tz = {t["name"]: t["z"] for t in family["tiers"]}
+    bones = tp.bone_map(family)
+    out = {}
+    for n, s in tree_sets(family, frames).items():
+        z = tz[bones[n]["tier"]]
+        if bones[n]["tier"] in rigid_tiers:
+            out[n] = {n}
+            continue
+        out[n] = {m for m in s if m == n or (tz[bones[m]["tier"]] <= z and bones[m]["tier"] not in rigid_tiers)}
+    return out
+
+
+def mesh_rigid_tiers(family, mesh):
+    """The tier names of a version 2 mesh whose layers are rigid (stored in `tier_skin`)."""
+    by_z = {t["z"]: t["name"] for t in family["tiers"]}
+    return {by_z[z] for z, sk in enumerate(mesh.get("tier_skin", [])) if sk == "rigid"}
+
+
+def bake_layers(family, pack, layers, labels, step=STEP):
+    """The version 2 mesh dict from creature_art.build_layers' list. `labels` is the label map
+    stretched over the soft edge (the visible-at-bind partition): the region weights of every
+    layer are sampled from ITS blurred masks, so a head layer's strip over the chest follows
+    the chest exactly as the single sheet did."""
+    frames = pack["frames"]
+    u = float(pack["unit"])
+    tune = pack.get("skinning", {}).get("tune", {})
+    idx = label_index(family)
+    bones = tp.bone_map(family)
+    names = [n for n, p in tp.resolve(family, frames)]
+    by_idx = {idx[n]: n for n in names}
+    rigid = {L["name"] for L in layers if L["skin"] == "rigid"}
+    allowed = layer_allowed(family, frames, rigid)
+    fields = {}
+    for n in names:
+        b = bones[n]
+        if b["parent"] is None or b["tier"] in rigid:
+            continue
+        sigma = float(tune.get(n, {}).get("sigma", b.get("sigma", 0.1))) * u
+        fields[n] = cv2.GaussianBlur((labels == idx[n]).astype(np.float32), (0, 0), sigma)
+    wmax = int(family.get("weights_max", 4))
+    h, w = labels.shape
+    all_v, all_vb, all_vw, tris, zs = [], [], [], [], []
+    zmax = max(t["z"] for t in family["tiers"])
+    tier_art = [None] * (zmax + 1)
+    tier_skin = [None] * (zmax + 1)
+    for L in layers:
+        verts, cells = build_grid(L["rgba"][:, :, 3], step)
+        own = owner_map(L["lab"])
+        base = len(all_v)
+        for x, y in verts.tolist():
+            px, py = min(x, w - 1), min(y, h - 1)
+            o = by_idx[int(own[py, px])]
+            if L["skin"] == "rigid":
+                pairs = [(255, names.index(o))]
+            else:
+                cand = sorted(((float(fields[n][py, px]), -names.index(n), n) for n in allowed[o]), reverse=True)[:wmax]
+                cand = [(wt, n) for wt, _, n in cand if wt > 1e-6]
+                if not cand:
+                    cand = [(1.0, o)]
+                q = quantise([c[0] for c in cand])
+                pairs = [(qq, names.index(n)) for qq, (_, n) in zip(q, cand) if qq > 0]
+                pairs.sort(key=lambda p: (-p[0], p[1]))
+            while len(pairs) < wmax:
+                pairs.append((0, pairs[0][1]))
+            all_v.append((x, y))
+            all_vb.append([p[1] for p in pairs])
+            all_vw.append([p[0] for p in pairs])
+        for a, b_, c, d in cells:
+            tris.append((base + a, base + b_, base + c))
+            tris.append((base + a, base + c, base + d))
+            zs += [L["z"], L["z"]]
+        tier_art[L["z"]] = L["file"]
+        tier_skin[L["z"]] = L["skin"]
+    return {"version": 2, "size": [w, h], "step": step, "bones": names,
+            "tier_art": tier_art, "tier_skin": tier_skin,
+            "verts": [int(v) for xy in all_v for v in xy],
+            "tris": [int(v) for t in tris for v in t],
+            "tri_tier": zs,
+            "vb": [int(v) for r in all_vb for v in r],
+            "vw": [int(v) for r in all_vw for v in r]}
+
+
 def mesh_text(mesh):
     """One key per line, arrays compact."""
     keys = list(mesh)
@@ -258,7 +349,7 @@ def load_labels(pack_id, variant="default"):
 def build_fixture(family_name="quadruped"):
     family = tp.load_family(family_name)
     clips = tp.load_clips(family_name)
-    fx = {"version": 1, "key": "creature_skin", "tolerance_px": 0.02, "packs": {}}
+    fx = {"version": 2, "key": "creature_skin", "tolerance_px": 0.02, "packs": {}}
     for pid, var in tp.list_packs():
         pack = tp.load_pack(pid, var)
         if pack["family"] != family_name:
@@ -278,6 +369,7 @@ def build_fixture(family_name="quadruped"):
             poses.append({"clip": clip, "t": t, "pts": [[round(float(p[0]), 4), round(float(p[1]), 4)] for p in pts]})
         fx["packs"]["%s/%s" % (pid, var)] = {
             "mesh_sha": pack["skinning"]["mesh_sha"], "labels_sha": pack["skinning"]["labels_sha"],
+            "mesh_version": mesh["version"], "tier_art": mesh.get("tier_art", []),
             "verts_n": n, "tris_n": len(tris), "idx": idx,
             "vb": [[int(x) for x in vb[i]] for i in idx], "vw": [[int(x) for x in vw[i]] for i in idx],
             "additive_push": [0.6, -0.8], "poses": poses}

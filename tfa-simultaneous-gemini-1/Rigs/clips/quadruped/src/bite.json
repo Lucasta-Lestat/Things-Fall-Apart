@@ -83,6 +83,30 @@
     0,
     "smooth"
    ]
+  ],
+  "jaw": [
+   [
+    0,
+    0
+   ],
+   [
+    0.18,
+    3,
+    "smooth"
+   ],
+   [
+    0.23,
+    -2,
+    "smooth"
+   ],
+   [
+    0.26,
+    0
+   ],
+   [
+    0.5,
+    0
+   ]
   ]
  },
  "pos": {
@@ -265,6 +289,56 @@
     0,
     "smooth"
    ]
+  ],
+  "jaw": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    0.08,
+    0,
+    0.0
+   ],
+   [
+    0.14,
+    0,
+    0.3,
+    "smooth"
+   ],
+   [
+    0.18,
+    0,
+    0.45,
+    "smooth"
+   ],
+   [
+    0.23,
+    0,
+    0.55,
+    "smooth"
+   ],
+   [
+    0.26,
+    0,
+    0.32
+   ],
+   [
+    0.3,
+    0,
+    0.0
+   ],
+   [
+    0.34,
+    0,
+    0.0
+   ],
+   [
+    0.5,
+    0,
+    0
+   ]
   ]
  },
  "scale": {
@@ -282,8 +356,8 @@
    ],
    [
     0.26,
-    1.1,
-    0.97
+    1.05,
+    0.98
    ],
    [
     0.34,
@@ -357,7 +431,47 @@
     1,
     "smooth"
    ]
+  ],
+  "jaw": [
+   [
+    0,
+    1,
+    1
+   ],
+   [
+    0.14,
+    1,
+    1.06,
+    "smooth"
+   ],
+   [
+    0.18,
+    1,
+    1.1,
+    "smooth"
+   ],
+   [
+    0.23,
+    1,
+    1.15,
+    "smooth"
+   ],
+   [
+    0.26,
+    1,
+    1.05
+   ],
+   [
+    0.3,
+    1,
+    1
+   ],
+   [
+    0.5,
+    1,
+    1
+   ]
   ]
  },
- "notes": "ENDS (rest at 0 and at length). Crouch back 0.2 units (the trunk widens, the head shortens), lunge, snap, recover: the mouth travels about 0.85 units (8 world px on the wolf) to the hit. The head stretches ALONG on the strike (1.10) and thins across: the stand-in for the jaw a single plan-view sheet cannot open. The HIND leg rows are minus the root's, so the hind paws stay planted; the FORE paws stay planted through the crouch and step 0.36 units forward with the lunge (they are painted beside the cheeks, so they cannot stay behind while the head goes: the contact-slide gate). The trunk is scaled ACROSS only: an along scale would slide the leg pivots by a pack-dependent amount and the paws with them."
+ "notes": "ENDS (rest at 0 and at length). Crouch back 0.2 units (the trunk widens, the head shortens), lunge, snap, recover: the mouth travels about 0.85 units (8 world px on the wolf) to the hit. The head stretches ALONG on the strike (1.10) and thins across: the stand-in for the jaw a single plan-view sheet cannot open. The HIND leg rows are minus the root's, so the hind paws stay planted; the FORE paws stay planted through the crouch and step 0.36 units forward with the lunge (they are painted beside the cheeks, so they cannot stay behind while the head goes: the contact-slide gate). The trunk is scaled ACROSS only: an along scale would slide the leg pivots by a pack-dependent amount and the paws with them. JAW (layered packs): the lower jaw slides out from under the muzzle from 0.08 s (0.30 u at 0.14, 0.45 at windup_end, 0.55 at 0.23), snaps to 0.32 on the hit and is shut by 0.30 s; it widens to 1.15 across at the peak."
 }

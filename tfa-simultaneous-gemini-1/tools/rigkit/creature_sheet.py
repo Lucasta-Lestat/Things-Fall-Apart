@@ -6,6 +6,7 @@ paw-travel chart and the facings strip. Never on grey: grass green and dark eart
     python -m tools.rigkit.creature_sheet wolf                 everything into out/creatures/wolf/
     python -m tools.rigkit.creature_sheet wolf --strip walk --zoom 8 --out x.png
     python -m tools.rigkit.creature_sheet wolf --final DIR     the review sheet + GIFs into DIR
+    python -m tools.rigkit.creature_sheet export-corpse-fixture   tests/fixtures/creature_corpse_fixture.json
 """
 import argparse
 import math
@@ -26,22 +27,33 @@ EARTH = (74, 58, 44)
 GAME_ZOOM = 3.0
 FPS = 30
 HIT_PUSH = (0.7, -0.7)
-TIER_COL = ((255, 255, 255), (255, 220, 60), (120, 220, 255), (255, 140, 190))
+TIER_COL = ((255, 255, 255), (255, 220, 60), (120, 220, 255), (255, 90, 90), (255, 140, 190))
 
 
 class Rig:
-    def __init__(self, pack_id, variant="default"):
+    def __init__(self, pack_id, variant="default", folder=None, family=None, clips=None):
+        """`folder`, `family`, `clips`: read a pack built somewhere else (gate G13's temp
+        build, a before / after sheet) instead of the one under Rigs/creatures."""
         self.id = pack_id
         self.variant = variant
-        self.pack = tp.load_pack(pack_id, variant)
-        self.family = tp.load_family(self.pack["family"])
-        self.clips = tp.load_clips(self.pack["family"])
-        self.mesh = ts.load_mesh(pack_id, variant)
-        folder = tp.pack_dir(pack_id, variant)
-        art = np.asarray(Image.open(os.path.join(folder, self.pack["art"])).convert("RGBA")).astype(np.float32) / 255.0
-        self.tex = np.dstack([art[:, :, :3] * art[:, :, 3:4], art[:, :, 3]])   # premultiplied
+        if folder:
+            self.pack = core.load_json(os.path.join(folder, "creature.json"))
+            self.mesh = core.load_json(os.path.join(folder, self.pack["mesh"]))
+        else:
+            self.pack = tp.load_pack(pack_id, variant)
+            self.mesh = ts.load_mesh(pack_id, variant)
+        self.family = family or tp.load_family(self.pack["family"])
+        self.clips = clips or tp.load_clips(self.pack["family"])
+        folder = folder or tp.pack_dir(pack_id, variant)
+        self.folder = folder
+        self.tex = premul_png(os.path.join(folder, tp.rest_art(self.pack)))   # the rest painting
+        # one texture per tier z on a layered pack (mesh version 2), else the one sheet for every tier
+        art = self.mesh.get("tier_art")
+        self.texs = [premul_png(os.path.join(folder, f)) if f else None for f in art] if art else None
         self.verts, self.tris, _, _ = ts.arrays(self.mesh)
         self.world_scale = float(self.pack["world_scale"])
+        c = self.pack.get("corpse")
+        self.corpse = premul_png(os.path.join(folder, c["art"])) if c else None
 
     def sample(self, clip, t, push=HIT_PUSH, base=None):
         """The sample the engine would show: an additive clip is laid over `base` (idle)."""
@@ -68,20 +80,35 @@ class Rig:
                 int(math.ceil(hi[0])) + margin, int(math.ceil(hi[1])) + margin)
 
 
-def raster(tex, src, dst, tris, size, tiers=None):
+def premul_png(path):
+    art = np.asarray(Image.open(path).convert("RGBA")).astype(np.float32) / 255.0
+    return np.dstack([art[:, :, :3] * art[:, :, 3:4], art[:, :, 3]])
+
+
+def raster(tex, src, dst, tris, size, tiers=None, alphas=None):
     """Premultiplied RGBA float image `size` (w, h) of the mesh drawn at `dst`. Inside a tier
     the more opaque sample wins (grown neighbours overlap, and drawing a soft edge twice must
-    not thicken it); tiers are then laid over each other in stored order."""
+    not thicken it); tiers are then laid over each other in stored order. `tex` is one
+    texture or a list indexed by tier z (a layered pack). `alphas` ({z: 0..1}) fades whole
+    tiers (the x-ray strip)."""
     w, h = size
+    texs = tex if isinstance(tex, (list, tuple)) else None
+
+    def lay(buf, out, z):
+        if alphas and z in alphas:
+            buf = buf * float(alphas[z])
+        return buf + out * (1.0 - buf[:, :, 3:4])
     out = np.zeros((h, w, 4), np.float32)
     buf = np.zeros((h, w, 4), np.float32)
     cur = None
     for i, tri in enumerate(tris):
         z = tiers[i] if tiers is not None else 0
         if cur is not None and z != cur:
-            out = buf + out * (1.0 - buf[:, :, 3:4])
+            out = lay(buf, out, cur)
             buf = np.zeros((h, w, 4), np.float32)
         cur = z
+        if texs is not None:
+            tex = texs[z]
         s = src[tri].astype(np.float32)
         d = dst[tri].astype(np.float32)
         x0 = max(int(math.floor(d[:, 0].min())) - 1, 0)
@@ -106,21 +133,154 @@ def raster(tex, src, dst, tris, size, tiers=None):
         roi = buf[y0:y1, x0:x1]
         take = (mask > 0) & (patch[:, :, 3] >= roi[:, :, 3])
         roi[take] = patch[take]
-    return buf + out * (1.0 - buf[:, :, 3:4])
+    return lay(buf, out, cur)
 
 
-def render(rig, s, box, k, ss=1.0):
+def render(rig, s, box, k, ss=1.0, alphas=None, texs=None):
     """(premultiplied RGBA float at scale k, affines) of sample `s`. `box` is the pack-px window
     (x0, y0, x1, y1); the mesh is rasterised at scale max(k, ss) and area-reduced to k."""
     aff, pts = rig.pose(s)
     kk = max(k, ss)
     w = int(round((box[2] - box[0]) * kk))
     h = int(round((box[3] - box[1]) * kk))
-    img = raster(rig.tex, rig.verts, (pts - np.array([box[0], box[1]])) * kk, rig.tris, (w, h), rig.mesh["tri_tier"])
+    img = raster(texs or rig.texs or rig.tex, rig.verts, (pts - np.array([box[0], box[1]])) * kk, rig.tris, (w, h),
+                 rig.mesh["tri_tier"], alphas)
     if kk != k:
         img = cv2.resize(img, (max(int(round((box[2] - box[0]) * k)), 1), max(int(round((box[3] - box[1]) * k)), 1)),
                          interpolation=cv2.INTER_AREA)
     return img, aff
+
+
+def corpse_image(rig, box, k, flip=False):
+    """The painted corpse (premultiplied RGBA float) in the window `box` at scale k: the sprite
+    sits at root - anchor, as M1b draws it. `flip` mirrors it about the root's x (a fall to the
+    other side)."""
+    c = rig.pack["corpse"]
+    root = rig.pack["frames"]["root"]["o"]
+    tex = rig.corpse
+    ax = float(c["anchor"][0])
+    if flip:
+        tex = tex[:, ::-1]
+        ax = tex.shape[1] - ax
+    m = np.array([[k, 0.0, (float(root[0]) - ax - box[0]) * k], [0.0, k, (float(root[1]) - float(c["anchor"][1]) - box[1]) * k]])
+    w = int(round((box[2] - box[0]) * k))
+    h = int(round((box[3] - box[1]) * k))
+    src = np.ascontiguousarray(tex)
+    if k < 1.0:
+        src = cv2.GaussianBlur(src, (0, 0), max(0.5 * (1.0 / k - 1.0), 0.3))
+    return np.clip(cv2.warpAffine(src, m, (w, h), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0), 0.0, 1.0)
+
+
+CORPSE_IN = 0.5      # the corpse is fully in by this fraction of the fade
+BODY_OUT = 0.3       # the skinned body starts to go at this fraction of the fade
+HANDOFF_RULE = ("u = clamp((t - from) / fade, 0, 1), sm(x) = x*x*(3 - 2x) on clamp(x, 0, 1); corpse alpha = sm(u / %.1f) "
+                "(0 before `from`), drawn UNDER the skinned body; body alpha = 1 - sm((u - %.1f) / %.1f); from from + fade "
+                "only the sprite remains. Body alpha fades the FLATTENED body as ONE group (all tiers composited first, "
+                "then faded: a CanvasGroup), never each tier polygon on its own: per-tier fading would show the hidden "
+                "under-paint and the jaw through the tiers above them" % (CORPSE_IN, BODY_OUT, 1.0 - BODY_OUT))
+
+
+def _sm(x):
+    x = min(max(x, 0.0), 1.0)
+    return x * x * (3.0 - 2.0 * x)
+
+
+def handoff_alphas(h, t):
+    """(body alpha, corpse alpha) at clip time t for a pack's `handoff` block: HANDOFF_RULE.
+    The corpse fades IN first (its legs and tail lie outside the body: at full alpha from the
+    first frame they would pop), then the body fades out over it."""
+    if t < float(h["from"]) - 1e-9:
+        return 1.0, 0.0
+    u = min(max((t - float(h["from"])) / max(float(h["fade"]), 1e-6), 0.0), 1.0)
+    return 1.0 - _sm((u - BODY_OUT) / (1.0 - BODY_OUT)), _sm(u / CORPSE_IN)
+
+
+def handoff_alpha(rig, name, t):
+    """(body alpha, corpse alpha) of clip `name` at t, or None when it has no hand-off there."""
+    c = rig.pack.get("corpse")
+    if c is None or name != "death" or rig.corpse is None or t < float(c["handoff"]["from"]) - 1e-9:
+        return None
+    return handoff_alphas(c["handoff"], t)
+
+
+def frame(rig, name, t, box, k, mirror=False, base=("idle", 0.0), corpse=True):
+    """What the engine shows of clip `name` at t: the skinned body and, from the death
+    hand-off on, the painted corpse UNDER the fading body (HANDOFF_RULE, which M1b twins).
+    `mirror` plays the left-right mirror (tree_pose.mirror + a flipped corpse)."""
+    s = rig.sample(name, t, base=base)
+    if mirror:
+        s = tp.mirror(s, rig.family)
+    a = handoff_alpha(rig, name, t) if corpse else None
+    if a is not None and a[0] <= 0.0:
+        return corpse_image(rig, box, k, mirror), tp.fk(rig.family, rig.pack, s)
+    img, aff = render(rig, s, box, k)
+    if a is not None:
+        body = img * a[0]
+        img = body + corpse_image(rig, box, k, mirror) * a[1] * (1.0 - body[:, :, 3:4])
+    return img, aff
+
+
+CORPSE_FIXTURE = os.path.join(core.ROOT, "tests", "fixtures", "creature_corpse_fixture.json")
+CORPSE_FIXTURE_TIMES = (0.0, 0.5, 0.79, 0.8, 0.83, 0.86, 0.9, 0.95, 1.0, 1.05, 1.1, 1.3)
+
+
+def build_corpse_fixture(family_name="quadruped"):
+    """The corpse hand-off contract for M1b's twin: per pack with a painted corpse, where the
+    sprite sits (pack px, the top-left corner = root - anchor, and the same for a mirrored fall:
+    the sprite flipped about the root's x), and the skinned body's alpha at sample times."""
+    import json
+    fx = {"version": 1, "key": "creature_corpse", "tol": 1e-6, "family": family_name,
+          "rule": HANDOFF_RULE,
+          "packs": {}}
+    clips = tp.load_clips(family_name)
+    for pid, var in tp.list_packs():
+        pack = tp.load_pack(pid, var)
+        c = pack.get("corpse")
+        if pack["family"] != family_name or c is None:
+            continue
+        root = pack["frames"]["root"]["o"]
+        h = c["handoff"]
+        alphas = []
+        for t in CORPSE_FIXTURE_TIMES:
+            ba, ca_ = handoff_alphas(h, t)
+            alphas.append([t, round(ba, 6), round(ca_, 6)])
+        fp = c["footprint"]
+        fx["packs"]["%s/%s" % (pid, var)] = {
+            "sha": c["sha"], "size": c["size"], "anchor": c["anchor"], "handoff": h, "clip": "death",
+            "clip_length": clips["clips"]["death"]["length"],
+            "sprite_at": [round(root[0] - c["anchor"][0], 4), round(root[1] - c["anchor"][1], 4)],
+            "sprite_at_mirrored": [round(root[0] - (c["size"][0] - c["anchor"][0]), 4), round(root[1] - c["anchor"][1], 4)],
+            "world_scale": pack["world_scale"],
+            "body_corpse_alpha": alphas,
+            "footprint_center": fp["center"], "footprint_center_mirrored": [round(-fp["center"][0], 4), fp["center"][1]],
+            "footprint_hull": fp["hull"], "footprint_hull_mirrored": [[-p[0], p[1]] for p in fp["hull"]]}
+    return fx
+
+
+def corpse_fixture_text(fx):
+    import json
+    lines = ["{"]
+    for k in fx:
+        if k == "packs":
+            continue
+        lines.append(' "%s": %s,' % (k, json.dumps(fx[k])))
+    lines.append(' "packs": {')
+    packs = list(fx["packs"])
+    for i, k in enumerate(packs):
+        lines.append('  "%s": {' % k)
+        ks = list(fx["packs"][k])
+        for j, x in enumerate(ks):
+            lines.append('   "%s": %s%s' % (x, json.dumps(fx["packs"][k][x], separators=(",", ":")), "," if j < len(ks) - 1 else ""))
+        lines.append("  }" + ("," if i < len(packs) - 1 else ""))
+    lines += [" }", "}"]
+    return "\n".join(lines) + "\n"
+
+
+def export_corpse_fixture():
+    fx = build_corpse_fixture()
+    tp.write_text(CORPSE_FIXTURE, corpse_fixture_text(fx))
+    print("wrote %s: %d pack(s) with a painted corpse" % (tp.rel(CORPSE_FIXTURE), len(fx["packs"])))
+    return 0
 
 
 def over(img, bg):
@@ -175,7 +335,7 @@ def strip(rig, name, box, k, bg, n=10, bones=False, labels=True, idle_base=True)
     cells = []
     hit = clip.get("marks", {}).get("hit")
     for t in frame_times(clip, n):
-        img, aff = render(rig, rig.sample(name, t, base=("idle", 0.0) if idle_base else None), box, k)
+        img, aff = frame(rig, name, t, box, k, base=("idle", 0.0) if idle_base else None)
         rgb = over(img, bg)
         if bones:
             draw_bones(rgb, rig, aff, box, k)
@@ -221,7 +381,7 @@ def gif(rig, name, path, k, bg=GRASS, box=None, fps=FPS, hold=0.6):
     n = max(int(round(length * fps)), 1)
     frames = []
     for i in range(n if clip["loop"] else n + 1):
-        img, _ = render(rig, rig.sample(name, i / float(fps), base=("idle", 0.0)), box, k)
+        img, _ = frame(rig, name, i / float(fps), box, k)
         frames.append(Image.fromarray(over(img, bg)))
     durs = [int(round(1000.0 / fps))] * len(frames)
     if not clip["loop"]:
@@ -376,6 +536,8 @@ def main(argv=None):
     ap.add_argument("--out")
     ap.add_argument("--final", help="write <pack>_sheet.png and the walk / bite / death GIFs into this folder")
     a = ap.parse_args(argv)
+    if a.pack == "export-corpse-fixture":
+        return export_corpse_fixture()
     rig = Rig(a.pack, a.variant)
     out = os.path.join(OUT, a.pack)
     if a.strip:

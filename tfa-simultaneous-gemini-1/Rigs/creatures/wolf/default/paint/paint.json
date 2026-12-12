@@ -1,0 +1,130 @@
+{
+ "version": 1,
+ "assets": {
+  "jaw_src.png": {
+   "job": "jaw",
+   "tag": "jaw_p2_1",
+   "prompt": "P2",
+   "prompt_sha": "b70e43bc32d6bf84",
+   "source_sha": "ee27c0956cab60a5",
+   "file_sha": "ee27c0956cab60a5",
+   "calls": 3,
+   "placeholder": false,
+   "reviewed": false,
+   "fit": {}
+  },
+  "legs_under.png": {
+   "job": "legs",
+   "tag": "legs_c_1",
+   "prompt": "C",
+   "prompt_sha": "f11532f48186bba9",
+   "source_sha": "2282abe5714d9213",
+   "file_sha": "7108e162f2644900",
+   "calls": 7,
+   "placeholder": false,
+   "reviewed": false,
+   "fit": {
+    "leg_rl": {
+     "nudge": [
+      -2,
+      3
+     ],
+     "tone_shift": [
+      -27.6,
+      -27.2,
+      -22.7
+     ],
+     "tone_shift_upper": [
+      -0.2,
+      -2.9,
+      -5.6
+     ],
+     "paw_overlap": 0.974,
+     "px": 3511,
+     "chroma_shift_ab": [
+      -0.1,
+      -0.5
+     ]
+    },
+    "leg_rr": {
+     "nudge": [
+      2,
+      3
+     ],
+     "tone_shift": [
+      -28.0,
+      -28.0,
+      -23.3
+     ],
+     "tone_shift_upper": [
+      -4.6,
+      -7.5,
+      -10.3
+     ],
+     "paw_overlap": 0.97,
+     "px": 3524,
+     "chroma_shift_ab": [
+      0.3,
+      -0.4
+     ]
+    },
+    "leg_fl": {
+     "nudge": [
+      -2,
+      2
+     ],
+     "tone_shift": [
+      -36.7,
+      -36.1,
+      -29.9
+     ],
+     "tone_shift_upper": [
+      8.9,
+      6.4,
+      3.3
+     ],
+     "paw_overlap": 0.976,
+     "px": 3202,
+     "chroma_shift_ab": [
+      -0.1,
+      -1.2
+     ]
+    },
+    "leg_fr": {
+     "nudge": [
+      3,
+      1
+     ],
+     "tone_shift": [
+      -41.3,
+      -40.8,
+      -34.3
+     ],
+     "tone_shift_upper": [
+      5.2,
+      2.7,
+      -0.0
+     ],
+     "paw_overlap": 0.981,
+     "px": 3043,
+     "chroma_shift_ab": [
+      0.3,
+      -1.2
+     ]
+    }
+   }
+  },
+  "corpse_src.png": {
+   "job": "corpse",
+   "tag": "corpse_c_1",
+   "prompt": "FIX",
+   "prompt_sha": "7a761d79dcc5f017",
+   "source_sha": "8dec4656884d0446",
+   "file_sha": "8dec4656884d0446",
+   "calls": 7,
+   "placeholder": false,
+   "reviewed": false,
+   "fit": {}
+  }
+ }
+}

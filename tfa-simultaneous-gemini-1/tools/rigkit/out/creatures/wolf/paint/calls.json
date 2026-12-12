@@ -1,0 +1,331 @@
+{
+ "budget": 40,
+ "calls": [
+  {
+   "job": "jaw",
+   "tag": "p2",
+   "name": "jaw_p2_1",
+   "prompt": "P2",
+   "prompt_sha": "b70e43bc32d6bf84",
+   "note": "",
+   "images": [
+    "guide_ref.png",
+    "guide_jaw_head.png"
+   ],
+   "attempts": 1,
+   "ok": true,
+   "model": "gemini-3-pro-image",
+   "seconds": 12.6,
+   "reserve": "",
+   "file": "jaw_p2_1.png",
+   "file_sha": "ee27c0956cab60a5"
+  },
+  {
+   "job": "jaw",
+   "tag": "p2",
+   "name": "jaw_p2_2",
+   "prompt": "P2",
+   "prompt_sha": "b70e43bc32d6bf84",
+   "note": "",
+   "images": [
+    "guide_ref.png",
+    "guide_jaw_head.png"
+   ],
+   "attempts": 1,
+   "ok": true,
+   "model": "gemini-3-pro-image",
+   "seconds": 12.0,
+   "reserve": "",
+   "file": "jaw_p2_2.png",
+   "file_sha": "6356932a0fc2a330"
+  },
+  {
+   "job": "jaw",
+   "tag": "p2",
+   "name": "jaw_p2_3",
+   "prompt": "P2",
+   "prompt_sha": "b70e43bc32d6bf84",
+   "note": "",
+   "images": [
+    "guide_ref.png",
+    "guide_jaw_head.png"
+   ],
+   "attempts": 1,
+   "ok": true,
+   "model": "gemini-3-pro-image",
+   "seconds": 11.4,
+   "reserve": "",
+   "file": "jaw_p2_3.png",
+   "file_sha": "071cb7e8ef9fa827"
+  },
+  {
+   "job": "legs",
+   "tag": "a",
+   "name": "legs_a_1",
+   "prompt": "A",
+   "prompt_sha": "95382859733db876",
+   "note": "",
+   "images": [
+    "guide_ref.png",
+    "guide_legs.png"
+   ],
+   "attempts": 1,
+   "ok": true,
+   "model": "gemini-3-pro-image",
+   "seconds": 11.3,
+   "reserve": "",
+   "file": "legs_a_1.png",
+   "file_sha": "f6f7bcd1cd251c53"
+  },
+  {
+   "job": "legs",
+   "tag": "a",
+   "name": "legs_a_2",
+   "prompt": "A",
+   "prompt_sha": "95382859733db876",
+   "note": "",
+   "images": [
+    "guide_ref.png",
+    "guide_legs.png"
+   ],
+   "attempts": 1,
+   "ok": true,
+   "model": "gemini-3-pro-image",
+   "seconds": 12.3,
+   "reserve": "",
+   "file": "legs_a_2.png",
+   "file_sha": "29d577bde9b67c39"
+  },
+  {
+   "job": "legs",
+   "tag": "a",
+   "name": "legs_a_3",
+   "prompt": "A",
+   "prompt_sha": "95382859733db876",
+   "note": "",
+   "images": [
+    "guide_ref.png",
+    "guide_legs.png"
+   ],
+   "attempts": 1,
+   "ok": true,
+   "model": "gemini-3-pro-image",
+   "seconds": 12.7,
+   "reserve": "",
+   "file": "legs_a_3.png",
+   "file_sha": "dcf3b73e1da39fa2"
+  },
+  {
+   "job": "legs",
+   "tag": "a",
+   "name": "legs_a_4",
+   "prompt": "A",
+   "prompt_sha": "95382859733db876",
+   "note": "",
+   "images": [
+    "guide_ref.png",
+    "guide_legs.png"
+   ],
+   "attempts": 1,
+   "ok": true,
+   "model": "gemini-3-pro-image",
+   "seconds": 11.5,
+   "reserve": "",
+   "file": "legs_a_4.png",
+   "file_sha": "315049bded6b9283"
+  },
+  {
+   "job": "corpse",
+   "tag": "a",
+   "name": "corpse_a_1",
+   "prompt": "A",
+   "prompt_sha": "52a2e760764c4ed6",
+   "note": "",
+   "images": [
+    "guide_corpse_ref.png",
+    "guide_corpse_block.png",
+    "guide_corpse_swatch.png"
+   ],
+   "attempts": 1,
+   "ok": true,
+   "model": "gemini-3-pro-image",
+   "seconds": 12.5,
+   "reserve": "",
+   "file": "corpse_a_1.png",
+   "file_sha": "397d9d08bf8338c1"
+  },
+  {
+   "job": "corpse",
+   "tag": "a",
+   "name": "corpse_a_2",
+   "prompt": "A",
+   "prompt_sha": "52a2e760764c4ed6",
+   "note": "",
+   "images": [
+    "guide_corpse_ref.png",
+    "guide_corpse_block.png",
+    "guide_corpse_swatch.png"
+   ],
+   "attempts": 1,
+   "ok": true,
+   "model": "gemini-3-pro-image",
+   "seconds": 13.0,
+   "reserve": "",
+   "file": "corpse_a_2.png",
+   "file_sha": "5fd7b726602b848f"
+  },
+  {
+   "job": "corpse",
+   "tag": "a",
+   "name": "corpse_a_3",
+   "prompt": "A",
+   "prompt_sha": "52a2e760764c4ed6",
+   "note": "",
+   "images": [
+    "guide_corpse_ref.png",
+    "guide_corpse_block.png",
+    "guide_corpse_swatch.png"
+   ],
+   "attempts": 1,
+   "ok": true,
+   "model": "gemini-3-pro-image",
+   "seconds": 12.5,
+   "reserve": "",
+   "file": "corpse_a_3.png",
+   "file_sha": "6fa7f339d9665d89"
+  },
+  {
+   "job": "corpse",
+   "tag": "b",
+   "name": "corpse_b_1",
+   "prompt": "B",
+   "prompt_sha": "87011f851750fb06",
+   "note": "",
+   "images": [
+    "guide_corpse_ref.png",
+    "guide_corpse_pose.png"
+   ],
+   "attempts": 1,
+   "ok": true,
+   "model": "gemini-3-pro-image",
+   "seconds": 13.4,
+   "reserve": "",
+   "file": "corpse_b_1.png",
+   "file_sha": "36f4bea1b9f25b01"
+  },
+  {
+   "job": "corpse",
+   "tag": "b",
+   "name": "corpse_b_2",
+   "prompt": "B",
+   "prompt_sha": "87011f851750fb06",
+   "note": "",
+   "images": [
+    "guide_corpse_ref.png",
+    "guide_corpse_pose.png"
+   ],
+   "attempts": 1,
+   "ok": true,
+   "model": "gemini-3-pro-image",
+   "seconds": 11.5,
+   "reserve": "",
+   "file": "corpse_b_2.png",
+   "file_sha": "44b43cb623d79a5c"
+  },
+  {
+   "job": "corpse",
+   "tag": "c",
+   "name": "corpse_c_1",
+   "prompt": "FIX",
+   "prompt_sha": "7a761d79dcc5f017",
+   "note": "Keep this exact pose and silhouette. Repaint it with the bold dark hand-inked outline and the dark charcoal-grey layered fur strokes of the first image; the legs and paws take the same cool pale grey as the first image's paws.",
+   "images": [
+    "guide_corpse_ref.png",
+    "corpse_b_1.png"
+   ],
+   "attempts": 1,
+   "ok": true,
+   "model": "gemini-3-pro-image",
+   "seconds": 11.1,
+   "reserve": "",
+   "file": "corpse_c_1.png",
+   "file_sha": "8dec4656884d0446"
+  },
+  {
+   "job": "corpse",
+   "tag": "c",
+   "name": "corpse_c_2",
+   "prompt": "FIX",
+   "prompt_sha": "7a761d79dcc5f017",
+   "note": "Keep this exact pose and silhouette. Repaint it with the bold dark hand-inked outline and the dark charcoal-grey layered fur strokes of the first image; the legs and paws take the same cool pale grey as the first image's paws.",
+   "images": [
+    "guide_corpse_ref.png",
+    "corpse_b_1.png"
+   ],
+   "attempts": 1,
+   "ok": true,
+   "model": "gemini-3-pro-image",
+   "seconds": 11.0,
+   "reserve": "",
+   "file": "corpse_c_2.png",
+   "file_sha": "7e14e3a6d2a2e2ae"
+  },
+  {
+   "job": "legs",
+   "tag": "c",
+   "name": "legs_c_1",
+   "prompt": "C",
+   "prompt_sha": "f11532f48186bba9",
+   "note": "",
+   "images": [
+    "guide_ref.png",
+    "guide_legs.png"
+   ],
+   "attempts": 1,
+   "ok": true,
+   "model": "gemini-3-pro-image",
+   "seconds": 11.4,
+   "reserve": "",
+   "file": "legs_c_1.png",
+   "file_sha": "2282abe5714d9213"
+  },
+  {
+   "job": "legs",
+   "tag": "c",
+   "name": "legs_c_2",
+   "prompt": "C",
+   "prompt_sha": "f11532f48186bba9",
+   "note": "",
+   "images": [
+    "guide_ref.png",
+    "guide_legs.png"
+   ],
+   "attempts": 1,
+   "ok": true,
+   "model": "gemini-3-pro-image",
+   "seconds": 12.5,
+   "reserve": "",
+   "file": "legs_c_2.png",
+   "file_sha": "23742b2bebc6e363"
+  },
+  {
+   "job": "legs",
+   "tag": "c",
+   "name": "legs_c_3",
+   "prompt": "C",
+   "prompt_sha": "f11532f48186bba9",
+   "note": "",
+   "images": [
+    "guide_ref.png",
+    "guide_legs.png"
+   ],
+   "attempts": 1,
+   "ok": true,
+   "model": "gemini-3-pro-image",
+   "seconds": 13.3,
+   "reserve": "",
+   "file": "legs_c_3.png",
+   "file_sha": "23c1c4f2a1c7f783"
+  }
+ ]
+}

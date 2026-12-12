@@ -44,35 +44,27 @@
   "leg_rl": [
    [
     385,
-    296
+    404
    ],
    [
-    434,
-    296
+    411,
+    404
    ],
    [
-    438,
-    332
+    416,
+    409
    ],
    [
-    437,
-    360
+    422,
+    413
    ],
    [
-    440,
-    378
+    430,
+    416
    ],
    [
-    442,
-    392
-   ],
-   [
-    440,
-    402
-   ],
-   [
-    437,
-    412
+    436,
+    416
    ],
    [
     435,
@@ -106,39 +98,27 @@
   "leg_rr": [
    [
     620,
-    296
+    404
+   ],
+   [
+    591,
+    404
+   ],
+   [
+    586,
+    409
+   ],
+   [
+    580,
+    413
+   ],
+   [
+    572,
+    416
    ],
    [
     567,
-    296
-   ],
-   [
-    564,
-    325
-   ],
-   [
-    565,
-    345
-   ],
-   [
-    562,
-    362
-   ],
-   [
-    562,
-    378
-   ],
-   [
-    565,
-    392
-   ],
-   [
-    567,
-    402
-   ],
-   [
-    569,
-    412
+    416
    ],
    [
     570,
@@ -172,19 +152,11 @@
   "leg_fl": [
    [
     380,
-    636
-   ],
-   [
-    419,
-    636
-   ],
-   [
-    419,
-    656
+    686
    ],
    [
     421,
-    672
+    686
    ],
    [
     421,
@@ -222,19 +194,11 @@
   "leg_fr": [
    [
     625,
-    636
-   ],
-   [
-    584,
-    636
+    686
    ],
    [
     585,
-    656
-   ],
-   [
-    584,
-    672
+    686
    ],
    [
     585,
@@ -285,6 +249,106 @@
   }
  },
  "world_scale": 0.104,
- "notes": "Leg polygons traced by eye on the ink lines (source px): the wolf's fur strokes are as dark as its outline, so the box flood leaks; boxes stay supported for cleaner paintings.",
- "tune_notes": "Leg seam sigma 0.14 (family 0.06): the paws are painted against the flank and the cheek, so a narrow seam folds the cells beside a stepping paw."
+ "notes": "Leg polygons traced by eye on the ink lines (source px): the wolf's fur strokes are as dark as its outline, so the box flood leaks; boxes stay supported for cleaner paintings. Layered pack: a leg polygon is the paw and lower leg only (the hind haunch is hips); the upper leg is under-paint (layers.legs).",
+ "tune_notes": "Leg seam sigma 0.14 (family 0.06) matters only to a single-sheet build (no `layers` key): there the paws are painted against the flank and the cheek, so a narrow seam folds the cells beside a stepping paw. Layered legs are rigid.",
+ "seam_ink": 3,
+ "layers": {
+  "legs": {
+   "under": "paint/legs_under.png",
+   "hidden_len": 0.7,
+   "lean": 0.45,
+   "back": 0.12,
+   "end_cap": 0.105,
+   "skin": "rigid",
+   "trim_ink": 7,
+   "seam": "paint",
+   "taper": 1.3,
+   "paw_in": 0.12,
+   "per": {
+    "leg_f*": {
+     "hidden_len": 1.0,
+     "lean": 0.1
+    },
+    "leg_r*": {
+     "hidden_len": 0.95,
+     "lean": 0.3
+    }
+   }
+  },
+  "trunk": {
+   "under": "paint/trunk_under.png",
+   "neck_stub": 1.1,
+   "rump": 0.35
+  },
+  "tail": {
+   "overlap": 0.25,
+   "feather": 10
+  },
+  "jaw": {
+   "under": "paint/jaw_src.png",
+   "skin": "rigid",
+   "tip": [
+    501.6,
+    840
+   ],
+   "ax": [
+    0,
+    1
+   ],
+   "width_px": 44,
+   "length_px": 90,
+   "frame": {
+    "o": [
+     501.6,
+     768
+    ],
+    "lx": 72,
+    "ly": 22
+   },
+   "trim_thin": 3
+  },
+  "head": {
+   "overlap": 0.2,
+   "feather": 10
+  }
+ },
+ "corpse": {
+  "source": "paint/corpse_src.png",
+  "fall": "left",
+  "key": {
+   "mode": "ground",
+   "ground_tol": 12,
+   "ground_gap": 2,
+   "ink_lum": 75,
+   "ink_close": 5
+  },
+  "place": {
+   "scale": 0.6627,
+   "rot_deg": 11.886,
+   "anchor_src": [
+    458.79,
+    702.98
+   ]
+  },
+  "handoff": {
+   "from": 0.8,
+   "fade": 0.2
+  },
+  "tone": {
+   "mode": "palette",
+   "strength": 1.0
+  }
+ },
+ "paint": {
+  "subject": "a grey wolf",
+  "palette": "cool grey",
+  "coat": "grey fur",
+  "strokes": "short layered fur strokes",
+  "spine_strokes": "layered chevron fur strokes",
+  "foot": "paw",
+  "feet": "paws",
+  "feet_tone": "light cream",
+  "mouth": "a pink tongue lying along the middle, dark red gums, a row of small white teeth along each side and two longer white fangs near the tip",
+  "chin": "a rim of dark grey chin fur"
+ }
 }

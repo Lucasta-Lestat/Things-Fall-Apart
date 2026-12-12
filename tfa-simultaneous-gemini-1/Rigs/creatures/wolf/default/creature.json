@@ -4,7 +4,14 @@
  "family": "quadruped",
  "race": "wolf",
  "facing": "south",
- "art": "body.png",
+ "art": {
+  "rest": "body.png",
+  "legs": "legs.png",
+  "trunk": "trunk.png",
+  "tail": "tail.png",
+  "jaw": "jaw.png",
+  "head": "head.png"
+ },
  "labels": "labels.png",
  "mesh": "mesh.json",
  "size": [
@@ -126,11 +133,11 @@
     244.0
    ],
    "ax": [
-    -0.1866,
-    0.98244
+    -0.20543,
+    0.97867
    ],
-   "lx": 156.81,
-   "ly": 14.09
+   "lx": 151.57,
+   "ly": 3.7
   },
   "leg_rr": {
    "o": [
@@ -138,11 +145,11 @@
     244.0
    ],
    "ax": [
-    0.18138,
-    0.98341
+    0.19858,
+    0.98009
    ],
-   "lx": 151.24,
-   "ly": 13.97
+   "lx": 151.2,
+   "ly": 3.27
   },
   "leg_fl": {
    "o": [
@@ -150,11 +157,11 @@
     572.0
    ],
    "ax": [
-    -0.16119,
-    0.98692
+    -0.17464,
+    0.98463
    ],
-   "lx": 97.02,
-   "ly": 8.23
+   "lx": 95.18,
+   "ly": 4.2
   },
   "leg_fr": {
    "o": [
@@ -162,11 +169,23 @@
     572.0
    ],
    "ax": [
-    0.18846,
-    0.98208
+    0.19552,
+    0.9807
    ],
-   "lx": 97.94,
-   "ly": 8.27
+   "lx": 96.29,
+   "ly": 3.79
+  },
+  "jaw": {
+   "o": [
+    140.6,
+    700.0
+   ],
+   "ax": [
+    0.0,
+    1.0
+   ],
+   "lx": 72.0,
+   "ly": 22.0
   }
  },
  "attach": {
@@ -194,9 +213,9 @@
   }
  },
  "skinning": {
-  "version": 1,
-  "labels_sha": "0ffedf412eb568da",
-  "mesh_sha": "b4143d6e1151374a",
+  "version": 2,
+  "labels_sha": "a30b70bf09a1abb3",
+  "mesh_sha": "01d76da2ce52c995",
   "step": 12,
   "tune": {
    "leg_fl": {
@@ -211,7 +230,8 @@
    "leg_rr": {
     "sigma": 0.14
    }
-  }
+  },
+  "seam_ink": 3
  },
  "pinned": [
   "cuts.tail_mid",
@@ -225,9 +245,182 @@
   "polys.leg_rl",
   "polys.leg_rr",
   "polys.leg_fl",
-  "polys.leg_fr"
+  "polys.leg_fr",
+  "layers.jaw"
  ],
  "notes": [
-  "world_scale provisional: body_length x body_size_mod (data/races.json) / nose_to_tail_base_px; M1b owns the rule"
- ]
+  "world_scale provisional: body_length x body_size_mod (data/races.json) / nose_to_tail_base_px; M1b owns the rule",
+  "layers.legs.trim_ink 7: 1205 ink px on the legs' covered edges given to the part that covers them"
+ ],
+ "layers": {
+  "legs": {
+   "under_px": 13279,
+   "placeholder": false,
+   "sha": "7108e162f2644900",
+   "hidden_len_px": {
+    "leg_fl": 93.14,
+    "leg_fr": 93.14,
+    "leg_rl": 88.48,
+    "leg_rr": 88.48
+   },
+   "end_cap_px": 9.78,
+   "lean_px": 41.91,
+   "back_px": 11.18,
+   "z": 0,
+   "skin": "rigid",
+   "file_sha": "5af9d36a222350ff"
+  },
+  "trunk": {
+   "under_px": 17632,
+   "placeholder": true,
+   "sha": "ded06e57e8aedc76",
+   "z": 1,
+   "skin": "region",
+   "file_sha": "741f5ff1760c680f"
+  },
+  "tail": {
+   "under_px": 0,
+   "placeholder": false,
+   "overlap_px": 23,
+   "z": 2,
+   "skin": "region",
+   "file_sha": "abb6cf0d936d0616"
+  },
+  "jaw": {
+   "under_px": 4182,
+   "placeholder": false,
+   "sha": "ee27c0956cab60a5",
+   "fit": {
+    "width_px": 44,
+    "pull_px": 1,
+    "scale": 0.30544,
+    "tip": [
+     140.6,
+     771.0
+    ],
+    "bad_px": 0,
+    "opaque_px": 3908
+   },
+   "z": 3,
+   "skin": "rigid",
+   "file_sha": "917422467badd385"
+  },
+  "head": {
+   "under_px": 0,
+   "placeholder": false,
+   "overlap_px": 19,
+   "z": 4,
+   "skin": "region",
+   "file_sha": "891d5fa016c4fa1e"
+  }
+ },
+ "corpse": {
+  "art": "corpse.png",
+  "size": [
+   471,
+   719
+  ],
+  "anchor": [
+   320.64,
+   372.0
+  ],
+  "rot": 0,
+  "fall": "left",
+  "mirror": "flip_x",
+  "handoff": {
+   "from": 0.8,
+   "fade": 0.2
+  },
+  "key": {
+   "keyed": "ground",
+   "flattened": false,
+   "ring_std": 1.415,
+   "thin_px": 0,
+   "silhouette_px": 290915,
+   "ratio": 0.9999,
+   "rim_ink": 0.3067,
+   "pockets_seen": 0,
+   "pockets_cleared_px": 0,
+   "ground": [
+    134,
+    134,
+    134
+   ]
+  },
+  "tone_shift_lab": [
+   13.925,
+   0.09,
+   2.372
+  ],
+  "rim_dilated": false,
+  "area_ratio": 1.1787,
+  "footprint": {
+   "center": [
+    -69.72,
+    -16.82
+   ],
+   "half": [
+    328.54,
+    184.01
+   ],
+   "rot": -73.31,
+   "hull": [
+    [
+     26,
+     -331
+    ],
+    [
+     79,
+     -289
+    ],
+    [
+     103,
+     -255
+    ],
+    [
+     111,
+     -216
+    ],
+    [
+     113,
+     -112
+    ],
+    [
+     87,
+     100
+    ],
+    [
+     10,
+     283
+    ],
+    [
+     -10,
+     312
+    ],
+    [
+     -154,
+     301
+    ],
+    [
+     -287,
+     66
+    ],
+    [
+     -173,
+     -314
+    ],
+    [
+     -162,
+     -321
+    ],
+    [
+     -16,
+     -338
+    ]
+   ]
+  },
+  "tint_hint": 0.5,
+  "source_sha": "8dec4656884d0446",
+  "sha": "8d77706cf1e9d2f3"
+ }
 }

@@ -3,10 +3,16 @@ flat ground, labels it by bone, measures the frames, bakes the mesh and writes t
 
     python -m tools.rigkit.creature_build wolf [--variant default] [--sheet-only]
 
-Reads Rigs/creatures/<id>/<variant>/build.json (the only hand-edited file) and writes
-creature.json, body.png, labels.png, mesh.json beside it, plus the review sheet
-tools/rigkit/out/creatures/<id>/build.png. A cut or a leg given as "auto" is measured and
-printed so it can be pinned. No art model is called.
+Reads Rigs/creatures/<id>/<variant>/build.json (the only hand-edited file; stored paint
+sources live in paint/) and writes creature.json, body.png, labels.png, mesh.json beside it,
+plus the review sheet tools/rigkit/out/creatures/<id>/build.png. A cut or a leg given as
+"auto" is measured and printed so it can be pinned. No art model is called.
+
+With a `layers` block the pack is LAYERED: one PNG per tier (legs.png, trunk.png, tail.png,
+jaw.png, head.png; creature_art.build_layers), a version 2 mesh, and the optional jaw bone
+gets its frame from `layers.jaw.frame`. With a `corpse` block the painted corpse is keyed,
+placed by its pinned similarity and written as corpse.png. Without either key the build is
+the single sheet of M1a.
 """
 import argparse
 import hashlib
@@ -19,6 +25,7 @@ import numpy as np
 from PIL import Image
 
 from . import core
+from . import creature_art as ca
 from . import tree_pose as tp
 from . import tree_skin as ts
 
@@ -30,6 +37,7 @@ LEAK_MIN = 0.80
 STRAY_PX = 200
 POCKET_PX = 120
 LEG_MIN_PX = 400
+TRIM_SOFT = 35           # trim_ink also takes the ink line's soft shoulder (this much lighter than ink_lum)
 PALETTE = ((0, 0, 0), (255, 255, 255), (230, 60, 60), (60, 120, 230), (240, 200, 40), (70, 200, 90),
            (240, 130, 30), (200, 90, 220), (120, 60, 180), (40, 200, 200), (250, 120, 170), (150, 220, 60),
            (160, 110, 60))
@@ -243,6 +251,24 @@ def one_component(labels, sil):
     return out
 
 
+def trim_leg_ink(family, sil, lum, lab, n, ink_lum):
+    """A leg polygon is traced ON the ink line where a higher part overlaps the leg, but that
+    line is the overlapping part's outline, not the leg's: left on the leg it rides along as a
+    black torn edge when the leg slides out. Ink pixels of a leg label within `n` px of another
+    part's label go to that part (labels only: the painting does not change)."""
+    idx = ts.label_index(family)
+    ids = [idx[x["name"]] for x in family["bones"] if x.get("tier") == "legs"]
+    leg = np.isin(lab, ids)
+    other = (lab > 0) & ~leg
+    near = cv2.dilate(other.astype(np.uint8), _ellipse(n)) > 0
+    move = leg & near & (lum < ink_lum + TRIM_SOFT)
+    if not move.any():
+        return lab, 0
+    out = lab.copy()
+    out[move] = ts.owner_map(np.where(other, lab, 0).astype(lab.dtype))[move]
+    return one_component(out, sil), int(move.sum())
+
+
 def make_labels(family, sil, lum, build, cuts, legs):
     idx = ts.label_index(family)
     h, w = sil.shape
@@ -358,11 +384,15 @@ def labels_image(lab):
     return im
 
 
-def build(pack_id, variant="default", write=True, verbose=True):
+def build(pack_id, variant="default", write=True, verbose=True, strip=()):
     """Runs the whole build. Returns (files {name: bytes}, info) where info carries the masks
-    for the review sheet. With write=False nothing is written (the determinism gate)."""
+    for the review sheet. With write=False nothing is written (the determinism gate). `strip`
+    names build.json keys to ignore (gate G13 builds the single sheet with layers and corpse
+    stripped)."""
     folder = tp.pack_dir(pack_id, variant)
     b = core.load_json(os.path.join(folder, "build.json"))
+    for k_ in strip:
+        b.pop(k_, None)
     family = tp.load_family(b["family"])
     rgb = np.asarray(Image.open(os.path.join(core.ROOT, b["source"])).convert("RGB"))
     key = b.get("key", {})
@@ -395,6 +425,10 @@ def build(pack_id, variant="default", write=True, verbose=True):
             pinned.append("legs." + name)
     pinned += ["polys." + n for n in b.get("polys", {})]
     lab, notes = make_labels(family, sil, k["lum"], b, cuts, legs)
+    trim = int(b.get("layers", {}).get("legs", {}).get("trim_ink", 0))
+    if trim > 0:
+        lab, moved = trim_leg_ink(family, sil, k["lum"], lab, trim, float(key.get("ink_lum", 75)))
+        notes.append("layers.legs.trim_ink %d: %d ink px on the legs' covered edges given to the part that covers them" % (trim, moved))
     frames_src, measure = measure_frames(family, sil, lab, cuts, legs)
     ys, xs = np.nonzero(sil)
     m = int(b.get("margin", 32))
@@ -405,6 +439,13 @@ def build(pack_id, variant="default", write=True, verbose=True):
     soft = (rgba[:, :, 3] >= 128) & (labc == 0)   # the blurred edge reaches past the silhouette in notches
     if soft.any():
         labc[soft] = ts.owner_map(labc)[soft]
+    layered = "layers" in b
+    jaw = b.get("layers", {}).get("jaw") if layered else None
+    if jaw and "frame" in jaw:
+        jf = jaw["frame"]
+        frames_src["jaw"] = {"o": [float(jf["o"][0]), float(jf["o"][1])], "ax": list(_unit(jaw.get("ax", [0, 1]))),
+                             "lx": float(jf["lx"]), "ly": float(jf["ly"])}
+        pinned.append("layers.jaw")
     frames = to_pack_frames(frames_src, (x0, y0))
     pack = {"id": pack_id, "variant": variant, "family": b["family"], "race": b.get("race", pack_id), "facing": family["facing"],
             "art": "body.png", "labels": "labels.png", "mesh": "mesh.json",
@@ -424,13 +465,38 @@ def build(pack_id, variant="default", write=True, verbose=True):
         if q is not None:
             pack["attach"][an] = {"o": [round(q[0], 2), round(q[1], 2)], "heading_ax": [0, 1],
                                   "bone": family["attach"][an]["bone"]}
-    mesh = ts.bake(family, pack, rgba[:, :, 3], labc)
+    files = {}
+    layers = []
+    try:
+        if layered:
+            layers = ca.build_layers(b, family, pack, rgba, labc, folder)
+            mesh = ts.bake_layers(family, pack, layers, ca.full_labels(rgba, labc))
+            pack["art"] = {"rest": "body.png"}
+            pack["layers"] = {}
+            pack["skinning"]["version"] = 2
+            pack["skinning"]["seam_ink"] = int(b.get("seam_ink", 3))
+            for L in layers:
+                data = png_bytes(Image.fromarray(L["rgba"], "RGBA"))
+                files[L["file"]] = data
+                pack["art"][L["name"]] = L["file"]
+                pack["layers"][L["name"]] = dict(L["info"], z=L["z"], skin=L["skin"], file_sha=ca.sha16(data))
+        else:
+            mesh = ts.bake(family, pack, rgba[:, :, 3], labc)
+        corpse = None
+        if "corpse" in b:
+            corpse, block = ca.build_corpse(b, pack, rgba, folder)
+            data = png_bytes(Image.fromarray(corpse, "RGBA"))
+            block["sha"] = ca.sha16(data)
+            pack["corpse"] = block
+            files["corpse.png"] = data
+    except ca.ArtError as e:
+        raise BuildError(str(e))
     mtext = ts.mesh_text(mesh)
     lbytes = png_bytes(labels_image(labc))
     pack["skinning"]["labels_sha"] = hashlib.sha256(lbytes).hexdigest()[:16]
     pack["skinning"]["mesh_sha"] = ts.text_sha(mtext)
-    files = {"creature.json": tp.json_text(pack).encode("utf-8"), "body.png": png_bytes(Image.fromarray(rgba, "RGBA")),
-             "labels.png": lbytes, "mesh.json": mtext.encode("utf-8")}
+    files.update({"body.png": png_bytes(Image.fromarray(rgba, "RGBA")), "labels.png": lbytes, "mesh.json": mtext.encode("utf-8")})
+    files["creature.json"] = tp.json_text(pack).encode("utf-8")
     if write:
         for name, data in files.items():
             with open(os.path.join(folder, name), "wb") as f:
@@ -441,8 +507,13 @@ def build(pack_id, variant="default", write=True, verbose=True):
                      int(sil.sum()), int(k["shadow"].sum()), k["ratio"]))
             for n in notes:
                 print("  note: " + n)
+            for L in layers:
+                print("  layer %-5s z%d %-6s new px %6d%s" % (L["name"], L["z"], L["skin"], L["info"]["under_px"],
+                                                            "  PLACEHOLDER" if L["info"].get("placeholder") else ""))
+            if "corpse" in pack:
+                print("  corpse %dx%d anchor %s" % (pack["corpse"]["size"][0], pack["corpse"]["size"][1], pack["corpse"]["anchor"]))
     info = {"rgb": rgb, "key": k, "lab": lab, "crop": (x0, y0, x1, y1), "pack": pack, "mesh": mesh, "family": family,
-            "rgba": rgba, "labc": labc, "legs": legs}
+            "rgba": rgba, "labc": labc, "legs": legs, "layers": layers, "build": b}
     return files, info
 
 
@@ -502,9 +573,9 @@ def review_sheet(pack_id, info, path):
     p4 = (p4 * (1 - al) + rgba[:, :, :3] * al).astype(np.uint8)
     v = np.array(mesh["verts"]).reshape(-1, 2)
     t = np.array(mesh["tris"]).reshape(-1, 3)
-    tcol = ((60, 60, 60), (255, 255, 255), (240, 200, 40), (250, 120, 170))
+    tcol = ((60, 60, 60), (255, 255, 255), (240, 200, 40), (90, 220, 255), (250, 120, 170))
     for tri, z in zip(t, mesh["tri_tier"]):
-        cv2.polylines(p4, [v[tri].astype(np.int32)], True, tcol[z % 4], 1, cv2.LINE_AA)
+        cv2.polylines(p4, [v[tri].astype(np.int32)], True, tcol[z % 5], 1, cv2.LINE_AA)
     _text(p4, "keyed art + mesh (tier colour)", (6, 18), scale=0.4)
     top = np.concatenate([p1, p2, p3, p4], axis=1)
     # weights
