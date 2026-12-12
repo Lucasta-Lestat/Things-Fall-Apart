@@ -219,6 +219,7 @@ var use_skeletal_rig: bool = false
 # node rotation) and NEVER pushes per-frame joints (the rig self-animates). See
 # _setup_character_rig().
 var rig_scene_path: String = ""          # res:// path to a CharacterMesh.tscn
+var rig_pack: String = ""                # races.json body.rig_pack: the Rigs/races pack (read by rig2 only)
 var rig_scale: float = 0.0               # uniform scale; 0 = auto/default
 var character_rig: Node2D = null         # the instantiated CharacterRig scene
 var _rig_grip_r: Node2D = null            # rig weapon anchors (WRIST->HAND joint, +X = blade)

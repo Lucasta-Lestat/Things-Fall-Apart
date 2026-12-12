@@ -74,10 +74,34 @@
 # here: process_object_hit only logs). `-- --no-paced` skips these three fights;
 # `-- --paced-only` runs nothing else.
 #
+# THE STORED BASELINE (docs/design/rig_retirement_plan.md K9, Stage 0). The A/B above
+# compares a live flag-off run with a live flag-on run, so it can only say "on is like
+# off" while an off exists. The flag-ON run's two channels are therefore also compared
+# with stored logs, tests/fixtures/rig2_golden/fight_character.txt and
+# fight_weapon.txt (the fight that is re-seeded every frame; the paced runs are not
+# stored). `-- --record-golden` writes them instead of comparing.
+#   The character channel is compared exactly. The weapon channel's decimal numbers
+#   are compared within GOLDEN_WEAPON_TOL (0.25 px): a standing character's idle is posed
+#   at a reduced rate whose phase differs from process to process, which moves its weapon
+#   by hundredths of a pixel; everything else on a line (frame, who, which peg) is exact.
+#   RE-RECORD RULE. The WEAPON channel depends on the clips by design (hit areas, tips
+#   and shot origins ride the new rig's hands): a commit that changes a clip, a hold or
+#   hand_reach re-records it IN THE SAME COMMIT and states the delta (object hits, pegs,
+#   shot origins: the INFO lines of this test before and after). The CHARACTER channel
+#   must not change for such a commit; it is re-recorded only for a deliberate gameplay
+#   change (MeleeReach, damage, an item's numbers, this test's script), named in the commit.
+#
 # Run:  godot --headless --audio-driver Dummy --path . res://tests/rig2_ab_fight_test.tscn
 extends Node2D
 
 const CHAR_SCENE: PackedScene = preload("res://Characters/ProceduralCharacter.tscn")
+const Golden := preload("res://tests/support/golden_lines.gd")
+const GOLDEN_DIR: String = "res://tests/fixtures/rig2_golden"
+## The weapon channel is compared with this tolerance on its decimal numbers (px, px/s,
+## radians): from one PROCESS to the next the idle clip is sampled at another phase of
+## its reduced pose rate, which moves a standing character's weapon by a few hundredths
+## of a pixel (measured 2026-12-11: up to 0.07 px over four runs). The character channel is exact.
+const GOLDEN_WEAPON_TOL: float = 0.25
 const CHILD_ARG: String = "--ab-child"
 const SEED: int = 20261206
 ## The paced fights: every frame sleeps this long (one 60 Hz frame, rounded up).
@@ -964,6 +988,25 @@ func _count_has(log: PackedStringArray, part: String) -> int:
 	return n
 
 
+## The flag-on run against the stored baseline (see THE STORED BASELINE at the top).
+func _golden(g_on: PackedStringArray, w_on: PackedStringArray) -> void:
+	for row: Array in [["character", g_on], ["weapon", w_on]]:
+		var channel: String = str(row[0])
+		var lines: PackedStringArray = row[1]
+		var res: Dictionary = Golden.check("%s/fight_%s.txt" % [GOLDEN_DIR, channel], lines, PackedStringArray([
+			"rig2_ab_fight_test, flag ON, %s channel. Recorded with `-- --record-golden`." % channel,
+			"Re-record rule (docs/design/rig_retirement_plan.md K9): the weapon channel is re-recorded in the same commit as a clip,",
+			"hold or hand_reach change, with the delta stated; the character channel only for a deliberate gameplay change.",
+		]), 8, 0.0 if channel == "character" else GOLDEN_WEAPON_TOL)
+		print("INFO golden %s channel: %s" % [channel, str(res["message"])])
+		if bool(res["recorded"]):
+			_check(bool(res["ok"]), "golden: the flag-on %s channel was recorded" % channel)
+		elif channel == "character":
+			_check(bool(res["ok"]), "golden: the flag-on CHARACTER channel is the stored one (it must not change; %d lines differ)" % int(res["n"]))
+		else:
+			_check(bool(res["ok"]), "golden: the flag-on WEAPON channel is the stored one (%d lines differ; after a clip, hold or hand_reach change re-record it in the same commit and state the delta)" % int(res["n"]))
+
+
 func _relaunch() -> void:
 	var out: Array = []
 	var args: PackedStringArray = PackedStringArray(["--headless", "--audio-driver", "Dummy", "--fixed-fps", "60",
@@ -976,7 +1019,7 @@ func _relaunch() -> void:
 		for line: String in str(chunk).split("\n"):
 			var l: String = line.strip_edges()
 			var keep: bool = l.contains("SCRIPT ERROR")
-			for head: String in ["PASS", "FAIL", "=== rig2", "INFO", "ROW", "line ", "off ", "off2 ", "on "]:
+			for head: String in ["PASS", "FAIL", "=== rig2", "INFO", "ROW", "line ", "off ", "off2 ", "on ", "stored ", "now "]:
 				keep = keep or l.begins_with(head)
 			if keep:
 				print(line.rstrip("\r"))
@@ -1088,6 +1131,7 @@ func _ready() -> void:
 	var d_ab: int = _diff("off", g_off, "on", g_on)
 	_check(d_ab == 0, "A/B: flag on gives the identical CHARACTER log: melee resolutions and hits (MeleeReach), damage, health, hit-area arm frames, shot frames, the walker's every frame (%d lines differ)" % d_ab)
 	_weapon_report("off", w_off, "on", w_on)
+	_golden(g_on, w_on)
 
 	var worst: float = 0.0
 	var total: float = 0.0

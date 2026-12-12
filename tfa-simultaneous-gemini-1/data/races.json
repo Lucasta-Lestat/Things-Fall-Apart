@@ -76,6 +76,10 @@
      "female": "res://RigCharacters/human_female/CharacterMesh.tscn",
      "male": "res://RigCharacters/human/CharacterMesh.tscn"
     },
+    "rig_pack": {
+     "female": "human_female",
+     "male": "human"
+    },
     "rig_scale": {
      "female": 0.1102,
      "male": 0.06
@@ -195,6 +199,10 @@
      "female": "res://RigCharacters/halfling_female/CharacterMesh.tscn",
      "male": "res://RigCharacters/halfling_male/CharacterMesh.tscn"
     },
+    "rig_pack": {
+     "female": "halfling_female",
+     "male": "halfling_male"
+    },
     "rig_scale": {
      "female": 0.1012,
      "male": 0.0931
@@ -308,6 +316,10 @@
      "female": "res://RigCharacters/gnome_female/CharacterMesh.tscn",
      "male": "res://RigCharacters/gnome_male/CharacterMesh.tscn"
     },
+    "rig_pack": {
+     "female": "gnome_female",
+     "male": "gnome_male"
+    },
     "rig_scale": {
      "female": 0.0857,
      "male": 0.0898
@@ -395,6 +407,10 @@
     "rig_scene": {
      "male": "res://RigCharacters/half_elf_male/CharacterMesh.tscn",
      "female": "res://RigCharacters/half_elf_female/CharacterMesh.tscn"
+    },
+    "rig_pack": {
+     "male": "half_elf_male",
+     "female": "half_elf_female"
     },
     "rig_scale": {
      "male": 0.1396,
@@ -507,6 +523,10 @@
     "rig_scene": {
      "female": "res://RigCharacters/quadrelf_female/CharacterMesh.tscn",
      "male": "res://RigCharacters/quadrelf_male/CharacterMesh.tscn"
+    },
+    "rig_pack": {
+     "female": "quadrelf_female",
+     "male": "quadrelf_male"
     },
     "rig_scale": {
      "female": 0.1362,
@@ -624,6 +644,10 @@
      "female": "res://RigCharacters/half_orc_female/CharacterMesh.tscn",
      "male": "res://RigCharacters/half_orc_male/CharacterMesh.tscn"
     },
+    "rig_pack": {
+     "female": "half_orc_female",
+     "male": "half_orc_male"
+    },
     "rig_scale": {
      "female": 0.1294,
      "male": 0.1558
@@ -719,6 +743,10 @@
     "rig_scene": {
      "female": "res://RigCharacters/dwarf_female/CharacterMesh.tscn",
      "male": "res://RigCharacters/dwarf_male/CharacterMesh.tscn"
+    },
+    "rig_pack": {
+     "female": "dwarf_female",
+     "male": "dwarf_male"
     },
     "rig_scale": {
      "female": 0.1185,
@@ -832,6 +860,10 @@
      "female": "res://RigCharacters/sahuagin_female/CharacterMesh.tscn",
      "male": "res://RigCharacters/sahuagin_male/CharacterMesh.tscn"
     },
+    "rig_pack": {
+     "female": "sahuagin_female",
+     "male": "sahuagin_male"
+    },
     "rig_scale": {
      "female": 0.1469,
      "male": 0.1376
@@ -919,6 +951,10 @@
     "rig_scene": {
      "female": "res://RigCharacters/kobold_female/CharacterMesh.tscn",
      "male": "res://RigCharacters/kobold_male/CharacterMesh.tscn"
+    },
+    "rig_pack": {
+     "female": "kobold_female",
+     "male": "kobold_male"
     },
     "rig_scale": {
      "female": 0.1141,
@@ -1026,6 +1062,10 @@
      "female": "res://RigCharacters/saurian_female/CharacterMesh.tscn",
      "male": "res://RigCharacters/saurian_male/CharacterMesh.tscn"
     },
+    "rig_pack": {
+     "female": "saurian_female",
+     "male": "saurian_male"
+    },
     "rig_scale": {
      "female": 0.1411,
      "male": 0.1649
@@ -1125,6 +1165,10 @@
     "rig_scene": {
      "female": "res://RigCharacters/mephistkin_female/CharacterMesh.tscn",
      "male": "res://RigCharacters/mephistkin_male/CharacterMesh.tscn"
+    },
+    "rig_pack": {
+     "female": "mephistkin_female",
+     "male": "mephistkin_male"
     },
     "rig_scale": {
      "female": 0.1575,
@@ -1235,6 +1279,10 @@
      "female": "res://RigCharacters/goluna_female/CharacterMesh.tscn",
      "male": "res://RigCharacters/goluna_male/CharacterMesh.tscn"
     },
+    "rig_pack": {
+     "female": "goluna_female",
+     "male": "goluna_male"
+    },
     "rig_scale": {
      "female": 0.1376,
      "male": 0.0679
@@ -1332,6 +1380,10 @@
     "rig_scene": {
      "female": "res://RigCharacters/orc_female/CharacterMesh.tscn",
      "male": "res://RigCharacters/orc/CharacterMesh.tscn"
+    },
+    "rig_pack": {
+     "female": "orc_female",
+     "male": "orc"
     },
     "rig_scale": {
      "female": 0.1584,
@@ -1445,6 +1497,10 @@
      "male": "res://RigCharacters/draconian_male/CharacterMesh.tscn",
      "female": "res://RigCharacters/draconian_female/CharacterMesh.tscn"
     },
+    "rig_pack": {
+     "male": "draconian_male",
+     "female": "draconian_female"
+    },
     "rig_scale": {
      "male": 0.1405,
      "female": 0.1414
@@ -1545,6 +1601,10 @@
     "rig_scene": {
      "female": "res://RigCharacters/goatmen_female/CharacterMesh.tscn",
      "male": "res://RigCharacters/goatmen_male/CharacterMesh.tscn"
+    },
+    "rig_pack": {
+     "female": "goatmen_female",
+     "male": "goatmen_male"
     },
     "rig_scale": {
      "female": 0.1089,
@@ -1754,6 +1814,10 @@
      "female": "res://RigCharacters/naga_female/CharacterMesh.tscn",
      "male": "res://RigCharacters/naga_male/CharacterMesh.tscn"
     },
+    "rig_pack": {
+     "female": "naga_female",
+     "male": "naga_male"
+    },
     "rig_scale": {
      "female": 0.1558,
      "male": 0.0594
@@ -1851,6 +1915,10 @@
     "rig_scene": {
      "female": "res://RigCharacters/newt_female/CharacterMesh.tscn",
      "male": "res://RigCharacters/newt_male/CharacterMesh.tscn"
+    },
+    "rig_pack": {
+     "female": "newt_female",
+     "male": "newt_male"
     },
     "rig_scale": {
      "female": 0.1056,
@@ -2046,6 +2114,10 @@
      "female": "res://RigCharacters/cerebrals_female/CharacterMesh.tscn",
      "male": "res://RigCharacters/cerebrals_male/CharacterMesh.tscn"
     },
+    "rig_pack": {
+     "female": "cerebrals_female",
+     "male": "cerebrals_male"
+    },
     "rig_scale": {
      "female": 0.0904,
      "male": 0.1624
@@ -2221,6 +2293,10 @@
      "female": "res://RigCharacters/sobruaro_female/CharacterMesh.tscn",
      "male": "res://RigCharacters/sobruaro_male/CharacterMesh.tscn"
     },
+    "rig_pack": {
+     "female": "sobruaro_female",
+     "male": "sobruaro_male"
+    },
     "rig_scale": {
      "female": 0.1826,
      "male": 0.1584
@@ -2306,6 +2382,10 @@
     "rig_scene": {
      "female": "res://RigCharacters/dhampir_female/CharacterMesh.tscn",
      "male": "res://RigCharacters/dhampir_male/CharacterMesh.tscn"
+    },
+    "rig_pack": {
+     "female": "dhampir_female",
+     "male": "dhampir_male"
     },
     "rig_scale": {
      "female": 0.111,
@@ -2502,6 +2582,10 @@
      "female": "res://RigCharacters/high_elf_female/CharacterMesh.tscn",
      "male": "res://RigCharacters/elf/CharacterMesh.tscn"
     },
+    "rig_pack": {
+     "female": "high_elf_female",
+     "male": "elf"
+    },
     "rig_scale": {
      "female": 0.0854,
      "male": 0.0481
@@ -2626,6 +2710,10 @@
      "female": "res://RigCharacters/aedelf_female/CharacterMesh.tscn",
      "male": "res://RigCharacters/aedelf_male/CharacterMesh.tscn"
     },
+    "rig_pack": {
+     "female": "aedelf_female",
+     "male": "aedelf_male"
+    },
     "rig_scale": {
      "female": 0.0851,
      "male": 0.105
@@ -2748,6 +2836,10 @@
     "rig_scene": {
      "female": "res://RigCharacters/vampire_female/CharacterMesh.tscn",
      "male": "res://RigCharacters/vampire_male/CharacterMesh.tscn"
+    },
+    "rig_pack": {
+     "female": "vampire_female",
+     "male": "vampire_male"
     },
     "rig_scale": {
      "female": 0.1119,
@@ -3275,6 +3367,10 @@
      "female": "res://RigCharacters/grimalkin_female/CharacterMesh.tscn",
      "male": "res://RigCharacters/grimalkin_male/CharacterMesh.tscn"
     },
+    "rig_pack": {
+     "female": "grimalkin_female",
+     "male": "grimalkin_male"
+    },
     "rig_scale": {
      "female": 0.1237,
      "male": 0.1265
@@ -3399,6 +3495,10 @@
      "female": "res://RigCharacters/goblin_female/CharacterMesh.tscn",
      "male": "res://RigCharacters/goblin_male/CharacterMesh.tscn"
     },
+    "rig_pack": {
+     "female": "goblin_female",
+     "male": "goblin_male"
+    },
     "rig_scale": {
      "female": 0.1104,
      "male": 0.0921
@@ -3503,6 +3603,10 @@
     "rig_scene": {
      "female": "res://RigCharacters/human_undead_female/CharacterMesh.tscn",
      "male": "res://RigCharacters/human_undead_male/CharacterMesh.tscn"
+    },
+    "rig_pack": {
+     "female": "human_undead_female",
+     "male": "human_undead_male"
     },
     "rig_scale": {
      "female": 0.1386,

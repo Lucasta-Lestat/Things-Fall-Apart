@@ -89,10 +89,42 @@
 # Frame timing must be the same in every run: the test re-runs itself with
 # `--fixed-fps 60` when started without it. `-- --no-paced` skips the paced runs.
 #
+# THE STORED BASELINE (docs/design/rig_retirement_plan.md K9, Stage 0). The A/B above
+# compares a live flag-off run with a live flag-on run, so it can only say "on is like
+# off" while an off exists. The flag-ON run's two channels are therefore also compared
+# with stored logs, tests/fixtures/rig2_golden/cull_character.txt, cull_weapon.txt and
+# cull_weapon_standing.txt (the run that is re-seeded every frame; the paced runs are
+# not stored). `-- --record-golden` writes them instead of comparing.
+#   The character channel is compared exactly. The weapon channel's decimal numbers
+#   are compared within GOLDEN_WEAPON_TOL (0.25 px): a standing character's idle is posed
+#   at a reduced rate whose phase differs from process to process, which moves its weapon
+#   by hundredths of a pixel; everything else on a line (frame, who, which peg) is exact.
+#   Here the rows of a character that only stands are kept in their own file with a
+#   2 px tolerance (out of view and zoomed out the phase moves a spear's tip by 0.5 px).
+#   RE-RECORD RULE. The WEAPON channel depends on the clips by design (hit areas, tips
+#   and shot origins ride the new rig's hands): a commit that changes a clip, a hold or
+#   hand_reach re-records it IN THE SAME COMMIT and states the delta (object hits, pegs,
+#   shot origins: the INFO lines of this test before and after). The CHARACTER channel
+#   must not change for such a commit; it is re-recorded only for a deliberate gameplay
+#   change (MeleeReach, damage, an item's numbers, this test's script), named in the commit.
+#
 # Run:  godot --headless --audio-driver Dummy --path . res://tests/rig2_ab_cull_test.tscn
 extends Node2D
 
 const CHAR_SCENE: PackedScene = preload("res://Characters/ProceduralCharacter.tscn")
+const Golden := preload("res://tests/support/golden_lines.gd")
+const GOLDEN_DIR: String = "res://tests/fixtures/rig2_golden"
+## The weapon channel is compared with this tolerance on its decimal numbers (px, px/s,
+## radians): from one PROCESS to the next the idle clip is sampled at another phase of
+## its reduced pose rate, which moves a standing character's weapon by a few hundredths
+## of a pixel (measured 2026-12-11: up to 0.07 px over four runs). The character channel is exact.
+const GOLDEN_WEAPON_TOL: float = 0.25
+## ... and here, where characters stand out of view and zoomed out (posed every sixth
+## frame), a standing spearman's tip was up to 0.5 px apart between two processes. The
+## rows of a character that only stands (" rest ", hit area off: nothing gameplay reads)
+## are stored apart and compared with this tolerance; it still catches a weapon in the
+## wrong hand or a hold that moved.
+const GOLDEN_STANDING_TOL: float = 2.0
 const CHILD_ARG: String = "--abc-child"
 const NO_PACED_ARG: String = "--no-paced"
 const SEED: int = 20261207
@@ -1162,6 +1194,36 @@ func _picture_checks(st: Dictionary, culled: bool, tag: String) -> void:
 		_check(int(st.get(str(row[0]), 0)) >= int(row[1]), "%s: '%s' was seen at least %d times (%d)" % [tag, str(row[0]), int(row[1]), int(st.get(str(row[0]), 0))])
 
 
+## The flag-on run against the stored baseline (see THE STORED BASELINE at the top).
+## The weapon channel is stored in two files: what gameplay reads (object hits, shots,
+## the rows of a character that is attacking or aiming: cull_weapon.txt) and the rows
+## of a character that only stands (cull_weapon_standing.txt, GOLDEN_STANDING_TOL).
+func _golden(g_on: PackedStringArray, w_on: PackedStringArray) -> void:
+	var w_busy: PackedStringArray = PackedStringArray()
+	var w_rest: PackedStringArray = PackedStringArray()
+	for l: String in w_on:
+		if l.contains(" rest tip="):
+			w_rest.append(l)
+		else:
+			w_busy.append(l)
+	for row: Array in [["character", "cull_character", g_on, 0.0], ["weapon", "cull_weapon", w_busy, GOLDEN_WEAPON_TOL],
+			["weapon (standing rows)", "cull_weapon_standing", w_rest, GOLDEN_STANDING_TOL]]:
+		var channel: String = str(row[0])
+		var lines: PackedStringArray = row[2]
+		var res: Dictionary = Golden.check("%s/%s.txt" % [GOLDEN_DIR, str(row[1])], lines, PackedStringArray([
+			"rig2_ab_cull_test, flag ON, %s channel. Recorded with `-- --record-golden`." % channel,
+			"Re-record rule (docs/design/rig_retirement_plan.md K9): the weapon channel is re-recorded in the same commit as a clip,",
+			"hold or hand_reach change, with the delta stated; the character channel only for a deliberate gameplay change.",
+		]), 8, float(row[3]))
+		print("INFO golden %s channel: %s" % [channel, str(res["message"])])
+		if bool(res["recorded"]):
+			_check(bool(res["ok"]), "golden: the flag-on %s channel was recorded" % channel)
+		elif channel == "character":
+			_check(bool(res["ok"]), "golden: the flag-on CHARACTER channel is the stored one (it must not change; %d lines differ)" % int(res["n"]))
+		else:
+			_check(bool(res["ok"]), "golden: the flag-on %s channel is the stored one (%d lines differ; after a clip, hold or hand_reach change re-record it in the same commit and state the delta)" % [channel.to_upper(), int(res["n"])])
+
+
 func _relaunch() -> void:
 	var out: Array = []
 	var args: PackedStringArray = PackedStringArray(["--headless", "--audio-driver", "Dummy", "--fixed-fps", "60",
@@ -1174,7 +1236,7 @@ func _relaunch() -> void:
 		for line: String in str(chunk).split("\n"):
 			var l: String = line.strip_edges()
 			var keep: bool = l.contains("SCRIPT ERROR")
-			for head: String in ["PASS", "FAIL", "=== rig2", "INFO", "line ", "off ", "off2 ", "on ", "ref ", "first frame "]:
+			for head: String in ["PASS", "FAIL", "=== rig2", "INFO", "line ", "off ", "off2 ", "on ", "ref ", "first frame ", "stored ", "now "]:
 				keep = keep or l.begins_with(head)
 			if keep:
 				print(line.rstrip("\r"))
@@ -1245,6 +1307,7 @@ func _ready() -> void:
 	# the weapon channel: off against on is reported (Option A moves the hit areas);
 	# culled against never culled must agree on every object hit and shot
 	_report_weapon("off", w_off, "on", w_on)
+	_golden(g_on, w_on)
 	_report_weapon("on (culled)", w_on, "ref (never culled)", w_ref)
 	# (which peg, which frame, which attacker, velocity; contact points and shot origins
 	# within CULL_TOL_PX: a pose sampled at another idle-rate phase before the attack

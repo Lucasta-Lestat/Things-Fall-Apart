@@ -499,7 +499,10 @@ func _default_clothing_entry(template: Dictionary, template_id: String, faction_
 	var body: Dictionary = RaceDatabase.get_race_data(race_id).get("body", {})
 	if str(body.get("body_type", "bipedal")) == "quadruped":
 		return {}
-	var rig: Variant = body.get("rig_scene", "")
+	# "the race has a rig" = it names a rig pack. (Until Stage 0 of the old-rig
+	# retirement this read body.rig_scene; every race has both keys or neither:
+	# tests/rig_pack_key_test, tests/default_clothing_gate_test.)
+	var rig: Variant = body.get("rig_pack", "")
 	if rig == null or (rig is String and (rig as String).is_empty()) \
 			or (rig is Dictionary and (rig as Dictionary).is_empty()):
 		return {}

@@ -1,0 +1,107 @@
+## rig2_bench baseline, recorded 2026-12-11 (old-rig retirement plan, Stage 0), branch
+## claude/rigging-workflow-rewrite-bca442 at 12951479 plus the uncommitted Stage 0 work.
+## Command, three times in a row (about 8.5 minutes each on this day):
+##   godot --headless --audio-driver Dummy --fixed-fps 60 --path . res://tests/rig2_bench.tscn
+## THESE NUMBERS ARE NOISY. The machine was NOT quiet: other agents were building and
+## running tools in the same tree. Between the three runs the headline figure moved from
+## 2.4 to 6.5 ms/frame and the "overhead of the flag" from -7.2 to +5.9 ms/frame, so
+## the spread between the runs IS the noise. Use this file for order of magnitude and
+## for the list of what is measured, not as a threshold; re-record on a quiet machine
+## before any decision that rests on a difference smaller than that spread.
+## Not a test fixture: nothing reads this file.
+
+== run 1 (started 20:32:17, exit 0)
+BENCH rig2 60 chars: 6.495 ms/frame
+BENCH rig2 60 chars via RigAnimator.update: 5.198 ms/frame
+BENCH rig2 detail: OVER the 2.0 ms target (animator: OVER); 1750 nodes, 650 skinned polygons, 111292 skinned vertices; timed in _process over 240 real frames
+BENCH rig2 detail flat, back to back: clip sample 2.066 + pose_flat 8.853 = 10.920 ms/frame (of pose_flat, the fk alone is about 2.590)
+BENCH rig2 detail dictionary API, the same poses: 18.429 ms/frame in _process; back to back clip sample 10.004 + fk 5.699 + apply_pose 8.032 = 23.735
+BENCH rig2 detail animator: mixed 5.198 (20 idle, 20 walking, 20 attacking), all idle 5.460, all walking 4.093, all attacking 8.618, mixed at LOD 3 1.351 ms/frame
+BENCH rig2 detail hits and death (INFO): 60 standing and flinching (a new hit as each flinch ends, 660 hits) 9.048 ms/frame; 60 finished corpses 0.224 ms/frame, 0 updates posed over 260 frames (must be 0)
+BENCH rig2 detail cpu skin mode, back to back: clip sample 1.655 + pose_flat 40.842 = 42.497 ms/frame (rewrites 111292 vertices in GDScript)
+BENCH rig2 detail build: 131.72 ms per dressed character animated (bones), 121.16 cpu, 77.85 static mode (once, at setup + wear); a draw-order change 130.0 us
+BENCH rig2 detail second hand (INFO): greatsword in both hands all idle 4.674, all walking 3.770, all swing_2h 13.868, mixed 9.340; archers all drawing (bow_draw, string) 17.652 ms/frame
+BENCH rig2 detail casts (INFO): 60 characters all casting (cast / cast_left / cast_self, posed every frame) 9.151 ms/frame, mixed (20 idle, 20 walking, 20 casting) 6.818 ms/frame
+BENCH rig2 detail guns (INFO): 60 shooting (shoot / shoot_left, aim yaw) 8.768 ms/frame, +1.7 % of all attacking (8.618; within 5 % expected)
+BENCH rig2 check: ok; flat clip samples differ from RigPose.sample by 0.000000000000 (must be 0), node transforms flat vs dictionary path differ by at most 0.000198 px (limit 0.002), 309258 compared
+BENCH rig2 game: viewport [P: (0.0, 0.0), S: (1900.0, 1080.0)]
+BENCH rig2 game: 60 real characters (human, orc, dwarf), default_human + longsword, AI and physics off, in view
+BENCH rig2 game detail, script us per frame for 60 standing in view: owner's poll 658 + bridge _process (sync and pose) 2171 + draw_weapons 123 = 2951 (49.2 us per character)
+BENCH rig2 game detail, script us per frame for 60 standing out of view: owner's poll 501 + bridge _process (sync and pose) 558 + draw_weapons 106 = 1165 (19.4 us per character)
+BENCH rig2 game detail, script us per frame for 60 attacking in view: owner's poll 815 + bridge _process (sync and pose) 8217 + draw_weapons 149 = 9182 (153.0 us per character)
+BENCH rig2 game detail, wall ms/frame flag on: all 7.96 | bridge sync off 3.95 (so the bridge's sync and what it makes the engine do = 4.01) | old rig frozen 7.82 (the hidden old rig = 0.14; it runs with the flag off too) | everyone out of view 5.26
+BENCH rig2 game detail, wall ms/frame with the bridges inert (in the tree, no script of theirs runs): 4.49; the same with the old rig shown and the new one hidden: 4.42
+BENCH rig2 game detail, idle posed every 3 frames: the most any posed frame's end moves between two poses, world px: human 0.140 (one frame: 0.047), orc 0.196 (one frame: 0.065), dwarf_male 0.120 (one frame: 0.040)
+BENCH rig2 game detail, build: Rig2Bridge.create on a dressed character 25.02 ms; the owner's park + attach on a rebuild of the same race (the bridge is kept) 0.53 ms; a race nobody else in the scene has: 28.6 ms the first time ever, 26.9 with its textures let go, then 37.5 and 15.1 with RigLibrary.keep_textures
+BENCH rig2 game rates, poses applied per character per frame: standing 0.333 (1 / 3 = 0.333), attacking 1.000, out of view 0.000 (60 of 60 out of view); back in view 60 of 60 posed within 1 frame
+BENCH rig2 game rates, standing and turning 0.03 rad a frame: 0.333 poses per character per frame; the body is off the character's facing by at most 0.000000 rad and the weapon picture off the new rig's hand by at most 0.000 world px on any frame
+BENCH rig2 game rates, a standing character's weapon picture is off the new rig's hand by at most 0.000 world px between frames
+BENCH rig2 game flag off: idle 9.80 ms/frame, attacking 17.10 ms/frame (wall, median of 240 frames); rebuild_visuals 949.5 ms per character; 0 of 60 on the new rig
+BENCH rig2 game flag off: idle 12.89 ms/frame, attacking 14.18 ms/frame (wall, median of 240 frames); rebuild_visuals 917.3 ms per character; 0 of 60 on the new rig
+BENCH rig2 game flag on: idle 12.18 ms/frame, attacking 24.53 ms/frame (wall, median of 240 frames); rebuild_visuals 952.8 ms per character; 60 of 60 on the new rig
+BENCH rig2 game flag on: idle 8.02 ms/frame, attacking 20.05 ms/frame (wall, median of 240 frames); rebuild_visuals 961.1 ms per character; 60 of 60 on the new rig
+BENCH rig2 game overhead of the flag (best of 2 each), per 60 characters: idle -1.78 ms/frame (under the 2.5 ms target), attacking +5.87 ms/frame
+
+== run 2 (started 20:40:38, exit 0)
+BENCH rig2 60 chars: 4.726 ms/frame
+BENCH rig2 60 chars via RigAnimator.update: 6.609 ms/frame
+BENCH rig2 detail: OVER the 2.0 ms target (animator: OVER); 1750 nodes, 650 skinned polygons, 111292 skinned vertices; timed in _process over 240 real frames
+BENCH rig2 detail flat, back to back: clip sample 1.279 + pose_flat 6.084 = 7.363 ms/frame (of pose_flat, the fk alone is about 1.771)
+BENCH rig2 detail dictionary API, the same poses: 13.736 ms/frame in _process; back to back clip sample 6.355 + fk 3.631 + apply_pose 5.053 = 15.040
+BENCH rig2 detail animator: mixed 6.609 (20 idle, 20 walking, 20 attacking), all idle 3.437, all walking 3.919, all attacking 7.545, mixed at LOD 3 1.922 ms/frame
+BENCH rig2 detail hits and death (INFO): 60 standing and flinching (a new hit as each flinch ends, 660 hits) 7.963 ms/frame; 60 finished corpses 0.620 ms/frame, 0 updates posed over 260 frames (must be 0)
+BENCH rig2 detail cpu skin mode, back to back: clip sample 1.352 + pose_flat 35.663 = 37.016 ms/frame (rewrites 111292 vertices in GDScript)
+BENCH rig2 detail build: 97.38 ms per dressed character animated (bones), 65.16 cpu, 65.98 static mode (once, at setup + wear); a draw-order change 36.4 us
+BENCH rig2 detail second hand (INFO): greatsword in both hands all idle 4.980, all walking 5.041, all swing_2h 14.628, mixed 8.713; archers all drawing (bow_draw, string) 17.383 ms/frame
+BENCH rig2 detail casts (INFO): 60 characters all casting (cast / cast_left / cast_self, posed every frame) 7.863 ms/frame, mixed (20 idle, 20 walking, 20 casting) 5.651 ms/frame
+BENCH rig2 detail guns (INFO): 60 shooting (shoot / shoot_left, aim yaw) 8.423 ms/frame, +11.6 % of all attacking (7.545; within 5 % expected)
+BENCH rig2 check: ok; flat clip samples differ from RigPose.sample by 0.000000000000 (must be 0), node transforms flat vs dictionary path differ by at most 0.000198 px (limit 0.002), 309258 compared
+BENCH rig2 game: viewport [P: (0.0, 0.0), S: (1900.0, 1080.0)]
+BENCH rig2 game: 60 real characters (human, orc, dwarf), default_human + longsword, AI and physics off, in view
+BENCH rig2 game detail, script us per frame for 60 standing in view: owner's poll 583 + bridge _process (sync and pose) 1999 + draw_weapons 109 = 2691 (44.8 us per character)
+BENCH rig2 game detail, script us per frame for 60 standing out of view: owner's poll 500 + bridge _process (sync and pose) 568 + draw_weapons 112 = 1180 (19.7 us per character)
+BENCH rig2 game detail, script us per frame for 60 attacking in view: owner's poll 1886 + bridge _process (sync and pose) 18370 + draw_weapons 339 = 20596 (343.3 us per character)
+BENCH rig2 game detail, wall ms/frame flag on: all 6.54 | bridge sync off 9.61 (so the bridge's sync and what it makes the engine do = -3.07) | old rig frozen 15.62 (the hidden old rig = -9.09; it runs with the flag off too) | everyone out of view 12.10
+BENCH rig2 game detail, wall ms/frame with the bridges inert (in the tree, no script of theirs runs): 7.89; the same with the old rig shown and the new one hidden: 7.93
+BENCH rig2 game detail, idle posed every 3 frames: the most any posed frame's end moves between two poses, world px: human 0.140 (one frame: 0.047), orc 0.196 (one frame: 0.065), dwarf_male 0.120 (one frame: 0.040)
+BENCH rig2 game detail, build: Rig2Bridge.create on a dressed character 32.25 ms; the owner's park + attach on a rebuild of the same race (the bridge is kept) 1.07 ms; a race nobody else in the scene has: 71.4 ms the first time ever, 61.4 with its textures let go, then 147.6 and 46.6 with RigLibrary.keep_textures
+BENCH rig2 game rates, poses applied per character per frame: standing 0.333 (1 / 3 = 0.333), attacking 1.000, out of view 0.000 (60 of 60 out of view); back in view 60 of 60 posed within 1 frame
+BENCH rig2 game rates, standing and turning 0.03 rad a frame: 0.333 poses per character per frame; the body is off the character's facing by at most 0.000000 rad and the weapon picture off the new rig's hand by at most 0.000 world px on any frame
+BENCH rig2 game rates, a standing character's weapon picture is off the new rig's hand by at most 0.000 world px between frames
+BENCH rig2 game flag off: idle 17.00 ms/frame, attacking 20.63 ms/frame (wall, median of 240 frames); rebuild_visuals 1056.9 ms per character; 0 of 60 on the new rig
+BENCH rig2 game flag off: idle 18.64 ms/frame, attacking 19.88 ms/frame (wall, median of 240 frames); rebuild_visuals 1012.0 ms per character; 0 of 60 on the new rig
+BENCH rig2 game flag on: idle 12.26 ms/frame, attacking 18.79 ms/frame (wall, median of 240 frames); rebuild_visuals 1029.8 ms per character; 60 of 60 on the new rig
+BENCH rig2 game flag on: idle 9.77 ms/frame, attacking 18.40 ms/frame (wall, median of 240 frames); rebuild_visuals 1161.4 ms per character; 60 of 60 on the new rig
+BENCH rig2 game overhead of the flag (best of 2 each), per 60 characters: idle -7.23 ms/frame (under the 2.5 ms target), attacking -1.48 ms/frame
+
+== run 3 (started 20:49:34, exit 0)
+BENCH rig2 60 chars: 2.373 ms/frame
+BENCH rig2 60 chars via RigAnimator.update: 3.299 ms/frame
+BENCH rig2 detail: OVER the 2.0 ms target (animator: OVER); 1750 nodes, 650 skinned polygons, 111292 skinned vertices; timed in _process over 240 real frames
+BENCH rig2 detail flat, back to back: clip sample 0.812 + pose_flat 3.685 = 4.496 ms/frame (of pose_flat, the fk alone is about 1.045)
+BENCH rig2 detail dictionary API, the same poses: 6.625 ms/frame in _process; back to back clip sample 3.842 + fk 2.264 + apply_pose 3.107 = 9.212
+BENCH rig2 detail animator: mixed 3.299 (20 idle, 20 walking, 20 attacking), all idle 1.197, all walking 1.228, all attacking 5.661, mixed at LOD 3 0.861 ms/frame
+BENCH rig2 detail hits and death (INFO): 60 standing and flinching (a new hit as each flinch ends, 660 hits) 4.713 ms/frame; 60 finished corpses 0.227 ms/frame, 0 updates posed over 260 frames (must be 0)
+BENCH rig2 detail cpu skin mode, back to back: clip sample 1.318 + pose_flat 34.308 = 35.626 ms/frame (rewrites 111292 vertices in GDScript)
+BENCH rig2 detail build: 66.67 ms per dressed character animated (bones), 65.54 cpu, 46.52 static mode (once, at setup + wear); a draw-order change 203.2 us
+BENCH rig2 detail second hand (INFO): greatsword in both hands all idle 1.443, all walking 1.187, all swing_2h 9.313, mixed 4.775; archers all drawing (bow_draw, string) 9.721 ms/frame
+BENCH rig2 detail casts (INFO): 60 characters all casting (cast / cast_left / cast_self, posed every frame) 5.000 ms/frame, mixed (20 idle, 20 walking, 20 casting) 3.459 ms/frame
+BENCH rig2 detail guns (INFO): 60 shooting (shoot / shoot_left, aim yaw) 4.664 ms/frame, -17.6 % of all attacking (5.661; within 5 % expected)
+BENCH rig2 check: ok; flat clip samples differ from RigPose.sample by 0.000000000000 (must be 0), node transforms flat vs dictionary path differ by at most 0.000198 px (limit 0.002), 309258 compared
+BENCH rig2 game: viewport [P: (0.0, 0.0), S: (1900.0, 1080.0)]
+BENCH rig2 game: 60 real characters (human, orc, dwarf), default_human + longsword, AI and physics off, in view
+BENCH rig2 game detail, script us per frame for 60 standing in view: owner's poll 655 + bridge _process (sync and pose) 2167 + draw_weapons 122 = 2944 (49.1 us per character)
+BENCH rig2 game detail, script us per frame for 60 standing out of view: owner's poll 516 + bridge _process (sync and pose) 587 + draw_weapons 111 = 1214 (20.2 us per character)
+BENCH rig2 game detail, script us per frame for 60 attacking in view: owner's poll 821 + bridge _process (sync and pose) 8260 + draw_weapons 150 = 9231 (153.9 us per character)
+BENCH rig2 game detail, wall ms/frame flag on: all 9.20 | bridge sync off 6.47 (so the bridge's sync and what it makes the engine do = 2.73) | old rig frozen 10.30 (the hidden old rig = -1.10; it runs with the flag off too) | everyone out of view 7.87
+BENCH rig2 game detail, wall ms/frame with the bridges inert (in the tree, no script of theirs runs): 6.11; the same with the old rig shown and the new one hidden: 6.68
+BENCH rig2 game detail, idle posed every 3 frames: the most any posed frame's end moves between two poses, world px: human 0.140 (one frame: 0.047), orc 0.196 (one frame: 0.065), dwarf_male 0.120 (one frame: 0.040)
+BENCH rig2 game detail, build: Rig2Bridge.create on a dressed character 26.34 ms; the owner's park + attach on a rebuild of the same race (the bridge is kept) 1.36 ms; a race nobody else in the scene has: 76.3 ms the first time ever, 66.6 with its textures let go, then 50.3 and 20.9 with RigLibrary.keep_textures
+BENCH rig2 game rates, poses applied per character per frame: standing 0.333 (1 / 3 = 0.333), attacking 1.000, out of view 0.000 (60 of 60 out of view); back in view 60 of 60 posed within 1 frame
+BENCH rig2 game rates, standing and turning 0.03 rad a frame: 0.333 poses per character per frame; the body is off the character's facing by at most 0.000000 rad and the weapon picture off the new rig's hand by at most 0.000 world px on any frame
+BENCH rig2 game rates, a standing character's weapon picture is off the new rig's hand by at most 0.000 world px between frames
+BENCH rig2 game flag off: idle 13.89 ms/frame, attacking 16.40 ms/frame (wall, median of 240 frames); rebuild_visuals 809.4 ms per character; 0 of 60 on the new rig
+BENCH rig2 game flag off: idle 10.58 ms/frame, attacking 14.69 ms/frame (wall, median of 240 frames); rebuild_visuals 883.1 ms per character; 0 of 60 on the new rig
+BENCH rig2 game flag on: idle 10.24 ms/frame, attacking 18.83 ms/frame (wall, median of 240 frames); rebuild_visuals 1002.0 ms per character; 60 of 60 on the new rig
+BENCH rig2 game flag on: idle 11.80 ms/frame, attacking 14.82 ms/frame (wall, median of 240 frames); rebuild_visuals 907.0 ms per character; 60 of 60 on the new rig
+BENCH rig2 game overhead of the flag (best of 2 each), per 60 characters: idle -0.35 ms/frame (under the 2.5 ms target), attacking +0.14 ms/frame

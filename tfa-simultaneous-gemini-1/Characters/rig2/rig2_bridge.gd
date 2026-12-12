@@ -16,7 +16,7 @@ extends Node2D
 ## then `b.sync(character, delta)` once a frame with `b.auto_sync = false`.
 ##
 ## `character_data` / `host` is duck-typed: a ProceduralCharacter (fields race_id,
-## gender, rig_scene_path, body_size_mod, head_/torso_/back_/legs_/feet_equipment with
+## gender, rig_pack, rig_scene_path, body_size_mod, head_/torso_/back_/legs_/feet_equipment with
 ## meta "item_data", current_main_hand_item / current_off_hand_item, is_moving,
 ## attack_animator, is_alive()), or a Dictionary with the keys listed at describe().
 ##
@@ -157,8 +157,8 @@ const VIEW_MARGIN: float = 256.0
 ## posed on the first frame it is back in view. Death is noticed at once either way.
 const UNSEEN_EVERY: int = 4
 
-static var _race_scenes: Dictionary = {}   # race id -> races.json body.rig_scene (String or Dictionary)
-static var _race_scenes_loaded: bool = false
+static var _race_packs: Dictionary = {}    # race id -> races.json body.rig_pack (String or {gender: pack})
+static var _race_packs_loaded: bool = false
 
 ## The bridge syncs itself in _process against the host given to build() / create().
 ## Set false to call sync() yourself.
@@ -439,9 +439,12 @@ static func _hk(data: Variant, key: String) -> bool:
 	return false
 
 
-static func _race_scene(race_id: String, gender: String) -> String:
-	if not _race_scenes_loaded:
-		_race_scenes_loaded = true
+## races.json body.rig_pack for a race and gender: the Rigs/races pack, "" when the
+## race has none. A row that has only the old body.rig_scene (a race added before the
+## key existed) is read by its scene folder, as before.
+static func _race_pack(race_id: String, gender: String) -> String:
+	if not _race_packs_loaded:
+		_race_packs_loaded = true
 		if FileAccess.file_exists(RACES_JSON):
 			var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(RACES_JSON))
 			if parsed is Dictionary:
@@ -451,12 +454,26 @@ static func _race_scene(race_id: String, gender: String) -> String:
 					if r is Dictionary:
 						var rd: Dictionary = r
 						var body: Dictionary = rd.get("body", {})
-						_race_scenes[str(rd.get("id", ""))] = body.get("rig_scene", "")
-	var scene: Variant = _race_scenes.get(race_id, "")
-	if scene is Dictionary:
-		var by_gender: Dictionary = scene
+						var named: Variant = body.get("rig_pack")
+						if named == null:
+							named = _packs_of_scenes(body.get("rig_scene", ""))
+						_race_packs[str(rd.get("id", ""))] = named
+	var pack: Variant = _race_packs.get(race_id, "")
+	if pack is Dictionary:
+		var by_gender: Dictionary = pack
 		return str(by_gender.get(gender, ""))
-	return str(scene)
+	return str(pack)
+
+
+## body.rig_scene (a path, or {gender: path}) as pack names in the same shape.
+static func _packs_of_scenes(scenes: Variant) -> Variant:
+	if scenes is Dictionary:
+		var out: Dictionary = {}
+		var by_gender: Dictionary = scenes
+		for g: Variant in by_gender:
+			out[g] = _pack_of_scene(str(by_gender[g]))
+		return out
+	return _pack_of_scene(str(scenes)) if scenes != null else ""
 
 
 static func _pack_of_scene(scene_path: String) -> String:
@@ -465,11 +482,12 @@ static func _pack_of_scene(scene_path: String) -> String:
 
 
 ## The Rigs/races pack for a character, "" when it has none (=> old rig).
-##   1. `rig_pack`, if the data names one.
-##   2. the folder inside `rig_scene_path` (what RaceDatabase set from races.json). A
+##   1. `rig_pack`, if the data names one (a ProceduralCharacter: RaceDatabase sets it
+##      from races.json body.rig_pack).
+##   2. the folder inside `rig_scene_path`, for a host that has only the old field. A
 ##      host that HAS the field but left it empty is a character the old code draws
 ##      without a rig (creature, legacy body): no pack.
-##   3. no such field (a Dictionary): races.json body.rig_scene for race_id + gender,
+##   3. neither field (a Dictionary): races.json body.rig_pack for race_id + gender,
 ##      then "<race_id>_<gender>", then "<race_id>".
 static func pack_id(character_data: Variant) -> String:
 	var variant: String = str(_rd(character_data, "rig_variant", "default"))
@@ -483,7 +501,7 @@ static func pack_id(character_data: Variant) -> String:
 	if race_id == "":
 		return ""
 	var gender: String = str(_rd(character_data, "gender", "male"))
-	for cand: String in [_pack_of_scene(_race_scene(race_id, gender)), "%s_%s" % [race_id, gender], race_id]:
+	for cand: String in [_race_pack(race_id, gender), "%s_%s" % [race_id, gender], race_id]:
 		if cand != "" and RigLibrary.has_race(cand, variant):
 			return cand
 	return ""

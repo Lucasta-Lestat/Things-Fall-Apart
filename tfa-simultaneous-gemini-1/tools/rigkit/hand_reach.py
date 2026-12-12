@@ -19,11 +19,12 @@ mark of each right-hand attack clip the game plays (swing_right for slashing / b
 thrust for piercing: RigAnimator.action_for), as a distance from the torso joint (the
 node's origin), in world px (pack px x the pack's world_scale). The two clips are averaged.
 
-GENDERS. races.json is per race, the packs per race and gender (races.json body.rig_scene
-names the pack the game draws). A race's hand distance is the MEAN of its male and female
+GENDERS. races.json is per race, the packs per race and gender (races.json body.rig_pack
+names the pack the game draws; a row with only the old body.rig_scene is read by its scene
+folder). A race's hand distance is the MEAN of its male and female
 packs' distances (one gender alone when only one has a pack). The human reference is the
 same mean of human and human_female, so the human's stored value is 48.0 by construction.
-Races with no rig pack (rig_scene absent: quadrupeds, carapacians, pixie, bugaboo, troll)
+Races with no rig pack (rig_pack absent: quadrupeds, carapacians, pixie, bugaboo, troll)
 get no key and read the default 48.0.
 
     python -m tools.rigkit.hand_reach            print the table
@@ -79,11 +80,14 @@ def measure():
     rows = []
     for r in data["races"]:
         body = r.get("body", {})
-        scenes = body.get("rig_scene") or {}
+        named = body.get("rig_pack")
+        if named is None:
+            scenes = body.get("rig_scene") or {}
+            named = {g: _pack_of_scene(p) for g, p in scenes.items()} if isinstance(scenes, dict) else {}
         packs = {}
-        if isinstance(scenes, dict):
+        if isinstance(named, dict):
             for gender in ("male", "female"):
-                pack = _pack_of_scene(scenes.get(gender, ""))
+                pack = named.get(gender, "")
                 if pack and os.path.exists(os.path.join(core.race_dir(pack), "race.json")):
                     d = hand_dist(pack, clips)
                     if d is not None:

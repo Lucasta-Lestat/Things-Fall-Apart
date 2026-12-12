@@ -1,0 +1,745 @@
+## rig2_ab_cull_test, flag ON, weapon channel. Recorded with `-- --record-golden`.
+## Re-record rule (docs/design/rig_retirement_plan.md K9): the weapon channel is re-recorded in the same commit as a clip,
+## hold or hand_reach change, with the delta stated; the character channel only for a deliberate gameplay change.
+f=12 W L busy tip=(1506.106,11.905) hit=armed (1539.495,-51.037) r=-2.6539
+f=13 W L busy tip=(1506.418,12.149) hit=armed (1539.561,-50.924) r=-2.6578
+f=14 OBJ L->I_1524_-27 at (1526.343,-25.769) weapon=spear vel=0.11
+f=14 OBJ L->I_1536_-39 at (1532.584,-37.645) weapon=spear vel=0.11
+f=14 OBJ L->S_1524_-15 at (1521.402,-16.365) weapon=spear vel=0.11
+f=14 W L busy tip=(1507.669,12.177) hit=armed (1539.800,-51.417) r=-2.6738
+f=15 W K busy tip=(1493.819,-63.175) hit=armed (1477.168,-29.575) r=0.4601
+f=15 W L busy tip=(1509.638,11.859) hit=armed (1540.133,-52.535) r=-2.6993
+f=16 W K busy tip=(1485.282,-64.484) hit=armed (1474.192,-28.662) r=0.3002
+f=16 W L busy tip=(1511.453,11.329) hit=armed (1540.390,-53.780) r=-2.7234
+f=17 OBJ K->S_1476_-39 at (1477.270,-38.607) weapon=longsword vel=0.46
+f=17 OBJ K->S_1488_-51 at (1481.710,-52.947) weapon=longsword vel=0.46
+f=17 W K busy tip=(1467.502,-62.887) hit=armed (1468.603,-25.403) r=-0.0294
+f=17 W L busy tip=(1512.972,10.769) hit=armed (1540.569,-54.919) r=-2.7439
+f=18 OBJ K->I_1476_-51 at (1467.858,-50.761) weapon=longsword vel=1.64
+f=18 W K busy tip=(1446.646,-52.964) hit=armed (1463.031,-19.233) r=-0.4522
+f=18 W L busy tip=(1514.470,10.171) hit=armed (1540.715,-56.069) r=-2.7644
+f=19 OBJ K->I_1464_-39 at (1455.448,-34.846) weapon=longsword vel=3.27
+f=19 OBJ K->I_1464_-63 at (1446.646,-52.964) weapon=longsword vel=3.27
+f=19 OBJ K->S_1464_-51 at (1450.731,-44.555) weapon=longsword vel=3.27
+f=19 OBJ L->I_1524_-3 at (1520.273,-4.477) weapon=spear vel=2.56
+f=19 W K busy tip=(1433.806,-39.760) hit=armed (1460.340,-13.260) r=-0.7860
+f=19 W L busy tip=(1515.946,9.536) hit=armed (1540.828,-57.228) r=-2.7848
+f=20 OBJ K->I_1452_-51 at (1437.295,-36.276) weapon=longsword vel=5.32
+f=20 OBJ K->S_1452_-39 at (1443.295,-30.283) weapon=longsword vel=5.32
+f=20 OBJ K->S_1464_-27 at (1455.302,-18.291) weapon=longsword vel=5.32
+f=20 W K busy tip=(1427.006,-27.141) hit=armed (1459.434,-8.307) r=-1.0446
+f=20 W L busy tip=(1517.400,8.866) hit=armed (1540.909,-58.394) r=-2.8053
+f=21 OBJ K->I_1440_-39 at (1431.572,-24.489) weapon=longsword vel=7.83
+f=21 OBJ K->I_1452_-27 at (1445.757,-16.251) weapon=longsword vel=7.83
+f=21 OBJ K->S_1440_-27 at (1436.784,-21.462) weapon=longsword vel=7.83
+f=21 OBJ K->S_1452_-15 at (1450.968,-13.224) weapon=longsword vel=7.83
+f=21 W K busy tip=(1423.381,-13.277) hit=armed (1459.546,-3.360) r=-1.3032
+f=21 W L busy tip=(1518.832,8.163) hit=armed (1540.957,-59.565) r=-2.8258
+f=22 OBJ K->I_1428_-27 at (1424.177,-13.058) weapon=longsword vel=10.81
+f=22 OBJ K->I_1440_-15 at (1438.398,-9.159) weapon=longsword vel=10.81
+f=22 W K busy tip=(1423.142,1.016) hit=armed (1460.641,1.355) r=-1.5617
+f=22 W L busy tip=(1520.241,7.428) hit=armed (1540.974,-60.739) r=-2.8463
+f=23 OBJ K->I_1452_-3 at (1451.961,1.277) weapon=longsword vel=14.24
+f=23 OBJ K->S_1428_-15 at (1427.854,1.058) weapon=longsword vel=14.24
+f=23 W K busy tip=(1421.735,10.076) hit=armed (1458.843,4.666) r=-1.7156
+f=23 W L busy tip=(1521.626,6.663) hit=armed (1540.958,-61.915) r=-2.8668
+f=24 OBJ K->I_1428_-3 at (1429.736,8.910) weapon=longsword vel=18.12
+f=24 OBJ K->S_1440_-3 at (1441.487,7.196) weapon=longsword vel=18.12
+f=24 OBJ L->S_1524_9 at (1521.626,6.663) weapon=spear vel=7.74
+f=24 W K busy tip=(1421.308,19.135) hit=armed (1457.274,8.519) r=-1.8578
+f=24 W L busy tip=(1522.989,5.869) hit=armed (1540.911,-63.090) r=-2.8873
+f=25 OBJ K->I_1440_9 at (1441.254,13.248) weapon=longsword vel=22.47
+f=25 OBJ K->S_1428_9 at (1430.215,16.506) weapon=longsword vel=22.47
+f=25 OBJ K->S_1452_9 at (1451.519,10.218) weapon=longsword vel=22.47
+f=25 OBJ L->S_1536_-27 at (1531.814,-28.088) weapon=spear vel=9.10
+f=25 W K busy tip=(1422.422,28.525) hit=armed (1456.521,12.919) r=-2.0000
+f=25 W L busy tip=(1524.328,5.049) hit=armed (1540.833,-64.263) r=-2.9078
+f=26 OBJ K->I_1428_21 at (1429.882,25.111) weapon=longsword vel=27.27
+f=26 OBJ L->S_1536_-51 at (1537.358,-49.671) weapon=spear vel=10.57
+f=26 W K busy tip=(1425.176,37.934) hit=armed (1456.719,17.653) r=-2.1422
+f=26 W L busy tip=(1525.644,4.205) hit=armed (1540.725,-65.431) r=-2.9283
+f=27 OBJ K->I_1452_21 at (1451.672,20.898) weapon=longsword vel=32.53
+f=27 OBJ K->S_1440_21 at (1443.368,26.238) weapon=longsword vel=32.53
+f=27 W K busy tip=(1429.594,47.027) hit=armed (1457.944,22.480) r=-2.2844
+f=27 W L busy tip=(1526.937,3.336) hit=armed (1540.588,-66.594) r=-2.9488
+f=28 OBJ K->I_1440_33 at (1442.483,35.868) weapon=longsword vel=38.24
+f=28 OBJ K->S_1428_33 at (1435.625,41.806) weapon=longsword vel=38.24
+f=28 W K busy tip=(1435.626,55.464) hit=armed (1460.211,27.147) r=-2.4266
+f=28 W L busy tip=(1528.206,2.447) hit=armed (1540.422,-67.748) r=-2.9693
+f=29 OBJ K->I_1428_45 at (1437.529,53.273) weapon=longsword vel=44.41
+f=29 OBJ K->S_1440_45 at (1442.686,47.332) weapon=longsword vel=44.41
+f=29 OBJ K->S_1452_33 at (1453.784,34.549) weapon=longsword vel=44.41
+f=29 W K busy tip=(1443.146,62.918) hit=armed (1463.469,31.402) r=-2.5689
+f=29 W L busy tip=(1529.453,1.537) hit=armed (1540.228,-68.894) r=-2.9898
+f=30 OBJ K->I_1440_57 at (1444.917,60.171) weapon=longsword vel=51.04
+f=30 OBJ L->I_1536_-15 at (1532.075,-15.600) weapon=spear vel=17.55
+f=30 W K busy tip=(1451.956,69.095) hit=armed (1467.607,35.017) r=-2.7111
+f=30 W L busy tip=(1530.678,0.608) hit=armed (1540.007,-70.028) r=-3.0103
+f=31 OBJ K->I_1452_45 at (1461.102,49.180) weapon=longsword vel=58.13
+f=31 OBJ K->S_1452_57 at (1456.551,59.090) weapon=longsword vel=58.13
+f=31 W K busy tip=(1453.855,70.154) hit=armed (1468.530,35.645) r=-2.7395
+f=31 W L busy tip=(1531.881,-0.338) hit=armed (1539.760,-71.151) r=-3.0308
+f=32 OBJ K->I_1452_69 at (1453.986,69.845) weapon=longsword vel=65.68
+f=32 OBJ K->S_1464_45 at (1464.467,45.199) weapon=longsword vel=65.68
+f=32 OBJ L->S_1536_-3 at (1532.224,-3.420) weapon=spear vel=21.69
+f=32 W K busy tip=(1414.572,42.787) hit=armed (1447.728,25.268) r=-2.0569
+f=32 W L busy tip=(1533.063,-1.299) hit=armed (1539.490,-72.259) r=-3.0513
+f=33 OBJ K->I_1464_57 at (1442.423,28.071) weapon=longsword vel=73.68
+f=33 W K busy tip=(1398.800,-4.898) hit=armed (1435.578,2.424) r=-1.3743
+f=33 W L busy tip=(1534.224,-2.275) hit=armed (1539.195,-73.351) r=-3.0718
+f=34 OBJ K->S_1416_45 at (1424.900,0.298) weapon=longsword vel=26.38
+f=34 W K busy tip=(1414.627,-52.848) hit=armed (1438.879,-24.247) r=-0.7033
+f=34 W L busy tip=(1535.365,-3.264) hit=armed (1538.878,-74.427) r=-3.0923
+f=35 OBJ K->I_1404_-3 at (1434.771,-29.092) weapon=longsword vel=51.04
+f=35 OBJ K->S_1416_-3 at (1434.999,-28.823) weapon=longsword vel=51.04
+f=35 W K busy tip=(1454.649,-82.601) hit=armed (1456.006,-45.126) r=-0.0362
+f=35 W L busy tip=(1536.487,-4.265) hit=armed (1538.541,-75.485) r=-3.1128
+f=36 OBJ K->S_1416_-51 at (1455.741,-52.439) weapon=longsword vel=56.23
+f=36 OBJ K->S_1428_-39 at (1455.789,-51.122) weapon=longsword vel=56.23
+f=36 W K busy tip=(1490.773,-86.081) hit=armed (1473.986,-52.548) r=0.4641
+f=36 W L busy tip=(1537.589,-5.276) hit=armed (1538.183,-76.524) r=-3.1333
+f=37 OBJ K->I_1452_-75 at (1478.568,-61.700) weapon=longsword vel=66.24
+f=37 OBJ K->S_1452_-63 at (1476.672,-57.913) weapon=longsword vel=66.24
+f=37 OBJ L->I_1536_-63 at (1538.058,-61.524) weapon=spear vel=33.96
+f=37 W K busy tip=(1513.011,-79.084) hit=armed (1486.171,-52.895) r=0.7977
+f=37 W L busy tip=(1538.674,-6.298) hit=armed (1537.808,-77.542) r=3.1294
+f=38 OBJ K->S_1476_-63 at (1490.465,-57.085) weapon=longsword vel=73.77
+f=38 W K busy tip=(1531.737,-65.878) hit=armed (1497.802,-49.920) r=1.1312
+f=38 W L busy tip=(1539.099,-6.708) hit=armed (1537.649,-77.943) r=3.1212
+f=39 W K busy tip=(1545.226,-47.925) hit=armed (1507.937,-43.958) r=1.4648
+f=39 W L busy tip=(1539.920,8.978) hit=armed (1539.851,-62.272) r=3.1406
+f=40 OBJ K->S_1512_-51 at (1513.903,-44.593) weapon=longsword vel=76.46
+f=40 OBJ K->S_1524_-63 at (1525.824,-45.861) weapon=longsword vel=76.46
+f=40 W K busy tip=(1552.317,-27.148) hit=armed (1515.784,-35.608) r=1.7983
+f=40 W L busy tip=(1544.376,21.406) hit=armed (1545.551,-49.835) r=-3.1251
+f=41 OBJ K->I_1524_-51 at (1521.629,-34.254) weapon=longsword vel=75.67
+f=41 OBJ K->S_1536_-51 at (1531.588,-31.948) weapon=longsword vel=75.67
+f=41 OBJ L->I_1536_9 at (1544.578,9.141) weapon=spear vel=6.31
+f=41 W K busy tip=(1552.320,-27.147) hit=armed (1515.787,-35.607) r=1.7983
+f=41 W L busy tip=(1542.719,45.863) hit=armed (1544.585,-25.362) r=-3.1154
+f=42 OBJ K->I_1548_-27 at (1548.252,-28.089) weapon=longsword vel=74.93
+f=42 OBJ K->S_1524_-39 at (1522.836,-33.975) weapon=longsword vel=74.93
+f=42 OBJ K->S_1536_-27 at (1536.863,-30.727) weapon=longsword vel=74.93
+f=42 OBJ L->I_1548_-27 at (1544.192,-10.368) weapon=spear vel=0.08
+f=42 OBJ L->I_1548_-3 at (1544.002,-3.105) weapon=spear vel=0.08
+f=42 OBJ L->I_1548_21 at (1543.374,20.879) weapon=spear vel=0.08
+f=42 OBJ L->S_1548_-15 at (1544.192,-10.368) weapon=spear vel=0.08
+f=42 OBJ L->S_1548_9 at (1543.688,8.887) weapon=spear vel=0.08
+f=42 W K busy tip=(1571.685,10.000) hit=-
+f=42 W L busy tip=(1529.348,53.573) hit=armed (1532.732,-17.597) r=-3.0941
+f=43 W K busy tip=(1571.685,10.000) hit=-
+f=43 W L busy tip=(1526.988,52.027) hit=armed (1533.130,-18.958) r=-3.0553
+f=44 W K busy tip=(1571.685,10.000) hit=-
+f=44 W L busy tip=(1524.530,49.663) hit=armed (1533.420,-21.030) r=-3.0165
+f=45 OBJ L->I_1524_45 at (1525.099,45.138) weapon=spear vel=6.18
+f=45 OBJ L->S_1524_33 at (1526.585,33.325) weapon=spear vel=6.18
+f=45 W K busy tip=(1571.685,10.000) hit=-
+f=45 W L busy tip=(1521.917,46.516) hit=armed (1533.541,-23.779) r=-2.9777
+f=46 OBJ L->I_1524_21 at (1526.080,21.344) weapon=spear vel=5.65
+f=46 W K busy tip=(1571.685,10.000) hit=-
+f=46 W L busy tip=(1521.366,45.796) hit=armed (1533.535,-24.407) r=-2.9700
+f=47 W K busy tip=(1571.685,10.000) hit=-
+f=47 W L busy tip=(1520.863,45.129) hit=armed (1533.848,-24.928) r=-2.9583
+f=48 W K busy tip=(1571.685,10.000) hit=-
+f=48 W L busy tip=(1520.355,44.430) hit=armed (1534.154,-25.471) r=-2.9467
+f=49 W K busy tip=(1571.685,10.000) hit=-
+f=49 W L busy tip=(1519.842,43.700) hit=armed (1534.453,-26.035) r=-2.9351
+f=50 W K busy tip=(1571.685,10.000) hit=-
+f=50 W L busy tip=(1519.323,42.940) hit=armed (1534.745,-26.621) r=-2.9234
+f=51 W K busy tip=(1571.685,10.000) hit=-
+f=51 W L busy tip=(1518.799,42.148) hit=armed (1535.029,-27.228) r=-2.9118
+f=52 W K busy tip=(1571.685,10.000) hit=-
+f=52 W L busy tip=(1518.268,41.327) hit=armed (1535.304,-27.856) r=-2.9001
+f=53 W K busy tip=(1571.685,10.000) hit=-
+f=53 W L busy tip=(1517.731,40.476) hit=armed (1535.572,-28.505) r=-2.8885
+f=54 W K busy tip=(1571.685,10.000) hit=-
+f=54 W L busy tip=(1517.188,39.594) hit=armed (1535.829,-29.174) r=-2.8769
+f=55 W K busy tip=(1571.685,10.000) hit=-
+f=55 W L busy tip=(1516.638,38.684) hit=armed (1536.078,-29.863) r=-2.8652
+f=56 W K busy tip=(1571.685,10.000) hit=-
+f=56 W L busy tip=(1516.081,37.744) hit=armed (1536.317,-30.571) r=-2.8536
+f=57 W K busy tip=(1571.685,10.000) hit=-
+f=57 W L busy tip=(1515.516,36.776) hit=armed (1536.547,-31.299) r=-2.8420
+f=58 W K busy tip=(1571.685,10.000) hit=-
+f=58 W L busy tip=(1514.945,35.780) hit=armed (1536.766,-32.047) r=-2.8303
+f=59 OBJ L->I_1512_33 at (1515.479,34.119) weapon=spear vel=1.70
+f=59 W K busy tip=(1571.685,10.000) hit=-
+f=59 W L busy tip=(1514.365,34.755) hit=armed (1536.974,-32.813) r=-2.8187
+f=60 W K busy tip=(1571.685,10.000) hit=-
+f=60 W L busy tip=(1513.778,33.703) hit=armed (1537.171,-33.597) r=-2.8071
+f=61 W L busy tip=(1513.183,32.624) hit=armed (1537.358,-34.399) r=-2.7954
+f=62 W L busy tip=(1512.580,31.518) hit=armed (1537.533,-35.219) r=-2.7838
+f=63 W L busy tip=(1511.968,30.386) hit=armed (1537.696,-36.057) r=-2.7722
+f=64 OBJ L->S_1512_21 at (1515.133,22.213) weapon=spear vel=0.88
+f=64 W L busy tip=(1511.348,29.228) hit=armed (1537.847,-36.911) r=-2.7605
+f=65 W L busy tip=(1510.719,28.045) hit=armed (1537.986,-37.782) r=-2.7489
+f=66 W L busy tip=(1510.081,26.836) hit=armed (1538.112,-38.668) r=-2.7373
+f=67 W L busy tip=(1509.435,25.603) hit=armed (1538.226,-39.571) r=-2.7256
+f=68 W L busy tip=(1508.779,24.346) hit=armed (1538.326,-40.488) r=-2.7140
+f=69 W L busy tip=(1508.114,23.066) hit=armed (1538.414,-41.421) r=-2.7023
+f=70 W L busy tip=(1507.440,21.762) hit=armed (1538.488,-42.367) r=-2.6907
+f=71 W L busy tip=(1506.756,20.436) hit=armed (1538.548,-43.328) r=-2.6791
+f=72 W L busy tip=(1506.063,19.088) hit=armed (1538.595,-44.302) r=-2.6674
+f=73 W L busy tip=(1505.360,17.719) hit=armed (1538.627,-45.288) r=-2.6558
+f=74 W L busy tip=(1504.647,16.328) hit=armed (1538.646,-46.287) r=-2.6442
+f=75 W L busy tip=(1503.925,14.918) hit=armed (1538.650,-47.298) r=-2.6325
+f=76 W L busy tip=(1503.193,13.487) hit=armed (1538.639,-48.320) r=-2.6209
+f=88 W G busy tip=(1473.758,452.951) hit=off (1482.792,445.206) r=-2.2795
+f=89 W G busy tip=(1471.846,452.904) hit=off (1481.126,445.455) r=-2.2471
+f=90 W G busy tip=(1467.792,452.783) hit=off (1477.578,446.013) r=-2.1760
+f=91 W G busy tip=(1464.171,452.514) hit=off (1474.406,446.443) r=-2.1062
+f=92 W G busy tip=(1461.996,451.595) hit=off (1472.560,446.117) r=-2.0493
+f=93 W G busy tip=(1457.823,448.450) hit=off (1469.030,444.446) r=-1.9139
+f=94 W G busy tip=(1453.865,443.623) hit=off (1465.591,441.593) r=-1.7422
+f=95 W G busy tip=(1451.837,438.992) hit=off (1463.733,438.707) r=-1.5947
+f=96 W G busy tip=(1451.388,436.956) hit=off (1463.279,437.416) r=-1.5321
+f=97 W G busy tip=(1451.394,436.950) hit=off (1463.286,437.411) r=-1.5321
+f=98 W G busy tip=(1451.401,436.945) hit=off (1463.292,437.405) r=-1.5321
+f=99 W G busy tip=(1451.407,436.940) hit=off (1463.298,437.400) r=-1.5321
+f=100 W G busy tip=(1451.413,436.934) hit=off (1463.304,437.395) r=-1.5321
+f=101 SHOT G origin=(1451.413,436.934) dir=(-1.0000,0.0000) weapon=pistol
+f=101 W G busy tip=(1456.751,443.666) hit=off (1468.571,442.283) r=-1.6873
+f=102 W G busy tip=(1464.078,447.574) hit=off (1475.673,444.896) r=-1.7978
+f=103 W G busy tip=(1458.479,445.162) hit=off (1470.229,443.276) r=-1.7299
+f=104 W G busy tip=(1455.806,443.478) hit=off (1467.622,442.073) r=-1.6892
+f=105 W G busy tip=(1454.112,442.063) hit=off (1465.969,441.046) r=-1.6564
+f=106 W G busy tip=(1452.392,439.900) hit=off (1464.283,439.452) r=-1.6084
+f=107 W G busy tip=(1452.329,439.801) hit=off (1464.220,439.342) r=-1.6094
+f=108 W G busy tip=(1452.915,440.920) hit=off (1464.777,439.966) r=-1.6511
+f=109 W G busy tip=(1454.167,442.759) hit=off (1465.932,440.972) r=-1.7215
+f=110 W G busy tip=(1456.241,444.981) hit=off (1467.797,442.141) r=-1.8118
+f=111 W G busy tip=(1459.159,447.236) hit=off (1470.370,443.245) r=-1.9128
+f=112 W G busy tip=(1462.727,449.223) hit=off (1473.469,444.102) r=-2.0157
+f=113 W G busy tip=(1466.530,450.745) hit=off (1476.734,444.622) r=-2.1113
+f=114 W G busy tip=(1470.000,451.746) hit=off (1479.685,444.832) r=-2.1908
+f=115 W G busy tip=(1472.513,452.282) hit=off (1481.809,444.853) r=-2.2451
+f=116 W G busy tip=(1473.474,452.445) hit=off (1482.619,444.830) r=-2.2652
+f=161 W W busy tip=(1126.185,292.453) hit=armed (1188.559,326.894) r=-1.0663
+f=162 W W busy tip=(1123.182,293.192) hit=armed (1186.002,326.811) r=-1.0794
+f=163 W W busy tip=(1120.014,294.839) hit=armed (1183.706,326.774) r=-1.1060
+f=164 W W busy tip=(1117.966,297.209) hit=armed (1182.703,326.969) r=-1.1399
+f=165 W W busy tip=(1116.759,299.181) hit=armed (1182.264,327.211) r=-1.1665
+f=166 W W busy tip=(1115.772,300.722) hit=armed (1181.838,327.404) r=-1.1870
+f=167 W W busy tip=(1114.823,302.247) hit=armed (1181.421,327.569) r=-1.2075
+f=168 W W busy tip=(1113.910,303.753) hit=armed (1181.014,327.705) r=-1.2279
+f=169 W W busy tip=(1113.032,305.240) hit=armed (1180.613,327.812) r=-1.2484
+f=170 W W busy tip=(1112.188,306.707) hit=armed (1180.216,327.889) r=-1.2689
+f=171 W W busy tip=(1111.375,308.155) hit=armed (1179.823,327.939) r=-1.2894
+f=172 W W busy tip=(1110.593,309.583) hit=armed (1179.432,327.959) r=-1.3099
+f=173 W W busy tip=(1109.839,310.990) hit=armed (1179.041,327.952) r=-1.3304
+f=174 W W busy tip=(1109.113,312.376) hit=armed (1178.648,327.917) r=-1.3509
+f=175 W W busy tip=(1108.413,313.742) hit=armed (1178.251,327.854) r=-1.3714
+f=176 W W busy tip=(1107.737,315.087) hit=armed (1177.850,327.765) r=-1.3919
+f=177 W W busy tip=(1107.084,316.411) hit=armed (1177.442,327.649) r=-1.4124
+f=178 W W busy tip=(1106.453,317.714) hit=armed (1177.026,327.509) r=-1.4329
+f=179 W W busy tip=(1105.842,318.997) hit=armed (1176.601,327.343) r=-1.4534
+f=180 W W busy tip=(1105.249,320.260) hit=armed (1176.165,327.154) r=-1.4739
+f=181 W W busy tip=(1104.675,321.503) hit=armed (1175.717,326.942) r=-1.4944
+f=182 W W busy tip=(1104.117,322.726) hit=armed (1175.255,326.709) r=-1.5149
+f=183 W W busy tip=(1103.574,323.931) hit=armed (1174.779,326.455) r=-1.5354
+f=184 W W busy tip=(1103.045,325.116) hit=armed (1174.287,326.181) r=-1.5559
+f=185 W W busy tip=(1102.529,326.284) hit=armed (1173.778,325.888) r=-1.5764
+f=186 W W busy tip=(1102.026,327.435) hit=armed (1173.251,325.579) r=-1.5968
+f=187 W W busy tip=(1101.059,327.890) hit=armed (1172.267,325.451) r=-1.6050
+f=188 W W busy tip=(1089.530,328.408) hit=armed (1160.772,327.349) r=-1.5857
+f=189 W W busy tip=(1079.351,331.798) hit=armed (1150.601,331.983) r=-1.5682
+f=190 W W busy tip=(1057.593,329.300) hit=armed (1128.838,330.176) r=-1.5585
+f=191 OBJ W->I_1112_334 at (1112.050,329.969) weapon=spear vel=0.08
+f=191 OBJ W->I_1136_334 at (1113.839,329.991) weapon=spear vel=0.08
+f=191 OBJ W->S_1100_334 at (1100.051,329.822) weapon=spear vel=0.08
+f=191 OBJ W->S_1124_334 at (1113.839,329.991) weapon=spear vel=0.08
+f=191 W W busy tip=(1050.644,316.983) hit=armed (1121.854,319.378) r=-1.5372
+f=192 W W busy tip=(1050.450,314.833) hit=armed (1121.514,319.988) r=-1.4984
+f=193 W W busy tip=(1050.984,312.625) hit=armed (1121.794,320.531) r=-1.4596
+f=194 W W busy tip=(1052.219,310.305) hit=armed (1122.669,320.951) r=-1.4208
+f=195 W W busy tip=(1051.522,309.823) hit=armed (1121.888,321.015) r=-1.4131
+f=196 W W busy tip=(1050.769,309.281) hit=armed (1121.000,321.291) r=-1.4014
+f=197 W W busy tip=(1050.042,308.735) hit=armed (1120.128,321.561) r=-1.3898
+f=198 W W busy tip=(1049.341,308.185) hit=armed (1119.273,321.826) r=-1.3782
+f=199 W W busy tip=(1048.665,307.631) hit=armed (1118.433,322.085) r=-1.3665
+f=200 W W busy tip=(1048.014,307.072) hit=armed (1117.610,322.337) r=-1.3549
+f=201 W W busy tip=(1047.388,306.509) hit=armed (1116.802,322.582) r=-1.3432
+f=202 W W busy tip=(1046.788,305.941) hit=armed (1116.009,322.821) r=-1.3316
+f=203 W W busy tip=(1046.211,305.368) hit=armed (1115.232,323.052) r=-1.3200
+f=204 W W busy tip=(1045.659,304.790) hit=armed (1114.469,323.276) r=-1.3083
+f=205 W W busy tip=(1045.131,304.206) hit=armed (1113.721,323.492) r=-1.2967
+f=206 W W busy tip=(1044.627,303.618) hit=armed (1112.988,323.700) r=-1.2851
+f=207 W W busy tip=(1044.146,303.023) hit=armed (1112.269,323.900) r=-1.2734
+f=208 W W busy tip=(1043.688,302.423) hit=armed (1111.563,324.091) r=-1.2618
+f=209 W W busy tip=(1043.253,301.817) hit=armed (1110.872,324.273) r=-1.2502
+f=210 W W busy tip=(1042.841,301.205) hit=armed (1110.194,324.446) r=-1.2385
+f=211 W W busy tip=(1042.450,300.587) hit=armed (1109.528,324.610) r=-1.2269
+f=212 W W busy tip=(1042.082,299.963) hit=armed (1108.876,324.765) r=-1.2153
+f=213 W W busy tip=(1041.735,299.332) hit=armed (1108.236,324.910) r=-1.2036
+f=214 W W busy tip=(1041.410,298.695) hit=armed (1107.608,325.044) r=-1.1920
+f=215 W W busy tip=(1041.104,298.051) hit=armed (1106.992,325.169) r=-1.1803
+f=216 W W busy tip=(1040.820,297.401) hit=armed (1106.388,325.284) r=-1.1687
+f=217 W W busy tip=(1040.556,296.744) hit=armed (1105.794,325.388) r=-1.1571
+f=218 W W busy tip=(1040.311,296.080) hit=armed (1105.212,325.481) r=-1.1454
+f=219 W W busy tip=(1040.085,295.410) hit=armed (1104.640,325.564) r=-1.1338
+f=220 W W busy tip=(1039.878,294.732) hit=armed (1104.078,325.635) r=-1.1222
+f=221 W W busy tip=(1039.690,294.047) hit=armed (1103.525,325.695) r=-1.1105
+f=222 W W busy tip=(1039.519,293.356) hit=armed (1102.982,325.744) r=-1.0989
+f=223 W W busy tip=(1039.367,292.657) hit=armed (1102.448,325.782) r=-1.0873
+f=224 W W busy tip=(1039.231,291.951) hit=armed (1101.923,325.808) r=-1.0756
+f=225 W W busy tip=(1039.112,291.238) hit=armed (1101.406,325.822) r=-1.0640
+f=227 W G busy tip=(1473.021,452.314) hit=off (1482.165,444.698) r=-2.2653
+f=228 W G busy tip=(1471.283,452.350) hit=off (1480.639,444.996) r=-2.2370
+f=229 W G busy tip=(1467.439,452.337) hit=off (1477.261,445.618) r=-2.1708
+f=230 W G busy tip=(1463.972,452.182) hit=off (1474.214,446.123) r=-2.1050
+f=231 W G busy tip=(1461.840,451.316) hit=off (1472.404,445.837) r=-2.0493
+f=232 W G busy tip=(1457.671,448.190) hit=off (1468.877,444.186) r=-1.9139
+f=233 W G busy tip=(1453.718,443.383) hit=off (1465.443,441.354) r=-1.7422
+f=234 W G busy tip=(1451.694,438.772) hit=off (1463.591,438.487) r=-1.5947
+f=235 W G busy tip=(1451.246,436.756) hit=off (1463.137,437.216) r=-1.5321
+f=236 W G busy tip=(1451.251,436.770) hit=off (1463.142,437.230) r=-1.5321
+f=237 W G busy tip=(1451.255,436.783) hit=off (1463.146,437.243) r=-1.5321
+f=238 W G busy tip=(1451.259,436.797) hit=off (1463.150,437.257) r=-1.5321
+f=239 W G busy tip=(1451.264,436.811) hit=off (1463.155,437.271) r=-1.5321
+f=240 SHOT G origin=(1451.264,436.811) dir=(-1.0000,0.0000) weapon=pistol
+f=240 W G busy tip=(1456.587,443.558) hit=off (1468.406,442.175) r=-1.6873
+f=241 W G busy tip=(1463.902,447.484) hit=off (1475.497,444.806) r=-1.7978
+f=242 W G busy tip=(1458.308,445.093) hit=off (1470.057,443.207) r=-1.7299
+f=243 W G busy tip=(1455.636,443.430) hit=off (1467.453,442.024) r=-1.6892
+f=244 W G busy tip=(1453.943,442.035) hit=off (1465.799,441.018) r=-1.6564
+f=245 W G busy tip=(1452.224,439.894) hit=off (1464.116,439.446) r=-1.6084
+f=246 W G busy tip=(1452.159,439.816) hit=off (1464.050,439.357) r=-1.6094
+f=247 W G busy tip=(1452.740,440.954) hit=off (1464.602,440.000) r=-1.6511
+f=248 W G busy tip=(1453.985,442.813) hit=off (1465.750,441.026) r=-1.7215
+f=249 W G busy tip=(1456.051,445.054) hit=off (1467.607,442.214) r=-1.8118
+f=250 W G busy tip=(1458.961,447.330) hit=off (1470.172,443.339) r=-1.9128
+f=251 W G busy tip=(1462.521,449.337) hit=off (1473.263,444.216) r=-2.0157
+f=252 W G busy tip=(1466.316,450.880) hit=off (1476.519,444.757) r=-2.1113
+f=253 W G busy tip=(1469.779,451.903) hit=off (1479.464,444.988) r=-2.1908
+f=254 W G busy tip=(1472.288,452.441) hit=off (1481.584,445.012) r=-2.2451
+f=255 W G busy tip=(1473.248,452.607) hit=off (1482.393,444.992) r=-2.2652
+f=265 W H busy tip=(-313.677,-30.361) hit=armed (-321.498,-22.100) r=0.7580
+f=266 W H busy tip=(-314.689,-29.593) hit=armed (-322.125,-20.985) r=0.7124
+f=267 W H busy tip=(-316.642,-27.575) hit=armed (-323.192,-18.275) r=0.6136
+f=268 OBJ H->I_-324_-24 at (-320.765,-21.721) weapon=dagger vel=1.69
+f=268 W H busy tip=(-318.756,-24.534) hit=armed (-324.047,-14.465) r=0.4838
+f=269 W H busy tip=(-320.110,-21.913) hit=armed (-324.322,-11.346) r=0.3793
+f=270 W H busy tip=(-320.991,-19.828) hit=armed (-324.323,-8.952) r=0.2973
+f=271 OBJ H->S_-324_-12 at (-323.442,-11.829) weapon=dagger vel=7.91
+f=271 W H busy tip=(-321.461,-18.589) hit=armed (-324.254,-7.563) r=0.2481
+f=272 W H busy tip=(-319.424,-52.472) hit=armed (-322.959,-41.661) r=0.3160
+f=273 W H busy tip=(-317.010,-47.875) hit=armed (-321.856,-37.584) r=0.4401
+f=274 OBJ H->I_-324_-48 at (-318.231,-45.283) weapon=dagger vel=11.65
+f=274 W H busy tip=(-316.718,-46.300) hit=armed (-322.038,-36.245) r=0.4866
+f=275 W H busy tip=(-316.373,-44.506) hit=armed (-322.155,-34.710) r=0.5332
+f=276 W H busy tip=(-315.964,-42.505) hit=armed (-322.195,-32.989) r=0.5797
+f=277 OBJ H->S_-324_-36 at (-320.662,-35.331) weapon=dagger vel=2.16
+f=277 W H busy tip=(-315.483,-40.308) hit=armed (-322.150,-31.092) r=0.6263
+f=278 W H busy tip=(-314.921,-37.928) hit=armed (-322.010,-29.032) r=0.6728
+f=279 W H busy tip=(-314.272,-35.381) hit=armed (-321.767,-26.824) r=0.7194
+f=280 OBJ H->I_-312_-36 at (-314.272,-35.381) weapon=dagger vel=0.54
+f=280 W H busy tip=(-313.531,-32.683) hit=armed (-321.416,-24.484) r=0.7659
+f=462 W L busy tip=(1504.862,12.875) hit=armed (1539.442,-49.421) r=-2.6349
+f=463 W L busy tip=(1505.532,12.809) hit=armed (1539.485,-49.830) r=-2.6449
+f=464 OBJ L->I_1524_-27 at (1526.404,-25.697) weapon=spear vel=0.11
+f=464 OBJ L->S_1524_-15 at (1521.377,-16.422) weapon=spear vel=0.11
+f=464 W L busy tip=(1507.140,12.509) hit=armed (1539.670,-50.881) r=-2.6675
+f=465 W L busy tip=(1509.352,11.942) hit=armed (1539.937,-52.409) r=-2.6979
+f=466 OBJ L->I_1536_-39 at (1533.498,-38.861) weapon=spear vel=0.76
+f=466 W L busy tip=(1511.237,11.338) hit=armed (1540.174,-53.771) r=-2.7234
+f=467 W L busy tip=(1512.766,10.780) hit=armed (1540.363,-54.908) r=-2.7439
+f=468 W L busy tip=(1514.275,10.184) hit=armed (1540.520,-56.057) r=-2.7644
+f=469 W L busy tip=(1515.762,9.550) hit=armed (1540.644,-57.214) r=-2.7848
+f=470 OBJ L->I_1524_-3 at (1520.874,-4.165) weapon=spear vel=3.37
+f=470 W L busy tip=(1517.228,8.880) hit=armed (1540.736,-58.380) r=-2.8053
+f=471 W L busy tip=(1518.671,8.178) hit=armed (1540.796,-59.550) r=-2.8258
+f=472 W L busy tip=(1520.091,7.443) hit=armed (1540.824,-60.724) r=-2.8463
+f=473 W L busy tip=(1521.489,6.678) hit=armed (1540.820,-61.900) r=-2.8668
+f=474 OBJ L->S_1524_9 at (1521.489,6.678) weapon=spear vel=7.74
+f=474 W L busy tip=(1522.863,5.884) hit=armed (1540.786,-63.075) r=-2.8873
+f=475 OBJ L->S_1536_-27 at (1531.700,-28.117) weapon=spear vel=9.10
+f=475 W L busy tip=(1524.215,5.064) hit=armed (1540.720,-64.248) r=-2.9078
+f=476 OBJ L->S_1536_-51 at (1537.245,-49.656) weapon=spear vel=10.57
+f=476 W L busy tip=(1525.543,4.218) hit=armed (1540.624,-65.417) r=-2.9283
+f=477 W L busy tip=(1526.848,3.350) hit=armed (1540.499,-66.581) r=-2.9488
+f=478 W L busy tip=(1528.130,2.459) hit=armed (1540.346,-67.736) r=-2.9693
+f=479 W L busy tip=(1529.390,1.547) hit=armed (1540.164,-68.883) r=-2.9898
+f=480 OBJ L->I_1536_-15 at (1532.015,-15.610) weapon=spear vel=17.55
+f=480 W L busy tip=(1530.628,0.617) hit=armed (1539.956,-70.020) r=-3.0103
+f=481 W L busy tip=(1531.844,-0.330) hit=armed (1539.723,-71.143) r=-3.0308
+f=482 OBJ L->S_1536_-3 at (1532.188,-3.424) weapon=spear vel=21.69
+f=482 W L busy tip=(1533.038,-1.294) hit=armed (1539.464,-72.254) r=-3.0513
+f=483 W L busy tip=(1534.212,-2.272) hit=armed (1539.182,-73.349) r=-3.0718
+f=484 W L busy tip=(1535.365,-3.264) hit=armed (1538.878,-74.427) r=-3.0923
+f=485 W L busy tip=(1536.499,-4.268) hit=armed (1538.553,-75.488) r=-3.1128
+f=486 W L busy tip=(1537.614,-5.282) hit=armed (1538.208,-76.530) r=-3.1333
+f=487 OBJ L->I_1536_-63 at (1538.083,-61.530) weapon=spear vel=33.96
+f=487 W L busy tip=(1538.712,-6.307) hit=armed (1537.845,-77.552) r=3.1294
+f=488 W L busy tip=(1539.149,-6.720) hit=armed (1537.699,-77.955) r=3.1212
+f=489 W L busy tip=(1539.984,8.971) hit=armed (1539.915,-62.279) r=3.1406
+f=490 W L busy tip=(1544.453,21.406) hit=armed (1545.628,-49.834) r=-3.1251
+f=491 OBJ L->I_1536_9 at (1544.655,9.143) weapon=spear vel=6.31
+f=491 W L busy tip=(1542.808,45.875) hit=armed (1544.674,-25.350) r=-3.1154
+f=492 OBJ L->I_1548_-27 at (1544.281,-10.356) weapon=spear vel=0.08
+f=492 OBJ L->I_1548_-3 at (1544.091,-3.102) weapon=spear vel=0.08
+f=492 OBJ L->I_1548_21 at (1543.463,20.881) weapon=spear vel=0.08
+f=492 OBJ L->S_1548_-15 at (1544.281,-10.356) weapon=spear vel=0.08
+f=492 OBJ L->S_1548_9 at (1543.777,8.889) weapon=spear vel=0.08
+f=492 W L busy tip=(1529.447,53.593) hit=armed (1532.832,-17.576) r=-3.0941
+f=493 OBJ L->S_1548_33 at (1530.466,32.166) weapon=spear vel=4.07
+f=493 W L busy tip=(1527.101,52.048) hit=armed (1533.242,-18.937) r=-3.0553
+f=494 OBJ L->S_1536_21 at (1529.833,20.466) weapon=spear vel=5.88
+f=494 W L busy tip=(1524.655,49.683) hit=armed (1533.544,-21.010) r=-3.0165
+f=495 OBJ L->I_1524_45 at (1525.224,45.154) weapon=spear vel=6.18
+f=495 OBJ L->S_1524_33 at (1526.710,33.341) weapon=spear vel=6.18
+f=495 W L busy tip=(1522.054,46.536) hit=armed (1533.678,-23.759) r=-2.9777
+f=496 OBJ L->I_1524_21 at (1526.216,21.366) weapon=spear vel=5.65
+f=496 W L busy tip=(1521.515,45.817) hit=armed (1533.683,-24.386) r=-2.9700
+f=497 W L busy tip=(1521.023,45.151) hit=armed (1534.008,-24.906) r=-2.9583
+f=498 W L busy tip=(1520.527,44.453) hit=armed (1534.326,-25.448) r=-2.9467
+f=499 W L busy tip=(1520.025,43.724) hit=armed (1534.636,-26.012) r=-2.9351
+f=500 W L busy tip=(1519.517,42.963) hit=armed (1534.939,-26.598) r=-2.9234
+f=501 W L busy tip=(1519.003,42.173) hit=armed (1535.233,-27.204) r=-2.9118
+f=502 W L busy tip=(1518.483,41.351) hit=armed (1535.519,-27.832) r=-2.9001
+f=503 W L busy tip=(1517.956,40.500) hit=armed (1535.796,-28.480) r=-2.8885
+f=504 W L busy tip=(1517.423,39.619) hit=armed (1536.064,-29.149) r=-2.8769
+f=505 W L busy tip=(1516.882,38.708) hit=armed (1536.322,-29.838) r=-2.8652
+f=506 W L busy tip=(1516.334,37.768) hit=armed (1536.571,-30.547) r=-2.8536
+f=507 W L busy tip=(1515.778,36.800) hit=armed (1536.808,-31.276) r=-2.8420
+f=508 W L busy tip=(1515.215,35.803) hit=armed (1537.036,-32.024) r=-2.8303
+f=509 OBJ L->I_1512_33 at (1515.731,34.200) weapon=spear vel=1.70
+f=509 W L busy tip=(1514.644,34.778) hit=armed (1537.252,-32.790) r=-2.8187
+f=510 W L busy tip=(1514.064,33.725) hit=armed (1537.457,-33.575) r=-2.8071
+f=511 W L busy tip=(1513.476,32.645) hit=armed (1537.651,-34.378) r=-2.7954
+f=512 W L busy tip=(1512.879,31.538) hit=armed (1537.832,-35.199) r=-2.7838
+f=513 W L busy tip=(1512.274,30.405) hit=armed (1538.001,-36.038) r=-2.7722
+f=514 OBJ L->S_1512_21 at (1515.405,22.318) weapon=spear vel=0.88
+f=514 W L busy tip=(1511.659,29.246) hit=armed (1538.158,-36.893) r=-2.7605
+f=515 W L busy tip=(1511.036,28.061) hit=armed (1538.302,-37.765) r=-2.7489
+f=516 W L busy tip=(1510.403,26.851) hit=armed (1538.434,-38.653) r=-2.7373
+f=517 W L busy tip=(1509.761,25.617) hit=armed (1538.552,-39.557) r=-2.7256
+f=518 W L busy tip=(1509.109,24.359) hit=armed (1538.656,-40.476) r=-2.7140
+f=519 W L busy tip=(1508.447,23.077) hit=armed (1538.747,-41.409) r=-2.7023
+f=520 W L busy tip=(1507.776,21.772) hit=armed (1538.824,-42.358) r=-2.6907
+f=521 W L busy tip=(1507.095,20.444) hit=armed (1538.887,-43.319) r=-2.6791
+f=522 W L busy tip=(1506.404,19.095) hit=armed (1538.935,-44.295) r=-2.6674
+f=523 W L busy tip=(1505.702,17.724) hit=armed (1538.970,-45.283) r=-2.6558
+f=524 W L busy tip=(1504.991,16.332) hit=armed (1538.989,-46.284) r=-2.6442
+f=525 W L busy tip=(1504.270,14.920) hit=armed (1538.994,-47.296) r=-2.6325
+f=526 W L busy tip=(1503.538,13.487) hit=armed (1538.984,-48.320) r=-2.6209
+f=576 W L busy tip=(1503.480,13.202) hit=armed (1538.533,-48.828) r=-2.6272
+f=577 W L busy tip=(1504.469,13.072) hit=armed (1538.797,-49.363) r=-2.6389
+f=578 OBJ L->I_1524_-27 at (1525.921,-25.944) weapon=spear vel=0.11
+f=578 OBJ L->S_1524_-15 at (1520.854,-16.729) weapon=spear vel=0.11
+f=578 W L busy tip=(1506.510,12.664) hit=armed (1539.253,-50.616) r=-2.6641
+f=579 W L busy tip=(1509.091,11.988) hit=armed (1539.732,-52.337) r=-2.6970
+f=580 W L busy tip=(1511.087,11.345) hit=armed (1540.024,-53.764) r=-2.7234
+f=581 OBJ L->I_1536_-39 at (1533.881,-39.942) weapon=spear vel=1.25
+f=581 W L busy tip=(1512.605,10.789) hit=armed (1540.202,-54.899) r=-2.7439
+f=582 W L busy tip=(1514.102,10.195) hit=armed (1540.347,-56.046) r=-2.7644
+f=583 W L busy tip=(1515.578,9.563) hit=armed (1540.461,-57.201) r=-2.7848
+f=584 OBJ L->I_1524_-3 at (1520.717,-4.224) weapon=spear vel=3.37
+f=584 W L busy tip=(1517.033,8.896) hit=armed (1540.542,-58.364) r=-2.8053
+f=585 W L busy tip=(1518.466,8.196) hit=armed (1540.591,-59.531) r=-2.8258
+f=586 W L busy tip=(1519.876,7.464) hit=armed (1540.609,-60.702) r=-2.8463
+f=587 W L busy tip=(1521.264,6.703) hit=armed (1540.596,-61.875) r=-2.8668
+f=588 OBJ L->S_1524_9 at (1521.264,6.703) weapon=spear vel=7.74
+f=588 W L busy tip=(1522.629,5.912) hit=armed (1540.551,-63.047) r=-2.8873
+f=589 W L busy tip=(1523.971,5.095) hit=armed (1540.477,-64.217) r=-2.9078
+f=589 W Z2 busy tip=(2554.048,-895.251) hit=armed (2615.936,-859.947) r=-1.0524
+f=590 OBJ L->S_1536_-27 at (1531.850,-27.988) weapon=spear vel=10.57
+f=590 OBJ L->S_1536_-51 at (1537.002,-49.625) weapon=spear vel=10.57
+f=590 W L busy tip=(1525.291,4.253) hit=armed (1540.372,-65.382) r=-2.9283
+f=590 W Z2 busy tip=(2550.863,-894.500) hit=armed (2613.209,-860.011) r=-1.0655
+f=591 OBJ Z2->I_2600_-866 at (2600.083,-867.272) weapon=spear vel=0.11
+f=591 W L busy tip=(1526.588,3.388) hit=armed (1540.239,-66.542) r=-2.9488
+f=591 W Z2 busy tip=(2547.293,-892.918) hit=armed (2610.536,-860.100) r=-1.0921
+f=592 W L busy tip=(1527.863,2.501) hit=armed (1540.078,-67.694) r=-2.9693
+f=592 W Z2 busy tip=(2544.321,-890.810) hit=armed (2608.638,-860.154) r=-1.1260
+f=593 W L busy tip=(1529.115,1.593) hit=armed (1539.889,-68.837) r=-2.9898
+f=593 W Z2 busy tip=(2543.012,-888.948) hit=armed (2608.121,-860.011) r=-1.1526
+f=594 OBJ Z2->S_2588_-866 at (2589.096,-868.466) weapon=spear vel=1.25
+f=594 W L busy tip=(1530.345,0.667) hit=armed (1539.674,-69.970) r=-3.0103
+f=594 W Z2 busy tip=(2542.288,-887.426) hit=armed (2607.976,-859.829) r=-1.1731
+f=595 OBJ L->I_1536_-15 at (1532.476,-15.465) weapon=spear vel=19.57
+f=595 W L busy tip=(1531.555,-0.277) hit=armed (1539.434,-71.090) r=-3.0308
+f=595 W Z2 busy tip=(2541.602,-885.925) hit=armed (2607.843,-859.679) r=-1.1936
+f=596 W L busy tip=(1532.743,-1.236) hit=armed (1539.170,-72.196) r=-3.0513
+f=596 W Z2 busy tip=(2540.954,-884.444) hit=armed (2607.718,-859.562) r=-1.2141
+f=597 OBJ L->S_1536_-3 at (1532.928,-3.278) weapon=spear vel=23.93
+f=597 W L busy tip=(1533.912,-2.211) hit=armed (1538.882,-73.287) r=-3.0718
+f=597 W Z2 busy tip=(2540.341,-882.986) hit=armed (2607.601,-859.477) r=-1.2345
+f=598 W L busy tip=(1535.060,-3.198) hit=armed (1538.573,-74.362) r=-3.0923
+f=598 W Z2 busy tip=(2539.761,-881.550) hit=armed (2607.489,-859.425) r=-1.2550
+f=599 OBJ Z2->I_2576_-866 at (2577.096,-869.354) weapon=spear vel=5.34
+f=599 W L busy tip=(1536.190,-4.198) hit=armed (1538.244,-75.418) r=-3.1128
+f=599 W Z2 busy tip=(2539.213,-880.137) hit=armed (2607.380,-859.404) r=-1.2755
+f=600 W L busy tip=(1537.301,-5.209) hit=armed (1537.895,-76.456) r=-3.1333
+f=600 W Z2 busy tip=(2538.695,-878.746) hit=armed (2607.272,-859.415) r=-1.2960
+f=601 OBJ L->I_1536_-63 at (1537.770,-61.457) weapon=spear vel=33.96
+f=601 W L busy tip=(1538.395,-6.229) hit=armed (1537.529,-77.474) r=3.1294
+f=601 W Z2 busy tip=(2538.206,-877.379) hit=armed (2607.165,-859.457) r=-1.3165
+f=602 W L busy tip=(1538.829,-6.641) hit=armed (1537.379,-77.876) r=3.1212
+f=602 W Z2 busy tip=(2537.742,-876.035) hit=armed (2607.054,-859.529) r=-1.3370
+f=603 OBJ Z2->S_2564_-866 at (2564.852,-869.579) weapon=spear vel=10.57
+f=603 W L busy tip=(1539.652,9.010) hit=armed (1539.584,-62.240) r=3.1406
+f=603 W Z2 busy tip=(2537.305,-874.713) hit=armed (2606.940,-859.632) r=-1.3575
+f=604 W L busy tip=(1544.117,21.403) hit=armed (1545.292,-49.837) r=-3.1251
+f=604 W Z2 busy tip=(2536.890,-873.415) hit=armed (2606.820,-859.764) r=-1.3780
+f=605 OBJ L->I_1536_9 at (1544.319,9.137) weapon=spear vel=6.31
+f=605 W L busy tip=(1542.472,45.830) hit=armed (1544.338,-25.396) r=-3.1154
+f=605 W Z2 busy tip=(2536.498,-872.139) hit=armed (2606.693,-859.924) r=-1.3985
+f=606 OBJ L->I_1548_-27 at (1543.945,-10.401) weapon=spear vel=0.08
+f=606 OBJ L->I_1548_-3 at (1543.754,-3.111) weapon=spear vel=0.08
+f=606 OBJ L->I_1548_21 at (1543.126,20.872) weapon=spear vel=0.08
+f=606 OBJ L->S_1548_-15 at (1543.945,-10.401) weapon=spear vel=0.08
+f=606 OBJ L->S_1548_9 at (1543.440,8.881) weapon=spear vel=0.08
+f=606 OBJ Z2->I_2552_-866 at (2552.581,-869.340) weapon=spear vel=15.64
+f=606 W L busy tip=(1529.113,53.525) hit=armed (1532.498,-17.645) r=-3.0941
+f=606 W Z2 busy tip=(2536.125,-870.886) hit=armed (2606.556,-860.112) r=-1.4190
+f=607 W L busy tip=(1526.764,51.985) hit=armed (1532.905,-19.000) r=-3.0553
+f=607 W Z2 busy tip=(2535.771,-869.655) hit=armed (2606.408,-860.326) r=-1.4395
+f=608 OBJ Z2->S_2540_-866 at (2540.402,-869.043) weapon=spear vel=19.57
+f=608 W L busy tip=(1524.316,49.627) hit=armed (1533.205,-21.066) r=-3.0165
+f=608 W Z2 busy tip=(2535.435,-868.445) hit=armed (2606.248,-860.566) r=-1.4600
+f=609 OBJ L->I_1524_45 at (1524.884,45.111) weapon=spear vel=6.18
+f=609 OBJ L->S_1524_33 at (1526.369,33.298) weapon=spear vel=6.18
+f=609 W L busy tip=(1521.714,46.486) hit=armed (1533.337,-23.809) r=-2.9777
+f=609 W Z2 busy tip=(2535.115,-867.257) hit=armed (2606.074,-860.831) r=-1.4805
+f=610 OBJ L->I_1524_21 at (1525.877,21.310) weapon=spear vel=5.65
+f=610 W L busy tip=(1521.173,45.769) hit=armed (1533.342,-24.434) r=-2.9700
+f=610 W Z2 busy tip=(2534.809,-866.089) hit=armed (2605.885,-861.118) r=-1.5010
+f=611 W L busy tip=(1520.682,45.104) hit=armed (1533.667,-24.953) r=-2.9583
+f=611 W Z2 busy tip=(2534.516,-864.941) hit=armed (2605.680,-861.428) r=-1.5215
+f=612 W L busy tip=(1520.186,44.408) hit=armed (1533.985,-25.493) r=-2.9467
+f=612 W Z2 busy tip=(2534.236,-863.813) hit=armed (2605.456,-861.759) r=-1.5420
+f=613 W L busy tip=(1519.685,43.680) hit=armed (1534.297,-26.056) r=-2.9351
+f=613 W Z2 busy tip=(2533.966,-862.703) hit=armed (2605.214,-862.109) r=-1.5625
+f=614 W L busy tip=(1519.179,42.922) hit=armed (1534.600,-26.639) r=-2.9234
+f=614 W Z2 busy tip=(2533.706,-861.611) hit=armed (2604.951,-862.477) r=-1.5830
+f=615 W L busy tip=(1518.667,42.133) hit=armed (1534.897,-27.244) r=-2.9118
+f=615 W Z2 busy tip=(2532.837,-861.179) hit=armed (2604.072,-862.629) r=-1.5912
+f=616 W L busy tip=(1518.149,41.313) hit=armed (1535.185,-27.870) r=-2.9001
+f=616 W Z2 busy tip=(2515.907,-860.358) hit=armed (2587.157,-860.427) r=-1.5718
+f=617 W L busy tip=(1517.625,40.464) hit=armed (1535.465,-28.516) r=-2.8885
+f=617 W Z2 busy tip=(2502.235,-855.897) hit=armed (2573.475,-854.722) r=-1.5543
+f=618 W L busy tip=(1517.094,39.585) hit=armed (1535.736,-29.183) r=-2.8769
+f=618 W Z2 busy tip=(2476.531,-857.544) hit=armed (2547.756,-855.678) r=-1.5446
+f=619 OBJ Z2->I_2540_-854 at (2532.761,-856.071) weapon=spear vel=0.08
+f=619 OBJ Z2->S_2552_-854 at (2532.761,-856.071) weapon=spear vel=0.08
+f=619 W L busy tip=(1516.557,38.676) hit=armed (1535.998,-29.871) r=-2.8652
+f=619 W Z2 busy tip=(2467.557,-870.906) hit=armed (2538.727,-867.521) r=-1.5233
+f=620 W L busy tip=(1516.014,37.738) hit=armed (1536.250,-30.578) r=-2.8536
+f=620 W Z2 busy tip=(2467.817,-873.259) hit=armed (2538.802,-867.117) r=-1.4845
+f=621 W L busy tip=(1515.463,36.771) hit=armed (1536.493,-31.304) r=-2.8420
+f=621 W Z2 busy tip=(2468.895,-875.711) hit=armed (2539.588,-866.821) r=-1.4457
+f=622 W L busy tip=(1514.904,35.776) hit=armed (1536.725,-32.050) r=-2.8303
+f=622 W Z2 busy tip=(2470.756,-878.317) hit=armed (2541.052,-866.693) r=-1.4069
+f=623 OBJ L->I_1512_33 at (1515.441,34.107) weapon=spear vel=1.70
+f=623 W L busy tip=(1514.338,34.753) hit=armed (1536.947,-32.815) r=-2.8187
+f=623 W Z2 busy tip=(2470.194,-878.861) hit=armed (2540.397,-866.692) r=-1.3992
+f=624 W L busy tip=(1513.765,33.702) hit=armed (1537.158,-33.598) r=-2.8071
+f=624 W Z2 busy tip=(2469.579,-879.357) hit=armed (2539.636,-866.372) r=-1.3875
+f=625 W L busy tip=(1513.183,32.624) hit=armed (1537.358,-34.399) r=-2.7954
+f=625 W Z2 busy tip=(2468.996,-879.858) hit=armed (2538.897,-866.058) r=-1.3759
+f=626 W L busy tip=(1512.594,31.519) hit=armed (1537.546,-35.218) r=-2.7838
+f=626 W Z2 busy tip=(2468.444,-880.364) hit=armed (2538.180,-865.752) r=-1.3643
+f=627 W L busy tip=(1511.995,30.388) hit=armed (1537.723,-36.055) r=-2.7722
+f=627 W Z2 busy tip=(2467.923,-880.875) hit=armed (2537.484,-865.453) r=-1.3526
+f=628 OBJ L->S_1512_21 at (1515.157,22.222) weapon=spear vel=0.88
+f=628 W L busy tip=(1511.389,29.230) hit=armed (1537.888,-36.909) r=-2.7605
+f=628 W Z2 busy tip=(2467.432,-881.392) hit=armed (2536.809,-865.162) r=-1.3410
+f=629 W L busy tip=(1510.773,28.047) hit=armed (1538.040,-37.779) r=-2.7489
+f=629 W Z2 busy tip=(2466.972,-881.916) hit=armed (2536.155,-864.879) r=-1.3294
+f=630 W L busy tip=(1510.149,26.839) hit=armed (1538.180,-38.665) r=-2.7373
+f=630 W Z2 busy tip=(2466.541,-882.445) hit=armed (2535.522,-864.605) r=-1.3177
+f=631 W L busy tip=(1509.516,25.607) hit=armed (1538.307,-39.567) r=-2.7256
+f=631 W Z2 busy tip=(2466.141,-882.981) hit=armed (2534.909,-864.340) r=-1.3061
+f=632 W L busy tip=(1508.873,24.350) hit=armed (1538.421,-40.485) r=-2.7140
+f=632 W Z2 busy tip=(2465.770,-883.524) hit=armed (2534.316,-864.084) r=-1.2944
+f=633 W L busy tip=(1508.221,23.069) hit=armed (1538.521,-41.417) r=-2.7023
+f=633 W Z2 busy tip=(2465.428,-884.074) hit=armed (2533.744,-863.838) r=-1.2828
+f=634 W L busy tip=(1507.560,21.766) hit=armed (1538.608,-42.364) r=-2.6907
+f=634 W Z2 busy tip=(2465.115,-884.632) hit=armed (2533.190,-863.602) r=-1.2712
+f=635 W L busy tip=(1506.889,20.439) hit=armed (1538.681,-43.324) r=-2.6791
+f=635 W Z2 busy tip=(2464.830,-885.196) hit=armed (2532.656,-863.376) r=-1.2595
+f=636 W L busy tip=(1506.208,19.091) hit=armed (1538.740,-44.299) r=-2.6674
+f=636 W Z2 busy tip=(2464.573,-885.769) hit=armed (2532.141,-863.160) r=-1.2479
+f=637 W L busy tip=(1505.518,17.721) hit=armed (1538.785,-45.286) r=-2.6558
+f=637 W Z2 busy tip=(2464.344,-886.349) hit=armed (2531.644,-862.956) r=-1.2363
+f=638 W L busy tip=(1504.818,16.330) hit=armed (1538.816,-46.285) r=-2.6442
+f=638 W Z2 busy tip=(2464.142,-886.937) hit=armed (2531.166,-862.763) r=-1.2246
+f=639 W L busy tip=(1504.108,14.919) hit=armed (1538.832,-47.297) r=-2.6325
+f=639 W Z2 busy tip=(2463.967,-887.534) hit=armed (2530.705,-862.581) r=-1.2130
+f=640 W L busy tip=(1503.388,13.487) hit=armed (1538.833,-48.320) r=-2.6209
+f=640 W Z2 busy tip=(2463.818,-888.139) hit=armed (2530.261,-862.411) r=-1.2014
+f=641 W Z2 busy tip=(2463.695,-888.753) hit=armed (2529.834,-862.254) r=-1.1897
+f=642 W Z2 busy tip=(2463.598,-889.375) hit=armed (2529.424,-862.109) r=-1.1781
+f=643 W Z2 busy tip=(2463.526,-890.007) hit=armed (2529.030,-861.976) r=-1.1665
+f=644 W Z2 busy tip=(2463.478,-890.647) hit=armed (2528.652,-861.856) r=-1.1548
+f=645 W Z2 busy tip=(2463.454,-891.297) hit=armed (2528.289,-861.750) r=-1.1432
+f=646 W Z2 busy tip=(2463.454,-891.956) hit=armed (2527.940,-861.657) r=-1.1315
+f=647 W Z2 busy tip=(2463.477,-892.625) hit=armed (2527.606,-861.577) r=-1.1199
+f=648 W Z2 busy tip=(2463.522,-893.303) hit=armed (2527.286,-861.511) r=-1.1083
+f=649 W Z2 busy tip=(2463.590,-893.991) hit=armed (2526.980,-861.459) r=-1.0966
+f=650 W Z2 busy tip=(2463.679,-894.689) hit=armed (2526.686,-861.422) r=-1.0850
+f=651 W Z2 busy tip=(2463.789,-895.397) hit=armed (2526.405,-861.399) r=-1.0734
+f=652 W Z2 busy tip=(2463.920,-896.114) hit=armed (2526.135,-861.390) r=-1.0617
+f=653 W Z2 busy tip=(2464.070,-896.842) hit=armed (2525.877,-861.396) r=-1.0501
+f=672 W T busy tip=(7.137,312.844) hit=armed (23.519,279.111) r=-2.6895
+f=673 W T busy tip=(15.443,314.173) hit=armed (26.307,278.281) r=-2.8477
+f=674 OBJ T->S_24_286 at (23.973,285.992) weapon=longsword vel=0.46
+f=674 W T busy tip=(32.900,312.656) hit=armed (31.666,275.176) r=3.1087
+f=675 W T busy tip=(53.507,302.887) hit=armed (37.091,269.171) r=2.6885
+f=676 OBJ T->I_36_286 at (43.505,282.346) weapon=longsword vel=3.27
+f=676 W T busy tip=(66.292,289.755) hit=armed (39.758,263.256) r=2.3556
+f=677 OBJ T->S_36_274 at (44.004,267.496) weapon=longsword vel=5.32
+f=677 OBJ T->S_48_286 at (55.257,278.734) weapon=longsword vel=5.32
+f=677 W T busy tip=(73.099,277.135) hit=armed (40.672,258.301) r=2.0970
+f=678 OBJ T->I_48_274 at (52.970,265.444) weapon=longsword vel=7.83
+f=678 OBJ T->I_60_286 at (67.154,273.682) weapon=longsword vel=7.83
+f=678 W T busy tip=(76.732,263.270) hit=armed (40.567,253.353) r=1.8384
+f=679 OBJ T->I_72_274 at (75.068,262.813) weapon=longsword vel=10.81
+f=679 OBJ T->S_48_262 at (49.686,255.853) weapon=longsword vel=10.81
+f=679 OBJ T->S_60_274 at (63.907,259.753) weapon=longsword vel=10.81
+f=679 W T busy tip=(76.978,248.976) hit=armed (39.480,248.636) r=1.5799
+f=680 OBJ T->I_48_250 at (48.012,248.713) weapon=longsword vel=14.24
+f=680 OBJ T->I_60_262 at (60.119,248.823) weapon=longsword vel=14.24
+f=680 OBJ T->S_72_262 at (72.118,248.932) weapon=longsword vel=14.24
+f=680 W T busy tip=(78.392,239.914) hit=armed (41.284,245.324) r=1.4260
+f=681 OBJ T->I_72_250 at (70.693,241.036) weapon=longsword vel=18.12
+f=681 OBJ T->S_60_250 at (58.943,242.749) weapon=longsword vel=18.12
+f=681 W T busy tip=(78.826,230.853) hit=armed (42.860,241.469) r=1.2838
+f=682 OBJ T->I_60_238 at (59.568,236.537) weapon=longsword vel=22.47
+f=682 OBJ T->S_72_238 at (70.607,233.279) weapon=longsword vel=22.47
+f=682 W T busy tip=(77.718,221.461) hit=armed (43.620,237.067) r=1.1416
+f=683 OBJ T->S_48_238 at (49.076,234.570) weapon=longsword vel=27.27
+f=683 W T busy tip=(74.971,212.050) hit=armed (43.429,232.331) r=0.9994
+f=684 OBJ T->I_72_226 at (66.523,217.482) weapon=longsword vel=32.53
+f=684 OBJ T->S_60_226 at (58.033,222.941) weapon=longsword vel=32.53
+f=684 W T busy tip=(70.559,202.955) hit=armed (42.210,227.502) r=0.8572
+f=685 OBJ T->I_48_226 at (46.746,223.574) weapon=longsword vel=38.24
+f=685 OBJ T->S_72_214 at (65.917,206.975) weapon=longsword vel=38.24
+f=685 W T busy tip=(64.533,194.516) hit=armed (39.949,222.833) r=0.7150
+f=686 OBJ T->I_60_214 at (52.940,207.870) weapon=longsword vel=44.41
+f=686 OBJ T->I_72_202 at (64.038,195.087) weapon=longsword vel=44.41
+f=686 W T busy tip=(57.020,187.060) hit=armed (36.697,218.576) r=0.5727
+f=687 OBJ T->S_48_214 at (42.101,210.196) weapon=longsword vel=51.04
+f=687 OBJ T->S_60_202 at (51.090,196.255) weapon=longsword vel=51.04
+f=687 W T busy tip=(48.215,180.881) hit=armed (32.564,214.959) r=0.4305
+f=688 OBJ T->I_36_214 at (35.068,209.506) weapon=longsword vel=58.13
+f=688 OBJ T->I_48_202 at (40.168,198.403) weapon=longsword vel=58.13
+f=688 OBJ T->I_60_190 at (46.809,183.942) weapon=longsword vel=58.13
+f=688 W T busy tip=(46.322,179.821) hit=armed (31.647,214.330) r=0.4021
+f=689 OBJ T->I_48_178 at (46.322,179.821) weapon=longsword vel=65.68
+f=689 OBJ T->S_36_202 at (36.754,202.321) weapon=longsword vel=65.68
+f=689 OBJ T->S_48_190 at (42.913,187.837) weapon=longsword vel=65.68
+f=689 W T busy tip=(85.611,207.198) hit=armed (52.455,224.717) r=1.0847
+f=690 W T busy tip=(101.388,254.895) hit=armed (64.610,247.572) r=1.7673
+f=691 W T busy tip=(85.567,302.857) hit=armed (61.314,274.255) r=2.4383
+f=692 W T busy tip=(45.548,332.622) hit=armed (44.191,295.147) r=3.1054
+f=693 OBJ T->S_72_286 at (44.408,301.143) weapon=longsword vel=56.23
+f=693 W T busy tip=(9.427,336.111) hit=armed (26.214,302.578) r=-2.6775
+f=694 W T busy tip=(-12.808,329.119) hit=armed (14.032,302.930) r=-2.3439
+f=695 W T busy tip=(-31.531,315.919) hit=armed (2.404,299.961) r=-2.0103
+f=696 W T busy tip=(-45.018,297.972) hit=armed (-7.729,294.004) r=-1.6768
+f=697 W T busy tip=(-52.108,277.200) hit=armed (-15.574,285.660) r=-1.3432
+f=698 W T busy tip=(-52.108,277.200) hit=armed (-15.575,285.659) r=-1.3432
+f=699 OBJ T->I_-36_286 at (-34.886,281.188) weapon=longsword vel=74.93
+f=699 OBJ T->I_-48_274 at (-48.912,277.940) weapon=longsword vel=74.93
+f=699 OBJ T->S_-24_286 at (-23.496,283.825) weapon=longsword vel=74.93
+f=699 W T busy tip=(-50.768,280.659) hit=armed (-13.761,286.719) r=-1.4085
+f=700 W T busy tip=(-49.197,284.014) hit=armed (-11.874,287.649) r=-1.4737
+f=701 OBJ T->S_-48_286 at (-47.820,284.148) weapon=longsword vel=60.08
+f=701 W T busy tip=(-47.404,287.249) hit=armed (-9.923,288.444) r=-1.5389
+f=702 W T busy tip=(-45.398,290.351) hit=armed (-7.919,289.100) r=-1.6042
+f=703 W T busy tip=(-43.190,293.305) hit=armed (-5.872,289.613) r=-1.6694
+f=704 OBJ T->I_-12_286 at (-11.843,290.204) weapon=longsword vel=41.76
+f=704 W T busy tip=(-40.792,296.098) hit=armed (-3.794,289.982) r=-1.7346
+f=705 W T busy tip=(-38.216,298.717) hit=armed (-1.695,290.203) r=-1.7999
+f=706 W T busy tip=(-35.475,301.153) hit=armed (0.413,290.276) r=-1.8651
+f=707 W T busy tip=(-32.583,303.395) hit=armed (2.519,290.202) r=-1.9303
+f=708 W T busy tip=(-29.555,305.434) hit=armed (4.613,289.981) r=-1.9955
+f=709 W T busy tip=(-26.406,307.262) hit=armed (6.682,289.614) r=-2.0608
+f=710 W T busy tip=(-23.148,308.872) hit=armed (8.720,289.105) r=-2.1260
+f=711 W T busy tip=(-19.802,310.258) hit=armed (10.709,288.456) r=-2.1912
+f=712 W T busy tip=(-16.382,311.416) hit=armed (12.643,287.672) r=-2.2565
+f=713 W T busy tip=(-12.905,312.344) hit=armed (14.511,286.758) r=-2.3217
+f=714 W T busy tip=(-9.386,313.038) hit=armed (16.303,285.719) r=-2.3869
+f=715 W T busy tip=(-5.842,313.497) hit=armed (18.012,284.562) r=-2.4521
+f=716 OBJ T->I_12_286 at (14.195,289.192) weapon=longsword vel=1.17
+f=716 W T busy tip=(-2.289,313.723) hit=armed (19.628,283.295) r=-2.5174
+f=717 W T busy tip=(1.256,313.716) hit=armed (21.143,281.924) r=-2.5826
+f=733 W R busy tip=(1515.892,701.519) hit=off (1527.450,665.845) r=-2.8283
+f=734 W R busy tip=(1531.329,695.273) hit=off (1533.248,657.822) r=-3.0904
+f=735 W R busy tip=(1544.810,684.972) hit=off (1536.786,648.341) r=2.9259
+f=736 W R busy tip=(1553.382,674.185) hit=off (1537.687,640.127) r=2.7098
+f=737 W R busy tip=(1557.309,666.835) hit=off (1537.311,635.113) r=2.5791
+f=738 W R busy tip=(1559.621,660.912) hit=off (1536.554,631.346) r=2.4790
+f=739 W R busy tip=(1561.411,654.490) hit=off (1535.365,627.511) r=2.3738
+f=740 W R busy tip=(1562.603,647.396) hit=off (1533.659,623.552) r=2.2599
+f=741 W R busy tip=(1563.015,639.466) hit=off (1531.305,619.449) r=2.1339
+f=742 W R busy tip=(1562.398,631.165) hit=off (1528.325,615.502) r=2.0017
+f=743 W R busy tip=(1560.690,623.015) hit=off (1524.850,611.982) r=1.8694
+f=744 W R busy tip=(1557.922,615.160) hit=off (1520.940,608.949) r=1.7372
+f=745 W R busy tip=(1554.140,607.737) hit=off (1516.662,606.459) r=1.6049
+f=746 W R busy tip=(1549.411,600.877) hit=off (1512.092,604.554) r=1.4726
+f=747 W R busy tip=(1543.816,594.700) hit=off (1507.309,603.269) r=1.3402
+f=748 W R busy tip=(1537.454,589.314) hit=off (1502.397,602.628) r=1.2079
+f=749 W R busy tip=(1530.434,584.815) hit=off (1497.442,602.640) r=1.0755
+f=750 W R busy tip=(1522.881,581.282) hit=off (1492.530,603.307) r=0.9430
+f=751 W R busy tip=(1514.925,578.778) hit=off (1487.750,604.618) r=0.8106
+f=752 W R busy tip=(1509.777,577.763) hit=off (1484.860,605.788) r=0.7268
+f=753 W R busy tip=(1509.912,577.811) hit=off (1484.972,605.816) r=0.7276
+f=754 W R busy tip=(1510.050,577.849) hit=off (1485.087,605.833) r=0.7284
+f=755 W R busy tip=(1510.188,577.874) hit=off (1485.204,605.839) r=0.7292
+f=756 W R busy tip=(1510.286,577.889) hit=off (1485.280,605.835) r=0.7299
+f=757 W R busy tip=(1510.331,577.903) hit=off (1485.305,605.831) r=0.7307
+f=758 W R busy tip=(1510.374,577.917) hit=off (1485.329,605.827) r=0.7314
+f=759 W R busy tip=(1510.416,577.931) hit=off (1485.351,605.823) r=0.7320
+f=760 W R busy tip=(1510.457,577.945) hit=off (1485.374,605.821) r=0.7327
+f=761 W R busy tip=(1510.496,577.959) hit=off (1485.395,605.819) r=0.7334
+f=762 W R busy tip=(1510.534,577.974) hit=off (1485.415,605.818) r=0.7340
+f=763 W R busy tip=(1510.571,577.989) hit=off (1485.435,605.818) r=0.7346
+f=764 W R busy tip=(1510.607,578.004) hit=off (1485.454,605.818) r=0.7352
+f=765 W R busy tip=(1510.641,578.020) hit=off (1485.473,605.819) r=0.7358
+f=766 W R busy tip=(1510.675,578.035) hit=off (1485.491,605.820) r=0.7363
+f=767 W R busy tip=(1510.707,578.051) hit=off (1485.508,605.823) r=0.7369
+f=768 W R busy tip=(1510.739,578.067) hit=off (1485.525,605.825) r=0.7374
+f=769 W R busy tip=(1510.769,578.083) hit=off (1485.541,605.828) r=0.7379
+f=770 W R busy tip=(1510.799,578.099) hit=off (1485.557,605.832) r=0.7384
+f=771 W R busy tip=(1510.827,578.116) hit=off (1485.572,605.836) r=0.7389
+f=772 W R busy tip=(1510.855,578.133) hit=off (1485.587,605.841) r=0.7394
+f=773 W R busy tip=(1510.882,578.149) hit=off (1485.601,605.846) r=0.7398
+f=774 W R busy tip=(1510.909,578.166) hit=off (1485.615,605.851) r=0.7403
+f=775 W R busy tip=(1510.935,578.183) hit=off (1485.628,605.857) r=0.7407
+f=776 W R busy tip=(1510.789,578.161) hit=off (1485.547,605.893) r=0.7384
+f=777 W R busy tip=(1506.126,577.250) hit=off (1483.008,606.776) r=0.6643
+f=778 W R busy tip=(1497.882,576.482) hit=off (1478.791,608.759) r=0.5341
+f=779 W R busy tip=(1490.065,576.748) hit=off (1475.111,611.137) r=0.4102
+f=780 W R busy tip=(1486.608,577.188) hit=off (1473.586,612.354) r=0.3546
+f=781 W R busy tip=(1486.094,577.277) hit=off (1473.366,612.551) r=0.3463
+f=782 W R busy tip=(1484.863,577.486) hit=off (1472.844,613.007) r=0.3263
+f=783 W R busy tip=(1483.284,577.786) hit=off (1472.185,613.606) r=0.3005
+f=784 W R busy tip=(1481.716,578.128) hit=off (1471.546,614.222) r=0.2746
+f=785 W R busy tip=(1480.510,578.424) hit=off (1471.065,614.714) r=0.2546
+f=786 W R busy tip=(1480.011,578.564) hit=off (1470.870,614.933) r=0.2462
+f=787 W R busy tip=(1480.678,578.446) hit=off (1471.137,614.712) r=0.2573
+f=788 W R busy tip=(1481.347,578.336) hit=off (1471.407,614.494) r=0.2683
+f=789 W R busy tip=(1482.019,578.233) hit=off (1471.681,614.280) r=0.2793
+f=790 W R busy tip=(1482.692,578.138) hit=off (1471.958,614.068) r=0.2903
+f=791 W R busy tip=(1483.367,578.049) hit=off (1472.238,613.860) r=0.3013
+f=792 W R busy tip=(1484.044,577.969) hit=off (1472.521,613.655) r=0.3123
+f=793 W R busy tip=(1484.010,577.992) hit=off (1472.509,613.685) r=0.3117
+f=794 W R busy tip=(1484.071,577.998) hit=off (1472.536,613.680) r=0.3127
+f=795 W R busy tip=(1484.309,577.972) hit=off (1472.638,613.610) r=0.3165
+f=796 W R busy tip=(1484.700,577.921) hit=off (1472.804,613.484) r=0.3228
+f=797 W R busy tip=(1485.225,577.851) hit=off (1473.027,613.311) r=0.3313
+f=798 W R busy tip=(1485.862,577.768) hit=off (1473.299,613.101) r=0.3416
+f=799 W R busy tip=(1486.589,577.679) hit=off (1473.612,612.862) r=0.3534
+f=800 W R busy tip=(1487.384,577.591) hit=off (1473.957,612.604) r=0.3662
+f=801 W R busy tip=(1488.227,577.507) hit=off (1474.326,612.335) r=0.3798
+f=802 W R busy tip=(1489.094,577.432) hit=off (1474.709,612.064) r=0.3937
+f=803 W R busy tip=(1489.963,577.370) hit=off (1475.097,611.797) r=0.4076
+f=804 W R busy tip=(1490.812,577.320) hit=off (1475.480,611.543) r=0.4212
+f=805 W R busy tip=(1491.618,577.285) hit=off (1475.847,611.307) r=0.4341
+f=806 W R busy tip=(1492.359,577.262) hit=off (1476.186,611.095) r=0.4459
+f=807 W R busy tip=(1493.011,577.251) hit=off (1476.488,610.914) r=0.4563
+f=808 W R busy tip=(1493.552,577.248) hit=off (1476.740,610.768) r=0.4649
+f=809 W R busy tip=(1493.959,577.253) hit=off (1476.930,610.663) r=0.4714
+f=810 W R busy tip=(1494.209,577.261) hit=off (1477.048,610.604) r=0.4753

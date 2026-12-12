@@ -1,0 +1,1006 @@
+## rig2_ab_fight_test, flag ON, weapon channel. Recorded with `-- --record-golden`.
+## Re-record rule (docs/design/rig_retirement_plan.md K9): the weapon channel is re-recorded in the same commit as a clip,
+## hold or hand_reach change, with the delta stated; the character channel only for a deliberate gameplay change.
+f=0 STEPTIP E tip=(305.868,262.367) | F tip=(673.682,342.751)
+f=0 WTIP A (-4.18,-63.39) B (3.22,13.28) C (21.36,7.22) D (-9.55,166.28) E (305.87,262.37) F (673.68,342.75)
+f=1 STEPTIP E tip=(305.787,263.715) | F tip=(673.682,342.751)
+f=2 OBJ A->I_-1_-4 at (-19.11,-50.28) weapon=longsword vel=0.46
+f=2 OBJ A->I_-2_-3 at (-23.71,-35.91) weapon=longsword vel=0.46
+f=2 OBJ A->S_-1_-5 at (-15.63,-61.16) weapon=longsword vel=0.46
+f=2 STEPTIP E tip=(305.456,265.404) | F tip=(673.772,342.830)
+f=3 OBJ A->S_-2_-4 at (-31.98,-47.80) weapon=longsword vel=1.64
+f=3 STEPTIP E tip=(304.904,267.487) | F tip=(673.772,342.830)
+f=4 OBJ A->I_-3_-4 at (-48.01,-42.18) weapon=longsword vel=3.27
+f=4 OBJ A->S_-3_-3 at (-43.30,-32.46) weapon=longsword vel=3.27
+f=4 OBJ A->S_-3_-5 at (-52.72,-51.90) weapon=longsword vel=3.27
+f=4 STEPTIP E tip=(304.152,269.925) | F tip=(673.772,342.830)
+f=5 OBJ A->I_-3_-2 at (-43.82,-17.50) weapon=longsword vel=5.32
+f=5 OBJ A->I_-4_-3 at (-55.16,-28.83) weapon=longsword vel=5.32
+f=5 OBJ A->S_-4_-4 at (-61.16,-34.82) weapon=longsword vel=5.32
+f=5 STEPTIP E tip=(303.254,272.571) | F tip=(673.864,342.911)
+f=6 OBJ A->S_-4_-2 at (-52.92,-15.53) weapon=longsword vel=7.83
+f=6 OBJ A->S_-5_-3 at (-67.10,-23.77) weapon=longsword vel=7.83
+f=6 STEPTIP E tip=(302.335,275.196) | F tip=(673.864,342.911)
+f=7 OBJ A->I_-4_-1 at (-49.67,-5.91) weapon=longsword vel=10.81
+f=7 OBJ A->I_-5_-2 at (-63.89,-9.81) weapon=longsword vel=10.81
+f=7 OBJ A->S_-6_-2 at (-75.05,-12.87) weapon=longsword vel=10.81
+f=7 STEPTIP E tip=(301.848,277.130) | F tip=(673.864,342.911)
+f=8 OBJ A->I_-6_-1 at (-72.12,1.05) weapon=longsword vel=14.24
+f=8 OBJ A->S_-4_0 at (-48.01,1.27) weapon=longsword vel=14.24
+f=8 OBJ A->S_-5_-1 at (-60.12,1.16) weapon=longsword vel=14.24
+f=8 STEPTIP E tip=(301.676,278.699) | F tip=(673.958,342.972)
+f=9 OBJ A->I_-5_0 at (-58.94,7.26) weapon=longsword vel=18.12
+f=9 OBJ A->S_-6_0 at (-70.69,8.98) weapon=longsword vel=18.12
+f=9 OBJ B->S_2_-2 at (24.71,-23.61) weapon=spear vel=0.11
+f=9 STEPTIP E tip=(301.512,280.253) | F tip=(673.958,342.972)
+f=10 OBJ A->I_-6_1 at (-70.60,16.75) weapon=longsword vel=22.47
+f=10 OBJ A->S_-5_1 at (-59.56,13.50) weapon=longsword vel=22.47
+f=10 OBJ B->I_2_-1 at (20.27,-13.93) weapon=spear vel=0.38
+f=10 OBJ B->S_3_-3 at (32.34,-37.20) weapon=spear vel=0.38
+f=10 STEPTIP E tip=(301.345,281.803) | F tip=(673.958,342.972)
+f=10 WTIP A (-78.65,19.13) B (6.44,12.73) C (21.19,7.09) D (-9.41,166.11) E (301.35,281.80) F (673.96,342.97)
+f=11 OBJ A->I_-4_1 at (-48.90,15.41) weapon=longsword vel=27.27
+f=11 STEPTIP E tip=(301.175,283.351) | F tip=(674.056,342.994)
+f=12 OBJ A->I_-5_2 at (-57.99,27.13) weapon=longsword vel=32.53
+f=12 OBJ A->S_-6_2 at (-66.48,32.59) weapon=longsword vel=32.53
+f=12 STEPTIP E tip=(301.002,284.895) | F tip=(674.056,342.994)
+f=13 OBJ A->I_-6_3 at (-65.85,43.10) weapon=longsword vel=38.24
+f=13 OBJ A->S_-4_2 at (-46.57,26.41) weapon=longsword vel=38.24
+f=13 STEPTIP E tip=(301.175,285.911) | F tip=(674.056,342.994)
+f=14 OBJ A->S_-5_3 at (-52.85,42.21) weapon=longsword vel=44.41
+f=14 OBJ A->S_-6_4 at (-63.95,54.99) weapon=longsword vel=44.41
+f=14 STEPTIP E tip=(303.274,286.743) | F tip=(674.153,343.015)
+f=14 CLASH B C
+f=15 OBJ A->I_-4_3 at (-41.99,39.87) weapon=longsword vel=51.04
+f=15 OBJ A->I_-5_4 at (-50.98,53.82) weapon=longsword vel=51.04
+f=15 OBJ C->I_2_1 at (24.97,10.90) weapon=dagger vel=0.46
+f=15 STEPTIP E tip=(313.192,287.747) | F tip=(674.153,343.015)
+f=15 CLASH B C
+f=16 OBJ A->S_-3_3 at (-34.90,40.47) weapon=longsword vel=58.13
+f=16 OBJ A->S_-4_4 at (-40.04,51.66) weapon=longsword vel=58.13
+f=16 OBJ A->S_-5_5 at (-46.68,66.12) weapon=longsword vel=58.13
+f=16 OBJ B->S_2_0 at (20.55,-1.21) weapon=spear vel=4.30
+f=16 STEPTIP E tip=(332.136,285.493) | F tip=(673.906,342.964)
+f=16 CLASH B C
+f=17 OBJ A->I_-3_4 at (-36.62,47.73) weapon=longsword vel=65.68
+f=17 OBJ A->I_-4_5 at (-42.78,62.22) weapon=longsword vel=65.68
+f=17 OBJ A->S_-4_6 at (-46.16,70.16) weapon=longsword vel=65.68
+f=17 STEPTIP E tip=(353.299,275.209) | F tip=(671.645,342.629)
+f=18 OBJ A->S_-3_5 at (-57.60,28.07) weapon=longsword vel=73.68
+f=18 OBJ B->I_3_-4 at (36.23,-46.35) weapon=spear vel=6.48
+f=18 STEPTIP E tip=(366.065,262.806) | F tip=(666.668,341.528)
+f=19 OBJ A->S_-7_3 at (-76.83,-0.04) weapon=longsword vel=26.38
+f=19 OBJ C->S_3_1 at (34.86,15.71) weapon=dagger vel=7.91
+f=19 STEPTIP E tip=(372.870,251.468) | F tip=(661.721,339.446)
+f=20 OBJ A->I_-7_0 at (-65.04,-28.82) weapon=longsword vel=51.04
+f=20 OBJ A->S_-8_0 at (-65.04,-28.82) weapon=longsword vel=51.04
+f=20 STEPTIP E tip=(376.500,238.884) | F tip=(658.535,336.703)
+f=20 WTIP A (-85.41,-52.85) B (22.63,5.91) C (33.38,15.34) D (5.66,159.06) E (376.50,238.88) F (658.54,336.70)
+f=20 TIP C (-19.31,-52.45)
+f=21 OBJ A->I_-6_-3 at (-44.26,-51.13) weapon=longsword vel=56.23
+f=21 OBJ A->I_-7_-4 at (-44.26,-51.13) weapon=longsword vel=56.23
+f=21 STEPTIP E tip=(376.743,225.873) | F tip=(654.096,331.672)
+f=21 TIP A (-9.28,-86.09)
+f=22 OBJ A->I_-4_-5 at (-23.38,-57.92) weapon=longsword vel=66.24
+f=22 OBJ A->I_-4_-7 at (-17.88,-68.92) weapon=longsword vel=66.24
+f=22 OBJ A->S_-4_-6 at (-22.68,-59.32) weapon=longsword vel=66.24
+f=22 OBJ B->I_3_-2 at (31.62,-24.95) weapon=spear vel=12.15
+f=22 STEPTIP E tip=(378.155,218.093) | F tip=(650.531,325.080)
+f=23 OBJ A->I_-2_-5 at (-9.60,-57.10) weapon=longsword vel=73.77
+f=23 STEPTIP E tip=(378.587,210.315) | F tip=(649.196,319.366)
+f=24 STEPTIP E tip=(377.477,202.205) | F tip=(649.117,317.088)
+f=25 STEPTIP E tip=(374.728,194.076) | F tip=(648.898,315.116)
+f=26 OBJ A->I_1_-4 at (21.54,-34.28) weapon=longsword vel=75.67
+f=26 OBJ A->I_3_-4 at (32.25,-31.80) weapon=longsword vel=75.67
+f=26 OBJ A->S_2_-4 at (21.54,-34.28) weapon=longsword vel=75.67
+f=26 OBJ A->S_4_-4 at (43.64,-29.16) weapon=longsword vel=75.67
+f=26 STEPTIP E tip=(370.314,186.263) | F tip=(648.903,315.110)
+f=26 CLASH A B
+f=27 OBJ A->I_2_-3 at (23.50,-33.82) weapon=longsword vel=74.93
+f=27 OBJ A->S_3_-3 at (34.89,-31.19) weapon=longsword vel=74.93
+f=27 STEPTIP E tip=(364.287,179.107) | F tip=(648.909,315.104)
+f=27 CLASH A B
+f=27 TIP F (-5.10,-51.09)
+f=28 SHOT F origin=(648.91,315.10) dir=(-0.9752,-0.2215) weapon=pistol
+f=28 STEPTIP E tip=(356.771,172.933) | F tip=(648.914,315.097)
+f=28 CLASH A B
+f=29 OBJ A->I_4_-3 at (47.82,-34.13) weapon=longsword vel=60.08
+f=29 STEPTIP E tip=(347.965,168.036) | F tip=(652.730,323.553)
+f=29 CLASH A B
+f=30 STEPTIP E tip=(346.071,168.257) | F tip=(659.028,328.963)
+f=30 WTIP A (47.51,-37.23) B (35.10,-3.21) C (19.40,7.40) D (17.54,146.25) E (346.07,168.26) F (659.03,328.96)
+f=30 CLASH A B
+f=31 STEPTIP E tip=(385.358,196.898) | F tip=(654.088,325.385)
+f=32 OBJ A->S_1_-3 at (11.93,-40.19) weapon=longsword vel=41.76
+f=32 STEPTIP E tip=(401.133,245.859) | F tip=(651.843,323.156)
+f=33 STEPTIP E tip=(385.311,295.086) | F tip=(650.546,321.618)
+f=34 STEPTIP E tip=(345.293,326.115) | F tip=(649.438,319.745)
+f=34 TIP E (-9.17,-86.07)
+f=35 STEPTIP E tip=(309.173,330.872) | F tip=(649.574,320.554)
+f=35 CLASH A B
+f=35 TIP D (19.19,-46.20)
+f=36 SHOT D origin=(19.19,143.80) dir=(-0.0065,-1.0000) weapon=shortbow
+f=36 STEPTIP E tip=(286.938,325.155) | F tip=(650.220,322.901)
+f=37 OBJ B->I_4_-3 at (44.00,-10.39) weapon=spear vel=0.08
+f=37 STEPTIP E tip=(268.217,313.229) | F tip=(651.553,326.179)
+f=37 TIP B (-29.17,-131.54)
+f=38 OBJ A->S_0_-4 at (2.02,-44.22) weapon=longsword vel=14.48
+f=38 OBJ B->S_4_2 at (30.62,23.17) weapon=spear vel=4.07
+f=38 STEPTIP E tip=(254.731,296.556) | F tip=(653.826,329.940)
+f=39 OBJ B->S_3_1 at (30.33,11.51) weapon=spear vel=5.88
+f=39 STEPTIP E tip=(247.644,277.059) | F tip=(657.099,333.698)
+f=40 OBJ B->I_2_3 at (26.06,36.26) weapon=spear vel=6.18
+f=40 OBJ B->S_2_4 at (24.58,48.07) weapon=spear vel=6.18
+f=40 STEPTIP E tip=(247.644,278.339) | F tip=(661.169,336.991)
+f=40 WTIP A (19.84,-60.25) B (24.38,49.64) C (20.75,6.96) D (20.13,145.18) E (247.64,278.34) F (661.17,336.99)
+f=41 OBJ B->S_2_2 at (25.46,24.24) weapon=spear vel=5.65
+f=41 STEPTIP E tip=(248.984,283.081) | F tip=(665.536,339.526)
+f=42 OBJ B->I_2_1 at (27.01,12.52) weapon=spear vel=4.99
+f=42 STEPTIP E tip=(250.555,287.719) | F tip=(669.527,341.208)
+f=43 STEPTIP E tip=(252.349,292.238) | F tip=(672.413,342.123)
+f=44 OBJ A->S_-1_-3 at (-14.18,-39.19) weapon=longsword vel=1.17
+f=44 STEPTIP E tip=(254.356,296.623) | F tip=(673.513,342.406)
+f=45 STEPTIP E tip=(256.565,300.860) | F tip=(673.592,342.435)
+f=46 STEPTIP E tip=(258.965,304.936) | F tip=(673.786,342.522)
+f=47 STEPTIP E tip=(261.542,308.840) | F tip=(674.054,342.643)
+f=48 STEPTIP E tip=(264.285,312.559) | F tip=(674.351,342.774)
+f=49 STEPTIP E tip=(267.178,316.084) | F tip=(674.632,342.894)
+f=50 STEPTIP E tip=(270.209,319.406) | F tip=(674.851,342.980)
+f=50 WTIP A (-1.46,-61.84) B (17.18,39.59) C (20.74,7.05) D (-3.96,158.97) E (270.21,319.41) F (674.85,342.98)
+f=51 STEPTIP E tip=(273.360,322.517) | F tip=(674.944,343.016)
+f=52 STEPTIP E tip=(276.618,325.410) | F tip=(674.938,343.006)
+f=53 OBJ B->S_1_3 at (15.55,36.78) weapon=spear vel=1.89
+f=53 STEPTIP E tip=(279.966,328.079) | F tip=(674.938,343.006)
+f=54 STEPTIP E tip=(283.388,330.521) | F tip=(674.938,343.006)
+f=55 STEPTIP E tip=(286.869,332.731) | F tip=(674.902,342.970)
+f=56 STEPTIP E tip=(290.391,334.708) | F tip=(674.902,342.970)
+f=57 OBJ B->I_1_2 at (15.88,25.40) weapon=spear vel=1.18
+f=57 STEPTIP E tip=(293.938,336.450) | F tip=(674.902,342.970)
+f=58 STEPTIP E tip=(297.494,337.959) | F tip=(674.857,342.926)
+f=59 STEPTIP E tip=(301.043,339.234) | F tip=(674.857,342.926)
+f=60 STEPTIP E tip=(301.068,340.826) | F tip=(674.857,342.926)
+f=60 WTIP A (-5.88,-62.12) B (11.48,29.24) C (20.88,7.26) D (-8.82,164.93) E (301.07,340.83) F (674.86,342.93)
+f=61 STEPTIP E tip=(301.149,342.847) | F tip=(674.803,342.878)
+f=62 STEPTIP E tip=(301.283,345.038) | F tip=(674.803,342.878)
+f=63 STEPTIP E tip=(301.466,347.191) | F tip=(674.803,342.878)
+f=64 STEPTIP E tip=(301.691,349.150) | F tip=(674.742,342.824)
+f=65 STEPTIP E tip=(301.933,350.807) | F tip=(674.742,342.824)
+f=66 STEPTIP E tip=(302.356,351.687) | F tip=(674.742,342.824)
+f=67 STEPTIP E tip=(302.704,352.270) | F tip=(674.673,342.765)
+f=68 STEPTIP E tip=(303.027,352.830) | F tip=(674.673,342.765)
+f=69 STEPTIP E tip=(303.329,353.375) | F tip=(674.673,342.765)
+f=70 STEPTIP E tip=(303.609,353.907) | F tip=(674.597,342.702)
+f=70 WTIP A (-5.97,-62.10) B (4.91,16.33) C (21.01,7.49) D (-8.85,164.81) E (303.61,353.91) F (674.60,342.70)
+f=71 STEPTIP E tip=(303.866,354.425) | F tip=(674.597,342.702)
+f=72 STEPTIP E tip=(304.100,354.882) | F tip=(674.597,342.702)
+f=73 STEPTIP E tip=(304.310,355.328) | F tip=(674.517,342.635)
+f=74 STEPTIP E tip=(304.496,355.764) | F tip=(674.517,342.635)
+f=75 STEPTIP E tip=(304.657,356.190) | F tip=(674.517,342.635)
+f=76 STEPTIP E tip=(304.794,356.608) | F tip=(674.431,342.565)
+f=77 STEPTIP E tip=(304.905,357.018) | F tip=(674.431,342.565)
+f=78 STEPTIP E tip=(304.944,357.936) | F tip=(674.431,342.565)
+f=79 STEPTIP E tip=(304.978,358.853) | F tip=(674.341,342.491)
+f=80 STEPTIP E tip=(305.008,359.769) | F tip=(674.341,342.491)
+f=80 WTIP A (-5.80,-62.21) B (6.21,12.00) C (21.17,7.74) D (-8.93,164.82) E (305.01,359.77) F (674.34,342.49)
+f=81 STEPTIP E tip=(305.034,360.683) | F tip=(674.341,342.491)
+f=82 STEPTIP E tip=(305.055,361.598) | F tip=(674.248,342.416)
+f=83 STEPTIP E tip=(305.072,362.511) | F tip=(674.248,342.416)
+f=84 STEPTIP E tip=(305.034,364.523) | F tip=(674.248,342.416)
+f=85 STEPTIP E tip=(305.008,366.169) | F tip=(674.153,342.338)
+f=86 STEPTIP E tip=(304.978,367.813) | F tip=(674.153,342.338)
+f=87 OBJ A->I_-1_-4 at (-19.46,-50.25) weapon=longsword vel=0.46
+f=87 OBJ A->I_-2_-3 at (-23.78,-35.93) weapon=longsword vel=0.46
+f=87 OBJ A->S_-1_-5 at (-16.14,-61.25) weapon=longsword vel=0.46
+f=87 STEPTIP E tip=(304.944,369.456) | F tip=(674.153,342.338)
+f=88 OBJ A->S_-2_-4 at (-32.30,-47.73) weapon=longsword vel=1.64
+f=88 STEPTIP E tip=(304.905,371.098) | F tip=(674.056,342.259)
+f=89 OBJ A->I_-3_-4 at (-48.20,-42.06) weapon=longsword vel=3.27
+f=89 OBJ A->S_-3_-3 at (-43.48,-32.36) weapon=longsword vel=3.27
+f=89 OBJ A->S_-3_-5 at (-52.92,-51.76) weapon=longsword vel=3.27
+f=89 STEPTIP E tip=(304.794,373.248) | F tip=(674.056,342.259)
+f=90 OBJ A->I_-3_-2 at (-57.78,-8.63) weapon=longsword vel=5.32
+f=90 OBJ A->I_-4_-3 at (-58.03,-8.72) weapon=longsword vel=5.32
+f=90 OBJ A->S_-4_-4 at (-61.92,-10.15) weapon=longsword vel=5.32
+f=90 STEPTIP E tip=(304.657,375.390) | F tip=(674.056,342.259)
+f=90 WTIP A (-87.34,-19.51) B (6.35,11.81) C (21.40,8.02) D (-9.07,164.93) E (304.66,375.39) F (674.06,342.26)
+f=91 OBJ A->I_-6_-1 at (-72.92,-8.41) weapon=longsword vel=7.83
+f=91 OBJ A->I_-7_-2 at (-87.07,-12.04) weapon=longsword vel=7.83
+f=91 OBJ A->S_-5_-1 at (-61.66,-5.52) weapon=longsword vel=7.83
+f=91 STEPTIP E tip=(304.496,377.524) | F tip=(673.958,342.179)
+f=92 OBJ A->I_-5_0 at (-61.32,3.01) weapon=longsword vel=10.81
+f=92 OBJ A->S_-7_-1 at (-84.65,1.92) weapon=longsword vel=10.81
+f=92 STEPTIP E tip=(304.310,379.648) | F tip=(673.958,342.179)
+f=93 OBJ A->I_-7_0 at (-78.82,19.86) weapon=longsword vel=14.24
+f=93 OBJ A->S_-6_0 at (-67.59,16.93) weapon=longsword vel=14.24
+f=93 STEPTIP E tip=(304.100,381.762) | F tip=(673.958,342.179)
+f=94 OBJ A->I_-7_2 at (-71.45,41.11) weapon=longsword vel=18.12
+f=94 OBJ A->S_-5_1 at (-56.68,30.28) weapon=longsword vel=18.12
+f=94 OBJ B->I_2_-1 at (20.24,-13.98) weapon=spear vel=0.11
+f=94 OBJ B->S_2_-2 at (25.18,-23.38) weapon=spear vel=0.11
+f=94 OBJ B->S_3_-3 at (32.68,-37.67) weapon=spear vel=0.11
+f=94 STEPTIP E tip=(303.866,383.865) | F tip=(673.864,342.137)
+f=95 OBJ A->I_-6_3 at (-45.58,49.13) weapon=longsword vel=22.47
+f=95 OBJ A->I_-7_4 at (-52.74,63.54) weapon=longsword vel=22.47
+f=95 OBJ A->S_-5_3 at (-43.98,45.90) weapon=longsword vel=22.47
+f=95 OBJ A->S_-6_4 at (-50.37,58.75) weapon=longsword vel=22.47
+f=95 STEPTIP E tip=(303.609,385.907) | F tip=(673.864,342.137)
+f=96 OBJ A->I_-4_5 at (-42.16,61.76) weapon=longsword vel=27.27
+f=96 OBJ A->I_-5_6 at (-46.47,76.07) weapon=longsword vel=27.27
+f=96 OBJ A->S_-4_4 at (-38.84,50.76) weapon=longsword vel=27.27
+f=96 STEPTIP E tip=(303.329,387.935) | F tip=(673.864,342.137)
+f=97 OBJ A->I_-3_4 at (-48.45,43.22) weapon=longsword vel=32.53
+f=97 OBJ A->S_-3_5 at (-52.53,49.90) weapon=longsword vel=32.53
+f=97 OBJ A->S_-4_6 at (-61.13,63.97) weapon=longsword vel=32.53
+f=97 STEPTIP E tip=(303.027,389.950) | F tip=(673.772,342.115)
+f=98 OBJ A->S_-5_5 at (-72.51,45.81) weapon=longsword vel=38.24
+f=98 STEPTIP E tip=(302.704,391.950) | F tip=(673.772,342.115)
+f=99 STEPTIP E tip=(304.115,393.909) | F tip=(673.772,342.115)
+f=99 CLASH B C
+f=100 OBJ A->S_-6_2 at (-74.11,7.03) weapon=longsword vel=51.04
+f=100 OBJ C->I_2_1 at (24.78,11.10) weapon=dagger vel=0.46
+f=100 STEPTIP E tip=(313.393,395.967) | F tip=(673.682,342.093)
+f=100 WTIP A (-97.50,9.93) B (15.97,9.53) C (22.45,9.08) D (-9.30,165.16) E (313.39,395.97) F (673.68,342.09)
+f=100 CLASH B C
+f=101 OBJ A->I_-6_1 at (-68.34,-8.60) weapon=longsword vel=58.13
+f=101 OBJ A->I_-8_1 at (-91.60,-12.74) weapon=longsword vel=58.13
+f=101 OBJ A->S_-7_1 at (-79.97,-10.67) weapon=longsword vel=58.13
+f=101 OBJ B->S_2_0 at (20.90,-1.08) weapon=spear vel=4.30
+f=101 STEPTIP E tip=(332.144,394.188) | F tip=(673.422,342.066)
+f=101 CLASH B C
+f=102 OBJ A->I_-8_-1 at (-84.77,-33.82) weapon=longsword vel=65.68
+f=102 STEPTIP E tip=(353.304,384.033) | F tip=(671.565,342.055)
+f=103 OBJ A->I_-5_-2 at (-52.90,-33.15) weapon=longsword vel=73.68
+f=103 OBJ A->S_-6_-2 at (-58.07,-38.22) weapon=longsword vel=73.68
+f=103 OBJ A->S_-7_-3 at (-70.20,-50.09) weapon=longsword vel=73.68
+f=103 OBJ B->I_3_-4 at (36.64,-46.39) weapon=spear vel=6.48
+f=103 STEPTIP E tip=(366.065,371.605) | F tip=(667.656,342.042)
+f=104 OBJ A->S_-5_-3 at (-43.70,-44.83) weapon=longsword vel=26.38
+f=104 OBJ A->S_-6_-4 at (-51.44,-59.13) weapon=longsword vel=26.38
+f=104 STEPTIP E tip=(372.870,360.268) | F tip=(664.237,341.983)
+f=105 OBJ A->I_-4_-5 at (-32.83,-63.02) weapon=longsword vel=51.04
+f=105 OBJ A->I_-5_-6 at (-35.59,-76.86) weapon=longsword vel=51.04
+f=105 OBJ C->S_3_1 at (35.01,15.92) weapon=dagger vel=10.91
+f=105 STEPTIP E tip=(376.500,347.684) | F tip=(662.230,341.299)
+f=105 TIP C (-19.49,-52.49)
+f=106 OBJ A->I_-3_-6 at (-14.58,-69.79) weapon=longsword vel=56.23
+f=106 STEPTIP E tip=(376.743,334.672) | F tip=(658.168,338.435)
+f=106 TIP A (9.49,-79.71)
+f=107 OBJ B->I_3_-2 at (31.98,-24.87) weapon=spear vel=12.15
+f=107 STEPTIP E tip=(378.155,326.892) | F tip=(654.264,333.949)
+f=108 OBJ A->S_0_-4 at (-2.87,-50.61) weapon=longsword vel=73.77
+f=108 STEPTIP E tip=(378.587,319.115) | F tip=(652.236,329.635)
+f=109 STEPTIP E tip=(377.477,311.005) | F tip=(651.798,327.825)
+f=110 STEPTIP E tip=(374.728,302.876) | F tip=(651.877,328.052)
+f=110 WTIP A (1.79,-81.01) B (29.50,1.53) C (9.49,10.07) D (10.66,156.50) E (374.73,302.88) F (651.88,328.05)
+f=111 STEPTIP E tip=(370.314,295.063) | F tip=(651.872,328.058)
+f=112 STEPTIP E tip=(364.287,287.907) | F tip=(651.868,328.064)
+f=112 TIP F (-18.07,-48.14)
+f=113 SHOT F origin=(651.86,328.07) dir=(-0.9989,0.0470) weapon=pistol
+f=113 STEPTIP E tip=(356.771,281.733) | F tip=(651.863,328.070)
+f=114 STEPTIP E tip=(347.965,276.836) | F tip=(657.778,335.225)
+f=115 STEPTIP E tip=(346.071,277.056) | F tip=(665.269,338.767)
+f=116 OBJ A->I_-2_-5 at (-22.42,-59.97) weapon=longsword vel=47.46
+f=116 OBJ A->S_-2_-6 at (-22.22,-71.97) weapon=longsword vel=47.46
+f=116 STEPTIP E tip=(385.358,305.698) | F tip=(659.552,336.655)
+f=117 STEPTIP E tip=(401.133,354.659) | F tip=(656.791,335.123)
+f=118 STEPTIP E tip=(385.311,403.886) | F tip=(654.996,333.764)
+f=119 STEPTIP E tip=(345.293,434.915) | F tip=(653.105,331.574)
+f=119 TIP E (-9.17,-86.07)
+f=120 STEPTIP E tip=(309.173,439.672) | F tip=(652.936,331.295)
+f=120 WTIP A (-25.90,-79.17) B (39.98,8.97) C (21.74,8.14) D (18.51,143.82) E (309.17,439.67) F (652.94,331.30)
+f=120 TIP D (18.52,-46.17)
+f=121 SHOT D origin=(18.52,143.83) dir=(-0.0028,-1.0000) weapon=shortbow
+f=121 STEPTIP E tip=(286.938,433.955) | F tip=(653.437,332.157)
+f=122 OBJ B->I_4_-3 at (44.26,-10.36) weapon=spear vel=0.08
+f=122 OBJ B->S_4_2 at (43.36,23.88) weapon=spear vel=0.08
+f=122 STEPTIP E tip=(268.217,422.029) | F tip=(654.596,333.691)
+f=122 TIP B (-29.41,-131.59)
+f=123 OBJ B->I_4_3 at (30.29,35.16) weapon=spear vel=4.07
+f=123 STEPTIP E tip=(254.731,405.356) | F tip=(656.555,335.585)
+f=124 OBJ B->S_3_1 at (30.56,11.53) weapon=spear vel=5.88
+f=124 STEPTIP E tip=(247.644,385.858) | F tip=(659.332,337.523)
+f=125 OBJ B->I_2_3 at (26.28,36.29) weapon=spear vel=6.18
+f=125 OBJ B->S_2_4 at (24.80,48.10) weapon=spear vel=6.18
+f=125 STEPTIP E tip=(247.644,387.138) | F tip=(662.738,339.234)
+f=126 OBJ B->S_2_2 at (25.67,24.28) weapon=spear vel=5.65
+f=126 STEPTIP E tip=(248.984,391.881) | F tip=(666.375,340.545)
+f=127 OBJ B->I_2_1 at (27.20,12.55) weapon=spear vel=4.99
+f=127 STEPTIP E tip=(250.555,396.519) | F tip=(669.699,341.406)
+f=128 STEPTIP E tip=(252.349,401.038) | F tip=(672.105,341.871)
+f=129 OBJ A->S_-1_-3 at (-8.50,-35.69) weapon=longsword vel=1.17
+f=129 STEPTIP E tip=(254.356,405.423) | F tip=(673.018,342.022)
+f=130 STEPTIP E tip=(256.565,409.660) | F tip=(673.013,342.031)
+f=130 WTIP A (2.94,-64.84) B (19.91,43.71) C (22.00,8.10) D (7.85,148.34) E (256.57,409.66) F (673.01,342.03)
+f=131 STEPTIP E tip=(258.965,413.736) | F tip=(673.008,342.040)
+f=132 STEPTIP E tip=(261.542,417.639) | F tip=(673.002,342.049)
+f=133 STEPTIP E tip=(264.285,421.359) | F tip=(672.995,342.058)
+f=134 STEPTIP E tip=(267.178,424.884) | F tip=(672.989,342.068)
+f=135 STEPTIP E tip=(270.209,428.206) | F tip=(672.996,342.078)
+f=136 STEPTIP E tip=(273.360,431.317) | F tip=(673.003,342.089)
+f=137 STEPTIP E tip=(276.618,434.210) | F tip=(673.012,342.100)
+f=138 OBJ B->S_1_3 at (15.59,36.78) weapon=spear vel=1.89
+f=138 STEPTIP E tip=(279.966,436.879) | F tip=(673.012,342.100)
+f=139 STEPTIP E tip=(283.388,439.320) | F tip=(673.012,342.100)
+f=140 STEPTIP E tip=(286.869,441.531) | F tip=(673.044,342.140)
+f=140 WTIP A (4.84,-62.51) B (14.44,34.76) C (21.90,7.96) D (-9.29,165.22) E (286.87,441.53) F (673.04,342.14)
+f=141 STEPTIP E tip=(290.391,443.508) | F tip=(673.044,342.140)
+f=142 OBJ B->I_1_2 at (15.86,25.39) weapon=spear vel=1.18
+f=142 STEPTIP E tip=(293.938,445.250) | F tip=(673.044,342.140)
+f=143 STEPTIP E tip=(297.494,446.759) | F tip=(673.085,342.187)
+f=144 STEPTIP E tip=(301.043,448.034) | F tip=(673.085,342.187)
+f=145 STEPTIP E tip=(301.131,449.466) | F tip=(673.085,342.187)
+f=146 STEPTIP E tip=(301.302,451.278) | F tip=(673.135,342.239)
+f=147 STEPTIP E tip=(301.436,453.501) | F tip=(673.135,342.239)
+f=148 STEPTIP E tip=(301.550,455.820) | F tip=(673.135,342.239)
+f=149 STEPTIP E tip=(301.573,458.171) | F tip=(673.192,342.297)
+f=150 STEPTIP E tip=(301.496,460.384) | F tip=(673.192,342.297)
+f=150 WTIP A (4.11,-62.59) B (8.18,23.07) C (21.76,7.77) D (-9.72,166.29) E (301.50,460.38) F (673.19,342.30)
+f=151 STEPTIP E tip=(301.345,462.272) | F tip=(673.192,342.297)
+f=152 STEPTIP E tip=(301.175,463.831) | F tip=(673.256,342.359)
+f=153 STEPTIP E tip=(301.002,465.375) | F tip=(673.256,342.359)
+f=154 STEPTIP E tip=(301.175,466.391) | F tip=(673.256,342.359)
+f=155 STEPTIP E tip=(301.345,467.403) | F tip=(673.326,342.426)
+f=156 STEPTIP E tip=(301.512,468.412) | F tip=(673.326,342.426)
+f=157 STEPTIP E tip=(301.676,469.419) | F tip=(673.326,342.426)
+f=158 STEPTIP E tip=(301.837,470.422) | F tip=(673.401,342.497)
+f=159 STEPTIP E tip=(301.994,471.422) | F tip=(673.401,342.497)
+f=160 STEPTIP E tip=(302.359,472.014) | F tip=(673.401,342.497)
+f=160 WTIP A (3.36,-62.65) B (3.29,13.36) C (21.53,7.45) D (-9.67,166.39) E (302.36,472.01) F (673.40,342.50)
+f=161 STEPTIP E tip=(302.704,472.590) | F tip=(673.481,342.570)
+f=162 STEPTIP E tip=(303.027,473.150) | F tip=(673.481,342.570)
+f=163 STEPTIP E tip=(303.329,473.695) | F tip=(673.481,342.570)
+f=164 STEPTIP E tip=(303.609,474.227) | F tip=(673.565,342.646)
+f=165 STEPTIP E tip=(303.866,474.745) | F tip=(673.565,342.646)
+f=166 STEPTIP E tip=(304.100,475.202) | F tip=(673.565,342.646)
+f=167 STEPTIP E tip=(304.496,474.804) | F tip=(673.652,342.724)
+f=168 STEPTIP E tip=(304.657,475.230) | F tip=(673.652,342.724)
+f=169 STEPTIP E tip=(304.724,475.345) | F tip=(673.652,342.724)
+f=170 STEPTIP E tip=(312.638,471.924) | F tip=(673.742,342.804)
+f=170 WTIP A (2.62,-62.69) B (3.20,13.30) C (21.34,7.19) D (-9.52,166.24) E (312.64,471.92) F (673.74,342.80)
+f=171 STEPTIP E tip=(320.136,467.579) | F tip=(673.742,342.804)
+f=172 OBJ A->S_-1_-3 at (-13.71,-36.32) weapon=longsword vel=0.46
+f=172 OBJ A->S_0_-4 at (-11.13,-50.09) weapon=longsword vel=0.46
+f=172 STEPTIP E tip=(327.177,462.784) | F tip=(673.742,342.804)
+f=173 OBJ A->I_-1_-4 at (-22.90,-47.57) weapon=longsword vel=1.64
+f=173 OBJ A->S_-1_-5 at (-23.37,-59.56) weapon=longsword vel=1.64
+f=173 STEPTIP E tip=(333.639,457.103) | F tip=(673.833,342.884)
+f=174 OBJ A->I_-2_-3 at (-34.23,-32.97) weapon=longsword vel=3.27
+f=174 OBJ A->I_-2_-5 at (-41.81,-53.39) weapon=longsword vel=3.27
+f=174 OBJ A->S_-2_-4 at (-37.89,-42.84) weapon=longsword vel=3.27
+f=174 STEPTIP E tip=(339.411,450.628) | F tip=(673.833,342.884)
+f=175 OBJ A->I_-3_-4 at (-54.18,-29.67) weapon=longsword vel=5.32
+f=175 OBJ A->I_-4_-5 at (-66.23,-41.62) weapon=longsword vel=5.32
+f=175 OBJ A->S_-3_-3 at (-48.37,-23.90) weapon=longsword vel=5.32
+f=175 STEPTIP E tip=(344.399,443.463) | F tip=(673.833,342.884)
+f=176 OBJ A->S_-4_-2 at (-59.67,-6.90) weapon=longsword vel=7.83
+f=176 OBJ A->S_-5_-3 at (-67.53,-9.10) weapon=longsword vel=7.83
+f=176 OBJ A->S_-6_-4 at (-81.78,-13.09) weapon=longsword vel=7.83
+f=176 STEPTIP E tip=(348.523,435.726) | F tip=(673.925,342.964)
+f=177 OBJ A->I_-6_-1 at (-62.21,18.06) weapon=longsword vel=10.81
+f=177 OBJ A->S_-5_-1 at (-62.21,18.06) weapon=longsword vel=10.81
+f=177 OBJ A->S_-7_-1 at (-72.93,21.59) weapon=longsword vel=10.81
+f=177 STEPTIP E tip=(351.721,427.540) | F tip=(673.925,342.964)
+f=178 OBJ A->I_-7_2 at (-66.84,43.68) weapon=longsword vel=14.24
+f=178 OBJ A->S_-6_2 at (-60.02,37.74) weapon=longsword vel=14.24
+f=178 STEPTIP E tip=(354.620,419.331) | F tip=(673.925,342.964)
+f=179 OBJ A->S_-5_3 at (-46.87,44.73) weapon=longsword vel=18.12
+f=179 OBJ A->S_-6_4 at (-54.76,58.15) weapon=longsword vel=18.12
+f=179 OBJ B->S_2_-2 at (24.72,-23.60) weapon=spear vel=0.11
+f=179 STEPTIP E tip=(356.588,410.756) | F tip=(674.023,342.986)
+f=180 OBJ A->I_-5_6 at (-38.73,76.05) weapon=longsword vel=22.47
+f=180 OBJ A->S_-4_4 at (-34.26,52.57) weapon=longsword vel=22.47
+f=180 OBJ A->S_-5_5 at (-36.53,64.47) weapon=longsword vel=22.47
+f=180 OBJ B->I_2_-1 at (20.28,-13.93) weapon=spear vel=0.38
+f=180 OBJ B->S_3_-3 at (32.35,-37.19) weapon=spear vel=0.38
+f=180 STEPTIP E tip=(357.578,401.942) | F tip=(674.023,342.986)
+f=180 WTIP A (-40.15,83.51) B (6.44,12.74) C (21.17,7.08) D (-9.37,166.07) E (357.58,401.94) F (674.02,342.99)
+f=181 OBJ A->I_-3_6 at (-41.98,70.48) weapon=longsword vel=27.27
+f=181 OBJ A->S_-3_5 at (-39.12,59.21) weapon=longsword vel=27.27
+f=181 OBJ A->S_-3_7 at (-44.82,81.63) weapon=longsword vel=27.27
+f=181 STEPTIP E tip=(357.563,393.018) | F tip=(674.023,342.986)
+f=182 OBJ A->S_-4_6 at (-61.13,63.97) weapon=longsword vel=32.53
+f=182 STEPTIP E tip=(356.530,384.120) | F tip=(674.121,343.008)
+f=183 STEPTIP E tip=(354.488,375.383) | F tip=(674.121,343.008)
+f=184 STEPTIP E tip=(352.118,365.202) | F tip=(674.121,343.008)
+f=184 CLASH B C
+f=185 OBJ C->I_2_1 at (24.97,10.90) weapon=dagger vel=0.46
+f=185 STEPTIP E tip=(345.518,348.740) | F tip=(674.217,343.028)
+f=185 CLASH B C
+f=186 OBJ A->I_-6_1 at (-68.34,-8.60) weapon=longsword vel=58.13
+f=186 OBJ A->I_-8_1 at (-91.60,-12.74) weapon=longsword vel=58.13
+f=186 OBJ A->S_-7_1 at (-79.97,-10.67) weapon=longsword vel=58.13
+f=186 OBJ B->S_2_0 at (20.55,-1.21) weapon=spear vel=4.30
+f=186 STEPTIP E tip=(327.287,328.526) | F tip=(673.984,343.008)
+f=186 CLASH B C
+f=187 OBJ A->I_-8_-1 at (-84.77,-33.82) weapon=longsword vel=65.68
+f=187 STEPTIP E tip=(296.551,317.028) | F tip=(672.254,343.143)
+f=188 OBJ A->I_-5_-2 at (-52.90,-33.15) weapon=longsword vel=73.68
+f=188 OBJ A->S_-6_-2 at (-58.07,-38.22) weapon=longsword vel=73.68
+f=188 OBJ A->S_-7_-3 at (-70.20,-50.09) weapon=longsword vel=73.68
+f=188 OBJ B->I_3_-4 at (36.24,-46.35) weapon=spear vel=6.48
+f=188 STEPTIP E tip=(268.507,320.334) | F tip=(668.820,343.684)
+f=189 OBJ C->S_3_1 at (34.87,15.70) weapon=dagger vel=7.91
+f=189 STEPTIP E tip=(247.609,331.975) | F tip=(666.236,344.605)
+f=190 OBJ A->I_-5_-6 at (-35.59,-76.86) weapon=longsword vel=51.04
+f=190 OBJ A->S_-4_-4 at (-30.53,-51.48) weapon=longsword vel=51.04
+f=190 STEPTIP E tip=(232.370,350.017) | F tip=(664.984,344.848)
+f=190 WTIP A (-36.13,-79.58) B (22.63,5.91) C (33.38,15.34) D (5.68,159.06) E (232.37,350.02) F (664.98,344.85)
+f=190 TIP C (-19.30,-52.45)
+f=191 OBJ A->I_-3_-6 at (-14.58,-69.79) weapon=longsword vel=56.23
+f=191 OBJ A->S_-3_-5 at (-15.81,-57.91) weapon=longsword vel=56.23
+f=191 STEPTIP E tip=(224.707,371.998) | F tip=(661.251,342.948)
+f=191 TIP A (9.49,-79.71)
+f=192 OBJ B->I_3_-2 at (31.63,-24.95) weapon=spear vel=12.15
+f=192 STEPTIP E tip=(221.311,389.789) | F tip=(657.276,339.336)
+f=193 STEPTIP E tip=(221.413,403.445) | F tip=(654.934,335.480)
+f=194 STEPTIP E tip=(222.523,411.555) | F tip=(654.252,333.610)
+f=195 STEPTIP E tip=(225.272,419.684) | F tip=(654.147,333.383)
+f=196 STEPTIP E tip=(229.686,427.497) | F tip=(654.154,333.377)
+f=197 STEPTIP E tip=(235.713,434.653) | F tip=(654.161,333.371)
+f=197 TIP F (-23.37,-45.83)
+f=198 SHOT F origin=(654.17,333.37) dir=(-0.9922,0.1248) weapon=pistol
+f=198 STEPTIP E tip=(243.229,440.827) | F tip=(654.168,333.365)
+f=199 STEPTIP E tip=(252.035,445.724) | F tip=(659.964,338.743)
+f=200 STEPTIP E tip=(253.929,445.503) | F tip=(667.714,341.734)
+f=200 WTIP A (-18.10,-81.43) B (35.11,-3.21) C (19.40,7.40) D (17.55,146.25) E (253.93,445.50) F (667.71,341.73)
+f=201 OBJ A->S_-2_-6 at (-22.22,-71.97) weapon=longsword vel=47.46
+f=201 STEPTIP E tip=(214.642,416.862) | F tip=(661.864,340.018)
+f=202 STEPTIP E tip=(198.867,367.901) | F tip=(659.006,338.671)
+f=203 STEPTIP E tip=(214.689,318.674) | F tip=(657.089,337.368)
+f=204 STEPTIP E tip=(254.707,287.645) | F tip=(654.958,335.124)
+f=204 TIP E (-9.17,-86.07)
+f=205 STEPTIP E tip=(290.827,282.887) | F tip=(654.639,334.576)
+f=205 TIP D (19.19,-46.20)
+f=206 SHOT D origin=(19.19,143.80) dir=(-0.0065,-1.0000) weapon=shortbow
+f=206 STEPTIP E tip=(313.061,288.605) | F tip=(655.023,335.062)
+f=207 OBJ B->I_4_-3 at (44.02,-10.39) weapon=spear vel=0.08
+f=207 STEPTIP E tip=(331.783,300.531) | F tip=(656.062,336.152)
+f=207 TIP B (-29.19,-131.54)
+f=208 OBJ B->S_4_2 at (30.63,23.17) weapon=spear vel=4.07
+f=208 STEPTIP E tip=(345.269,317.204) | F tip=(657.882,337.571)
+f=209 OBJ B->S_3_1 at (30.34,11.51) weapon=spear vel=5.88
+f=209 STEPTIP E tip=(352.356,336.701) | F tip=(660.493,339.046)
+f=210 OBJ B->I_2_3 at (26.08,36.26) weapon=spear vel=6.18
+f=210 OBJ B->S_2_4 at (24.59,48.07) weapon=spear vel=6.18
+f=210 STEPTIP E tip=(352.356,335.421) | F tip=(663.716,340.347)
+f=210 WTIP A (-10.59,-74.17) B (24.40,49.64) C (20.74,6.98) D (20.12,145.17) E (352.36,335.42) F (663.72,340.35)
+f=211 OBJ B->S_2_2 at (25.48,24.24) weapon=spear vel=5.65
+f=211 STEPTIP E tip=(351.016,330.679) | F tip=(667.171,341.332)
+f=212 OBJ B->I_2_1 at (27.02,12.52) weapon=spear vel=4.99
+f=212 STEPTIP E tip=(349.445,326.041) | F tip=(670.340,341.966)
+f=213 STEPTIP E tip=(347.651,321.522) | F tip=(672.644,342.294)
+f=214 STEPTIP E tip=(345.644,317.137) | F tip=(673.528,342.389)
+f=215 STEPTIP E tip=(343.435,312.900) | F tip=(673.608,342.418)
+f=216 STEPTIP E tip=(341.035,308.823) | F tip=(673.803,342.505)
+f=217 STEPTIP E tip=(338.458,304.920) | F tip=(674.071,342.626)
+f=218 STEPTIP E tip=(335.715,301.201) | F tip=(674.368,342.756)
+f=219 STEPTIP E tip=(332.822,297.676) | F tip=(674.632,342.874)
+f=220 STEPTIP E tip=(329.791,294.354) | F tip=(674.833,342.959)
+f=220 WTIP A (4.80,-62.98) B (17.20,39.60) C (20.76,7.07) D (-3.97,158.96) E (329.79,294.35) F (674.83,342.96)
+f=221 STEPTIP E tip=(326.640,291.243) | F tip=(674.924,342.993)
+f=222 STEPTIP E tip=(323.382,288.350) | F tip=(674.915,342.982)
+f=223 OBJ B->S_1_3 at (15.57,36.78) weapon=spear vel=1.89
+f=223 STEPTIP E tip=(320.034,285.681) | F tip=(674.915,342.982)
+f=224 STEPTIP E tip=(316.611,283.239) | F tip=(674.915,342.982)
+f=225 STEPTIP E tip=(313.131,281.029) | F tip=(674.873,342.941)
+f=226 STEPTIP E tip=(309.609,279.052) | F tip=(674.873,342.941)
+f=227 OBJ B->I_1_2 at (15.90,25.41) weapon=spear vel=1.18
+f=227 STEPTIP E tip=(306.062,277.310) | F tip=(674.873,342.941)
+f=228 STEPTIP E tip=(302.506,275.801) | F tip=(674.822,342.895)
+f=229 STEPTIP E tip=(298.957,274.526) | F tip=(674.822,342.895)
+f=230 STEPTIP E tip=(298.720,273.503) | F tip=(674.822,342.895)
+f=230 WTIP A (4.48,-62.55) B (11.50,29.24) C (20.91,7.31) D (-8.82,164.90) E (298.72,273.50) F (674.82,342.89)
+f=231 STEPTIP E tip=(298.169,272.748) | F tip=(674.763,342.842)
+f=232 STEPTIP E tip=(297.510,271.958) | F tip=(674.763,342.842)
+f=233 STEPTIP E tip=(296.884,270.921) | F tip=(674.763,342.842)
+f=234 STEPTIP E tip=(296.394,269.522) | F tip=(674.697,342.785)
+f=235 STEPTIP E tip=(296.122,267.758) | F tip=(674.697,342.785)
+f=236 STEPTIP E tip=(296.140,265.734) | F tip=(674.697,342.785)
+f=237 STEPTIP E tip=(296.391,263.693) | F tip=(674.623,342.723)
+f=238 STEPTIP E tip=(296.671,261.664) | F tip=(674.623,342.723)
+f=239 STEPTIP E tip=(296.973,259.650) | F tip=(674.623,342.723)
+f=240 STEPTIP E tip=(297.296,257.650) | F tip=(674.544,342.658)
+f=240 WTIP A (3.74,-62.62) B (4.92,16.33) C (21.05,7.54) D (-8.87,164.79) E (297.30,257.65) F (674.54,342.66)
+f=241 STEPTIP E tip=(297.641,255.665) | F tip=(674.544,342.658)
+f=242 STEPTIP E tip=(298.006,253.698) | F tip=(674.544,342.658)
+f=243 STEPTIP E tip=(298.163,252.138) | F tip=(674.460,342.588)
+f=244 STEPTIP E tip=(298.324,250.581) | F tip=(674.460,342.588)
+f=245 STEPTIP E tip=(298.488,249.027) | F tip=(674.460,342.588)
+f=246 STEPTIP E tip=(298.655,247.477) | F tip=(674.371,342.516)
+f=247 STEPTIP E tip=(298.825,245.929) | F tip=(674.371,342.516)
+f=248 STEPTIP E tip=(298.998,244.385) | F tip=(674.371,342.516)
+f=249 STEPTIP E tip=(298.825,243.369) | F tip=(674.279,342.441)
+f=250 STEPTIP E tip=(298.655,242.357) | F tip=(674.279,342.441)
+f=250 WTIP A (2.99,-62.67) B (6.25,11.96) C (21.21,7.80) D (-8.96,164.84) E (298.65,242.36) F (674.28,342.44)
+f=251 STEPTIP E tip=(298.488,241.347) | F tip=(674.279,342.441)
+f=252 STEPTIP E tip=(298.163,240.618) | F tip=(674.185,342.364)
+f=253 STEPTIP E tip=(298.006,239.618) | F tip=(674.185,342.364)
+f=254 STEPTIP E tip=(297.641,239.026) | F tip=(674.185,342.364)
+f=255 STEPTIP E tip=(297.296,238.450) | F tip=(674.088,342.286)
+f=256 STEPTIP E tip=(296.973,237.890) | F tip=(674.088,342.286)
+f=257 OBJ A->I_0_-3 at (-2.58,-37.66) weapon=longsword vel=0.46
+f=257 OBJ A->I_1_-4 at (5.04,-51.76) weapon=longsword vel=0.46
+f=257 STEPTIP E tip=(296.671,237.344) | F tip=(674.088,342.286)
+f=258 OBJ A->S_0_-4 at (-7.88,-50.19) weapon=longsword vel=1.64
+f=258 STEPTIP E tip=(296.391,236.813) | F tip=(673.990,342.206)
+f=259 OBJ A->I_-1_-4 at (-22.80,-47.51) weapon=longsword vel=3.27
+f=259 STEPTIP E tip=(296.134,236.295) | F tip=(673.990,342.206)
+f=260 OBJ A->I_-2_-5 at (-44.83,-49.17) weapon=longsword vel=5.32
+f=260 OBJ A->S_-2_-4 at (-39.92,-39.72) weapon=longsword vel=5.32
+f=260 OBJ A->S_-2_-6 at (-49.74,-58.62) weapon=longsword vel=5.32
+f=260 STEPTIP E tip=(295.900,235.838) | F tip=(673.990,342.206)
+f=260 WTIP A (-53.31,-65.47) B (2.67,13.44) C (21.45,8.04) D (-9.10,164.97) E (295.90,235.84) F (673.99,342.21)
+f=261 OBJ A->I_-4_-5 at (-66.23,-32.36) weapon=longsword vel=7.83
+f=261 OBJ A->S_-3_-3 at (-54.72,-24.77) weapon=longsword vel=7.83
+f=261 OBJ A->S_-4_-4 at (-60.71,-28.73) weapon=longsword vel=7.83
+f=261 STEPTIP E tip=(295.690,235.392) | F tip=(673.894,342.145)
+f=262 OBJ A->I_-5_-2 at (-64.76,-1.78) weapon=longsword vel=10.81
+f=262 OBJ A->I_-6_-3 at (-71.72,-1.72) weapon=longsword vel=10.81
+f=262 STEPTIP E tip=(295.504,234.956) | F tip=(673.894,342.145)
+f=263 OBJ A->I_-7_0 at (-75.19,20.44) weapon=longsword vel=14.24
+f=263 OBJ A->S_-6_0 at (-65.07,16.07) weapon=longsword vel=14.24
+f=263 OBJ A->S_-8_0 at (-85.31,24.80) weapon=longsword vel=14.24
+f=263 STEPTIP E tip=(295.343,234.530) | F tip=(673.894,342.145)
+f=264 OBJ A->I_-7_2 at (-70.45,39.17) weapon=longsword vel=18.12
+f=264 OBJ A->S_-6_2 at (-63.78,33.21) weapon=longsword vel=18.12
+f=264 OBJ A->S_-8_2 at (-77.13,45.14) weapon=longsword vel=18.12
+f=264 OBJ B->I_2_-1 at (26.43,-9.53) weapon=spear vel=0.11
+f=264 OBJ B->I_3_-2 at (38.53,-21.43) weapon=spear vel=0.11
+f=264 STEPTIP E tip=(295.206,234.112) | F tip=(673.802,342.122)
+f=265 OBJ A->I_-5_2 at (-48.66,39.61) weapon=longsword vel=22.47
+f=265 OBJ A->I_-6_3 at (-52.48,46.62) weapon=longsword vel=22.47
+f=265 OBJ A->I_-7_4 at (-60.25,60.92) weapon=longsword vel=22.47
+f=265 OBJ A->S_-5_3 at (-49.74,41.58) weapon=longsword vel=22.47
+f=265 STEPTIP E tip=(295.095,233.702) | F tip=(673.802,342.122)
+f=266 OBJ A->S_-4_4 at (-54.85,43.71) weapon=longsword vel=27.27
+f=266 OBJ A->S_-5_5 at (-63.62,57.73) weapon=longsword vel=27.27
+f=266 OBJ B->S_2_0 at (21.53,-2.31) weapon=spear vel=0.76
+f=266 STEPTIP E tip=(295.056,232.784) | F tip=(673.802,342.122)
+f=267 OBJ A->I_-4_3 at (-59.33,26.38) weapon=longsword vel=32.53
+f=267 OBJ A->I_-5_4 at (-70.41,35.95) weapon=longsword vel=32.53
+f=267 STEPTIP E tip=(295.022,231.867) | F tip=(673.712,342.100)
+f=268 STEPTIP E tip=(294.992,230.951) | F tip=(673.712,342.100)
+f=269 OBJ A->I_-6_1 at (-73.33,0.32) weapon=longsword vel=44.41
+f=269 STEPTIP E tip=(293.606,228.957) | F tip=(673.712,342.100)
+f=270 OBJ C->I_2_1 at (24.79,11.09) weapon=dagger vel=0.46
+f=270 STEPTIP E tip=(285.353,225.028) | F tip=(673.623,342.080)
+f=270 WTIP A (-95.88,-20.28) B (12.50,14.23) C (22.47,9.10) D (-9.34,165.21) E (285.35,225.03) F (673.62,342.08)
+f=271 OBJ A->I_-6_-1 at (-62.88,-29.26) weapon=longsword vel=58.13
+f=271 OBJ A->S_-8_-2 at (-86.60,-41.79) weapon=longsword vel=58.13
+f=271 STEPTIP E tip=(267.867,223.527) | F tip=(673.355,342.044)
+f=272 OBJ A->S_-7_-3 at (-66.17,-53.82) weapon=longsword vel=65.68
+f=272 STEPTIP E tip=(246.905,230.619) | F tip=(671.345,341.887)
+f=273 OBJ A->I_-5_-4 at (-44.69,-56.08) weapon=longsword vel=73.68
+f=273 OBJ A->I_-6_-5 at (-52.26,-70.42) weapon=longsword vel=73.68
+f=273 STEPTIP E tip=(233.935,242.154) | F tip=(666.925,341.315)
+f=274 OBJ A->I_-3_-4 at (-27.44,-53.36) weapon=longsword vel=26.38
+f=274 OBJ A->S_-4_-6 at (-31.54,-75.10) weapon=longsword vel=26.38
+f=274 OBJ B->I_2_1 at (20.95,9.98) weapon=spear vel=7.74
+f=274 OBJ B->I_4_-3 at (49.85,-33.67) weapon=spear vel=7.74
+f=274 STEPTIP E tip=(227.130,253.492) | F tip=(662.635,340.129)
+f=275 OBJ A->I_-3_-6 at (-12.12,-69.28) weapon=longsword vel=51.04
+f=275 OBJ A->S_-3_-7 at (-10.77,-81.13) weapon=longsword vel=51.04
+f=275 OBJ C->S_3_1 at (35.01,15.93) weapon=dagger vel=10.91
+f=275 STEPTIP E tip=(223.500,266.076) | F tip=(659.812,338.167)
+f=275 TIP C (-19.50,-52.49)
+f=276 OBJ A->S_-1_-5 at (0.27,-54.63) weapon=longsword vel=56.23
+f=276 STEPTIP E tip=(223.257,279.087) | F tip=(655.342,333.812)
+f=276 TIP A (9.49,-79.71)
+f=277 STEPTIP E tip=(221.845,286.867) | F tip=(651.480,327.739)
+f=278 STEPTIP E tip=(221.413,294.645) | F tip=(649.777,322.195)
+f=279 STEPTIP E tip=(222.523,302.755) | F tip=(649.499,319.748)
+f=280 STEPTIP E tip=(225.272,310.884) | F tip=(649.480,319.681)
+f=280 WTIP A (26.42,-76.60) B (27.83,10.74) C (9.49,10.07) D (10.63,156.51) E (225.27,310.88) F (649.48,319.68)
+f=281 STEPTIP E tip=(229.686,318.697) | F tip=(649.476,319.687)
+f=282 STEPTIP E tip=(235.713,325.853) | F tip=(649.472,319.693)
+f=282 TIP F (-9.70,-50.53)
+f=283 SHOT F origin=(649.47,319.70) dir=(-0.9897,-0.1432) weapon=pistol
+f=283 STEPTIP E tip=(243.229,332.027) | F tip=(649.468,319.700)
+f=284 OBJ B->S_3_1 at (33.54,8.56) weapon=spear vel=26.27
+f=284 STEPTIP E tip=(252.035,336.924) | F tip=(653.596,326.413)
+f=285 STEPTIP E tip=(253.929,336.703) | F tip=(660.245,331.361)
+f=286 STEPTIP E tip=(214.642,308.062) | F tip=(655.058,328.167)
+f=287 STEPTIP E tip=(198.867,259.101) | F tip=(652.653,326.123)
+f=288 STEPTIP E tip=(214.689,209.874) | F tip=(651.220,324.630)
+f=289 OBJ B->I_5_-4 at (55.60,-48.08) weapon=spear vel=39.63
+f=289 STEPTIP E tip=(254.707,178.845) | F tip=(649.924,322.658)
+f=289 TIP E (-9.17,-86.07)
+f=290 STEPTIP E tip=(290.827,174.087) | F tip=(650.020,323.171)
+f=290 WTIP A (-0.52,-83.30) B (35.53,21.02) C (21.76,8.13) D (18.52,143.83) E (290.83,174.09) F (650.02,323.17)
+f=290 TIP D (18.53,-46.17)
+f=291 SHOT D origin=(18.53,143.83) dir=(-0.0029,-1.0000) weapon=shortbow
+f=291 OBJ B->I_3_2 at (39.09,25.05) weapon=spear vel=6.31
+f=291 STEPTIP E tip=(313.061,179.805) | F tip=(650.672,325.116)
+f=292 OBJ B->S_3_3 at (34.48,35.47) weapon=spear vel=0.08
+f=292 STEPTIP E tip=(331.783,191.731) | F tip=(651.999,327.921)
+f=292 TIP B (-29.40,-131.58)
+f=293 STEPTIP E tip=(345.269,208.404) | F tip=(654.218,331.174)
+f=294 OBJ B->I_1_4 at (13.96,48.82) weapon=spear vel=5.88
+f=294 OBJ B->I_2_3 at (20.02,34.34) weapon=spear vel=5.88
+f=294 OBJ B->S_1_5 at (10.09,58.09) weapon=spear vel=5.88
+f=294 OBJ B->S_2_2 at (24.30,24.12) weapon=spear vel=5.88
+f=294 STEPTIP E tip=(352.356,227.901) | F tip=(657.379,334.432)
+f=295 STEPTIP E tip=(352.356,226.621) | F tip=(661.271,337.297)
+f=296 OBJ B->S_1_3 at (14.20,37.13) weapon=spear vel=5.65
+f=296 STEPTIP E tip=(351.016,221.879) | F tip=(665.433,339.505)
+f=297 STEPTIP E tip=(349.445,217.241) | F tip=(669.229,340.975)
+f=298 STEPTIP E tip=(347.651,212.722) | F tip=(671.970,341.779)
+f=299 STEPTIP E tip=(345.644,208.337) | F tip=(673.007,342.040)
+f=300 STEPTIP E tip=(343.435,204.100) | F tip=(673.001,342.049)
+f=300 WTIP A (22.59,-60.85) B (5.82,47.98) C (21.98,8.07) D (7.86,148.35) E (343.43,204.10) F (673.00,342.05)
+f=301 STEPTIP E tip=(341.035,200.024) | F tip=(672.995,342.058)
+f=302 STEPTIP E tip=(338.458,196.120) | F tip=(672.989,342.068)
+f=303 STEPTIP E tip=(335.715,192.401) | F tip=(672.995,342.078)
+f=304 STEPTIP E tip=(332.822,188.876) | F tip=(673.003,342.088)
+f=305 OBJ B->I_1_2 at (15.54,26.29) weapon=spear vel=2.54
+f=305 STEPTIP E tip=(329.791,185.554) | F tip=(673.011,342.100)
+f=306 STEPTIP E tip=(326.640,182.443) | F tip=(673.021,342.113)
+f=307 STEPTIP E tip=(323.382,179.550) | F tip=(673.032,342.126)
+f=308 STEPTIP E tip=(320.034,176.881) | F tip=(673.032,342.126)
+f=309 STEPTIP E tip=(316.611,174.439) | F tip=(673.032,342.126)
+f=310 OBJ B->I_0_3 at (3.34,37.79) weapon=spear vel=1.51
+f=310 STEPTIP E tip=(313.131,172.229) | F tip=(673.071,342.171)
+f=310 WTIP A (23.68,-58.06) B (3.34,37.79) C (21.87,7.92) D (-9.28,165.23) E (313.13,172.23) F (673.07,342.17)
+f=311 STEPTIP E tip=(309.609,170.252) | F tip=(673.071,342.171)
+f=312 STEPTIP E tip=(306.062,168.510) | F tip=(673.071,342.171)
+f=313 STEPTIP E tip=(302.506,167.001) | F tip=(673.117,342.221)
+f=314 STEPTIP E tip=(298.957,165.726) | F tip=(673.117,342.221)
+f=315 STEPTIP E tip=(298.701,164.756) | F tip=(673.117,342.221)
+f=316 STEPTIP E tip=(298.043,164.358) | F tip=(673.172,342.277)
+f=317 STEPTIP E tip=(297.174,164.434) | F tip=(673.172,342.277)
+f=318 OBJ B->S_0_2 at (2.57,26.28) weapon=spear vel=0.42
+f=318 STEPTIP E tip=(296.296,164.829) | F tip=(673.172,342.277)
+f=319 STEPTIP E tip=(295.634,164.750) | F tip=(673.234,342.338)
+f=320 STEPTIP E tip=(295.187,164.233) | F tip=(673.234,342.338)
+f=320 WTIP A (23.00,-58.35) B (0.94,24.74) C (21.72,7.72) D (-9.71,166.32) E (295.19,164.23) F (673.23,342.34)
+f=321 STEPTIP E tip=(294.998,163.096) | F tip=(673.234,342.338)
+f=322 STEPTIP E tip=(295.022,161.467) | F tip=(673.302,342.404)
+f=323 STEPTIP E tip=(295.056,159.824) | F tip=(673.302,342.404)
+f=324 STEPTIP E tip=(295.095,158.182) | F tip=(673.302,342.404)
+f=325 STEPTIP E tip=(295.206,156.032) | F tip=(673.376,342.473)
+f=326 STEPTIP E tip=(295.343,153.890) | F tip=(673.376,342.473)
+f=327 STEPTIP E tip=(295.504,151.756) | F tip=(673.376,342.473)
+f=328 STEPTIP E tip=(295.690,149.632) | F tip=(673.454,342.545)
+f=329 STEPTIP E tip=(295.900,147.518) | F tip=(673.454,342.545)
+f=330 STEPTIP E tip=(296.134,145.415) | F tip=(673.454,342.545)
+f=330 WTIP A (22.31,-58.63) B (-0.77,14.01) C (21.49,7.40) D (-9.65,166.37) E (296.13,145.42) F (673.45,342.55)
+f=331 STEPTIP E tip=(296.391,143.373) | F tip=(673.537,342.621)
+f=332 STEPTIP E tip=(296.671,141.344) | F tip=(673.537,342.621)
+f=333 STEPTIP E tip=(296.973,139.330) | F tip=(673.537,342.621)
+f=334 STEPTIP E tip=(297.296,137.330) | F tip=(673.623,342.698)
+f=335 STEPTIP E tip=(297.113,137.534) | F tip=(673.623,342.698)
+f=336 STEPTIP E tip=(288.997,138.086) | F tip=(673.623,342.698)
+f=337 STEPTIP E tip=(280.261,141.112) | F tip=(673.712,342.777)
+f=338 STEPTIP E tip=(271.797,145.278) | F tip=(673.712,342.777)
+f=339 STEPTIP E tip=(263.753,150.542) | F tip=(673.712,342.777)
+f=340 STEPTIP E tip=(256.273,156.843) | F tip=(673.802,342.857)
+f=340 WTIP A (21.62,-58.91) B (-0.85,13.95) C (21.30,7.15) D (-9.49,166.21) E (256.27,156.84) F (673.80,342.86)
+f=341 STEPTIP E tip=(249.489,164.101) | F tip=(673.802,342.857)
+f=342 OBJ A->I_0_-3 at (-2.58,-37.66) weapon=longsword vel=0.46
+f=342 OBJ A->I_1_-4 at (5.04,-51.76) weapon=longsword vel=0.46
+f=342 STEPTIP E tip=(243.525,172.220) | F tip=(673.802,342.857)
+f=343 OBJ A->S_0_-4 at (-7.88,-50.19) weapon=longsword vel=1.64
+f=343 STEPTIP E tip=(238.779,181.648) | F tip=(673.894,342.937)
+f=344 OBJ A->I_-1_-4 at (-22.80,-47.51) weapon=longsword vel=3.27
+f=344 STEPTIP E tip=(235.199,191.610) | F tip=(673.894,342.937)
+f=345 OBJ A->I_-2_-5 at (-33.63,-58.61) weapon=longsword vel=5.32
+f=345 OBJ A->S_-2_-4 at (-31.93,-46.86) weapon=longsword vel=5.32
+f=345 OBJ A->S_-2_-6 at (-34.79,-66.68) weapon=longsword vel=5.32
+f=345 STEPTIP E tip=(232.840,201.942) | F tip=(673.894,342.937)
+f=346 OBJ A->I_-3_-4 at (-49.88,-35.47) weapon=longsword vel=7.83
+f=346 OBJ A->S_-3_-5 at (-55.85,-42.07) weapon=longsword vel=7.83
+f=346 STEPTIP E tip=(231.738,212.471) | F tip=(673.990,342.979)
+f=347 OBJ A->I_-4_-3 at (-54.24,-26.42) weapon=longsword vel=10.81
+f=347 OBJ A->I_-5_-4 at (-68.16,-35.49) weapon=longsword vel=10.81
+f=347 STEPTIP E tip=(231.901,223.027) | F tip=(673.990,342.979)
+f=348 OBJ A->I_-5_-2 at (-61.78,-18.60) weapon=longsword vel=14.24
+f=348 OBJ A->I_-6_-3 at (-73.59,-22.50) weapon=longsword vel=14.24
+f=348 OBJ A->S_-4_-2 at (-50.96,-15.03) weapon=longsword vel=14.24
+f=348 OBJ A->S_-5_-3 at (-65.36,-19.78) weapon=longsword vel=14.24
+f=348 STEPTIP E tip=(233.316,233.436) | F tip=(673.990,342.979)
+f=349 OBJ A->I_-4_-1 at (-48.43,-9.42) weapon=longsword vel=18.12
+f=349 OBJ A->S_-6_-2 at (-73.73,-13.64) weapon=longsword vel=18.12
+f=349 OBJ B->I_2_-1 at (25.95,-9.93) weapon=spear vel=0.11
+f=349 OBJ B->I_3_-2 at (38.30,-21.56) weapon=spear vel=0.11
+f=349 STEPTIP E tip=(236.394,243.614) | F tip=(674.088,343.001)
+f=350 OBJ A->I_-6_-1 at (-72.15,-5.60) weapon=longsword vel=22.47
+f=350 OBJ A->S_-5_-1 at (-60.15,-5.33) weapon=longsword vel=22.47
+f=350 STEPTIP E tip=(240.648,253.177) | F tip=(674.088,343.001)
+f=350 WTIP A (-80.87,-5.80) B (2.46,14.39) C (21.14,7.06) D (-9.33,166.02) E (240.65,253.18) F (674.09,343.00)
+f=351 OBJ A->I_-5_0 at (-59.91,0.75) weapon=longsword vel=27.27
+f=351 OBJ A->S_-4_0 at (-51.40,-0.27) weapon=longsword vel=27.27
+f=351 OBJ B->S_2_0 at (21.23,-2.61) weapon=spear vel=0.76
+f=351 STEPTIP E tip=(245.962,261.969) | F tip=(674.088,343.001)
+f=352 OBJ A->I_-7_0 at (-80.61,12.66) weapon=longsword vel=32.53
+f=352 OBJ A->S_-6_0 at (-69.41,9.67) weapon=longsword vel=32.53
+f=352 STEPTIP E tip=(252.204,269.859) | F tip=(674.185,343.021)
+f=353 OBJ A->I_-6_1 at (-69.39,18.12) weapon=longsword vel=38.24
+f=353 OBJ A->S_-5_1 at (-59.24,13.79) weapon=longsword vel=38.24
+f=353 OBJ A->S_-7_1 at (-79.53,22.46) weapon=longsword vel=38.24
+f=353 STEPTIP E tip=(259.224,276.737) | F tip=(674.185,343.021)
+f=354 OBJ A->I_-7_2 at (-78.32,33.17) weapon=longsword vel=44.41
+f=354 OBJ A->S_-6_2 at (-69.64,27.89) weapon=longsword vel=44.41
+f=354 STEPTIP E tip=(267.901,283.661) | F tip=(674.185,343.021)
+f=355 OBJ A->I_-5_2 at (-56.31,28.49) weapon=longsword vel=51.04
+f=355 OBJ C->I_2_1 at (24.96,10.91) weapon=dagger vel=0.46
+f=355 STEPTIP E tip=(283.166,293.358) | F tip=(674.279,343.040)
+f=356 OBJ A->I_-6_3 at (-61.70,45.41) weapon=longsword vel=58.13
+f=356 OBJ A->S_-4_2 at (-45.67,27.88) weapon=longsword vel=58.13
+f=356 OBJ A->S_-5_3 at (-56.24,39.44) weapon=longsword vel=58.13
+f=356 STEPTIP E tip=(309.337,300.612) | F tip=(673.990,342.978)
+f=357 OBJ A->I_-4_3 at (-49.72,34.51) weapon=longsword vel=65.68
+f=357 OBJ A->I_-5_4 at (-60.78,47.32) weapon=longsword vel=65.68
+f=357 STEPTIP E tip=(341.085,294.743) | F tip=(671.686,342.616)
+f=358 STEPTIP E tip=(362.903,277.879) | F tip=(666.623,341.435)
+f=359 OBJ A->I_-8_1 at (-75.58,-24.81) weapon=longsword vel=26.38
+f=359 OBJ B->I_4_-3 at (49.46,-33.75) weapon=spear vel=7.74
+f=359 OBJ C->S_3_1 at (34.87,15.70) weapon=dagger vel=7.91
+f=359 STEPTIP E tip=(372.870,261.708) | F tip=(661.572,339.204)
+f=360 OBJ A->I_-7_-2 at (-53.20,-47.31) weapon=longsword vel=51.04
+f=360 OBJ A->I_-8_-3 at (-55.48,-52.81) weapon=longsword vel=51.04
+f=360 OBJ B->I_2_1 at (21.48,10.41) weapon=spear vel=9.10
+f=360 STEPTIP E tip=(376.500,249.124) | F tip=(658.319,336.311)
+f=360 WTIP A (-65.27,-76.41) B (19.96,12.82) C (33.38,15.33) D (5.70,159.05) E (376.50,249.12) F (658.32,336.31)
+f=360 TIP C (-19.30,-52.45)
+f=361 OBJ A->I_-5_-6 at (-26.49,-62.59) weapon=longsword vel=56.23
+f=361 OBJ A->S_-4_-4 at (-26.59,-62.21) weapon=longsword vel=56.23
+f=361 OBJ A->S_-5_-5 at (-26.59,-62.21) weapon=longsword vel=56.23
+f=361 STEPTIP E tip=(376.743,236.113) | F tip=(653.874,331.127)
+f=361 TIP A (-9.32,-86.09)
+f=362 OBJ A->I_-2_-7 at (-3.26,-63.72) weapon=longsword vel=66.24
+f=362 STEPTIP E tip=(378.155,228.333) | F tip=(650.354,324.391)
+f=363 STEPTIP E tip=(378.587,220.555) | F tip=(649.083,318.587)
+f=364 STEPTIP E tip=(377.477,212.445) | F tip=(649.034,316.281)
+f=365 OBJ A->I_3_-4 at (33.69,-36.84) weapon=longsword vel=76.46
+f=365 OBJ A->S_2_-4 at (26.77,-38.27) weapon=longsword vel=76.46
+f=365 OBJ A->S_4_-4 at (45.20,-34.46) weapon=longsword vel=76.46
+f=365 STEPTIP E tip=(374.728,204.316) | F tip=(649.051,316.365)
+f=366 OBJ A->I_2_-3 at (30.97,-26.07) weapon=longsword vel=75.67
+f=366 OBJ A->I_4_-3 at (39.17,-21.18) weapon=longsword vel=75.67
+f=366 OBJ A->S_3_-3 at (30.97,-26.07) weapon=longsword vel=75.67
+f=366 OBJ A->S_5_-3 at (48.02,-15.91) weapon=longsword vel=75.67
+f=366 STEPTIP E tip=(370.314,196.503) | F tip=(649.056,316.359)
+f=366 CLASH A B
+f=367 OBJ A->I_3_-2 at (35.59,-23.32) weapon=longsword vel=74.93
+f=367 STEPTIP E tip=(364.286,189.347) | F tip=(649.062,316.352)
+f=367 CLASH A B
+f=367 TIP F (-6.35,-50.93)
+f=368 SHOT F origin=(649.07,316.35) dir=(-0.9803,-0.1973) weapon=pistol
+f=368 STEPTIP E tip=(356.771,183.173) | F tip=(649.068,316.345)
+f=368 CLASH A B
+f=369 STEPTIP E tip=(347.965,178.276) | F tip=(653.095,324.709)
+f=369 CLASH A B
+f=370 OBJ B->S_3_1 at (34.63,7.94) weapon=spear vel=28.73
+f=370 STEPTIP E tip=(346.071,178.497) | F tip=(659.526,329.963)
+f=370 WTIP A (56.63,-20.94) B (34.63,7.94) C (19.40,7.39) D (17.54,146.25) E (346.07,178.50) F (659.53,329.96)
+f=371 STEPTIP E tip=(385.358,207.138) | F tip=(654.498,326.507)
+f=372 STEPTIP E tip=(401.133,256.099) | F tip=(652.199,324.334)
+f=373 STEPTIP E tip=(385.311,305.326) | F tip=(650.859,322.805)
+f=374 OBJ B->I_5_-4 at (55.35,-48.10) weapon=spear vel=39.63
+f=374 STEPTIP E tip=(345.293,336.355) | F tip=(649.691,320.890)
+f=374 TIP E (-9.17,-86.07)
+f=375 STEPTIP E tip=(309.173,341.112) | F tip=(649.823,321.593)
+f=375 CLASH A B
+f=375 TIP D (19.18,-46.21)
+f=376 SHOT D origin=(19.18,143.79) dir=(-0.0064,-1.0000) weapon=shortbow
+f=376 OBJ B->I_3_2 at (38.87,24.97) weapon=spear vel=6.31
+f=376 STEPTIP E tip=(286.939,335.395) | F tip=(650.483,323.798)
+f=377 OBJ B->S_3_3 at (34.27,35.40) weapon=spear vel=0.08
+f=377 STEPTIP E tip=(268.217,323.469) | F tip=(651.828,326.910)
+f=377 TIP B (-29.20,-131.54)
+f=378 OBJ A->S_1_-3 at (11.77,-40.77) weapon=longsword vel=14.48
+f=378 STEPTIP E tip=(254.731,306.796) | F tip=(654.097,330.493)
+f=379 OBJ B->I_1_4 at (13.79,48.75) weapon=spear vel=5.88
+f=379 OBJ B->I_2_3 at (19.85,34.26) weapon=spear vel=5.88
+f=379 OBJ B->S_1_5 at (9.92,58.00) weapon=spear vel=5.88
+f=379 OBJ B->S_2_2 at (24.12,24.05) weapon=spear vel=5.88
+f=379 STEPTIP E tip=(247.644,287.299) | F tip=(657.350,334.070)
+f=380 STEPTIP E tip=(247.644,288.579) | F tip=(661.372,337.211)
+f=380 WTIP A (37.39,-51.28) B (8.31,55.00) C (20.72,6.99) D (20.11,145.17) E (247.64,288.58) F (661.37,337.21)
+f=381 OBJ B->S_1_3 at (14.05,37.05) weapon=spear vel=5.65
+f=381 STEPTIP E tip=(248.984,293.321) | F tip=(665.681,339.628)
+f=382 STEPTIP E tip=(250.555,297.959) | F tip=(669.615,341.232)
+f=383 STEPTIP E tip=(252.349,302.478) | F tip=(672.459,342.102)
+f=384 STEPTIP E tip=(254.356,306.863) | F tip=(673.544,342.371)
+f=385 STEPTIP E tip=(256.565,311.100) | F tip=(673.624,342.399)
+f=386 STEPTIP E tip=(258.965,315.176) | F tip=(673.819,342.486)
+f=387 STEPTIP E tip=(261.542,319.080) | F tip=(674.071,342.606)
+f=388 STEPTIP E tip=(264.285,322.799) | F tip=(674.351,342.736)
+f=389 STEPTIP E tip=(267.178,326.324) | F tip=(674.613,342.852)
+f=390 OBJ B->I_1_2 at (15.51,26.27) weapon=spear vel=2.54
+f=390 STEPTIP E tip=(270.209,329.646) | F tip=(674.811,342.936)
+f=390 WTIP A (18.80,-59.47) B (4.52,43.24) C (20.78,7.11) D (-3.98,158.95) E (270.21,329.65) F (674.81,342.94)
+f=391 STEPTIP E tip=(273.360,332.757) | F tip=(674.899,342.968)
+f=392 STEPTIP E tip=(276.618,335.650) | F tip=(674.888,342.956)
+f=393 STEPTIP E tip=(279.966,338.319) | F tip=(674.888,342.956)
+f=394 STEPTIP E tip=(283.389,340.761) | F tip=(674.888,342.956)
+f=395 OBJ B->I_0_3 at (3.37,37.80) weapon=spear vel=1.51
+f=395 STEPTIP E tip=(286.869,342.971) | F tip=(674.840,342.911)
+f=396 STEPTIP E tip=(290.391,344.948) | F tip=(674.840,342.911)
+f=397 STEPTIP E tip=(293.938,346.690) | F tip=(674.840,342.911)
+f=398 STEPTIP E tip=(297.494,348.199) | F tip=(674.784,342.860)
+f=399 STEPTIP E tip=(301.043,349.474) | F tip=(674.784,342.860)
+f=400 STEPTIP E tip=(301.176,350.788) | F tip=(674.784,342.860)
+f=400 WTIP A (15.80,-61.54) B (2.25,31.64) C (20.93,7.36) D (-8.83,164.87) E (301.18,350.79) F (674.78,342.86)
+f=401 STEPTIP E tip=(301.577,352.013) | F tip=(674.720,342.805)
+f=402 STEPTIP E tip=(302.208,352.964) | F tip=(674.720,342.805)
+f=403 OBJ B->S_0_2 at (2.67,26.37) weapon=spear vel=0.42
+f=403 STEPTIP E tip=(302.982,353.561) | F tip=(674.720,342.805)
+f=404 STEPTIP E tip=(303.769,353.828) | F tip=(674.648,342.744)
+f=405 STEPTIP E tip=(304.416,353.905) | F tip=(674.648,342.744)
+f=406 STEPTIP E tip=(304.786,354.058) | F tip=(674.648,342.744)
+f=407 STEPTIP E tip=(304.905,354.458) | F tip=(674.571,342.680)
+f=408 STEPTIP E tip=(304.944,355.376) | F tip=(674.571,342.680)
+f=409 STEPTIP E tip=(304.978,356.293) | F tip=(674.571,342.680)
+f=410 STEPTIP E tip=(305.008,357.208) | F tip=(674.489,342.612)
+f=410 WTIP A (15.68,-61.69) B (-0.08,17.34) C (21.08,7.60) D (-8.88,164.78) E (305.01,357.21) F (674.49,342.61)
+f=411 STEPTIP E tip=(305.034,358.123) | F tip=(674.489,342.612)
+f=412 STEPTIP E tip=(305.055,359.038) | F tip=(674.489,342.612)
+f=413 STEPTIP E tip=(305.072,359.951) | F tip=(674.401,342.541)
+f=414 STEPTIP E tip=(305.055,361.598) | F tip=(674.401,342.541)
+f=415 STEPTIP E tip=(305.034,363.243) | F tip=(674.401,342.541)
+f=416 STEPTIP E tip=(305.008,364.888) | F tip=(674.310,342.466)
+f=417 STEPTIP E tip=(304.978,366.533) | F tip=(674.310,342.466)
+f=418 STEPTIP E tip=(304.944,368.176) | F tip=(674.310,342.466)
+f=419 STEPTIP E tip=(304.794,370.688) | F tip=(674.217,342.390)
+f=420 STEPTIP E tip=(304.657,372.830) | F tip=(674.217,342.390)
+f=420 WTIP A (15.48,-61.66) B (2.56,13.55) C (21.25,7.86) D (-8.99,164.86) E (304.66,372.83) F (674.22,342.39)
+f=421 STEPTIP E tip=(304.496,374.964) | F tip=(674.217,342.390)
+f=422 STEPTIP E tip=(304.310,377.088) | F tip=(674.121,342.312)
+f=423 STEPTIP E tip=(304.100,379.202) | F tip=(674.121,342.312)
+f=424 STEPTIP E tip=(303.866,381.305) | F tip=(674.121,342.312)
+f=425 STEPTIP E tip=(303.609,383.347) | F tip=(674.023,342.233)
+f=426 STEPTIP E tip=(303.329,385.375) | F tip=(674.023,342.233)
+f=427 OBJ A->S_0_-4 at (-4.61,-51.29) weapon=longsword vel=0.46
+f=427 STEPTIP E tip=(303.027,387.390) | F tip=(674.023,342.233)
+f=428 OBJ A->I_-1_-4 at (-17.54,-49.62) weapon=longsword vel=1.64
+f=428 STEPTIP E tip=(302.704,389.390) | F tip=(673.925,342.152)
+f=429 OBJ A->S_-1_-5 at (-33.17,-56.99) weapon=longsword vel=3.27
+f=429 STEPTIP E tip=(302.359,391.374) | F tip=(673.925,342.152)
+f=430 OBJ A->I_-3_-4 at (-43.63,-44.07) weapon=longsword vel=5.32
+f=430 OBJ A->S_-3_-5 at (-48.51,-53.55) weapon=longsword vel=5.32
+f=430 STEPTIP E tip=(301.994,393.342) | F tip=(673.925,342.152)
+f=430 WTIP A (-50.83,-58.04) B (2.68,13.41) C (21.49,8.05) D (-9.14,165.00) E (301.99,393.34) F (673.92,342.15)
+f=431 OBJ A->I_-4_-5 at (-61.16,-48.10) weapon=longsword vel=7.83
+f=431 OBJ A->S_-3_-3 at (-43.84,-28.92) weapon=longsword vel=7.83
+f=431 OBJ A->S_-4_-4 at (-55.20,-41.50) weapon=longsword vel=7.83
+f=431 STEPTIP E tip=(301.837,394.902) | F tip=(673.833,342.130)
+f=432 OBJ A->I_-4_-3 at (-54.22,-26.46) weapon=longsword vel=10.81
+f=432 OBJ A->I_-5_-4 at (-68.13,-35.53) weapon=longsword vel=10.81
+f=432 STEPTIP E tip=(301.676,396.459) | F tip=(673.833,342.130)
+f=433 OBJ A->I_-5_-2 at (-61.78,-18.61) weapon=longsword vel=14.24
+f=433 OBJ A->I_-6_-3 at (-73.45,-22.46) weapon=longsword vel=14.24
+f=433 OBJ A->S_-4_-2 at (-50.96,-15.04) weapon=longsword vel=14.24
+f=433 OBJ A->S_-5_-3 at (-65.35,-19.79) weapon=longsword vel=14.24
+f=433 STEPTIP E tip=(301.512,398.013) | F tip=(673.833,342.130)
+f=434 OBJ A->I_-4_-1 at (-48.43,-9.41) weapon=longsword vel=18.12
+f=434 OBJ A->S_-6_-2 at (-73.73,-13.63) weapon=longsword vel=18.12
+f=434 OBJ B->I_2_-1 at (26.42,-9.54) weapon=spear vel=0.11
+f=434 OBJ B->I_3_-2 at (38.51,-21.45) weapon=spear vel=0.11
+f=434 STEPTIP E tip=(301.345,399.563) | F tip=(673.742,342.108)
+f=435 OBJ A->I_-6_-1 at (-72.15,-5.58) weapon=longsword vel=22.47
+f=435 OBJ A->S_-5_-1 at (-60.15,-5.30) weapon=longsword vel=22.47
+f=435 STEPTIP E tip=(301.175,401.111) | F tip=(673.742,342.108)
+f=436 OBJ A->I_-5_0 at (-59.90,0.79) weapon=longsword vel=27.27
+f=436 OBJ A->S_-4_0 at (-51.27,-0.24) weapon=longsword vel=27.27
+f=436 OBJ B->S_2_0 at (21.53,-2.31) weapon=spear vel=0.76
+f=436 STEPTIP E tip=(301.002,402.655) | F tip=(673.742,342.108)
+f=437 OBJ A->I_-7_0 at (-80.60,12.72) weapon=longsword vel=32.53
+f=437 OBJ A->S_-6_0 at (-69.40,9.72) weapon=longsword vel=32.53
+f=437 STEPTIP E tip=(301.175,403.671) | F tip=(673.652,342.086)
+f=438 OBJ A->I_-6_1 at (-69.36,18.18) weapon=longsword vel=38.24
+f=438 OBJ A->S_-5_1 at (-59.21,13.84) weapon=longsword vel=38.24
+f=438 OBJ A->S_-7_1 at (-79.51,22.51) weapon=longsword vel=38.24
+f=438 STEPTIP E tip=(301.345,404.683) | F tip=(673.652,342.086)
+f=439 OBJ A->I_-7_2 at (-78.22,33.18) weapon=longsword vel=44.41
+f=439 OBJ A->S_-6_2 at (-69.60,27.95) weapon=longsword vel=44.41
+f=439 STEPTIP E tip=(303.412,405.534) | F tip=(673.652,342.086)
+f=440 OBJ A->I_-5_2 at (-56.27,28.54) weapon=longsword vel=51.04
+f=440 OBJ C->I_2_1 at (24.79,11.08) weapon=dagger vel=0.46
+f=440 STEPTIP E tip=(313.260,406.594) | F tip=(673.565,342.066)
+f=440 WTIP A (-73.34,42.58) B (12.50,14.23) C (22.49,9.11) D (-9.38,165.25) E (313.26,406.59) F (673.57,342.07)
+f=441 OBJ A->I_-6_3 at (-61.65,45.46) weapon=longsword vel=58.13
+f=441 OBJ A->S_-4_2 at (-45.59,27.89) weapon=longsword vel=58.13
+f=441 OBJ A->S_-5_3 at (-56.19,39.49) weapon=longsword vel=58.13
+f=441 STEPTIP E tip=(332.144,404.428) | F tip=(673.321,342.048)
+f=442 OBJ A->I_-4_3 at (-49.68,34.55) weapon=longsword vel=65.68
+f=442 OBJ A->I_-5_4 at (-60.73,47.37) weapon=longsword vel=65.68
+f=442 STEPTIP E tip=(353.293,394.225) | F tip=(671.527,342.079)
+f=443 STEPTIP E tip=(366.065,381.845) | F tip=(667.756,342.192)
+f=444 OBJ A->I_-8_1 at (-75.57,-24.82) weapon=longsword vel=26.38
+f=444 OBJ B->I_2_1 at (20.94,9.98) weapon=spear vel=7.74
+f=444 OBJ B->I_4_-3 at (49.84,-33.67) weapon=spear vel=7.74
+f=444 STEPTIP E tip=(372.870,370.508) | F tip=(664.532,342.353)
+f=445 OBJ A->I_-7_-2 at (-53.15,-47.29) weapon=longsword vel=51.04
+f=445 OBJ A->I_-8_-3 at (-55.45,-52.83) weapon=longsword vel=51.04
+f=445 OBJ C->S_3_1 at (35.00,15.93) weapon=dagger vel=10.91
+f=445 STEPTIP E tip=(376.500,357.924) | F tip=(662.686,341.883)
+f=445 TIP C (-19.51,-52.49)
+f=446 STEPTIP E tip=(376.743,344.912) | F tip=(658.700,339.248)
+f=447 STEPTIP E tip=(378.155,337.132) | F tip=(654.798,334.991)
+f=448 STEPTIP E tip=(378.587,329.355) | F tip=(652.723,330.835)
+f=449 STEPTIP E tip=(377.477,321.245) | F tip=(652.258,329.079)
+f=450 STEPTIP E tip=(374.728,313.116) | F tip=(652.339,329.297)
+f=450 WTIP A (65.22,31.39) B (27.82,10.74) C (9.49,10.08) D (10.61,156.51) E (374.73,313.12) F (652.34,329.30)
+f=451 STEPTIP E tip=(370.314,305.303) | F tip=(652.334,329.303)
+f=452 STEPTIP E tip=(364.286,298.147) | F tip=(652.329,329.309)
+f=452 TIP F (-19.32,-47.68)
+f=453 SHOT F origin=(652.32,329.32) dir=(-0.9974,0.0724) weapon=pistol
+f=453 STEPTIP E tip=(356.771,291.973) | F tip=(652.324,329.315)
+f=454 OBJ B->S_3_1 at (33.53,8.56) weapon=spear vel=26.27
+f=454 STEPTIP E tip=(347.965,287.076) | F tip=(658.415,336.316)
+f=455 STEPTIP E tip=(346.071,287.296) | F tip=(665.993,339.667)
+f=456 STEPTIP E tip=(385.358,315.938) | F tip=(660.224,337.701)
+f=457 STEPTIP E tip=(401.133,364.899) | F tip=(657.425,336.240)
+f=458 STEPTIP E tip=(385.311,414.126) | F tip=(655.584,334.905)
+f=459 OBJ B->I_5_-4 at (55.59,-48.08) weapon=spear vel=39.63
+f=459 STEPTIP E tip=(345.293,445.155) | F tip=(653.607,332.699)
+f=459 TIP E (-9.17,-86.07)
+f=460 STEPTIP E tip=(309.173,449.912) | F tip=(653.385,332.328)
+f=460 WTIP A (65.22,31.39) B (35.52,21.02) C (21.78,8.12) D (18.54,143.84) E (309.17,449.91) F (653.38,332.33)
+f=460 TIP D (18.54,-46.16)
+f=461 SHOT D origin=(18.54,143.84) dir=(-0.0029,-1.0000) weapon=shortbow
+f=461 OBJ B->I_3_2 at (39.08,25.04) weapon=spear vel=6.31
+f=461 STEPTIP E tip=(286.939,444.195) | F tip=(653.843,333.059)
+f=462 OBJ B->S_3_3 at (34.46,35.46) weapon=spear vel=0.08
+f=462 STEPTIP E tip=(268.217,432.269) | F tip=(654.957,334.437)
+f=462 TIP B (-29.39,-131.58)
+f=463 STEPTIP E tip=(254.731,415.596) | F tip=(656.863,336.166)
+f=464 OBJ B->I_1_4 at (13.95,48.82) weapon=spear vel=5.88
+f=464 OBJ B->I_2_3 at (20.01,34.33) weapon=spear vel=5.88
+f=464 OBJ B->S_1_5 at (10.07,58.08) weapon=spear vel=5.88
+f=464 OBJ B->S_2_2 at (24.28,24.12) weapon=spear vel=5.88
+f=464 STEPTIP E tip=(247.644,396.098) | F tip=(659.575,337.942)
+f=465 STEPTIP E tip=(247.644,397.378) | F tip=(662.909,339.511)
+f=466 OBJ B->S_1_3 at (14.19,37.12) weapon=spear vel=5.65
+f=466 STEPTIP E tip=(248.984,402.121) | F tip=(666.474,340.711)
+f=467 STEPTIP E tip=(250.555,406.759) | F tip=(669.735,341.498)
+f=468 STEPTIP E tip=(252.349,411.278) | F tip=(672.098,341.920)
+f=469 STEPTIP E tip=(254.356,415.663) | F tip=(672.995,342.058)
+f=470 STEPTIP E tip=(256.565,419.900) | F tip=(672.989,342.068)
+f=470 WTIP A (65.22,31.39) B (5.81,47.97) C (21.96,8.05) D (7.87,148.36) E (256.57,419.90) F (672.99,342.07)
+f=471 STEPTIP E tip=(258.965,423.976) | F tip=(672.995,342.078)
+f=472 STEPTIP E tip=(261.542,427.879) | F tip=(673.002,342.088)
+f=473 STEPTIP E tip=(264.285,431.599) | F tip=(673.010,342.099)
+f=474 STEPTIP E tip=(267.178,435.124) | F tip=(673.019,342.112)
+f=475 OBJ B->I_1_2 at (15.52,26.28) weapon=spear vel=2.54
+f=475 STEPTIP E tip=(270.209,438.446) | F tip=(673.031,342.126)
+f=476 STEPTIP E tip=(273.360,441.556) | F tip=(673.044,342.140)
+f=477 STEPTIP E tip=(276.618,444.449) | F tip=(673.057,342.155)
+f=478 STEPTIP E tip=(279.966,447.119) | F tip=(673.057,342.155)
+f=479 STEPTIP E tip=(283.389,449.560) | F tip=(673.057,342.155)
+f=480 OBJ B->I_0_3 at (3.32,37.78) weapon=spear vel=1.51
+f=480 STEPTIP E tip=(286.869,451.771) | F tip=(673.101,342.203)
+f=480 WTIP A (65.22,31.39) B (3.32,37.78) C (21.84,7.88) D (-9.27,165.25) E (286.87,451.77) F (673.10,342.20)
+f=481 STEPTIP E tip=(290.391,453.748) | F tip=(673.101,342.203)
+f=482 STEPTIP E tip=(293.938,455.490) | F tip=(673.101,342.203)
+f=483 STEPTIP E tip=(297.494,456.998) | F tip=(673.153,342.258)
+f=484 STEPTIP E tip=(301.043,458.274) | F tip=(673.153,342.258)
+f=485 STEPTIP E tip=(301.075,459.850) | F tip=(673.153,342.258)
+f=486 STEPTIP E tip=(301.173,461.830) | F tip=(673.213,342.317)
+f=487 STEPTIP E tip=(301.334,463.966) | F tip=(673.213,342.317)
+f=488 OBJ B->S_0_2 at (2.56,26.27) weapon=spear vel=0.42
+f=488 STEPTIP E tip=(301.551,466.060) | F tip=(673.213,342.317)
+f=489 STEPTIP E tip=(301.807,467.967) | F tip=(673.279,342.381)
+f=490 STEPTIP E tip=(302.267,469.206) | F tip=(673.279,342.381)
+f=490 WTIP A (65.22,31.39) B (0.93,24.74) C (21.68,7.67) D (-9.70,166.34) E (302.27,469.21) F (673.28,342.38)
+f=491 STEPTIP E tip=(302.700,470.024) | F tip=(673.279,342.381)
+f=492 STEPTIP E tip=(303.027,470.590) | F tip=(673.351,342.449)
+f=493 STEPTIP E tip=(303.329,471.135) | F tip=(673.351,342.449)
+f=494 STEPTIP E tip=(303.609,471.667) | F tip=(673.351,342.449)
+f=495 STEPTIP E tip=(303.866,472.185) | F tip=(673.428,342.521)
+f=496 STEPTIP E tip=(304.100,472.642) | F tip=(673.428,342.521)
+f=497 STEPTIP E tip=(304.310,473.088) | F tip=(673.428,342.521)
+f=498 STEPTIP E tip=(304.496,473.524) | F tip=(673.509,342.595)
+f=499 STEPTIP E tip=(304.657,473.950) | F tip=(673.509,342.595)
+f=500 STEPTIP E tip=(304.794,474.368) | F tip=(673.509,342.595)
+f=500 WTIP A (65.22,31.39) B (-0.80,14.02) C (21.45,7.34) D (-9.63,166.36) E (304.79,474.37) F (673.51,342.60)
+f=501 STEPTIP E tip=(304.853,474.533) | F tip=(673.594,342.672)
+f=502 STEPTIP E tip=(312.633,471.047) | F tip=(673.594,342.672)
+f=503 STEPTIP E tip=(320.078,467.219) | F tip=(673.594,342.672)
+f=504 STEPTIP E tip=(326.953,462.089) | F tip=(673.682,342.751)
+f=505 STEPTIP E tip=(333.316,456.447) | F tip=(673.682,342.751)
+f=506 STEPTIP E tip=(338.996,450.025) | F tip=(673.682,342.751)
+f=507 STEPTIP E tip=(343.900,442.926) | F tip=(673.772,342.830)
+f=508 STEPTIP E tip=(348.523,435.726) | F tip=(673.772,342.830)
+f=509 STEPTIP E tip=(352.344,427.927) | F tip=(673.772,342.830)

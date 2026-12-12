@@ -1,0 +1,117 @@
+## rig2 object-hit and shot guards (rig_retirement_plan.md G1, G2): door / crate swings, point-blank and wall shots.
+## Recorded by tests/rig2_object_shot_guard_test.gd -- --record-golden (flag off, then on).
+## Re-record rule: a commit that changes a clip, a hold or hand_reach re-records in the same commit and names the lines.
+OBJECT flag=off human/longsword      body r=21.6 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+OBJECT flag=off human/dagger         body r=21.6 | door+0=MISS door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+OBJECT flag=off human/mace           body r=21.6 | door+0=MISS door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+OBJECT flag=off human/handaxe        body r=21.6 | door+0=MISS door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+OBJECT flag=off human/spear          body r=21.6 | door+0=MISS door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+OBJECT flag=off human/greatsword     body r=21.6 | door+0=MISS door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+OBJECT flag=off human_f/longsword    body r=21.6 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+OBJECT flag=off human_f/dagger       body r=21.6 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+OBJECT flag=off human_f/mace         body r=21.6 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+OBJECT flag=off human_f/handaxe      body r=21.6 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+OBJECT flag=off human_f/spear        body r=21.6 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+OBJECT flag=off human_f/greatsword   body r=21.6 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+OBJECT flag=off dwarf/longsword      body r=21.6 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+OBJECT flag=off dwarf/dagger         body r=21.6 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+OBJECT flag=off dwarf/mace           body r=21.6 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+OBJECT flag=off dwarf/handaxe        body r=21.6 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+OBJECT flag=off dwarf/spear          body r=21.6 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+OBJECT flag=off dwarf/greatsword     body r=21.6 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+OBJECT flag=off orc/longsword        body r=27.9 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+OBJECT flag=off orc/dagger           body r=27.9 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+OBJECT flag=off orc/mace             body r=27.9 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+OBJECT flag=off orc/handaxe          body r=27.9 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+OBJECT flag=off orc/spear            body r=27.9 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+OBJECT flag=off orc/greatsword       body r=27.9 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+SHOT   flag=off human/shortbow   point blank    | +0=TARGET +8=TARGET +24=TARGET +60=TARGET
+SHOT   flag=off human/shortbow   wall ahead 64px | +0=WALL +8=WALL +16=WALL
+SHOT   flag=off human/shortbow   wall ahead 16px | +0=TARGET +8=WALL +16=WALL
+SHOT   flag=off human/shortbow   wall beside    | x+=TARGET x-=TARGET
+SHOT   flag=off human/pistol     point blank    | +0=TARGET +8=TARGET +24=TARGET +60=TARGET
+SHOT   flag=off human/pistol     wall ahead 64px | +0=WALL +8=WALL +16=WALL
+SHOT   flag=off human/pistol     wall ahead 16px | +0=TARGET +8=TARGET +16=TARGET
+SHOT   flag=off human/pistol     wall beside    | x+=TARGET x-=TARGET
+SHOT   flag=off human_f/shortbow point blank    | +0=TARGET +8=TARGET +24=TARGET +60=TARGET
+SHOT   flag=off human_f/shortbow wall ahead 64px | +0=WALL +8=WALL +16=WALL
+SHOT   flag=off human_f/shortbow wall ahead 16px | +0=WALL +8=WALL +16=WALL
+SHOT   flag=off human_f/shortbow wall beside    | x+=TARGET x-=TARGET
+SHOT   flag=off human_f/pistol   point blank    | +0=TARGET +8=TARGET +24=TARGET +60=TARGET
+SHOT   flag=off human_f/pistol   wall ahead 64px | +0=WALL +8=WALL +16=WALL
+SHOT   flag=off human_f/pistol   wall ahead 16px | +0=WALL +8=WALL +16=WALL
+SHOT   flag=off human_f/pistol   wall beside    | x+=TARGET x-=TARGET
+SHOT   flag=off dwarf/shortbow   point blank    | +0=TARGET +8=TARGET +24=TARGET +60=TARGET
+SHOT   flag=off dwarf/shortbow   wall ahead 64px | +0=WALL +8=WALL +16=WALL
+SHOT   flag=off dwarf/shortbow   wall ahead 16px | +0=WALL +8=WALL +16=WALL
+SHOT   flag=off dwarf/shortbow   wall beside    | x+=TARGET x-=TARGET
+SHOT   flag=off dwarf/pistol     point blank    | +0=TARGET +8=TARGET +24=TARGET +60=TARGET
+SHOT   flag=off dwarf/pistol     wall ahead 64px | +0=WALL +8=WALL +16=WALL
+SHOT   flag=off dwarf/pistol     wall ahead 16px | +0=WALL +8=WALL +16=WALL
+SHOT   flag=off dwarf/pistol     wall beside    | x+=TARGET x-=TARGET
+SHOT   flag=off orc/shortbow     point blank    | +0=TARGET +8=TARGET +24=TARGET +60=TARGET
+SHOT   flag=off orc/shortbow     wall ahead 64px | +0=WALL +8=WALL +16=WALL
+SHOT   flag=off orc/shortbow     wall ahead 16px | +0=WALL +8=WALL +16=WALL
+SHOT   flag=off orc/shortbow     wall beside    | x+=TARGET x-=TARGET
+SHOT   flag=off orc/pistol       point blank    | +0=TARGET +8=TARGET +24=TARGET +60=TARGET
+SHOT   flag=off orc/pistol       wall ahead 64px | +0=WALL +8=WALL +16=WALL
+SHOT   flag=off orc/pistol       wall ahead 16px | +0=TARGET +8=WALL +16=WALL
+SHOT   flag=off orc/pistol       wall beside    | x+=TARGET x-=TARGET
+OBJECT flag=on  human/longsword      body r=21.6 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+OBJECT flag=on  human/dagger         body r=21.6 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+OBJECT flag=on  human/mace           body r=21.6 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+OBJECT flag=on  human/handaxe        body r=21.6 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+OBJECT flag=on  human/spear          body r=21.6 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+OBJECT flag=on  human/greatsword     body r=21.6 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+OBJECT flag=on  human_f/longsword    body r=21.6 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+OBJECT flag=on  human_f/dagger       body r=21.6 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+OBJECT flag=on  human_f/mace         body r=21.6 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+OBJECT flag=on  human_f/handaxe      body r=21.6 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+OBJECT flag=on  human_f/spear        body r=21.6 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+OBJECT flag=on  human_f/greatsword   body r=21.6 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+OBJECT flag=on  dwarf/longsword      body r=21.6 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+OBJECT flag=on  dwarf/dagger         body r=21.6 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+OBJECT flag=on  dwarf/mace           body r=21.6 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+OBJECT flag=on  dwarf/handaxe        body r=21.6 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+OBJECT flag=on  dwarf/spear          body r=21.6 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+OBJECT flag=on  dwarf/greatsword     body r=21.6 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+OBJECT flag=on  orc/longsword        body r=27.9 | door+0=MISS door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+OBJECT flag=on  orc/dagger           body r=27.9 | door+0=hit door+12=hit door+24=hit crate+0=MISS crate+12=MISS crate+24=MISS
+OBJECT flag=on  orc/mace             body r=27.9 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+OBJECT flag=on  orc/handaxe          body r=27.9 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+OBJECT flag=on  orc/spear            body r=27.9 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+OBJECT flag=on  orc/greatsword       body r=27.9 | door+0=hit door+12=hit door+24=hit crate+0=hit crate+12=hit crate+24=hit
+SHOT   flag=on  human/shortbow   point blank    | +0=TARGET +8=TARGET +24=TARGET +60=TARGET
+SHOT   flag=on  human/shortbow   wall ahead 64px | +0=WALL +8=WALL +16=WALL
+SHOT   flag=on  human/shortbow   wall ahead 16px | +0=TARGET +8=WALL +16=WALL
+SHOT   flag=on  human/shortbow   wall beside    | x+=TARGET x-=TARGET
+SHOT   flag=on  human/pistol     point blank    | +0=nothing +8=TARGET +24=TARGET +60=TARGET
+SHOT   flag=on  human/pistol     wall ahead 64px | +0=WALL +8=WALL +16=WALL
+SHOT   flag=on  human/pistol     wall ahead 16px | +0=TARGET +8=TARGET +16=TARGET
+SHOT   flag=on  human/pistol     wall beside    | x+=TARGET x-=TARGET
+SHOT   flag=on  human_f/shortbow point blank    | +0=TARGET +8=TARGET +24=TARGET +60=TARGET
+SHOT   flag=on  human_f/shortbow wall ahead 64px | +0=WALL +8=WALL +16=WALL
+SHOT   flag=on  human_f/shortbow wall ahead 16px | +0=WALL +8=WALL +16=WALL
+SHOT   flag=on  human_f/shortbow wall beside    | x+=TARGET x-=TARGET
+SHOT   flag=on  human_f/pistol   point blank    | +0=TARGET +8=TARGET +24=TARGET +60=TARGET
+SHOT   flag=on  human_f/pistol   wall ahead 64px | +0=WALL +8=WALL +16=WALL
+SHOT   flag=on  human_f/pistol   wall ahead 16px | +0=TARGET +8=TARGET +16=WALL
+SHOT   flag=on  human_f/pistol   wall beside    | x+=TARGET x-=TARGET
+SHOT   flag=on  dwarf/shortbow   point blank    | +0=TARGET +8=TARGET +24=TARGET +60=TARGET
+SHOT   flag=on  dwarf/shortbow   wall ahead 64px | +0=WALL +8=WALL +16=WALL
+SHOT   flag=on  dwarf/shortbow   wall ahead 16px | +0=WALL +8=WALL +16=WALL
+SHOT   flag=on  dwarf/shortbow   wall beside    | x+=TARGET x-=TARGET
+SHOT   flag=on  dwarf/pistol     point blank    | +0=TARGET +8=TARGET +24=TARGET +60=TARGET
+SHOT   flag=on  dwarf/pistol     wall ahead 64px | +0=WALL +8=WALL +16=WALL
+SHOT   flag=on  dwarf/pistol     wall ahead 16px | +0=TARGET +8=TARGET +16=WALL
+SHOT   flag=on  dwarf/pistol     wall beside    | x+=TARGET x-=TARGET
+SHOT   flag=on  orc/shortbow     point blank    | +0=TARGET +8=TARGET +24=TARGET +60=TARGET
+SHOT   flag=on  orc/shortbow     wall ahead 64px | +0=WALL +8=WALL +16=WALL
+SHOT   flag=on  orc/shortbow     wall ahead 16px | +0=TARGET +8=TARGET +16=WALL
+SHOT   flag=on  orc/shortbow     wall beside    | x+=TARGET x-=TARGET
+SHOT   flag=on  orc/pistol       point blank    | +0=nothing +8=nothing +24=TARGET +60=TARGET
+SHOT   flag=on  orc/pistol       wall ahead 64px | +0=WALL +8=WALL +16=WALL
+SHOT   flag=on  orc/pistol       wall ahead 16px | +0=TARGET +8=TARGET +16=TARGET
+SHOT   flag=on  orc/pistol       wall beside    | x+=TARGET x-=TARGET
+OPEN   swings that miss a door the attacker touches: flag off 5, flag on 1 | swings that miss a crate straight ahead: flag off 0, flag on 3
+OPEN   shots that hit nothing point blank: flag off 0, flag on 3 | shots through a 16 px wall: flag off 5, flag on 13

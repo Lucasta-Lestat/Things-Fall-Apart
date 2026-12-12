@@ -173,6 +173,10 @@ func apply_race_to_character(character, race_id: String, options: Dictionary = {
 	# Both fields accept a plain value (shared by genders) OR a
 	# {"male": ..., "female": ...} dict (gendered rig exports).
 	_set_if_exists(character, "rig_scene_path",    str(_gendered(body.get("rig_scene", ""), gender, "")))
+	# The new rig's pack: a Rigs/races folder name, keyed like rig_scene. It names the
+	# race's rig WITHOUT naming the old scene (docs/design/rig_retirement_plan.md K1);
+	# the old rig above does not read it.
+	_set_if_exists(character, "rig_pack",          str(_gendered(body.get("rig_pack", ""), gender, "")))
 	_set_if_exists(character, "rig_scale",         float(_gendered(body.get("rig_scale", 0.0), gender, 0.0)))
 	_set_if_exists(character, "leg_length",        body.get("leg_length"))
 	_set_if_exists(character, "leg_width",         body.get("leg_width"))

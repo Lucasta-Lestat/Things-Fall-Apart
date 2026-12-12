@@ -1,0 +1,39 @@
+## spawn / restore baselines: spawn facing, flat icons, restored corpse, clothe_if_bare on restore.
+## Recorded by tests/rig_spawn_restore_baseline_test.gd -- --record-golden (flag off, then on).
+## Re-record only for a change that means to alter one of the four, and name the lines in the commit.
+FACING flag=off rigged race x gender: 52 spawned, 52 face south (rotation = target_rotation = PI), 52 drawn by the old rig
+FACING flag=off unrigged carapacian_hermit (carapacians): rotation=0.000 target_rotation=0.000 body=sprites
+FACING flag=off unrigged wild_wolf (wolf): rotation=0.000 target_rotation=0.000 body=sprites
+FACING flag=off unrigged centaur_druid (centaur): rotation=0.000 target_rotation=0.000 body=sprites
+ICONS flag=off rigged human, kettle_helm+leather_armor+red_travel_cape+leather_boots: head=hidden torso=hidden back=hidden legs=- feet=hidden body=old_rig
+ICONS flag=off rigged human, + leather_backpack (no rig2 pack): head=hidden torso=hidden back=hidden legs=- feet=hidden body=old_rig
+ICONS flag=off rebuilt as carapacians (no rig): head=shown torso=shown back=shown legs=- feet=shown body=sprites
+ICONS flag=off rebuilt as human again: head=hidden torso=hidden back=hidden legs=- feet=hidden body=old_rig
+ICONS flag=off unrigged carapacian_hermit, kettle_helm: head=shown torso=- back=- legs=- feet=- body=sprites
+CORPSE flag=off killed:   alive=false tombstone=shown old_rig=hidden new_rig=none rig2_on=false holders=hidden torso_worn=true on_corpse_layer=true processing=false
+CORPSE flag=off restored, same frame: alive=false tombstone=shown old_rig=hidden new_rig=none rig2_on=false holders=hidden torso_worn=false on_corpse_layer=false processing=false
+CORPSE flag=off restored, 3 frames:   alive=false tombstone=shown old_rig=hidden new_rig=none rig2_on=false holders=hidden torso_worn=false on_corpse_layer=true processing=false
+CORPSE flag=off restored, 63 frames:  alive=false tombstone=shown old_rig=hidden new_rig=none rig2_on=false holders=hidden torso_worn=false on_corpse_layer=true processing=false
+CORPSE flag=off restored, rebuilt:    alive=false tombstone=shown old_rig=shown new_rig=none rig2_on=false holders=hidden torso_worn=false on_corpse_layer=true processing=false
+CLOTHE flag=off old snapshot (bare, no stamp), human: spawned in peasant's_stained_shirt, restored wearing padded_vest; icons head=- torso=hidden back=- legs=- feet=-; body=old_rig
+CLOTHE flag=off stamped snapshot (bare), human: restored wearing -
+CLOTHE flag=off old snapshot of a dead NPC: alive=false, wearing -
+CLOTHE flag=off old snapshot of an unrigged race (carapacian_hermit): wearing -, body=sprites
+FACING flag=on  rigged race x gender: 52 spawned, 52 face south (rotation = target_rotation = PI), 52 drawn by the new rig
+FACING flag=on  unrigged carapacian_hermit (carapacians): rotation=0.000 target_rotation=0.000 body=sprites
+FACING flag=on  unrigged wild_wolf (wolf): rotation=0.000 target_rotation=0.000 body=sprites
+FACING flag=on  unrigged centaur_druid (centaur): rotation=0.000 target_rotation=0.000 body=sprites
+ICONS flag=on  rigged human, kettle_helm+leather_armor+red_travel_cape+leather_boots: head=hidden torso=hidden back=hidden legs=- feet=hidden body=rig2
+ICONS flag=on  rigged human, + leather_backpack (no rig2 pack): head=hidden torso=hidden back=hidden legs=- feet=hidden body=old_rig
+ICONS flag=on  rebuilt as carapacians (no rig): head=shown torso=shown back=shown legs=- feet=shown body=sprites
+ICONS flag=on  rebuilt as human again: head=hidden torso=hidden back=hidden legs=- feet=hidden body=old_rig
+ICONS flag=on  unrigged carapacian_hermit, kettle_helm: head=shown torso=- back=- legs=- feet=- body=sprites
+CORPSE flag=on  killed:   alive=false tombstone=hidden old_rig=hidden new_rig=shown rig2_on=true holders=hidden torso_worn=true on_corpse_layer=true processing=false
+CORPSE flag=on  restored, same frame: alive=false tombstone=hidden old_rig=hidden new_rig=shown rig2_on=true holders=hidden torso_worn=false on_corpse_layer=false processing=false
+CORPSE flag=on  restored, 3 frames:   alive=false tombstone=hidden old_rig=hidden new_rig=shown rig2_on=true holders=hidden torso_worn=false on_corpse_layer=true processing=false
+CORPSE flag=on  restored, 63 frames:  alive=false tombstone=hidden old_rig=hidden new_rig=shown rig2_on=true holders=hidden torso_worn=false on_corpse_layer=true processing=false
+CORPSE flag=on  restored, rebuilt:    alive=false tombstone=hidden old_rig=hidden new_rig=shown rig2_on=true holders=hidden torso_worn=false on_corpse_layer=true processing=false
+CLOTHE flag=on  old snapshot (bare, no stamp), human: spawned in peasant's_stained_shirt, restored wearing padded_vest; icons head=- torso=hidden back=- legs=- feet=-; body=rig2
+CLOTHE flag=on  stamped snapshot (bare), human: restored wearing -
+CLOTHE flag=on  old snapshot of a dead NPC: alive=false, wearing -
+CLOTHE flag=on  old snapshot of an unrigged race (carapacian_hermit): wearing -, body=sprites

@@ -1,0 +1,814 @@
+## rig2_ab_fight_test, flag ON, character channel. Recorded with `-- --record-golden`.
+## Re-record rule (docs/design/rig_retirement_plan.md K9): the weapon channel is re-recorded in the same commit as a clip,
+## hold or hand_reach change, with the delta stated; the character channel only for a deliberate gameplay change.
+f=0 ROUND 0
+f=0 STARTED A state=1
+f=0 WALK E leg=0 from=(300.00,200.00) to=(300.00,420.00)
+f=0 STEP E pos=(300.000,200.000) rot=3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=0 HITBOX A armed
+f=0 POS A (0.00,0.00) rot=0.00 hp=30 B (0.00,-78.00) rot=3.14 hp=34 C (52.00,-6.00) rot=-1.57 hp=31 D (0.00,190.00) rot=0.00 hp=30 E (300.00,200.00) rot=3.14 hp=30 F (700.00,310.00) rot=-1.57 hp=31
+f=1 STEP E pos=(300.000,201.280) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=2 STEP E pos=(300.000,202.560) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=3 STEP E pos=(300.000,203.840) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=4 STEP E pos=(300.000,205.120) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=5 STEP E pos=(300.000,206.400) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=6 STEP E pos=(300.000,207.680) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=7 STARTED B state=1
+f=7 STEP E pos=(300.000,208.960) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=7 HITBOX B armed
+f=8 STEP E pos=(300.000,210.240) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=9 STEP E pos=(300.000,211.520) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=10 STEP E pos=(300.000,212.800) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=10 POS A (0.00,0.00) rot=0.00 hp=30 B (0.00,-78.00) rot=3.14 hp=34 C (52.00,-6.00) rot=-1.57 hp=31 D (0.00,190.00) rot=0.00 hp=30 E (300.00,212.80) rot=-3.14 hp=30 F (700.00,310.00) rot=-1.57 hp=31
+f=11 STEP E pos=(300.000,214.080) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=12 STEP E pos=(300.000,215.360) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=13 STARTED C state=1
+f=13 STARTED E state=1
+f=13 SWING E moving=true attacking=true
+f=13 STEP E pos=(300.000,216.640) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=false
+f=13 HITBOX C armed
+f=13 HITBOX E armed
+f=14 STEP E pos=(300.000,217.920) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=false
+f=15 STARTED D state=1
+f=15 STARTED F state=1
+f=15 FIRE F at E (300.00,219.20) attacking=true ik=r
+f=15 STEP E pos=(300.000,219.200) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=16 STEP E pos=(300.000,220.480) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=17 STEP E pos=(300.000,221.760) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=18 STEP E pos=(300.000,223.040) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=19 STEP E pos=(300.000,224.320) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=20 STEP E pos=(300.000,225.600) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=20 POS A (0.00,0.00) rot=0.00 hp=30 B (0.00,-78.00) rot=3.14 hp=34 C (52.00,-6.00) rot=-1.57 hp=31 D (0.00,190.00) rot=0.00 hp=30 E (300.00,225.60) rot=-3.14 hp=30 F (700.00,310.00) rot=-1.57 hp=31
+f=20 RESOLVE C hand=Main type=piercing reach=55.82 vel=10.91
+f=20 HIT C->A at (21.46,-2.48) limb=3 dealt=2 hp=28.00 alive=true
+f=20 HITFRAME C state=2
+f=21 STEP E pos=(300.000,226.880) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=21 RESOLVE A hand=Main type=slashing reach=85.50 vel=56.23
+f=21 HIT A->B at (0.00,-50.10) limb=1 dealt=3 hp=31.00 alive=true
+f=21 HITFRAME A state=2
+f=22 STEP E pos=(300.000,228.160) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=23 STEP E pos=(300.000,229.440) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=24 STEP E pos=(300.000,230.720) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=25 STEP E pos=(300.000,232.000) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=26 STEP E pos=(300.000,233.280) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=27 STEP E pos=(300.000,234.560) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=27 RESOLVE F hand=Main type=ranged_bullet reach=33.60 vel=1.98
+f=27 HITFRAME F state=2
+f=28 SHOT F weapon=pistol
+f=28 STEP E pos=(300.000,235.840) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=29 STEP E pos=(300.000,237.120) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=29 FINISHED C state=0
+f=30 STEP E pos=(300.000,238.400) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=30 HITBOX C off
+f=30 POS A (0.00,0.00) rot=0.00 hp=27 B (0.00,-78.00) rot=3.14 hp=30 C (52.00,-6.00) rot=-1.57 hp=31 D (0.00,190.00) rot=0.00 hp=30 E (300.00,238.40) rot=-3.14 hp=30 F (700.00,310.00) rot=-1.57 hp=31
+f=31 STEP E pos=(300.000,239.680) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=32 STEP E pos=(300.000,240.960) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=33 STEP E pos=(300.000,242.240) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=34 STEP E pos=(300.000,243.520) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=34 RESOLVE E hand=Main type=slashing reach=85.50 vel=56.23
+f=34 HITFRAME E state=2
+f=35 STEP E pos=(300.000,244.800) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=35 RESOLVE D hand=Main type=ranged_arrow reach=34.00 vel=1.36
+f=35 HITFRAME D state=2
+f=36 SHOT D weapon=shortbow
+f=36 STEP E pos=(300.000,246.080) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=37 STEP E pos=(300.000,247.360) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=37 RESOLVE B hand=Main type=piercing reach=138.75 vel=0.08
+f=37 HIT B->A at (0.00,-21.60) limb=1 dealt=3 hp=24.00 alive=true
+f=37 HITFRAME B state=2
+f=38 STEP E pos=(300.000,248.640) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=39 STEP E pos=(300.000,249.920) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=40 STEP E pos=(300.000,251.200) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=40 POS A (0.00,0.00) rot=0.00 hp=24 B (0.00,-78.00) rot=3.14 hp=30 C (52.00,-6.00) rot=-1.57 hp=31 D (0.00,190.00) rot=0.00 hp=30 E (300.00,251.20) rot=-3.14 hp=30 F (700.00,310.00) rot=-1.57 hp=31
+f=41 STEP E pos=(300.000,252.480) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=42 STEP E pos=(300.000,253.760) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=43 STEP E pos=(300.000,255.040) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=44 STEP E pos=(300.000,256.320) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=44 FINISHED F state=0
+f=45 STEP E pos=(300.000,257.600) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=false
+f=46 STEP E pos=(300.000,258.880) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=false
+f=46 FINISHED A state=0
+f=47 STEP E pos=(300.000,260.160) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=false
+f=47 HITBOX A off
+f=48 STEP E pos=(300.000,261.440) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=false
+f=49 STEP E pos=(300.000,262.720) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=false
+f=50 STEP E pos=(300.000,264.000) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=false
+f=50 POS A (0.00,0.00) rot=0.00 hp=24 B (0.00,-78.00) rot=3.14 hp=30 C (52.00,-6.00) rot=-1.57 hp=31 D (0.00,190.00) rot=0.00 hp=30 E (300.00,264.00) rot=-3.14 hp=30 F (700.00,310.00) rot=-1.57 hp=31
+f=51 STEP E pos=(300.000,265.280) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=false
+f=52 STEP E pos=(300.000,266.560) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=false
+f=53 STEP E pos=(300.000,267.840) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=false
+f=54 STEP E pos=(300.000,269.120) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=false
+f=54 FINISHED D state=0
+f=55 STEP E pos=(300.000,270.400) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=false
+f=56 STEP E pos=(300.000,271.680) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=false
+f=57 STEP E pos=(300.000,272.960) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=false
+f=58 STEP E pos=(300.000,274.240) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=false
+f=59 STEP E pos=(300.000,275.520) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=false
+f=59 FINISHED E state=0
+f=60 STEP E pos=(300.000,276.800) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=60 HITBOX E off
+f=60 POS A (0.00,0.00) rot=0.00 hp=24 B (0.00,-78.00) rot=3.14 hp=30 C (52.00,-6.00) rot=-1.57 hp=31 D (0.00,190.00) rot=0.00 hp=30 E (300.00,276.80) rot=-3.14 hp=30 F (700.00,310.00) rot=-1.57 hp=31
+f=61 STEP E pos=(300.000,278.080) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=62 STEP E pos=(300.000,279.360) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=63 STEP E pos=(300.000,280.640) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=64 STEP E pos=(300.000,281.920) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=65 STEP E pos=(300.000,283.200) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=66 STEP E pos=(300.000,284.480) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=67 STEP E pos=(300.000,285.760) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=68 STEP E pos=(300.000,287.040) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=69 STEP E pos=(300.000,288.320) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=70 STEP E pos=(300.000,289.600) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=70 POS A (0.00,0.00) rot=0.00 hp=24 B (0.00,-78.00) rot=3.14 hp=30 C (52.00,-6.00) rot=-1.57 hp=31 D (0.00,190.00) rot=0.00 hp=30 E (300.00,289.60) rot=-3.14 hp=30 F (700.00,310.00) rot=-1.57 hp=31
+f=71 STEP E pos=(300.000,290.880) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=72 STEP E pos=(300.000,292.160) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=72 FINISHED B state=0
+f=73 STEP E pos=(300.000,293.440) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=73 HITBOX B off
+f=74 STEP E pos=(300.000,294.720) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=75 STEP E pos=(300.000,296.000) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=76 STEP E pos=(300.000,297.280) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=77 STEP E pos=(300.000,298.560) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=78 STEP E pos=(300.000,299.840) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=79 STEP E pos=(300.000,301.120) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=80 STEP E pos=(300.000,302.400) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=80 POS A (0.00,0.00) rot=0.00 hp=24 B (0.00,-78.00) rot=3.14 hp=30 C (52.00,-6.00) rot=-1.57 hp=31 D (0.00,190.00) rot=0.00 hp=30 E (300.00,302.40) rot=-3.14 hp=30 F (700.00,310.00) rot=-1.57 hp=31
+f=81 STEP E pos=(300.000,303.680) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=82 STEP E pos=(300.000,304.960) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=83 STEP E pos=(300.000,306.240) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=84 STEP E pos=(300.000,307.520) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=85 ROUND 1
+f=85 STARTED A state=1
+f=85 STEP E pos=(300.000,308.800) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=85 HITBOX A armed
+f=86 STEP E pos=(300.000,310.080) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=87 STEP E pos=(300.000,311.360) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=88 STEP E pos=(300.000,312.640) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=89 EQUIP A leather_backpack attacking=true
+f=89 STEP E pos=(300.000,313.920) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=90 STEP E pos=(300.000,315.200) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=90 POS A (0.00,0.00) rot=0.00 hp=24 B (0.00,-78.00) rot=3.14 hp=30 C (52.00,-6.00) rot=-1.57 hp=31 D (0.00,190.00) rot=0.00 hp=30 E (300.00,315.20) rot=-3.14 hp=30 F (700.00,310.00) rot=-1.57 hp=31
+f=91 STEP E pos=(300.000,316.480) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=92 STARTED B state=1
+f=92 STEP E pos=(300.000,317.760) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=92 HITBOX B armed
+f=93 STEP E pos=(300.000,319.040) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=94 STEP E pos=(300.000,320.320) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=95 STEP E pos=(300.000,321.600) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=96 STEP E pos=(300.000,322.880) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=97 STEP E pos=(300.000,324.160) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=98 STARTED C state=1
+f=98 STARTED E state=1
+f=98 SWING E moving=true attacking=true
+f=98 STEP E pos=(300.000,325.440) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=false
+f=98 HITBOX C armed
+f=98 HITBOX E armed
+f=99 STEP E pos=(300.000,326.720) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=false
+f=100 STARTED D state=1
+f=100 STARTED F state=1
+f=100 FIRE F at E (300.00,328.00) attacking=true ik=r
+f=100 STEP E pos=(300.000,328.000) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=100 POS A (0.00,0.00) rot=0.00 hp=24 B (0.00,-78.00) rot=3.14 hp=30 C (52.00,-6.00) rot=-1.57 hp=31 D (0.00,190.00) rot=0.00 hp=30 E (300.00,328.00) rot=-3.14 hp=30 F (700.00,310.00) rot=-1.57 hp=31
+f=101 STEP E pos=(300.000,329.280) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=102 STEP E pos=(300.000,330.560) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=103 STEP E pos=(300.000,331.840) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=104 STEP E pos=(300.000,333.120) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=105 STEP E pos=(300.000,334.400) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=105 RESOLVE C hand=Main type=piercing reach=55.82 vel=10.91
+f=105 HIT C->A at (21.46,-2.48) limb=3 dealt=2 hp=22.00 alive=true
+f=105 HITFRAME C state=2
+f=106 STEP E pos=(300.000,335.680) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=106 RESOLVE A hand=Main type=slashing reach=85.50 vel=56.23
+f=106 HIT A->B at (0.00,-50.10) limb=1 dealt=3 hp=27.00 alive=true
+f=106 HITFRAME A state=2
+f=107 STEP E pos=(300.000,336.960) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=108 STEP E pos=(300.000,338.240) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=109 STEP E pos=(300.000,339.520) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=110 STEP E pos=(300.000,340.800) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=110 POS A (0.00,0.00) rot=0.00 hp=22 B (0.00,-78.00) rot=3.14 hp=27 C (52.00,-6.00) rot=-1.57 hp=31 D (0.00,190.00) rot=0.00 hp=30 E (300.00,340.80) rot=-3.14 hp=30 F (700.00,310.00) rot=-1.57 hp=31
+f=111 STEP E pos=(300.000,342.080) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=112 STEP E pos=(300.000,343.360) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=112 RESOLVE F hand=Main type=ranged_bullet reach=33.60 vel=1.98
+f=112 HITFRAME F state=2
+f=113 SHOT F weapon=pistol
+f=113 STEP E pos=(300.000,344.640) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=114 STEP E pos=(300.000,345.920) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=114 FINISHED C state=0
+f=115 STEP E pos=(300.000,347.200) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=115 HITBOX C off
+f=116 STEP E pos=(300.000,348.480) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=117 STEP E pos=(300.000,349.760) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=118 STEP E pos=(300.000,351.040) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=119 STEP E pos=(300.000,352.320) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=119 RESOLVE E hand=Main type=slashing reach=85.50 vel=56.23
+f=119 HITFRAME E state=2
+f=120 STEP E pos=(300.000,353.600) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=120 POS A (0.00,0.00) rot=0.00 hp=22 B (0.00,-78.00) rot=3.14 hp=27 C (52.00,-6.00) rot=-1.57 hp=31 D (0.00,190.00) rot=0.00 hp=30 E (300.00,353.60) rot=-3.14 hp=30 F (700.00,310.00) rot=-1.57 hp=31
+f=120 RESOLVE D hand=Main type=ranged_arrow reach=34.00 vel=1.36
+f=120 HITFRAME D state=2
+f=121 SHOT D weapon=shortbow
+f=121 STEP E pos=(300.000,354.880) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=122 STEP E pos=(300.000,356.160) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=122 RESOLVE B hand=Main type=piercing reach=138.75 vel=0.08
+f=122 HIT B->A at (0.00,-21.60) limb=1 dealt=2 hp=20.00 alive=true
+f=122 HITFRAME B state=2
+f=123 STEP E pos=(300.000,357.440) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=124 STEP E pos=(300.000,358.720) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=125 STEP E pos=(300.000,360.000) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=126 STEP E pos=(300.000,361.280) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=127 STEP E pos=(300.000,362.560) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=128 STEP E pos=(300.000,363.840) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=129 STEP E pos=(300.000,365.120) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=129 FINISHED F state=0
+f=130 STEP E pos=(300.000,366.400) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=false
+f=130 POS A (0.00,0.00) rot=0.00 hp=20 B (0.00,-78.00) rot=3.14 hp=27 C (52.00,-6.00) rot=-1.57 hp=31 D (0.00,190.00) rot=0.00 hp=30 E (300.00,366.40) rot=-3.14 hp=30 F (700.00,310.00) rot=-1.57 hp=31
+f=131 STEP E pos=(300.000,367.680) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=false
+f=131 FINISHED A state=0
+f=132 STEP E pos=(300.000,368.960) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=false
+f=132 HITBOX A off
+f=133 STEP E pos=(300.000,370.240) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=false
+f=134 STEP E pos=(300.000,371.520) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=false
+f=135 STEP E pos=(300.000,372.800) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=false
+f=136 STEP E pos=(300.000,374.080) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=false
+f=137 STEP E pos=(300.000,375.360) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=false
+f=138 STEP E pos=(300.000,376.640) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=false
+f=139 STEP E pos=(300.000,377.920) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=false
+f=139 FINISHED D state=0
+f=140 STEP E pos=(300.000,379.200) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=false
+f=140 POS A (0.00,0.00) rot=0.00 hp=20 B (0.00,-78.00) rot=3.14 hp=27 C (52.00,-6.00) rot=-1.57 hp=31 D (0.00,190.00) rot=0.00 hp=30 E (300.00,379.20) rot=-3.14 hp=30 F (700.00,310.00) rot=-1.57 hp=31
+f=141 STEP E pos=(300.000,380.480) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=false
+f=142 STEP E pos=(300.000,381.760) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=false
+f=143 STEP E pos=(300.000,383.040) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=false
+f=144 STEP E pos=(300.000,384.320) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=false
+f=144 FINISHED E state=0
+f=145 STEP E pos=(300.000,385.600) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=145 HITBOX E off
+f=146 STEP E pos=(300.000,386.880) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=147 STEP E pos=(300.000,388.160) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=148 STEP E pos=(300.000,389.440) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=149 STEP E pos=(300.000,390.720) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=150 STEP E pos=(300.000,392.000) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=150 POS A (0.00,0.00) rot=0.00 hp=18 B (0.00,-78.00) rot=3.14 hp=26 C (52.00,-6.00) rot=-1.57 hp=31 D (0.00,190.00) rot=0.00 hp=30 E (300.00,392.00) rot=-3.14 hp=30 F (700.00,310.00) rot=-1.57 hp=31
+f=151 STEP E pos=(300.000,393.280) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=152 STEP E pos=(300.000,394.560) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=153 STEP E pos=(300.000,395.840) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=154 STEP E pos=(300.000,397.120) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=155 STEP E pos=(300.000,398.400) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=156 STEP E pos=(300.000,399.680) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=157 STEP E pos=(300.000,400.960) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=157 FINISHED B state=0
+f=158 STEP E pos=(300.000,402.240) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=158 HITBOX B off
+f=159 STEP E pos=(300.000,403.520) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=160 STEP E pos=(300.000,404.800) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=160 POS A (0.00,0.00) rot=0.00 hp=18 B (0.00,-78.00) rot=3.14 hp=26 C (52.00,-6.00) rot=-1.57 hp=31 D (0.00,190.00) rot=0.00 hp=30 E (300.00,404.80) rot=-3.14 hp=30 F (700.00,310.00) rot=-1.57 hp=31
+f=161 STEP E pos=(300.000,406.080) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=162 STEP E pos=(300.000,407.360) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=163 STEP E pos=(300.000,408.640) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=164 STEP E pos=(300.000,409.920) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=165 STEP E pos=(300.000,411.200) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=166 STEP E pos=(300.000,412.480) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=167 STEP E pos=(300.000,413.760) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=168 STEP E pos=(300.000,415.040) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=169 WALK E leg=1 from=(300.00,415.04) to=(300.00,200.00)
+f=169 STEP E pos=(300.000,415.040) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=170 ROUND 2
+f=170 STARTED A state=1
+f=170 STEP E pos=(300.000,413.760) rot=3.008 moving=true attacking=false | F rot=-1.571 attacking=false
+f=170 HITBOX A armed
+f=170 POS A (0.00,0.00) rot=0.00 hp=18 B (0.00,-78.00) rot=3.14 hp=26 C (52.00,-6.00) rot=-1.57 hp=31 D (0.00,190.00) rot=0.00 hp=30 E (300.00,413.76) rot=3.01 hp=30 F (700.00,310.00) rot=-1.57 hp=31
+f=171 STEP E pos=(300.000,412.480) rot=2.875 moving=true attacking=false | F rot=-1.571 attacking=false
+f=172 STEP E pos=(300.000,411.200) rot=2.742 moving=true attacking=false | F rot=-1.571 attacking=false
+f=173 STEP E pos=(300.000,409.920) rot=2.608 moving=true attacking=false | F rot=-1.571 attacking=false
+f=174 STEP E pos=(300.000,408.640) rot=2.475 moving=true attacking=false | F rot=-1.571 attacking=false
+f=175 STEP E pos=(300.000,407.360) rot=2.342 moving=true attacking=false | F rot=-1.571 attacking=false
+f=176 STEP E pos=(300.000,406.080) rot=2.208 moving=true attacking=false | F rot=-1.571 attacking=false
+f=177 STARTED B state=1
+f=177 STEP E pos=(300.000,404.800) rot=2.075 moving=true attacking=false | F rot=-1.571 attacking=false
+f=177 HITBOX B armed
+f=178 STEP E pos=(300.000,403.520) rot=1.942 moving=true attacking=false | F rot=-1.571 attacking=false
+f=179 STEP E pos=(300.000,402.240) rot=1.808 moving=true attacking=false | F rot=-1.571 attacking=false
+f=180 STEP E pos=(300.000,400.960) rot=1.675 moving=true attacking=false | F rot=-1.571 attacking=false
+f=180 POS A (0.00,0.00) rot=0.00 hp=18 B (0.00,-78.00) rot=3.14 hp=26 C (52.00,-6.00) rot=-1.57 hp=31 D (0.00,190.00) rot=0.00 hp=30 E (300.00,400.96) rot=1.67 hp=30 F (700.00,310.00) rot=-1.57 hp=31
+f=181 STEP E pos=(300.000,399.680) rot=1.542 moving=true attacking=false | F rot=-1.571 attacking=false
+f=182 STEP E pos=(300.000,398.400) rot=1.408 moving=true attacking=false | F rot=-1.571 attacking=false
+f=183 STARTED C state=1
+f=183 STARTED E state=1
+f=183 SWING E moving=true attacking=true
+f=183 STEP E pos=(300.000,397.120) rot=1.275 moving=true attacking=true | F rot=-1.571 attacking=false
+f=183 HITBOX C armed
+f=183 HITBOX E armed
+f=184 STEP E pos=(300.000,395.840) rot=1.142 moving=true attacking=true | F rot=-1.571 attacking=false
+f=185 STARTED D state=1
+f=185 STARTED F state=1
+f=185 FIRE F at E (300.00,394.56) attacking=true ik=r
+f=185 STEP E pos=(300.000,394.560) rot=1.008 moving=true attacking=true | F rot=-1.571 attacking=true
+f=186 STEP E pos=(300.000,393.280) rot=0.875 moving=true attacking=true | F rot=-1.571 attacking=true
+f=187 STEP E pos=(300.000,392.000) rot=0.742 moving=true attacking=true | F rot=-1.571 attacking=true
+f=188 STEP E pos=(300.000,390.720) rot=0.608 moving=true attacking=true | F rot=-1.571 attacking=true
+f=189 STEP E pos=(300.000,389.440) rot=0.475 moving=true attacking=true | F rot=-1.571 attacking=true
+f=190 STEP E pos=(300.000,388.160) rot=0.342 moving=true attacking=true | F rot=-1.571 attacking=true
+f=190 POS A (0.00,0.00) rot=0.00 hp=18 B (0.00,-78.00) rot=3.14 hp=26 C (52.00,-6.00) rot=-1.57 hp=31 D (0.00,190.00) rot=0.00 hp=30 E (300.00,388.16) rot=0.34 hp=30 F (700.00,310.00) rot=-1.57 hp=31
+f=190 RESOLVE C hand=Main type=piercing reach=55.82 vel=10.91
+f=190 HIT C->A at (21.46,-2.48) limb=3 dealt=2 hp=16.00 alive=true
+f=190 HITFRAME C state=2
+f=191 STEP E pos=(300.000,386.880) rot=0.208 moving=true attacking=true | F rot=-1.571 attacking=true
+f=191 RESOLVE A hand=Main type=slashing reach=85.50 vel=56.23
+f=191 HIT A->B at (0.00,-50.10) limb=1 dealt=3 hp=23.00 alive=true
+f=191 HITFRAME A state=2
+f=192 STEP E pos=(300.000,385.600) rot=0.075 moving=true attacking=true | F rot=-1.571 attacking=true
+f=193 STEP E pos=(300.000,384.320) rot=-0.000 moving=true attacking=true | F rot=-1.571 attacking=true
+f=194 STEP E pos=(300.000,383.040) rot=-0.000 moving=true attacking=true | F rot=-1.571 attacking=true
+f=195 STEP E pos=(300.000,381.760) rot=-0.000 moving=true attacking=true | F rot=-1.571 attacking=true
+f=196 STEP E pos=(300.000,380.480) rot=-0.000 moving=true attacking=true | F rot=-1.571 attacking=true
+f=197 STEP E pos=(300.000,379.200) rot=-0.000 moving=true attacking=true | F rot=-1.571 attacking=true
+f=197 RESOLVE F hand=Main type=ranged_bullet reach=33.60 vel=1.98
+f=197 HITFRAME F state=2
+f=198 SHOT F weapon=pistol
+f=198 STEP E pos=(300.000,377.920) rot=-0.000 moving=true attacking=true | F rot=-1.571 attacking=true
+f=199 STEP E pos=(300.000,376.640) rot=-0.000 moving=true attacking=true | F rot=-1.571 attacking=true
+f=199 FINISHED C state=0
+f=200 STEP E pos=(300.000,375.360) rot=-0.000 moving=true attacking=true | F rot=-1.571 attacking=true
+f=200 HITBOX C off
+f=200 POS A (0.00,0.00) rot=0.00 hp=16 B (0.00,-78.00) rot=3.14 hp=23 C (52.00,-6.00) rot=-1.57 hp=31 D (0.00,190.00) rot=0.00 hp=30 E (300.00,375.36) rot=-0.00 hp=30 F (700.00,310.00) rot=-1.57 hp=31
+f=201 STEP E pos=(300.000,374.080) rot=-0.000 moving=true attacking=true | F rot=-1.571 attacking=true
+f=202 STEP E pos=(300.000,372.800) rot=-0.000 moving=true attacking=true | F rot=-1.571 attacking=true
+f=203 STEP E pos=(300.000,371.520) rot=-0.000 moving=true attacking=true | F rot=-1.571 attacking=true
+f=204 STEP E pos=(300.000,370.240) rot=-0.000 moving=true attacking=true | F rot=-1.571 attacking=true
+f=204 RESOLVE E hand=Main type=slashing reach=85.50 vel=56.23
+f=204 HITFRAME E state=2
+f=205 STEP E pos=(300.000,368.960) rot=-0.000 moving=true attacking=true | F rot=-1.571 attacking=true
+f=205 RESOLVE D hand=Main type=ranged_arrow reach=34.00 vel=1.36
+f=205 HITFRAME D state=2
+f=206 SHOT D weapon=shortbow
+f=206 STEP E pos=(300.000,367.680) rot=-0.000 moving=true attacking=true | F rot=-1.571 attacking=true
+f=207 STEP E pos=(300.000,366.400) rot=-0.000 moving=true attacking=true | F rot=-1.571 attacking=true
+f=207 RESOLVE B hand=Main type=piercing reach=138.75 vel=0.08
+f=207 HIT B->A at (0.00,-21.60) limb=1 dealt=2 hp=14.00 alive=true
+f=207 HITFRAME B state=2
+f=208 STEP E pos=(300.000,365.120) rot=-0.000 moving=true attacking=true | F rot=-1.571 attacking=true
+f=209 STEP E pos=(300.000,363.840) rot=-0.000 moving=true attacking=true | F rot=-1.571 attacking=true
+f=210 STEP E pos=(300.000,362.560) rot=-0.000 moving=true attacking=true | F rot=-1.571 attacking=true
+f=210 POS A (0.00,0.00) rot=0.00 hp=14 B (0.00,-78.00) rot=3.14 hp=23 C (52.00,-6.00) rot=-1.57 hp=31 D (0.00,190.00) rot=0.00 hp=30 E (300.00,362.56) rot=-0.00 hp=30 F (700.00,310.00) rot=-1.57 hp=31
+f=211 STEP E pos=(300.000,361.280) rot=-0.000 moving=true attacking=true | F rot=-1.571 attacking=true
+f=212 STEP E pos=(300.000,360.000) rot=-0.000 moving=true attacking=true | F rot=-1.571 attacking=true
+f=213 STEP E pos=(300.000,358.720) rot=-0.000 moving=true attacking=true | F rot=-1.571 attacking=true
+f=214 STEP E pos=(300.000,357.440) rot=-0.000 moving=true attacking=true | F rot=-1.571 attacking=true
+f=214 FINISHED F state=0
+f=215 STEP E pos=(300.000,356.160) rot=-0.000 moving=true attacking=true | F rot=-1.571 attacking=false
+f=216 STEP E pos=(300.000,354.880) rot=-0.000 moving=true attacking=true | F rot=-1.571 attacking=false
+f=216 FINISHED A state=0
+f=217 STEP E pos=(300.000,353.600) rot=-0.000 moving=true attacking=true | F rot=-1.571 attacking=false
+f=217 HITBOX A off
+f=218 STEP E pos=(300.000,352.320) rot=-0.000 moving=true attacking=true | F rot=-1.571 attacking=false
+f=219 STEP E pos=(300.000,351.040) rot=-0.000 moving=true attacking=true | F rot=-1.571 attacking=false
+f=220 STEP E pos=(300.000,349.760) rot=-0.000 moving=true attacking=true | F rot=-1.571 attacking=false
+f=220 POS A (0.00,0.00) rot=0.00 hp=14 B (0.00,-78.00) rot=3.14 hp=23 C (52.00,-6.00) rot=-1.57 hp=31 D (0.00,190.00) rot=0.00 hp=30 E (300.00,349.76) rot=-0.00 hp=30 F (700.00,310.00) rot=-1.57 hp=31
+f=221 STEP E pos=(300.000,348.480) rot=-0.000 moving=true attacking=true | F rot=-1.571 attacking=false
+f=222 STEP E pos=(300.000,347.200) rot=-0.000 moving=true attacking=true | F rot=-1.571 attacking=false
+f=223 STEP E pos=(300.000,345.920) rot=-0.000 moving=true attacking=true | F rot=-1.571 attacking=false
+f=224 STEP E pos=(300.000,344.640) rot=-0.000 moving=true attacking=true | F rot=-1.571 attacking=false
+f=224 FINISHED D state=0
+f=225 STEP E pos=(300.000,343.360) rot=-0.000 moving=true attacking=true | F rot=-1.571 attacking=false
+f=226 STEP E pos=(300.000,342.080) rot=-0.000 moving=true attacking=true | F rot=-1.571 attacking=false
+f=227 STEP E pos=(300.000,340.800) rot=-0.000 moving=true attacking=true | F rot=-1.571 attacking=false
+f=228 STEP E pos=(300.000,339.520) rot=-0.000 moving=true attacking=true | F rot=-1.571 attacking=false
+f=229 STEP E pos=(300.000,338.240) rot=-0.000 moving=true attacking=true | F rot=-1.571 attacking=false
+f=229 FINISHED E state=0
+f=230 STEP E pos=(300.000,336.960) rot=-0.000 moving=true attacking=false | F rot=-1.571 attacking=false
+f=230 HITBOX E off
+f=230 POS A (0.00,0.00) rot=0.00 hp=14 B (0.00,-78.00) rot=3.14 hp=23 C (52.00,-6.00) rot=-1.57 hp=31 D (0.00,190.00) rot=0.00 hp=30 E (300.00,336.96) rot=-0.00 hp=30 F (700.00,310.00) rot=-1.57 hp=31
+f=231 STEP E pos=(300.000,335.680) rot=-0.000 moving=true attacking=false | F rot=-1.571 attacking=false
+f=232 STEP E pos=(300.000,334.400) rot=-0.000 moving=true attacking=false | F rot=-1.571 attacking=false
+f=233 STEP E pos=(300.000,333.120) rot=-0.000 moving=true attacking=false | F rot=-1.571 attacking=false
+f=234 STEP E pos=(300.000,331.840) rot=-0.000 moving=true attacking=false | F rot=-1.571 attacking=false
+f=235 STEP E pos=(300.000,330.560) rot=-0.000 moving=true attacking=false | F rot=-1.571 attacking=false
+f=236 STEP E pos=(300.000,329.280) rot=-0.000 moving=true attacking=false | F rot=-1.571 attacking=false
+f=237 STEP E pos=(300.000,328.000) rot=-0.000 moving=true attacking=false | F rot=-1.571 attacking=false
+f=238 STEP E pos=(300.000,326.720) rot=-0.000 moving=true attacking=false | F rot=-1.571 attacking=false
+f=239 STEP E pos=(300.000,325.440) rot=-0.000 moving=true attacking=false | F rot=-1.571 attacking=false
+f=240 STEP E pos=(300.000,324.160) rot=-0.000 moving=true attacking=false | F rot=-1.571 attacking=false
+f=240 POS A (0.00,0.00) rot=0.00 hp=14 B (0.00,-78.00) rot=3.14 hp=23 C (52.00,-6.00) rot=-1.57 hp=31 D (0.00,190.00) rot=0.00 hp=30 E (300.00,324.16) rot=-0.00 hp=30 F (700.00,310.00) rot=-1.57 hp=31
+f=241 STEP E pos=(300.000,322.880) rot=-0.000 moving=true attacking=false | F rot=-1.571 attacking=false
+f=242 STEP E pos=(300.000,321.600) rot=-0.000 moving=true attacking=false | F rot=-1.571 attacking=false
+f=242 FINISHED B state=0
+f=243 STEP E pos=(300.000,320.320) rot=-0.000 moving=true attacking=false | F rot=-1.571 attacking=false
+f=243 HITBOX B off
+f=244 STEP E pos=(300.000,319.040) rot=-0.000 moving=true attacking=false | F rot=-1.571 attacking=false
+f=245 STEP E pos=(300.000,317.760) rot=-0.000 moving=true attacking=false | F rot=-1.571 attacking=false
+f=246 STEP E pos=(300.000,316.480) rot=-0.000 moving=true attacking=false | F rot=-1.571 attacking=false
+f=247 STEP E pos=(300.000,315.200) rot=-0.000 moving=true attacking=false | F rot=-1.571 attacking=false
+f=248 STEP E pos=(300.000,313.920) rot=-0.000 moving=true attacking=false | F rot=-1.571 attacking=false
+f=249 STEP E pos=(300.000,312.640) rot=-0.000 moving=true attacking=false | F rot=-1.571 attacking=false
+f=250 STEP E pos=(300.000,311.360) rot=-0.000 moving=true attacking=false | F rot=-1.571 attacking=false
+f=250 POS A (0.00,0.00) rot=0.00 hp=14 B (0.00,-78.00) rot=3.14 hp=23 C (52.00,-6.00) rot=-1.57 hp=31 D (0.00,190.00) rot=0.00 hp=30 E (300.00,311.36) rot=-0.00 hp=30 F (700.00,310.00) rot=-1.57 hp=31
+f=251 STEP E pos=(300.000,310.080) rot=-0.000 moving=true attacking=false | F rot=-1.571 attacking=false
+f=252 STEP E pos=(300.000,308.800) rot=-0.000 moving=true attacking=false | F rot=-1.571 attacking=false
+f=253 STEP E pos=(300.000,307.520) rot=-0.000 moving=true attacking=false | F rot=-1.571 attacking=false
+f=254 STEP E pos=(300.000,306.240) rot=-0.000 moving=true attacking=false | F rot=-1.571 attacking=false
+f=255 ROUND 3
+f=255 STARTED A state=1
+f=255 STEP E pos=(300.000,304.960) rot=-0.000 moving=true attacking=false | F rot=-1.571 attacking=false
+f=255 HITBOX A armed
+f=256 STEP E pos=(300.000,303.680) rot=-0.000 moving=true attacking=false | F rot=-1.571 attacking=false
+f=257 STEP E pos=(300.000,302.400) rot=-0.000 moving=true attacking=false | F rot=-1.571 attacking=false
+f=258 STEP E pos=(300.000,301.120) rot=-0.000 moving=true attacking=false | F rot=-1.571 attacking=false
+f=259 STEP E pos=(300.000,299.840) rot=-0.000 moving=true attacking=false | F rot=-1.571 attacking=false
+f=260 STEP E pos=(300.000,298.560) rot=-0.000 moving=true attacking=false | F rot=-1.571 attacking=false
+f=260 POS A (0.00,0.00) rot=0.31 hp=14 B (24.00,-74.00) rot=3.45 hp=23 C (52.00,-6.00) rot=-1.57 hp=31 D (0.00,190.00) rot=0.00 hp=30 E (300.00,298.56) rot=-0.00 hp=30 F (700.00,310.00) rot=-1.57 hp=31
+f=261 STEP E pos=(300.000,297.280) rot=-0.000 moving=true attacking=false | F rot=-1.571 attacking=false
+f=262 STARTED B state=1
+f=262 STEP E pos=(300.000,296.000) rot=-0.000 moving=true attacking=false | F rot=-1.571 attacking=false
+f=262 HITBOX B armed
+f=263 STEP E pos=(300.000,294.720) rot=-0.000 moving=true attacking=false | F rot=-1.571 attacking=false
+f=264 STEP E pos=(300.000,293.440) rot=-0.000 moving=true attacking=false | F rot=-1.571 attacking=false
+f=265 STEP E pos=(300.000,292.160) rot=-0.000 moving=true attacking=false | F rot=-1.571 attacking=false
+f=266 STEP E pos=(300.000,290.880) rot=-0.000 moving=true attacking=false | F rot=-1.571 attacking=false
+f=267 STEP E pos=(300.000,289.600) rot=-0.000 moving=true attacking=false | F rot=-1.571 attacking=false
+f=268 STARTED C state=1
+f=268 STARTED E state=1
+f=268 SWING E moving=true attacking=true
+f=268 STEP E pos=(300.000,288.320) rot=-0.000 moving=true attacking=true | F rot=-1.571 attacking=false
+f=268 HITBOX C armed
+f=268 HITBOX E armed
+f=269 STEP E pos=(300.000,287.040) rot=-0.000 moving=true attacking=true | F rot=-1.571 attacking=false
+f=270 STARTED D state=1
+f=270 STARTED F state=1
+f=270 FIRE F at E (300.00,285.76) attacking=true ik=r
+f=270 STEP E pos=(300.000,285.760) rot=-0.000 moving=true attacking=true | F rot=-1.571 attacking=true
+f=270 POS A (0.00,0.00) rot=0.31 hp=12 B (24.00,-74.00) rot=3.45 hp=22 C (52.00,-6.00) rot=-1.57 hp=31 D (0.00,190.00) rot=0.00 hp=30 E (300.00,285.76) rot=-0.00 hp=30 F (700.00,310.00) rot=-1.57 hp=31
+f=271 STEP E pos=(300.000,284.480) rot=-0.000 moving=true attacking=true | F rot=-1.571 attacking=true
+f=272 STEP E pos=(300.000,283.200) rot=-0.000 moving=true attacking=true | F rot=-1.571 attacking=true
+f=273 STEP E pos=(300.000,281.920) rot=-0.000 moving=true attacking=true | F rot=-1.571 attacking=true
+f=274 STEP E pos=(300.000,280.640) rot=-0.000 moving=true attacking=true | F rot=-1.571 attacking=true
+f=275 STEP E pos=(300.000,279.360) rot=-0.000 moving=true attacking=true | F rot=-1.571 attacking=true
+f=275 RESOLVE C hand=Main type=piercing reach=55.82 vel=10.91
+f=275 HIT C->A at (21.46,-2.48) limb=3 dealt=2 hp=10.00 alive=true
+f=275 HITFRAME C state=2
+f=276 STEP E pos=(300.000,278.080) rot=-0.000 moving=true attacking=true | F rot=-1.571 attacking=true
+f=276 RESOLVE A hand=Main type=slashing reach=85.50 vel=56.23
+f=276 HIT A->B at (15.39,-47.46) limb=1 dealt=3 hp=19.00 alive=true
+f=276 HITFRAME A state=2
+f=277 STEP E pos=(300.000,276.800) rot=-0.000 moving=true attacking=true | F rot=-1.571 attacking=true
+f=278 STEP E pos=(300.000,275.520) rot=-0.000 moving=true attacking=true | F rot=-1.571 attacking=true
+f=279 STEP E pos=(300.000,274.240) rot=-0.000 moving=true attacking=true | F rot=-1.571 attacking=true
+f=280 STEP E pos=(300.000,272.960) rot=-0.000 moving=true attacking=true | F rot=-1.571 attacking=true
+f=280 POS A (0.00,0.00) rot=0.31 hp=10 B (24.00,-74.00) rot=3.45 hp=19 C (52.00,-6.00) rot=-1.57 hp=31 D (0.00,190.00) rot=0.00 hp=30 E (300.00,272.96) rot=-0.00 hp=30 F (700.00,310.00) rot=-1.57 hp=31
+f=281 STEP E pos=(300.000,271.680) rot=-0.000 moving=true attacking=true | F rot=-1.571 attacking=true
+f=282 STEP E pos=(300.000,270.400) rot=-0.000 moving=true attacking=true | F rot=-1.571 attacking=true
+f=282 RESOLVE F hand=Main type=ranged_bullet reach=33.60 vel=1.98
+f=282 HITFRAME F state=2
+f=283 SHOT F weapon=pistol
+f=283 STEP E pos=(300.000,269.120) rot=-0.000 moving=true attacking=true | F rot=-1.571 attacking=true
+f=284 STEP E pos=(300.000,267.840) rot=-0.000 moving=true attacking=true | F rot=-1.571 attacking=true
+f=284 FINISHED C state=0
+f=285 STEP E pos=(300.000,266.560) rot=-0.000 moving=true attacking=true | F rot=-1.571 attacking=true
+f=285 HITBOX C off
+f=286 STEP E pos=(300.000,265.280) rot=-0.000 moving=true attacking=true | F rot=-1.571 attacking=true
+f=287 STEP E pos=(300.000,264.000) rot=-0.000 moving=true attacking=true | F rot=-1.571 attacking=true
+f=288 STEP E pos=(300.000,262.720) rot=-0.000 moving=true attacking=true | F rot=-1.571 attacking=true
+f=289 STEP E pos=(300.000,261.440) rot=-0.000 moving=true attacking=true | F rot=-1.571 attacking=true
+f=289 RESOLVE E hand=Main type=slashing reach=85.50 vel=56.23
+f=289 HITFRAME E state=2
+f=290 STEP E pos=(300.000,260.160) rot=-0.000 moving=true attacking=true | F rot=-1.571 attacking=true
+f=290 POS A (0.00,0.00) rot=0.31 hp=10 B (24.00,-74.00) rot=3.45 hp=19 C (52.00,-6.00) rot=-1.57 hp=31 D (0.00,190.00) rot=0.00 hp=30 E (300.00,260.16) rot=-0.00 hp=30 F (700.00,310.00) rot=-1.57 hp=31
+f=290 RESOLVE D hand=Main type=ranged_arrow reach=34.00 vel=1.36
+f=290 HITFRAME D state=2
+f=291 SHOT D weapon=shortbow
+f=291 STEP E pos=(300.000,258.880) rot=-0.000 moving=true attacking=true | F rot=-1.571 attacking=true
+f=292 STEP E pos=(300.000,257.600) rot=-0.000 moving=true attacking=true | F rot=-1.571 attacking=true
+f=292 RESOLVE B hand=Main type=piercing reach=138.75 vel=0.08
+f=292 HIT B->A at (6.66,-20.55) limb=1 dealt=2 hp=8.00 alive=true
+f=292 HITFRAME B state=2
+f=293 STEP E pos=(300.000,256.320) rot=-0.000 moving=true attacking=true | F rot=-1.571 attacking=true
+f=294 STEP E pos=(300.000,255.040) rot=-0.000 moving=true attacking=true | F rot=-1.571 attacking=true
+f=295 STEP E pos=(300.000,253.760) rot=-0.000 moving=true attacking=true | F rot=-1.571 attacking=true
+f=296 STEP E pos=(300.000,252.480) rot=-0.000 moving=true attacking=true | F rot=-1.571 attacking=true
+f=297 STEP E pos=(300.000,251.200) rot=-0.000 moving=true attacking=true | F rot=-1.571 attacking=true
+f=298 STEP E pos=(300.000,249.920) rot=-0.000 moving=true attacking=true | F rot=-1.571 attacking=true
+f=299 STEP E pos=(300.000,248.640) rot=-0.000 moving=true attacking=true | F rot=-1.571 attacking=true
+f=299 FINISHED F state=0
+f=300 STEP E pos=(300.000,247.360) rot=-0.000 moving=true attacking=true | F rot=-1.571 attacking=false
+f=300 POS A (0.00,0.00) rot=0.31 hp=8 B (24.00,-74.00) rot=3.45 hp=19 C (52.00,-6.00) rot=-1.57 hp=31 D (0.00,190.00) rot=0.00 hp=30 E (300.00,247.36) rot=-0.00 hp=30 F (700.00,310.00) rot=-1.57 hp=31
+f=301 STEP E pos=(300.000,246.080) rot=-0.000 moving=true attacking=true | F rot=-1.571 attacking=false
+f=301 FINISHED A state=0
+f=302 STEP E pos=(300.000,244.800) rot=-0.000 moving=true attacking=true | F rot=-1.571 attacking=false
+f=302 HITBOX A off
+f=303 STEP E pos=(300.000,243.520) rot=-0.000 moving=true attacking=true | F rot=-1.571 attacking=false
+f=304 STEP E pos=(300.000,242.240) rot=-0.000 moving=true attacking=true | F rot=-1.571 attacking=false
+f=305 STEP E pos=(300.000,240.960) rot=-0.000 moving=true attacking=true | F rot=-1.571 attacking=false
+f=306 STEP E pos=(300.000,239.680) rot=-0.000 moving=true attacking=true | F rot=-1.571 attacking=false
+f=307 STEP E pos=(300.000,238.400) rot=-0.000 moving=true attacking=true | F rot=-1.571 attacking=false
+f=308 STEP E pos=(300.000,237.120) rot=-0.000 moving=true attacking=true | F rot=-1.571 attacking=false
+f=309 STEP E pos=(300.000,235.840) rot=-0.000 moving=true attacking=true | F rot=-1.571 attacking=false
+f=309 FINISHED D state=0
+f=310 STEP E pos=(300.000,234.560) rot=-0.000 moving=true attacking=true | F rot=-1.571 attacking=false
+f=310 POS A (0.00,0.00) rot=0.31 hp=8 B (24.00,-74.00) rot=3.45 hp=19 C (52.00,-6.00) rot=-1.57 hp=31 D (0.00,190.00) rot=0.00 hp=30 E (300.00,234.56) rot=-0.00 hp=30 F (700.00,310.00) rot=-1.57 hp=31
+f=311 STEP E pos=(300.000,233.280) rot=-0.000 moving=true attacking=true | F rot=-1.571 attacking=false
+f=312 STEP E pos=(300.000,232.000) rot=-0.000 moving=true attacking=true | F rot=-1.571 attacking=false
+f=313 STEP E pos=(300.000,230.720) rot=-0.000 moving=true attacking=true | F rot=-1.571 attacking=false
+f=314 STEP E pos=(300.000,229.440) rot=-0.000 moving=true attacking=true | F rot=-1.571 attacking=false
+f=314 FINISHED E state=0
+f=315 STEP E pos=(300.000,228.160) rot=-0.000 moving=true attacking=false | F rot=-1.571 attacking=false
+f=315 HITBOX E off
+f=316 STEP E pos=(300.000,226.880) rot=-0.000 moving=true attacking=false | F rot=-1.571 attacking=false
+f=317 STEP E pos=(300.000,225.600) rot=-0.000 moving=true attacking=false | F rot=-1.571 attacking=false
+f=318 STEP E pos=(300.000,224.320) rot=-0.000 moving=true attacking=false | F rot=-1.571 attacking=false
+f=319 STEP E pos=(300.000,223.040) rot=-0.000 moving=true attacking=false | F rot=-1.571 attacking=false
+f=320 STEP E pos=(300.000,221.760) rot=-0.000 moving=true attacking=false | F rot=-1.571 attacking=false
+f=320 POS A (0.00,0.00) rot=0.31 hp=8 B (24.00,-74.00) rot=3.45 hp=19 C (52.00,-6.00) rot=-1.57 hp=31 D (0.00,190.00) rot=0.00 hp=30 E (300.00,221.76) rot=-0.00 hp=30 F (700.00,310.00) rot=-1.57 hp=31
+f=321 STEP E pos=(300.000,220.480) rot=-0.000 moving=true attacking=false | F rot=-1.571 attacking=false
+f=322 STEP E pos=(300.000,219.200) rot=-0.000 moving=true attacking=false | F rot=-1.571 attacking=false
+f=323 STEP E pos=(300.000,217.920) rot=-0.000 moving=true attacking=false | F rot=-1.571 attacking=false
+f=324 STEP E pos=(300.000,216.640) rot=-0.000 moving=true attacking=false | F rot=-1.571 attacking=false
+f=325 STEP E pos=(300.000,215.360) rot=-0.000 moving=true attacking=false | F rot=-1.571 attacking=false
+f=326 STEP E pos=(300.000,214.080) rot=-0.000 moving=true attacking=false | F rot=-1.571 attacking=false
+f=327 STEP E pos=(300.000,212.800) rot=-0.000 moving=true attacking=false | F rot=-1.571 attacking=false
+f=327 FINISHED B state=0
+f=328 STEP E pos=(300.000,211.520) rot=-0.000 moving=true attacking=false | F rot=-1.571 attacking=false
+f=328 HITBOX B off
+f=329 STEP E pos=(300.000,210.240) rot=-0.000 moving=true attacking=false | F rot=-1.571 attacking=false
+f=330 STEP E pos=(300.000,208.960) rot=-0.000 moving=true attacking=false | F rot=-1.571 attacking=false
+f=330 POS A (0.00,0.00) rot=0.31 hp=8 B (24.00,-74.00) rot=3.45 hp=19 C (52.00,-6.00) rot=-1.57 hp=31 D (0.00,190.00) rot=0.00 hp=30 E (300.00,208.96) rot=-0.00 hp=30 F (700.00,310.00) rot=-1.57 hp=31
+f=331 STEP E pos=(300.000,207.680) rot=-0.000 moving=true attacking=false | F rot=-1.571 attacking=false
+f=332 STEP E pos=(300.000,206.400) rot=-0.000 moving=true attacking=false | F rot=-1.571 attacking=false
+f=333 STEP E pos=(300.000,205.120) rot=-0.000 moving=true attacking=false | F rot=-1.571 attacking=false
+f=334 STEP E pos=(300.000,203.840) rot=-0.000 moving=true attacking=false | F rot=-1.571 attacking=false
+f=335 WALK E leg=2 from=(300.00,203.84) to=(300.00,420.00)
+f=335 STEP E pos=(300.000,203.840) rot=-0.000 moving=true attacking=false | F rot=-1.571 attacking=false
+f=336 STEP E pos=(300.000,205.120) rot=-0.133 moving=true attacking=false | F rot=-1.571 attacking=false
+f=337 STEP E pos=(300.000,206.400) rot=-0.267 moving=true attacking=false | F rot=-1.571 attacking=false
+f=338 STEP E pos=(300.000,207.680) rot=-0.400 moving=true attacking=false | F rot=-1.571 attacking=false
+f=339 STEP E pos=(300.000,208.960) rot=-0.533 moving=true attacking=false | F rot=-1.571 attacking=false
+f=340 ROUND 4
+f=340 STARTED A state=1
+f=340 STEP E pos=(300.000,210.240) rot=-0.667 moving=true attacking=false | F rot=-1.571 attacking=false
+f=340 HITBOX A armed
+f=340 POS A (0.00,0.00) rot=0.31 hp=8 B (24.00,-74.00) rot=3.45 hp=19 C (52.00,-6.00) rot=-1.57 hp=31 D (0.00,190.00) rot=0.00 hp=30 E (300.00,210.24) rot=-0.67 hp=30 F (700.00,310.00) rot=-1.57 hp=31
+f=341 STEP E pos=(300.000,211.520) rot=-0.800 moving=true attacking=false | F rot=-1.571 attacking=false
+f=342 STEP E pos=(300.000,212.800) rot=-0.933 moving=true attacking=false | F rot=-1.571 attacking=false
+f=343 STEP E pos=(300.000,214.080) rot=-1.067 moving=true attacking=false | F rot=-1.571 attacking=false
+f=344 UNEQUIP A back attacking=true
+f=344 STEP E pos=(300.000,215.360) rot=-1.200 moving=true attacking=false | F rot=-1.571 attacking=false
+f=345 STEP E pos=(300.000,216.640) rot=-1.333 moving=true attacking=false | F rot=-1.571 attacking=false
+f=346 STEP E pos=(300.000,217.920) rot=-1.467 moving=true attacking=false | F rot=-1.571 attacking=false
+f=347 STARTED B state=1
+f=347 STEP E pos=(300.000,219.200) rot=-1.600 moving=true attacking=false | F rot=-1.571 attacking=false
+f=347 HITBOX B armed
+f=348 STEP E pos=(300.000,220.480) rot=-1.733 moving=true attacking=false | F rot=-1.571 attacking=false
+f=349 STEP E pos=(300.000,221.760) rot=-1.867 moving=true attacking=false | F rot=-1.571 attacking=false
+f=350 STEP E pos=(300.000,223.040) rot=-2.000 moving=true attacking=false | F rot=-1.571 attacking=false
+f=350 POS A (0.00,0.00) rot=0.31 hp=8 B (24.00,-74.00) rot=3.45 hp=19 C (52.00,-6.00) rot=-1.57 hp=31 D (0.00,190.00) rot=0.00 hp=30 E (300.00,223.04) rot=-2.00 hp=30 F (700.00,310.00) rot=-1.57 hp=31
+f=351 STEP E pos=(300.000,224.320) rot=-2.133 moving=true attacking=false | F rot=-1.571 attacking=false
+f=352 STEP E pos=(300.000,225.600) rot=-2.267 moving=true attacking=false | F rot=-1.571 attacking=false
+f=353 STARTED C state=1
+f=353 STARTED E state=1
+f=353 SWING E moving=true attacking=true
+f=353 STEP E pos=(300.000,226.880) rot=-2.400 moving=true attacking=true | F rot=-1.571 attacking=false
+f=353 HITBOX C armed
+f=353 HITBOX E armed
+f=354 STEP E pos=(300.000,228.160) rot=-2.533 moving=true attacking=true | F rot=-1.571 attacking=false
+f=355 STARTED D state=1
+f=355 STARTED F state=1
+f=355 FIRE F at E (300.00,229.44) attacking=true ik=r
+f=355 STEP E pos=(300.000,229.440) rot=-2.667 moving=true attacking=true | F rot=-1.571 attacking=true
+f=356 STEP E pos=(300.000,230.720) rot=-2.800 moving=true attacking=true | F rot=-1.571 attacking=true
+f=357 STEP E pos=(300.000,232.000) rot=-2.933 moving=true attacking=true | F rot=-1.571 attacking=true
+f=358 STEP E pos=(300.000,233.280) rot=-3.067 moving=true attacking=true | F rot=-1.571 attacking=true
+f=359 STEP E pos=(300.000,234.560) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=360 STEP E pos=(300.000,235.840) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=360 POS A (0.00,0.00) rot=0.31 hp=8 B (24.00,-74.00) rot=3.45 hp=19 C (52.00,-6.00) rot=-1.57 hp=31 D (0.00,190.00) rot=0.00 hp=30 E (300.00,235.84) rot=-3.14 hp=30 F (700.00,310.00) rot=-1.57 hp=31
+f=360 RESOLVE C hand=Main type=piercing reach=55.82 vel=10.91
+f=360 HIT C->A at (21.46,-2.48) limb=3 dealt=2 hp=6.00 alive=true
+f=360 HITFRAME C state=2
+f=361 STEP E pos=(300.000,237.120) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=361 RESOLVE A hand=Main type=slashing reach=85.50 vel=56.23
+f=361 HIT A->B at (15.39,-47.46) limb=1 dealt=3 hp=16.00 alive=true
+f=361 HITFRAME A state=2
+f=362 STEP E pos=(300.000,238.400) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=363 STEP E pos=(300.000,239.680) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=364 STEP E pos=(300.000,240.960) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=365 STEP E pos=(300.000,242.240) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=366 STEP E pos=(300.000,243.520) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=367 STEP E pos=(300.000,244.800) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=367 RESOLVE F hand=Main type=ranged_bullet reach=33.60 vel=1.98
+f=367 HITFRAME F state=2
+f=368 SHOT F weapon=pistol
+f=368 STEP E pos=(300.000,246.080) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=369 STEP E pos=(300.000,247.360) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=369 FINISHED C state=0
+f=370 STEP E pos=(300.000,248.640) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=370 HITBOX C off
+f=370 POS A (0.00,0.00) rot=0.31 hp=6 B (24.00,-74.00) rot=3.45 hp=16 C (52.00,-6.00) rot=-1.57 hp=31 D (0.00,190.00) rot=0.00 hp=30 E (300.00,248.64) rot=-3.14 hp=30 F (700.00,310.00) rot=-1.57 hp=31
+f=371 STEP E pos=(300.000,249.920) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=372 STEP E pos=(300.000,251.200) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=373 STEP E pos=(300.000,252.480) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=374 STEP E pos=(300.000,253.760) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=374 RESOLVE E hand=Main type=slashing reach=85.50 vel=56.23
+f=374 HITFRAME E state=2
+f=375 STEP E pos=(300.000,255.040) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=375 RESOLVE D hand=Main type=ranged_arrow reach=34.00 vel=1.36
+f=375 HITFRAME D state=2
+f=376 SHOT D weapon=shortbow
+f=376 STEP E pos=(300.000,256.320) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=377 STEP E pos=(300.000,257.600) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=377 RESOLVE B hand=Main type=piercing reach=138.75 vel=0.08
+f=377 HIT B->A at (6.66,-20.55) limb=1 dealt=3 hp=3.00 alive=true
+f=377 HITFRAME B state=2
+f=378 STEP E pos=(300.000,258.880) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=379 STEP E pos=(300.000,260.160) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=380 STEP E pos=(300.000,261.440) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=380 POS A (0.00,0.00) rot=0.31 hp=3 B (24.00,-74.00) rot=3.45 hp=16 C (52.00,-6.00) rot=-1.57 hp=31 D (0.00,190.00) rot=0.00 hp=30 E (300.00,261.44) rot=-3.14 hp=30 F (700.00,310.00) rot=-1.57 hp=31
+f=381 STEP E pos=(300.000,262.720) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=382 STEP E pos=(300.000,264.000) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=383 STEP E pos=(300.000,265.280) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=384 STEP E pos=(300.000,266.560) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=384 FINISHED F state=0
+f=385 STEP E pos=(300.000,267.840) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=false
+f=386 STEP E pos=(300.000,269.120) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=false
+f=386 FINISHED A state=0
+f=387 STEP E pos=(300.000,270.400) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=false
+f=387 HITBOX A off
+f=388 STEP E pos=(300.000,271.680) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=false
+f=389 STEP E pos=(300.000,272.960) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=false
+f=390 STEP E pos=(300.000,274.240) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=false
+f=390 POS A (0.00,0.00) rot=0.31 hp=1 B (24.00,-74.00) rot=3.45 hp=16 C (52.00,-6.00) rot=-1.57 hp=31 D (0.00,190.00) rot=0.00 hp=30 E (300.00,274.24) rot=-3.14 hp=30 F (700.00,310.00) rot=-1.57 hp=31
+f=391 STEP E pos=(300.000,275.520) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=false
+f=392 STEP E pos=(300.000,276.800) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=false
+f=393 STEP E pos=(300.000,278.080) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=false
+f=394 STEP E pos=(300.000,279.360) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=false
+f=394 FINISHED D state=0
+f=395 STEP E pos=(300.000,280.640) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=false
+f=396 STEP E pos=(300.000,281.920) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=false
+f=397 STEP E pos=(300.000,283.200) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=false
+f=398 STEP E pos=(300.000,284.480) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=false
+f=399 STEP E pos=(300.000,285.760) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=false
+f=399 FINISHED E state=0
+f=400 STEP E pos=(300.000,287.040) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=400 HITBOX E off
+f=400 POS A (0.00,0.00) rot=0.31 hp=1 B (24.00,-74.00) rot=3.45 hp=16 C (52.00,-6.00) rot=-1.57 hp=31 D (0.00,190.00) rot=0.00 hp=30 E (300.00,287.04) rot=-3.14 hp=30 F (700.00,310.00) rot=-1.57 hp=31
+f=401 STEP E pos=(300.000,288.320) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=402 STEP E pos=(300.000,289.600) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=403 STEP E pos=(300.000,290.880) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=404 STEP E pos=(300.000,292.160) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=405 STEP E pos=(300.000,293.440) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=406 STEP E pos=(300.000,294.720) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=407 STEP E pos=(300.000,296.000) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=408 STEP E pos=(300.000,297.280) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=409 STEP E pos=(300.000,298.560) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=410 STEP E pos=(300.000,299.840) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=410 POS A (0.00,0.00) rot=0.31 hp=1 B (24.00,-74.00) rot=3.45 hp=16 C (52.00,-6.00) rot=-1.57 hp=31 D (0.00,190.00) rot=0.00 hp=30 E (300.00,299.84) rot=-3.14 hp=30 F (700.00,310.00) rot=-1.57 hp=31
+f=411 STEP E pos=(300.000,301.120) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=412 STEP E pos=(300.000,302.400) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=412 FINISHED B state=0
+f=413 STEP E pos=(300.000,303.680) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=413 HITBOX B off
+f=414 STEP E pos=(300.000,304.960) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=415 STEP E pos=(300.000,306.240) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=416 STEP E pos=(300.000,307.520) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=417 STEP E pos=(300.000,308.800) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=418 STEP E pos=(300.000,310.080) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=419 STEP E pos=(300.000,311.360) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=420 STEP E pos=(300.000,312.640) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=420 POS A (0.00,0.00) rot=0.31 hp=1 B (24.00,-74.00) rot=3.45 hp=16 C (52.00,-6.00) rot=-1.57 hp=31 D (0.00,190.00) rot=0.00 hp=30 E (300.00,312.64) rot=-3.14 hp=30 F (700.00,310.00) rot=-1.57 hp=31
+f=421 STEP E pos=(300.000,313.920) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=422 STEP E pos=(300.000,315.200) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=423 STEP E pos=(300.000,316.480) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=424 STEP E pos=(300.000,317.760) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=425 ROUND 5
+f=425 STARTED A state=1
+f=425 STEP E pos=(300.000,319.040) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=425 HITBOX A armed
+f=426 STEP E pos=(300.000,320.320) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=427 STEP E pos=(300.000,321.600) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=428 STEP E pos=(300.000,322.880) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=429 STEP E pos=(300.000,324.160) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=430 STEP E pos=(300.000,325.440) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=430 POS A (0.00,0.00) rot=0.31 hp=1 B (24.00,-74.00) rot=3.45 hp=16 C (52.00,-6.00) rot=-1.57 hp=31 D (0.00,190.00) rot=0.00 hp=30 E (300.00,325.44) rot=-3.14 hp=30 F (700.00,310.00) rot=-1.57 hp=31
+f=431 STEP E pos=(300.000,326.720) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=432 STARTED B state=1
+f=432 STEP E pos=(300.000,328.000) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=432 HITBOX B armed
+f=433 STEP E pos=(300.000,329.280) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=434 STEP E pos=(300.000,330.560) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=435 STEP E pos=(300.000,331.840) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=436 STEP E pos=(300.000,333.120) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=437 STEP E pos=(300.000,334.400) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=438 STARTED C state=1
+f=438 STARTED E state=1
+f=438 SWING E moving=true attacking=true
+f=438 STEP E pos=(300.000,335.680) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=false
+f=438 HITBOX C armed
+f=438 HITBOX E armed
+f=439 STEP E pos=(300.000,336.960) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=false
+f=440 STARTED D state=1
+f=440 STARTED F state=1
+f=440 FIRE F at E (300.00,338.24) attacking=true ik=r
+f=440 STEP E pos=(300.000,338.240) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=440 POS A (0.00,0.00) rot=0.31 hp=1 B (24.00,-74.00) rot=3.45 hp=16 C (52.00,-6.00) rot=-1.57 hp=31 D (0.00,190.00) rot=0.00 hp=30 E (300.00,338.24) rot=-3.14 hp=30 F (700.00,310.00) rot=-1.57 hp=31
+f=441 STEP E pos=(300.000,339.520) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=442 STEP E pos=(300.000,340.800) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=443 STEP E pos=(300.000,342.080) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=444 STEP E pos=(300.000,343.360) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=445 STEP E pos=(300.000,344.640) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=445 RESOLVE C hand=Main type=piercing reach=55.82 vel=10.91
+f=445 HIT C->A at (21.46,-2.48) limb=3 dealt=2 hp=0.00 alive=false
+f=445 HITFRAME C state=2
+f=446 STEP E pos=(300.000,345.920) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=446 HITBOX A off
+f=446 HITFRAME A state=2
+f=447 STEP E pos=(300.000,347.200) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=448 STEP E pos=(300.000,348.480) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=449 STEP E pos=(300.000,349.760) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=450 STEP E pos=(300.000,351.040) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=450 POS A (0.00,0.00) rot=0.31 hp=0 B (24.00,-74.00) rot=3.45 hp=16 C (52.00,-6.00) rot=-1.57 hp=31 D (0.00,190.00) rot=0.00 hp=30 E (300.00,351.04) rot=-3.14 hp=30 F (700.00,310.00) rot=-1.57 hp=31
+f=451 STEP E pos=(300.000,352.320) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=452 STEP E pos=(300.000,353.600) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=452 RESOLVE F hand=Main type=ranged_bullet reach=33.60 vel=1.98
+f=452 HITFRAME F state=2
+f=453 SHOT F weapon=pistol
+f=453 STEP E pos=(300.000,354.880) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=454 STEP E pos=(300.000,356.160) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=454 FINISHED C state=0
+f=455 STEP E pos=(300.000,357.440) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=455 HITBOX C off
+f=456 STEP E pos=(300.000,358.720) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=457 STEP E pos=(300.000,360.000) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=458 STEP E pos=(300.000,361.280) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=459 STEP E pos=(300.000,362.560) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=459 RESOLVE E hand=Main type=slashing reach=85.50 vel=56.23
+f=459 HITFRAME E state=2
+f=460 STEP E pos=(300.000,363.840) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=460 POS A (0.00,0.00) rot=0.31 hp=0 B (24.00,-74.00) rot=3.45 hp=16 C (52.00,-6.00) rot=-1.57 hp=31 D (0.00,190.00) rot=0.00 hp=30 E (300.00,363.84) rot=-3.14 hp=30 F (700.00,310.00) rot=-1.57 hp=31
+f=460 RESOLVE D hand=Main type=ranged_arrow reach=34.00 vel=1.36
+f=460 HITFRAME D state=2
+f=461 SHOT D weapon=shortbow
+f=461 STEP E pos=(300.000,365.120) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=462 STEP E pos=(300.000,366.400) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=462 RESOLVE B hand=Main type=piercing reach=138.75 vel=0.08
+f=462 HITFRAME B state=2
+f=463 STEP E pos=(300.000,367.680) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=464 STEP E pos=(300.000,368.960) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=465 STEP E pos=(300.000,370.240) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=466 STEP E pos=(300.000,371.520) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=467 STEP E pos=(300.000,372.800) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=468 STEP E pos=(300.000,374.080) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=469 STEP E pos=(300.000,375.360) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=true
+f=469 FINISHED F state=0
+f=470 STEP E pos=(300.000,376.640) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=false
+f=470 POS A (0.00,0.00) rot=0.31 hp=0 B (24.00,-74.00) rot=3.45 hp=16 C (52.00,-6.00) rot=-1.57 hp=31 D (0.00,190.00) rot=0.00 hp=30 E (300.00,376.64) rot=-3.14 hp=30 F (700.00,310.00) rot=-1.57 hp=31
+f=471 STEP E pos=(300.000,377.920) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=false
+f=471 FINISHED A state=0
+f=472 STEP E pos=(300.000,379.200) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=false
+f=473 STEP E pos=(300.000,380.480) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=false
+f=474 STEP E pos=(300.000,381.760) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=false
+f=475 STEP E pos=(300.000,383.040) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=false
+f=476 STEP E pos=(300.000,384.320) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=false
+f=477 STEP E pos=(300.000,385.600) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=false
+f=478 STEP E pos=(300.000,386.880) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=false
+f=479 STEP E pos=(300.000,388.160) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=false
+f=479 FINISHED D state=0
+f=480 STEP E pos=(300.000,389.440) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=false
+f=480 POS A (0.00,0.00) rot=0.31 hp=0 B (24.00,-74.00) rot=3.45 hp=16 C (52.00,-6.00) rot=-1.57 hp=31 D (0.00,190.00) rot=0.00 hp=30 E (300.00,389.44) rot=-3.14 hp=30 F (700.00,310.00) rot=-1.57 hp=31
+f=481 STEP E pos=(300.000,390.720) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=false
+f=482 STEP E pos=(300.000,392.000) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=false
+f=483 STEP E pos=(300.000,393.280) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=false
+f=484 STEP E pos=(300.000,394.560) rot=-3.142 moving=true attacking=true | F rot=-1.571 attacking=false
+f=484 FINISHED E state=0
+f=485 STEP E pos=(300.000,395.840) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=485 HITBOX E off
+f=486 STEP E pos=(300.000,397.120) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=487 STEP E pos=(300.000,398.400) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=488 STEP E pos=(300.000,399.680) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=489 STEP E pos=(300.000,400.960) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=490 STEP E pos=(300.000,402.240) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=490 POS A (0.00,0.00) rot=0.31 hp=0 B (24.00,-74.00) rot=3.45 hp=16 C (52.00,-6.00) rot=-1.57 hp=31 D (0.00,190.00) rot=0.00 hp=30 E (300.00,402.24) rot=-3.14 hp=30 F (700.00,310.00) rot=-1.57 hp=31
+f=491 STEP E pos=(300.000,403.520) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=492 STEP E pos=(300.000,404.800) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=493 STEP E pos=(300.000,406.080) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=494 STEP E pos=(300.000,407.360) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=495 STEP E pos=(300.000,408.640) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=496 STEP E pos=(300.000,409.920) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=497 STEP E pos=(300.000,411.200) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=497 FINISHED B state=0
+f=498 STEP E pos=(300.000,412.480) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=498 HITBOX B off
+f=499 STEP E pos=(300.000,413.760) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=500 STEP E pos=(300.000,415.040) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=500 POS A (0.00,0.00) rot=0.31 hp=0 B (24.00,-74.00) rot=3.45 hp=16 C (52.00,-6.00) rot=-1.57 hp=31 D (0.00,190.00) rot=0.00 hp=30 E (300.00,415.04) rot=-3.14 hp=30 F (700.00,310.00) rot=-1.57 hp=31
+f=501 WALK E leg=3 from=(300.00,415.04) to=(300.00,200.00)
+f=501 STEP E pos=(300.000,415.040) rot=-3.142 moving=true attacking=false | F rot=-1.571 attacking=false
+f=502 STEP E pos=(300.000,413.760) rot=3.008 moving=true attacking=false | F rot=-1.571 attacking=false
+f=503 STEP E pos=(300.000,412.480) rot=2.875 moving=true attacking=false | F rot=-1.571 attacking=false
+f=504 STEP E pos=(300.000,411.200) rot=2.742 moving=true attacking=false | F rot=-1.571 attacking=false
+f=505 STEP E pos=(300.000,409.920) rot=2.608 moving=true attacking=false | F rot=-1.571 attacking=false
+f=506 STEP E pos=(300.000,408.640) rot=2.475 moving=true attacking=false | F rot=-1.571 attacking=false
+f=507 STEP E pos=(300.000,407.360) rot=2.342 moving=true attacking=false | F rot=-1.571 attacking=false
+f=508 STEP E pos=(300.000,406.080) rot=2.208 moving=true attacking=false | F rot=-1.571 attacking=false
+f=509 STEP E pos=(300.000,404.800) rot=2.075 moving=true attacking=false | F rot=-1.571 attacking=false
+f=510 END
+FINAL A pos=(0.00,0.00) rot=0.31 hp=0.00 conditions=["bleeding"] alive=false
+FINAL B pos=(24.00,-74.00) rot=3.45 hp=16.00 conditions=[] alive=true
+FINAL C pos=(52.00,-6.00) rot=-1.57 hp=31.00 conditions=[] alive=true
+FINAL D pos=(0.00,190.00) rot=0.00 hp=30.00 conditions=[] alive=true
+FINAL E pos=(300.00,403.52) rot=1.94 hp=30.00 conditions=[] alive=true
+FINAL F pos=(700.00,310.00) rot=-1.57 hp=31.00 conditions=[] alive=true

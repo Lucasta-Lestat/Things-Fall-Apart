@@ -19,7 +19,7 @@ const ITEMS_DIR: String = "res://Rigs/items"
 const TILE: float = 64.0
 ## The reach ring uses MeleeReach.hand_reach_px (per race, races.json body.hand_reach)
 ## through a ReachProbe, so it matches the game; the pack -> race table comes from
-## races.json body.rig_scene (the same link Rig2Bridge and tools/rigkit/hand_reach use).
+## races.json body.rig_pack (the same link Rig2Bridge and tools/rigkit/hand_reach use).
 const RACES_JSON: String = "res://data/races.json"
 const CELL: Vector2 = Vector2(300.0, 270.0)
 const CAST_COLUMNS: int = 9
@@ -350,15 +350,15 @@ func _hand_reach_for(pack: String) -> float:
 					continue
 				var rd: Dictionary = r
 				var body: Dictionary = rd.get("body", {})
-				var scenes: Variant = body.get("rig_scene", "")
-				var paths: Array = []
-				if scenes is Dictionary:
-					var by_gender: Dictionary = scenes
-					paths = by_gender.values()
+				var named: Variant = body.get("rig_pack", "")
+				var packs: Array = []
+				if named is Dictionary:
+					var by_gender: Dictionary = named
+					packs = by_gender.values()
 				else:
-					paths = [scenes]
-				for path: Variant in paths:
-					var pk: String = Rig2Bridge._pack_of_scene(str(path))
+					packs = [named]
+				for one: Variant in packs:
+					var pk: String = str(one) if one != null else ""
 					if pk != "" and not _pack_reach.has(pk):
 						_pack_reach[pk] = float(body.get("hand_reach", 0.0))
 	var probe: ReachProbe = ReachProbe.new()

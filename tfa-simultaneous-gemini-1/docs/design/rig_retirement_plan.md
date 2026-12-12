@@ -114,6 +114,28 @@ Every stage through 5 can be undone by a revert; the old assets stay on disk unt
 - **You see:** nothing.
 - **Rollback:** revert.
 
+#### Stage 0: what landed (2026-12-11, not committed)
+
+Nothing here changes what the game does. Before and after logs of the whole list agree (the rig2 suite, `melee_geometry_check`, `melee_arc_check`, `melee_reach_check`, `spawn_clothing_check`, each also with `-- --rig2`, the showcase smoke and the three Python gates); `rig2_flag_off_test` still loads no rig2 script (28 checks, 8 scripts).
+
+- **K1.** `data/races.json` has `body.rig_pack` (`{female, male}`, a `Rigs/races` folder name) beside `rig_scene` on all 26 rigged races. `RaceDatabase` copies it to the new field `ProceduralCharacter.rig_pack`. `Rig2Bridge.pack_id`, `tools/rigkit/hand_reach.py` and the showcase read it; a row that has only `rig_scene` is still read by its scene folder. The old rig does not read it. Guard: `tests/rig_pack_key_test` (the two keys agree on every race and gender, every `Rigs/races` folder is named, the bridge resolves the same pack by field, by scene and from data). The `hand_reach` table is identical before and after.
+- **K2.** `TopDownCharacterDatabase._default_clothing_entry` asks "does the race name a rig pack" in place of "does it name a rig scene". Guard: `tests/default_clothing_gate_test`, a stored table of the default clothing of every template (100 lines, recorded before the change, identical after).
+- **K9.** `rig2_ab_fight_test` and `rig2_ab_cull_test` now compare their flag-on run with stored logs in `tests/fixtures/rig2_golden/` (`-- --record-golden` writes them). The character channel is compared exactly. The weapon channel is compared with a tolerance, because it is not reproducible to the last digit between two processes: 0.25 px, and 2 px for the rows of a character that only stands in the cull test (stored apart in `cull_weapon_standing.txt`; measured up to 0.5 px). **Re-record rule:** a commit that changes a clip, a hold or `hand_reach` re-records the weapon channel in the same commit and states the delta; the character channel must not change.
+- **Worn-item sweep, a hard gate (G6).** `tests/rig2_worn_item_sweep_test`: 22 worn items, 17 with a pack. The 5 without are listed in the test as known exceptions (`steel_greaves`, `shadow_cloak`, `leather_backpack`, `leather_pants`, `armored_leggings`); no template, faction or data file hands any of them out. The `Cape` slot is swept (`red_travel_cape`). A new packless item, or a known one that starts to be handed out, fails the test.
+- **The four Stage 4 tests** are one file, `tests/rig_spawn_restore_baseline_test`, with a stored table of today's behaviour, flag off and on (`tests/fixtures/rig_spawn_restore_baseline.txt`). What it records that Stage 4 must decide on, not copy blindly:
+  - A corpse restored after a warp wears nothing (`_enter_corpse_state` drops the worn marks before the snapshot), so with the flag on a corpse lies dressed before a warp and bare after it.
+  - With the flag off, `rebuild_visuals` on a restored corpse shows the old rig beside the tombstone.
+  - A rigged character wearing a packless item stands on the old rig with the flag on (the fallback Stage 3 removes).
+- **Guard tests for G1 and G2:** `tests/rig2_object_shot_guard_test`, with a stored table (`tests/fixtures/rig2_object_shot_guard.txt`). It asserts what holds with both flags and prints the rest as `OPEN` lines. **The conditions on G1 and G2 are not all met with the flag on:**
+  - Asserted and green: a door 12 or 24 px off the body is hit by every weapon; a 64 px wall is never shot through; a wall beside the line of fire does not stop a shot.
+  - Point blank, flag on: a pistol shot at a body touching the shooter hits nothing for the human male (muzzle 67 px ahead of the centre) and for the orc at 0 and 8 px (muzzle 84 px). With the flag off every point-blank shot hits.
+  - A 16 px wall right in front of the shooter is shot through in 5 cases with the flag off and 13 with it on (the muzzle is beyond the wall).
+  - Crates: an orc with a dagger misses a crate straight ahead at all three distances with the flag on; with the flag off every crate is hit.
+  - Doors touching the attacker: the flag-off human male misses with 5 of 6 weapons; with the flag on only the orc's longsword misses. Here the new rig is the better one.
+- **Tip test over all 52 packs:** `rig2_weapon_tip_test -- --all-packs` (a survey; the default run is unchanged). 144 rows measured, 31 outside the 12 px tolerance. Five races have a male / female gap above 12 px (G4): human 16.9, orc 18.3, goluna 29.1, cerebrals 23.4, dhampir 12.9. Goatmen and grimalkin are not measured: they spawn with a racial ability in the main hand and the harness cannot arm them.
+- **Bench baseline:** `tests/fixtures/rig2_bench_baseline.txt`, three runs of `tests/rig2_bench` on a machine that was not quiet. Treat the spread between the runs as the noise.
+- **Not done:** `perrow_load_bench` (it is on main, not on this branch; record it in Stage 1 after the merge).
+
 ### Stage 1: Merge to main (S plus conflicts)
 
 - **Entry:** Stage 0; your approval to merge (G12).

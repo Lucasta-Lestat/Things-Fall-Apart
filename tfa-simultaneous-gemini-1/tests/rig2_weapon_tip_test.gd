@@ -31,10 +31,20 @@
 # test says so and FAILS until the row is taken out of the table. Nothing here
 # edits gameplay: a finding is NOT a reason to change reach, Items.json or MeleeReach.
 #
+# ALL 52 PACKS (`-- --all-packs`, docs/design/rig_retirement_plan.md Stage 0, decision
+# G4): the same measurement for every race x gender that has a rig (races.json), main
+# hand, the three weapons. A SURVEY: the structural checks stay asserted (the pack, the
+# sprite on the rule, the drawn tip is the gameplay tip), but a row outside the
+# tolerance is reported as "OUT", not failed, because hand_reach is one number per race
+# (the mean of its two packs) and G4 has not been decided. It ends with one line per
+# race: each gender's mean dr and the gap between them (G4: split hand_reach by gender
+# only where the gap exceeds 12 px). The default run is unchanged.
+#
 # Needs steady frame timing: started without `--fixed-fps`, it re-runs itself
 # headless with `--fixed-fps 60` and relays the result.
 #
 # Run:  godot --headless --audio-driver Dummy --path . res://tests/rig2_weapon_tip_test.tscn
+#       ... -- --all-packs      the 52-pack survey (about 5 minutes)
 extends Node2D
 
 const CHAR_SCENE: PackedScene = preload("res://Characters/ProceduralCharacter.tscn")
@@ -58,9 +68,12 @@ const OFF_WEAPONS: Array = [["dagger", "longsword"], ["stilleto", "mace"]]
 ## by tools/rigkit/hand_reach.py; docs/rig2_in_game_testing.md 0.6, option 3).
 const KNOWN_GAPS: Dictionary = {}
 const KNOWN_BAND_PX: float = 4.0
+const ALL_PACKS_ARG: String = "--all-packs"
+const RACES_JSON: String = "res://data/races.json"
 
 var _failures: int = 0
 var _known: int = 0
+var _out: int = 0                           # --all-packs: rows outside the tolerance (reported)
 var _checks: int = 0
 var _hit_tip: Vector2 = Vector2.ZERO
 var _hit_seen: bool = false
@@ -227,10 +240,34 @@ static func _bearing_deg(tip: Vector2) -> float:
 	return rad_to_deg(Vector2.UP.angle_to(tip))
 
 
+## --all-packs: [label, expected rig2 pack, build_character overrides] for every race x
+## gender of data/races.json that has a rig (the pack is the one Rig2Bridge resolves).
+func _all_packs() -> Array:
+	var out: Array = []
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(RACES_JSON))
+	if not (parsed is Dictionary):
+		return out
+	var rows: Array = (parsed as Dictionary).get("races", [])
+	for r: Variant in rows:
+		if not (r is Dictionary):
+			continue
+		var rid: String = str((r as Dictionary).get("id", ""))
+		for g: String in ["male", "female"]:
+			var pack: String = Rig2Bridge.pack_id({"race_id": rid, "gender": g})
+			if pack != "":
+				out.append([pack, pack, {"race": rid, "gender": g}])
+	return out
+
+
 func _relaunch() -> void:
 	var out: Array = []
 	var args: PackedStringArray = PackedStringArray(["--headless", "--audio-driver", "Dummy", "--fixed-fps", "60",
 		"--path", ProjectSettings.globalize_path("res://"), "res://tests/rig2_weapon_tip_test.tscn", "--", CHILD_ARG])
+	# Only the survey switch goes to the child. A `--rig2` / `--no-rig2` on this command
+	# line must NOT: it beats Rig2Bridge.force_enabled, so the flag-off half would draw
+	# the new rig (the child got only CHILD_ARG before --all-packs existed).
+	if OS.get_cmdline_user_args().has(ALL_PACKS_ARG):
+		args.append(ALL_PACKS_ARG)
 	var code: int = OS.execute(OS.get_executable_path(), args, out, true)
 	for chunk: Variant in out:
 		for line: String in str(chunk).split("\n"):
@@ -260,9 +297,18 @@ func _ready() -> void:
 	var sum_dr: Dictionary = {}
 	var n_dr: Dictionary = {}
 	var rows: Array = []
-	for race: Array in RACES:
+	var survey: bool = OS.get_cmdline_user_args().has(ALL_PACKS_ARG)
+	var races: Array = _all_packs() if survey else RACES
+	var by_pack: Dictionary = {}     # --all-packs: label -> [sum dr, rows, worst |dr|]
+	var unmeasured: PackedStringArray = PackedStringArray()
+	if survey:
+		print("INFO --all-packs: %d race x gender packs, main hand, %s; rows outside the tolerance are reported as OUT, not failed" % [races.size(), ", ".join(WEAPONS)])
+		_check(races.size() == 52, "--all-packs: races.json names 52 race x gender rigs (%d)" % races.size())
+	for race: Array in races:
 		for weapon_id: String in WEAPONS:
 			rows.append([race, weapon_id, "Main", ""])
+		if survey:
+			continue
 		for pair: Array in OFF_WEAPONS:
 			rows.append([race, str(pair[0]), "Off", str(pair[1])])
 	for row: Array in rows:
@@ -274,6 +320,12 @@ func _ready() -> void:
 			var overrides: Dictionary = race[2]
 			var on: Dictionary = await _swing(overrides, weapon_id, true, str(row[3]))
 			var off: Dictionary = await _swing(overrides, weapon_id, false, str(row[3]))
+			if survey and not bool(on["ok"]) and not bool(off["ok"]):
+				# a race whose racial ability already sits in the main hand at spawn
+				# (goatmen: Beguile, grimalkin: Pounce): the harness's equip does not
+				# become the held weapon, with either flag. Not measured, and said so.
+				unmeasured.append(label)
+				continue
 			_check(bool(on["ok"]), "%s: a WeaponShape is held" % label)
 			_check(bool(on["rig2"]), "%s: the new rig is the one drawn" % label)
 			_check(str(on["pack"]) == str(race[1]), "%s: rig2 pack is %s (got '%s')" % [label, str(race[1]), str(on["pack"])])
@@ -312,9 +364,15 @@ func _ready() -> void:
 				else:
 					_known += 1
 					verdict = "known gap (recorded dr %+.1f)" % recorded
+			elif not ok and survey:
+				_out += 1
+				verdict = "OUT (half arc %.0f)" % half_arc
 			elif not ok:
 				_failures += 1
 				verdict = "FAIL (half arc %.0f)" % half_arc
+			if survey:
+				var acc: Array = by_pack.get(str(race[0]), [0.0, 0, 0.0])
+				by_pack[str(race[0])] = [float(acc[0]) + dr, int(acc[1]) + 1, maxf(float(acc[2]), absf(dr))]
 			var clip: String = str(on["action"])
 			sum_dr[clip] = float(sum_dr.get(clip, 0.0)) + dr
 			n_dr[clip] = int(n_dr.get(clip, 0)) + 1
@@ -328,6 +386,34 @@ func _ready() -> void:
 	for clip: String in sum_dr:
 		print("INFO mean dr for clip '%s': %+.1f px over %d rows" % [clip, float(sum_dr[clip]) / float(n_dr[clip]), int(n_dr[clip])])
 
+	if survey:
+		# one line per race: each gender's mean dr over the three weapons, and the gap
+		var by_race: Dictionary = {}     # race id -> {gender: [mean dr, worst |dr|]}
+		for race: Array in races:
+			var ov: Dictionary = race[2]
+			var acc: Array = by_pack.get(str(race[0]), [0.0, 0, 0.0])
+			if int(acc[1]) == 0:
+				continue
+			var per: Dictionary = by_race.get(str(ov["race"]), {})
+			per[str(ov["gender"])] = [float(acc[0]) / float(acc[1]), float(acc[2])]
+			by_race[str(ov["race"])] = per
+		var wide: PackedStringArray = PackedStringArray()
+		for rid: String in by_race:
+			var per: Dictionary = by_race[rid]
+			var m: Array = per.get("male", [])
+			var f: Array = per.get("female", [])
+			var gap: float = absf(float(m[0]) - float(f[0])) if m.size() > 0 and f.size() > 0 else 0.0
+			if gap > TOL_RADIAL_PX:
+				wide.append(rid)
+			print("INFO race %-12s male dr %s  female dr %s  gap %5.1f px%s" % [rid,
+				("%+6.1f (worst %4.1f)" % [float(m[0]), float(m[1])]) if m.size() > 0 else "     -            ",
+				("%+6.1f (worst %4.1f)" % [float(f[0]), float(f[1])]) if f.size() > 0 else "     -            ",
+				gap, "  > %.0f px: G4 would split this race by gender" % TOL_RADIAL_PX if gap > TOL_RADIAL_PX else ""])
+		if unmeasured.size() > 0:
+			print("INFO --all-packs NOT MEASURED (%d rows: the race spawns with a racial ability in the main hand, so this harness cannot put a weapon there, flag on or off): %s" % [
+				unmeasured.size(), ", ".join(unmeasured)])
+		print("INFO --all-packs: %d rows, %d measured, %d outside the tolerance (|dr| <= %.0f px, |bearing| <= half arc); %d races with a male / female gap above %.0f px: %s" % [
+			rows.size(), rows.size() - unmeasured.size(), _out, TOL_RADIAL_PX, wide.size(), TOL_RADIAL_PX, ", ".join(wide)])
 	if _known > 0:
 		print("INFO KNOWN GAP: %d documented rows are outside the tolerance (docs/rig2_in_game_testing.md 0.6). Not a pass of those rows: a decision is pending." % _known)
 	if _failures == 0:

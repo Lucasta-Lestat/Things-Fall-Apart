@@ -355,7 +355,7 @@ func _game_run() -> void:
 	for c: ProceduralCharacter in chars:
 		if c._rig2 == null:
 			none += 1
-			print("INFO old rig (no rig2 pack or no rig at all): %s race=%s scene=%s" % [c.Name, c.race_id, c.rig_scene_path])
+			print("INFO old rig (no rig2 pack or no rig at all): %s race=%s pack=%s scene=%s" % [c.Name, c.race_id, c.rig_pack, c.rig_scene_path])
 		elif c._rig2_on:
 			on += 1
 		else:
